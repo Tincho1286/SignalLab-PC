@@ -26,7 +26,7 @@ def clean_revision():
     return git('rev-parse', 'HEAD')
 
 
-def isolated_integral(output):
+def isolated_integral(output, *, keep_going=False):
     from PySide6.QtCore import QSettings, QStandardPaths
     from check_integral import main
 
@@ -41,7 +41,7 @@ def isolated_integral(output):
         QSettings.setDefaultFormat(QSettings.Format.IniFormat)
         QSettings.setPath(QSettings.Format.IniFormat, QSettings.Scope.UserScope, profile)
         with patch.object(QStandardPaths, 'writableLocation', side_effect=scratch):
-            return main(['--verbose', '--fail-fast', '--report', str(output/'integral-checks.json')])
+            return main(['--verbose', '--desktop-first' if keep_going else '--fail-fast', '--report', str(output/'integral-checks.json')])
 
 
 def run_stage(output, name, env, *arguments):
@@ -76,7 +76,7 @@ def coverage_parts(output):
     return {'data_files_before_combine': len(parts), 'data_files_executing_symbolic_worker': instrumented}
 
 
-def run(output):
+def run(output, *, keep_going=False):
     require_pinned_python()
     revision = clean_revision()
     output.mkdir(parents=True, exist_ok=False)
@@ -88,10 +88,11 @@ def run(output):
                         'COVERAGE_FILE': str(output/'.coverage')}
     stages = {'static': run_stage(output, 'static', env, 'tools/check_static.py')}
     if stages['static'] == 0:
+        options=['--keep-going'] if keep_going else []
         stages['integral'] = run_stage(output, 'integral', env, '-m', 'coverage', 'run',
-                                       'tools/check_engineering_baseline.py', '--integral', str(output))
+                                       'tools/check_engineering_baseline.py', '--integral', str(output),*options)
     parts = {'data_files_before_combine': 0, 'data_files_executing_symbolic_worker': 0}
-    if stages.get('integral') == 0:
+    if stages.get('integral') == 0 or keep_going and (output/'integral-checks.json').is_file():
         sys.path.insert(0, str(ROOT))
         parts = coverage_parts(output)
         stages['coverage_combine'] = run_stage(output, 'coverage-combine', env, '-m', 'coverage', 'combine')
@@ -103,7 +104,8 @@ def run(output):
         data = json.loads((output/'coverage.json').read_text(encoding='utf-8'))
         selected = {'sampling.py', 'fourier.py', 'filters.py', 'model.py', 'session.py', 'symbolic_process.py',
                     'execution.py', 'dft_application.py', 'dsp_application.py', 'dsp_pipeline.py',
-                    'scientific_storage.py', 'cli_session.py', 'project.py', 'operation_provenance.py'}
+                    'scientific_storage.py', 'cli_session.py', 'project.py', 'operation_provenance.py',
+                    'series_algebra.py', 'spectral_filter_workflow.py'}
         line_and_branch_coverage = {
             'total': data['totals'],
             'modules': {Path(name).name: row['summary'] for name, row in data['files'].items()
@@ -126,8 +128,9 @@ def main():
     paths = parser.add_mutually_exclusive_group(required=True)
     paths.add_argument('--output', type=Path, help='New directory for the baseline reports')
     paths.add_argument('--integral', type=Path, help=argparse.SUPPRESS)
+    parser.add_argument('--keep-going',action='store_true',help='Local diagnostic mode: retain all failures and coverage; any failure still rejects the run.')
     args = parser.parse_args()
-    return isolated_integral(args.integral) if args.integral else run(args.output.resolve())
+    return isolated_integral(args.integral,keep_going=args.keep_going) if args.integral else run(args.output.resolve(),keep_going=args.keep_going)
 
 
 if __name__ == '__main__':

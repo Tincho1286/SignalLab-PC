@@ -1,0 +1,1169 @@
+{
+  "source": {
+    "commit": "2f32a0d58c30c86bc2800a2f837c17af896890e9",
+    "patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "untracked_source": {}
+  },
+  "platform": "Windows-11-10.0.26300-SP0",
+  "python": "3.14.10",
+  "backend": "windows",
+  "median_ms": {
+    "startup_ms": 1075.23,
+    "recent_tool_open_ms": 892.2,
+    "library_open_ms": 569.58,
+    "lti_guide_ms": 157.41,
+    "cas_arguments_ms": 74.02,
+    "library_search_ms": 35.91,
+    "recent_tool_reopen_ms": 35.94
+  },
+  "trials": [
+    {
+      "timings": {
+        "startup_ms": 1075.227100001939,
+        "recent_tool_open_ms": 892.1982999963802,
+        "library_open_ms": 569.5791999969515,
+        "lti_guide_ms": 157.40540000115288,
+        "cas_arguments_ms": 74.02279999951134,
+        "library_search_ms": 35.91269999742508,
+        "recent_tool_reopen_ms": 35.943099996075034
+      },
+      "gfx": "windows",
+      "startup_peak_rss_bytes": 328056832,
+      "final_peak_rss_bytes": 1512968192,
+      "window": [
+        1280,
+        850
+      ],
+      "preloaded": false,
+      "recent_view_reused": false,
+      "navigation": [
+        {
+          "route": [
+            "basic",
+            "dft"
+          ],
+          "first_ms": 892.1982999963802,
+          "reopen_ms": 35.943099996075034,
+          "reused": false
+        },
+        {
+          "route": [
+            "basic",
+            "generate"
+          ],
+          "first_ms": 737.0624999966822,
+          "reopen_ms": 38.87879999820143,
+          "reused": false
+        },
+        {
+          "route": [
+            "window_signal",
+            0
+          ],
+          "first_ms": 341.8383000025642,
+          "reopen_ms": 34.693800000241026,
+          "reused": false
+        },
+        {
+          "route": [
+            "signal_editor",
+            0
+          ],
+          "first_ms": 872.0944999950007,
+          "reopen_ms": 77.66889999766136,
+          "reused": false
+        },
+        {
+          "route": [
+            "basic",
+            "shift"
+          ],
+          "first_ms": 634.4286999956239,
+          "reopen_ms": 40.396700002020225,
+          "reused": false
+        },
+        {
+          "route": [
+            "basic",
+            "reverse"
+          ],
+          "first_ms": 551.3493999969796,
+          "reopen_ms": 40.198599999712314,
+          "reused": false
+        },
+        {
+          "route": [
+            "basic",
+            "scale"
+          ],
+          "first_ms": 532.1875000008731,
+          "reopen_ms": 37.9462000055355,
+          "reused": false
+        },
+        {
+          "route": [
+            "basic",
+            "parity"
+          ],
+          "first_ms": 527.5512000007438,
+          "reopen_ms": 37.742799999250565,
+          "reused": false
+        },
+        {
+          "route": [
+            "basic",
+            "sum"
+          ],
+          "first_ms": 907.2257000007085,
+          "reopen_ms": 49.54369999904884,
+          "reused": false
+        },
+        {
+          "route": [
+            "time_transform",
+            0
+          ],
+          "first_ms": 493.11309999757214,
+          "reopen_ms": 32.40269999514567,
+          "reused": false
+        },
+        {
+          "route": [
+            "time_transform",
+            1
+          ],
+          "first_ms": 460.88009999948554,
+          "reopen_ms": 32.78349999891361,
+          "reused": false
+        },
+        {
+          "route": [
+            "time_transform",
+            2
+          ],
+          "first_ms": 456.22710000316147,
+          "reopen_ms": 35.124999994877726,
+          "reused": false
+        },
+        {
+          "route": [
+            "time_transform",
+            3
+          ],
+          "first_ms": 483.6619000052451,
+          "reopen_ms": 39.39110000646906,
+          "reused": false
+        },
+        {
+          "route": [
+            "time_transform",
+            4
+          ],
+          "first_ms": 468.6585999952513,
+          "reopen_ms": 62.48329999652924,
+          "reused": false
+        },
+        {
+          "route": [
+            "basic",
+            "measures"
+          ],
+          "first_ms": 552.9744000014034,
+          "reopen_ms": 35.87310000148136,
+          "reused": false
+        },
+        {
+          "route": [
+            "expression_measures",
+            "global"
+          ],
+          "first_ms": 409.25900000002,
+          "reopen_ms": 38.59869999723742,
+          "reused": false
+        },
+        {
+          "route": [
+            "expression_measures",
+            "interval"
+          ],
+          "first_ms": 395.3717000040342,
+          "reopen_ms": 39.93689999333583,
+          "reused": false
+        },
+        {
+          "route": [
+            "expression_measures",
+            "periodic"
+          ],
+          "first_ms": 718.5114000021713,
+          "reopen_ms": 39.1373999955249,
+          "reused": false
+        },
+        {
+          "route": [
+            "system_analysis",
+            0
+          ],
+          "first_ms": 854.4982999956119,
+          "reopen_ms": 34.140099996875506,
+          "reused": false
+        },
+        {
+          "route": [
+            "systems",
+            9
+          ],
+          "first_ms": 1581.4336000039475,
+          "reopen_ms": 47.04900000069756,
+          "reused": false
+        },
+        {
+          "route": [
+            "interconnection",
+            0
+          ],
+          "first_ms": 659.3183000004501,
+          "reopen_ms": 39.35700000147335,
+          "reused": false
+        },
+        {
+          "route": [
+            "multirate_cascade",
+            0
+          ],
+          "first_ms": 208.9708999992581,
+          "reopen_ms": 39.995399994950276,
+          "reused": false
+        },
+        {
+          "route": [
+            "basic",
+            "convolve"
+          ],
+          "first_ms": 544.968100002734,
+          "reopen_ms": 40.455399997881614,
+          "reused": false
+        },
+        {
+          "route": [
+            "basic",
+            "circular"
+          ],
+          "first_ms": 479.1331000014907,
+          "reopen_ms": 37.28790000604931,
+          "reused": false
+        },
+        {
+          "route": [
+            "dsp_extensions",
+            "blocks"
+          ],
+          "first_ms": 592.5509000007878,
+          "reopen_ms": 38.36340000270866,
+          "reused": false
+        },
+        {
+          "route": [
+            "basic",
+            "continuous_convolve"
+          ],
+          "first_ms": 497.5676999965799,
+          "reopen_ms": 38.72469999623718,
+          "reused": false
+        },
+        {
+          "route": [
+            "convolution_algebra",
+            0
+          ],
+          "first_ms": 389.19210000312887,
+          "reopen_ms": 38.62929999741027,
+          "reused": false
+        },
+        {
+          "route": [
+            "correlation",
+            0
+          ],
+          "first_ms": 421.985399996629,
+          "reopen_ms": 38.304000001517124,
+          "reused": false
+        },
+        {
+          "route": [
+            "correlation",
+            1
+          ],
+          "first_ms": 457.68410000164295,
+          "reopen_ms": 40.97850000107428,
+          "reused": false
+        },
+        {
+          "route": [
+            "correlation_algebra",
+            0
+          ],
+          "first_ms": 356.5965000016149,
+          "reopen_ms": 37.115500002983026,
+          "reused": false
+        },
+        {
+          "route": [
+            "state_space",
+            "analysis"
+          ],
+          "first_ms": 591.965399995388,
+          "reopen_ms": 70.45500000094762,
+          "reused": false
+        },
+        {
+          "route": [
+            "state_space",
+            "simulation"
+          ],
+          "first_ms": 556.462400003511,
+          "reopen_ms": 56.49140000605257,
+          "reused": false
+        },
+        {
+          "route": [
+            "state_space",
+            "frequency"
+          ],
+          "first_ms": 317.8383999984362,
+          "reopen_ms": 42.409699999552686,
+          "reused": false
+        },
+        {
+          "route": [
+            "state_space",
+            "discretize"
+          ],
+          "first_ms": 319.62470000144094,
+          "reopen_ms": 38.4667000034824,
+          "reused": false
+        },
+        {
+          "route": [
+            "state_space",
+            "transfer"
+          ],
+          "first_ms": 356.69570000027306,
+          "reopen_ms": 41.92709999915678,
+          "reused": false
+        },
+        {
+          "route": [
+            "course_tools",
+            "fir"
+          ],
+          "first_ms": 479.20650000014575,
+          "reopen_ms": 38.24159999930998,
+          "reused": false
+        },
+        {
+          "route": [
+            "course_tools",
+            "iir"
+          ],
+          "first_ms": 497.0519999988028,
+          "reopen_ms": 38.83650000352645,
+          "reused": false
+        },
+        {
+          "route": [
+            "course_tools",
+            "analog"
+          ],
+          "first_ms": 365.5252999960794,
+          "reopen_ms": 38.41909999755444,
+          "reused": false
+        },
+        {
+          "route": [
+            "systems",
+            6
+          ],
+          "first_ms": 678.0398000046262,
+          "reopen_ms": 54.88049999985378,
+          "reused": false
+        },
+        {
+          "route": [
+            "systems",
+            0
+          ],
+          "first_ms": 496.5525000006892,
+          "reopen_ms": 43.80759999912698,
+          "reused": false
+        },
+        {
+          "route": [
+            "systems",
+            1
+          ],
+          "first_ms": 517.6366999949096,
+          "reopen_ms": 46.26490000373451,
+          "reused": false
+        },
+        {
+          "route": [
+            "systems",
+            2
+          ],
+          "first_ms": 525.301199995738,
+          "reopen_ms": 46.18489999847952,
+          "reused": false
+        },
+        {
+          "route": [
+            "systems",
+            8
+          ],
+          "first_ms": 517.8594000026351,
+          "reopen_ms": 46.00560000108089,
+          "reused": false
+        },
+        {
+          "route": [
+            "frequency_filter",
+            0
+          ],
+          "first_ms": 695.6481000015629,
+          "reopen_ms": 41.390700003830716,
+          "reused": false
+        },
+        {
+          "route": [
+            "course_tools",
+            "convert"
+          ],
+          "first_ms": 620.8081000004313,
+          "reopen_ms": 36.70799999963492,
+          "reused": false
+        },
+        {
+          "route": [
+            "course_tools",
+            "gain"
+          ],
+          "first_ms": 424.46339999878546,
+          "reopen_ms": 38.99950000050012,
+          "reused": false
+        },
+        {
+          "route": [
+            "course_tools",
+            "phase"
+          ],
+          "first_ms": 648.183400000562,
+          "reopen_ms": 40.53130000102101,
+          "reused": false
+        },
+        {
+          "route": [
+            "fourier",
+            0
+          ],
+          "first_ms": 685.3417000020272,
+          "reopen_ms": 57.90789999446133,
+          "reused": false
+        },
+        {
+          "route": [
+            "basic",
+            "idft"
+          ],
+          "first_ms": 364.06699999497505,
+          "reopen_ms": 40.72450000239769,
+          "reused": false
+        },
+        {
+          "route": [
+            "course_tools",
+            "fft"
+          ],
+          "first_ms": 427.6949999984936,
+          "reopen_ms": 38.664799998514354,
+          "reused": false
+        },
+        {
+          "route": [
+            "rf",
+            "spectral"
+          ],
+          "first_ms": 339.5264999999199,
+          "reopen_ms": 45.72639999969397,
+          "reused": false
+        },
+        {
+          "route": [
+            "dtft_symbolic",
+            0
+          ],
+          "first_ms": 410.838200004946,
+          "reopen_ms": 59.239599999273196,
+          "reused": false
+        },
+        {
+          "route": [
+            "fourier",
+            1
+          ],
+          "first_ms": 629.7444000010728,
+          "reopen_ms": 53.77060000319034,
+          "reused": false
+        },
+        {
+          "route": [
+            "fourier",
+            3
+          ],
+          "first_ms": 639.1900999951758,
+          "reopen_ms": 51.00450000463752,
+          "reused": false
+        },
+        {
+          "route": [
+            "fourier_symbolic",
+            0
+          ],
+          "first_ms": 404.357199993683,
+          "reopen_ms": 60.693700004776474,
+          "reused": false
+        },
+        {
+          "route": [
+            "fourier_symbolic",
+            1
+          ],
+          "first_ms": 404.4482999961474,
+          "reopen_ms": 64.2158000046038,
+          "reused": false
+        },
+        {
+          "route": [
+            "fourier",
+            4
+          ],
+          "first_ms": 639.892700004566,
+          "reopen_ms": 54.59320000227308,
+          "reused": false
+        },
+        {
+          "route": [
+            "fourier",
+            5
+          ],
+          "first_ms": 648.8232999981847,
+          "reopen_ms": 50.37889999948675,
+          "reused": false
+        },
+        {
+          "route": [
+            "course_tools",
+            "lines"
+          ],
+          "first_ms": 421.9484999994165,
+          "reopen_ms": 39.0317999990657,
+          "reused": false
+        },
+        {
+          "route": [
+            "fourier",
+            6
+          ],
+          "first_ms": 710.0643999947351,
+          "reopen_ms": 42.34619999624556,
+          "reused": false
+        },
+        {
+          "route": [
+            "course_tools",
+            "band"
+          ],
+          "first_ms": 532.078399999591,
+          "reopen_ms": 44.986799999605864,
+          "reused": false
+        },
+        {
+          "route": [
+            "fourier",
+            7
+          ],
+          "first_ms": 676.9199999980628,
+          "reopen_ms": 50.35019999922952,
+          "reused": false
+        },
+        {
+          "route": [
+            "dsp_extensions",
+            "hilbert"
+          ],
+          "first_ms": 488.9365999988513,
+          "reopen_ms": 42.562000002362765,
+          "reused": false
+        },
+        {
+          "route": [
+            "dsp_extensions",
+            "stft"
+          ],
+          "first_ms": 829.2313999991165,
+          "reopen_ms": 45.01170000003185,
+          "reused": false
+        },
+        {
+          "route": [
+            "sampling",
+            0
+          ],
+          "first_ms": 410.1747000022442,
+          "reopen_ms": 52.38299999473384,
+          "reused": false
+        },
+        {
+          "route": [
+            "sampling",
+            1
+          ],
+          "first_ms": 402.0693000056781,
+          "reopen_ms": 52.50829999567941,
+          "reused": false
+        },
+        {
+          "route": [
+            "course_tools",
+            "bandpass_sampling"
+          ],
+          "first_ms": 289.28840000298806,
+          "reopen_ms": 40.23160000360804,
+          "reused": false
+        },
+        {
+          "route": [
+            "sampling",
+            3
+          ],
+          "first_ms": 620.9717999954592,
+          "reopen_ms": 45.91719999734778,
+          "reused": false
+        },
+        {
+          "route": [
+            "rational_resampling",
+            0
+          ],
+          "first_ms": 496.63390000205254,
+          "reopen_ms": 47.481100002187304,
+          "reused": false
+        },
+        {
+          "route": [
+            "sampling",
+            2
+          ],
+          "first_ms": 497.0901999986381,
+          "reopen_ms": 52.62319999746978,
+          "reused": false
+        },
+        {
+          "route": [
+            "course_tools",
+            "mapping"
+          ],
+          "first_ms": 298.524500001804,
+          "reopen_ms": 40.225199998531025,
+          "reused": false
+        },
+        {
+          "route": [
+            "sampling",
+            4
+          ],
+          "first_ms": 528.2959999967716,
+          "reopen_ms": 54.383300004701596,
+          "reused": false
+        },
+        {
+          "route": [
+            "sampling",
+            5
+          ],
+          "first_ms": 972.7663000012399,
+          "reopen_ms": 60.15569999726722,
+          "reused": false
+        },
+        {
+          "route": [
+            "converter",
+            0
+          ],
+          "first_ms": 689.7515000018757,
+          "reopen_ms": 46.66979999456089,
+          "reused": false
+        },
+        {
+          "route": [
+            "transform_lab",
+            "laplace"
+          ],
+          "first_ms": 528.232199998456,
+          "reopen_ms": 62.17580000520684,
+          "reused": false
+        },
+        {
+          "route": [
+            "transform_numeric",
+            0
+          ],
+          "first_ms": 187.03539999842178,
+          "reopen_ms": 59.322299995983485,
+          "reused": false
+        },
+        {
+          "route": [
+            "transform_lab",
+            "z"
+          ],
+          "first_ms": 536.6608999975142,
+          "reopen_ms": 52.84060000121826,
+          "reused": false
+        },
+        {
+          "route": [
+            "transform_numeric",
+            "laplace"
+          ],
+          "first_ms": 188.4238999991794,
+          "reopen_ms": 49.5260000025155,
+          "reused": false
+        },
+        {
+          "route": [
+            "transform_numeric",
+            "z"
+          ],
+          "first_ms": 173.23640000540763,
+          "reopen_ms": 51.91130000457633,
+          "reused": false
+        },
+        {
+          "route": [
+            "symbolic",
+            4
+          ],
+          "first_ms": 379.90179999906104,
+          "reopen_ms": 52.04119999689283,
+          "reused": false
+        },
+        {
+          "route": [
+            "difference_equation",
+            0
+          ],
+          "first_ms": 331.1037000021315,
+          "reopen_ms": 52.04509999748552,
+          "reused": false
+        },
+        {
+          "route": [
+            "random",
+            "generate"
+          ],
+          "first_ms": 610.5743000007351,
+          "reopen_ms": 49.37590000190539,
+          "reused": false
+        },
+        {
+          "route": [
+            "random",
+            "statistics"
+          ],
+          "first_ms": 659.3570999975782,
+          "reopen_ms": 53.05909999879077,
+          "reused": false
+        },
+        {
+          "route": [
+            "random_correlation",
+            0
+          ],
+          "first_ms": 477.2226999994018,
+          "reopen_ms": 48.0087000032654,
+          "reused": false
+        },
+        {
+          "route": [
+            "random_model",
+            "model"
+          ],
+          "first_ms": 343.4447000036016,
+          "reopen_ms": 55.438499999581836,
+          "reused": false
+        },
+        {
+          "route": [
+            "random_model",
+            "fit"
+          ],
+          "first_ms": 585.4735000029905,
+          "reopen_ms": 51.13759999949252,
+          "reused": false
+        },
+        {
+          "route": [
+            "estimation",
+            "gaussian"
+          ],
+          "first_ms": 366.0754000011366,
+          "reopen_ms": 55.276799997955095,
+          "reused": false
+        },
+        {
+          "route": [
+            "estimation",
+            "wiener"
+          ],
+          "first_ms": 483.6127999951714,
+          "reopen_ms": 48.40440000407398,
+          "reused": false
+        },
+        {
+          "route": [
+            "estimation",
+            "kalman"
+          ],
+          "first_ms": 567.9975999955786,
+          "reopen_ms": 51.20209999586223,
+          "reused": false
+        },
+        {
+          "route": [
+            "estimation",
+            "adaptive"
+          ],
+          "first_ms": 552.2392999992007,
+          "reopen_ms": 47.081500000786036,
+          "reused": false
+        },
+        {
+          "route": [
+            "statistical_experiment",
+            "campaign"
+          ],
+          "first_ms": 241.13609999767505,
+          "reopen_ms": 55.005700000037905,
+          "reused": false
+        },
+        {
+          "route": [
+            "statistical_experiment",
+            "bootstrap"
+          ],
+          "first_ms": 282.34990000055404,
+          "reopen_ms": 52.213200004189275,
+          "reused": false
+        },
+        {
+          "route": [
+            "inverse_dtft",
+            0
+          ],
+          "first_ms": 390.2772000001278,
+          "reopen_ms": 51.23930000263499,
+          "reused": false
+        },
+        {
+          "route": [
+            "dtft_symbolic",
+            1
+          ],
+          "first_ms": 414.8101999962819,
+          "reopen_ms": 77.85470000089845,
+          "reused": false
+        },
+        {
+          "route": [
+            "signal_product",
+            0
+          ],
+          "first_ms": 823.334499997145,
+          "reopen_ms": 58.74719999701483,
+          "reused": false
+        },
+        {
+          "route": [
+            "fir_window",
+            0
+          ],
+          "first_ms": 724.6840000007069,
+          "reopen_ms": 56.191000003309455,
+          "reused": false
+        },
+        {
+          "route": [
+            "communications",
+            "link"
+          ],
+          "first_ms": 356.3356999948155,
+          "reopen_ms": 45.889499997429084,
+          "reused": false
+        },
+        {
+          "route": [
+            "communications",
+            "sweep"
+          ],
+          "first_ms": 322.14079999539535,
+          "reopen_ms": 46.980399994936306,
+          "reused": false
+        },
+        {
+          "route": [
+            "communications",
+            "modulate"
+          ],
+          "first_ms": 250.98449999495642,
+          "reopen_ms": 51.535800004785415,
+          "reused": false
+        },
+        {
+          "route": [
+            "communications",
+            "pulse"
+          ],
+          "first_ms": 352.46649999317015,
+          "reopen_ms": 50.12659999920288,
+          "reused": false
+        },
+        {
+          "route": [
+            "communications",
+            "awgn"
+          ],
+          "first_ms": 326.97230000485433,
+          "reopen_ms": 54.60119999770541,
+          "reused": false
+        },
+        {
+          "route": [
+            "communications",
+            "multipath"
+          ],
+          "first_ms": 334.3317000035313,
+          "reopen_ms": 51.857700003893115,
+          "reused": false
+        },
+        {
+          "route": [
+            "communications",
+            "fading"
+          ],
+          "first_ms": 312.9371000031824,
+          "reopen_ms": 52.712099997734185,
+          "reused": false
+        },
+        {
+          "route": [
+            "communications",
+            "carrier"
+          ],
+          "first_ms": 306.80369999754475,
+          "reopen_ms": 51.95669999375241,
+          "reused": false
+        },
+        {
+          "route": [
+            "communications",
+            "impairments"
+          ],
+          "first_ms": 321.63589999981923,
+          "reopen_ms": 53.73479999980191,
+          "reused": false
+        },
+        {
+          "route": [
+            "communications",
+            "interference"
+          ],
+          "first_ms": 376.2094999983674,
+          "reopen_ms": 54.98289999377448,
+          "reused": false
+        },
+        {
+          "route": [
+            "communications",
+            "propagation"
+          ],
+          "first_ms": 318.34929999604356,
+          "reopen_ms": 52.29410000174539,
+          "reused": false
+        },
+        {
+          "route": [
+            "communications",
+            "channel_pipeline"
+          ],
+          "first_ms": 319.82219999918016,
+          "reopen_ms": 52.07390000578016,
+          "reused": false
+        },
+        {
+          "route": [
+            "communications",
+            "receive"
+          ],
+          "first_ms": 388.0665000033332,
+          "reopen_ms": 54.2107999935979,
+          "reused": false
+        },
+        {
+          "route": [
+            "communications",
+            "decide"
+          ],
+          "first_ms": 338.60419999837177,
+          "reopen_ms": 52.66229999688221,
+          "reused": false
+        },
+        {
+          "route": [
+            "communications",
+            "measure"
+          ],
+          "first_ms": 415.7874000011361,
+          "reopen_ms": 53.517899999860674,
+          "reused": false
+        },
+        {
+          "route": [
+            "rf",
+            "network"
+          ],
+          "first_ms": 319.7015999976429,
+          "reopen_ms": 51.57340000005206,
+          "reused": false
+        },
+        {
+          "route": [
+            "rf",
+            "line"
+          ],
+          "first_ms": 261.6109000009601,
+          "reopen_ms": 57.55959999805782,
+          "reused": false
+        },
+        {
+          "route": [
+            "rf",
+            "link"
+          ],
+          "first_ms": 313.4675999972387,
+          "reopen_ms": 53.202800001599826,
+          "reused": false
+        },
+        {
+          "route": [
+            "sdr_capture",
+            0
+          ],
+          "first_ms": 582.6451999964775,
+          "reopen_ms": 81.38000000326429,
+          "reused": false
+        },
+        {
+          "route": [
+            "experimental_generate",
+            0
+          ],
+          "first_ms": 239.19559999922058,
+          "reopen_ms": 52.155500001390465,
+          "reused": false
+        },
+        {
+          "route": [
+            "experimental_wavelet",
+            0
+          ],
+          "first_ms": 610.4202999995323,
+          "reopen_ms": 63.83259999711299,
+          "reused": false
+        },
+        {
+          "route": [
+            "instrument_scope",
+            0
+          ],
+          "first_ms": 265.4857000015909,
+          "reopen_ms": 51.938199998403434,
+          "reused": false
+        },
+        {
+          "route": [
+            "numerical_matrix",
+            0
+          ],
+          "first_ms": 185.2714000051492,
+          "reopen_ms": 53.22219999652589,
+          "reused": false
+        },
+        {
+          "route": [
+            "numerical_ode",
+            0
+          ],
+          "first_ms": 252.31039999925997,
+          "reopen_ms": 67.41959999635583,
+          "reused": false
+        },
+        {
+          "route": [
+            "numerical_methods",
+            "calculus"
+          ],
+          "first_ms": 213.43160000105854,
+          "reopen_ms": 62.30189999769209,
+          "reused": false
+        },
+        {
+          "route": [
+            "numerical_methods",
+            "roots"
+          ],
+          "first_ms": 369.46590000297874,
+          "reopen_ms": 60.159200002090074,
+          "reused": false
+        },
+        {
+          "route": [
+            "numerical_field",
+            0
+          ],
+          "first_ms": 224.46560000389582,
+          "reopen_ms": 69.43679999676533,
+          "reused": false
+        },
+        {
+          "route": [
+            "numerical_interpolation",
+            0
+          ],
+          "first_ms": 223.93729999748757,
+          "reopen_ms": 60.46029999561142,
+          "reused": false
+        },
+        {
+          "route": [
+            "numerical_optimization",
+            0
+          ],
+          "first_ms": 248.08849999681115,
+          "reopen_ms": 59.319400003005285,
+          "reused": false
+        }
+      ],
+      "search_matches": 1
+    }
+  ]
+}

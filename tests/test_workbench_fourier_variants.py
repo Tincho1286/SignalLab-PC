@@ -14,6 +14,288 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class FourierVariantContracts(DesktopSessionFixture):
+    def test_series_defaults_and_manual_override_for_both_methods(self):
+        window=self.window()
+        for route,formula,expected_period,expected in (
+            (('fourier',4),'cos(4*pi*t)',.5,[.5,0,.5]),
+            (('fourier',5),'cos(pi*n/2)',4,[0,.5,0,.5]),
+        ):
+            with self.subTest(route=route):
+                window.open_tool(ROUTES[route])
+                page=window.pages[ROUTES[route]];panel=page.panel
+                if route[1]==4:
+                    panel.expression.setText(formula);panel.harmonics.setText('1')
+                    period=panel.period;origin=panel.t0;period_metadata='period_s'
+                else:
+                    entry=page.context.source;entry.expression.setText(formula)
+                    period=entry.series_length.field;origin=entry.origin;period_metadata='period_samples'
+                for method in (0,1):
+                    panel.series_method.setCurrentIndex(method)
+                    # Clearing a manual value restores auto (it must not be
+                    # mistaken for a missing required field).
+                    period.setText('12');period.clear();origin.clear()
+                    window.calculate_active();self.wait_for_calculation(window)
+                    self.assertIsNotNone(panel.result)
+                    self.assertEqual(panel.result.metadata[period_metadata],expected_period)
+                    np.testing.assert_allclose(panel.result.values,expected,atol=1e-13)
+                origin.setText('-2')
+                window.calculate_active();self.wait_for_calculation(window)
+                np.testing.assert_allclose(panel.result.values,expected,atol=1e-13)
+
+    def test_automatic_series_falls_back_and_marks_the_project_signal(self):
+        from unittest.mock import patch
+        from signallab_pc import calculation_mode
+        window=self.window()
+        route=ROUTES['fourier',4]
+        window.open_tool(route)
+        page=window.pages[route]
+        panel=page.panel
+        panel.expression.setText('PulseTrain(t,2,1)+1')
+        panel.harmonics.setText('1')
+        with patch.object(calculation_mode,'ALGEBRAIC_SECONDS',.1):
+            window.calculate_active()
+            self.wait_for_calculation(window)
+        self.assertIn('superó los 30 segundos',panel.report.toPlainText())
+        self.assertEqual(page.context.output.formula_keys,[])
+        stored=window.project.get(page.context.output.result_ids[0])
+        self.assertEqual(stored.metadata['calculation_status'],'approximate')
+        self.assertTrue(stored.metadata['automatic_fallback'])
+        np.testing.assert_allclose(stored.values,[1j/np.pi,1.5,-1j/np.pi],atol=1e-10)
+
+    def test_header_shares_the_method_with_the_formula_and_the_full_values_table(self):
+        window=self.window()
+        window.show()
+        route=ROUTES['dtft_symbolic',0]
+        window.open_tool(route)
+        panel=window.pages[route].panel
+        selector=window.variant_strip
+        method=selector.header_groups[1][1]
+        self.assertTrue(panel.method.isHidden())
+        self.assertEqual(method.currentText(),'Automático')
+        panel.expression.setText('Dirac(n-1)')
+        panel.lower.setText('0')
+        panel.upper.setText('3')
+        panel.numeric_count.setText('5')
+        method.activate_choice(method.findText('Numérico'))
+        self.assertEqual(window.current_operation,route)
+        self.assertEqual(panel.expression.text(),'Dirac(n-1)')
+        window.calculate_active()
+        self.wait_for_calculation(window)
+        self.assertIn('Registro numérico',panel.report.toPlainText())
+        self.assertEqual(panel.output.views.currentIndex(),panel.output.table_index)
+        np.testing.assert_allclose(panel.output.result.values,[-1,1j,1,-1j,-1],atol=1e-12)
+        window.show_tool_help(route)
+        text=window.pages['menu','Biblioteca'].text.toPlainText()
+        self.assertIn('Método en el encabezado',text)
+        for label in ('Automático','Algebraico','Numérico'):
+            self.assertIn(label,text)
+
+    def test_dtft_reuses_one_frequency_grid_for_the_record_and_the_figure(self):
+        window=self.window()
+        window.show()
+        route=ROUTES['dtft_symbolic',0]
+        window.open_tool(route)
+        panel=window.pages[route].panel
+        panel.expression.setText('Dirac(n-1)')
+        panel.lower.setText('0')
+        panel.upper.setText('3')
+        panel.count.setText('9')
+        for method in ('Algebraico','Numérico'):
+            with self.subTest(method=method):
+                panel.start.setText('pi/2')
+                panel.stop.setText('3*pi/2')
+                panel.method.setCurrentText(method)
+                window.calculate_active()
+                self.wait_for_calculation(window)
+                self.assertIsNone(panel.sample_button.menu())
+                panel.sample_button.click()
+                self.wait_for_calculation(window)
+                expected=np.linspace(np.pi/2,3*np.pi/2,9)
+                np.testing.assert_allclose(panel.output.result.axis,expected)
+                np.testing.assert_allclose(panel.output.result.values,np.exp(-1j*expected),atol=1e-12)
+                np.testing.assert_allclose(panel.output.figure.axes[0].get_xlim(),expected[[0,-1]])
+                self.assertEqual(panel.tabs.tabText(panel.tabs.currentIndex()),'Registro numérico')
+                panel.start.setText('0')
+                panel.stop.setText('pi/4')
+                panel.sample_button.click()
+                self.wait_for_calculation(window)
+                np.testing.assert_allclose(panel.output.result.axis,np.linspace(0,np.pi/4,9))
+                np.testing.assert_allclose(panel.output.figure.axes[0].get_xlim(),[0,np.pi/4])
+                panel.output.canvas._signallab_window.hide()
+
+    def test_series_register_contains_every_coefficient_alongside_the_report(self):
+        window=self.window()
+        route=ROUTES['fourier',4]
+        window.open_tool(route)
+        page=window.pages[route]
+        panel=page.panel
+        panel.expression.setText('cos(2*pi*t)')
+        panel.harmonics.setText('14')
+        for method in ('Algebraico','Numérico'):
+            with self.subTest(method=method):
+                panel.series_method.setCurrentText(method)
+                window.calculate_active()
+                self.wait_for_calculation(window)
+                tabs,index,registry=page.context.output.record_tab
+                self.assertTrue(tabs.isTabVisible(index))
+                self.assertEqual(tabs.tabText(index),'Registro numérico')
+                self.assertEqual(tabs.tabText(tabs.currentIndex()),'Informe')
+                self.assertIn('Registro numérico',panel.report.toPlainText())
+                self.assertEqual(registry.model.rowCount(),29)
+                np.testing.assert_array_equal(registry.signals[0].axis,np.arange(-14,15))
+
+    def test_historical_dtft_drafts_restore_the_effective_grid(self):
+        from signallab_pc.session_fields import field_values, restore_fields
+
+        window=self.window()
+        route=ROUTES['dtft_symbolic',0]
+        window.open_tool(route)
+        panel=window.pages[route].panel
+        old=dict(start='0',stop='2*pi',count='11',numeric_start='-2',numeric_stop='3',numeric_count='21')
+        restore_fields(panel,{**old,'method':0},window.project)
+        self.assertEqual(panel.grid_input(),('0','2*pi','11'))
+        restore_fields(panel,{**old,'method':1},window.project)
+        self.assertEqual(panel.grid_input(),('-2','3','21'))
+        self.assertNotIn('numeric_start',field_values(panel,{}))
+
+    def test_both_directions_expose_the_method_on_z_and_laplace(self):
+        window=self.window()
+        window.show()
+        for kind,formula,expected in (
+            ('laplace','exp(-t)*Step(t)',np.array([1/(1-1j),1,1/(1+1j)])),
+            ('z','Dirac(n-1)',np.exp(-1j*np.arange(-1,2))),
+        ):
+            with self.subTest(kind=kind):
+                route=ROUTES['transform_lab',kind]
+                window.open_tool(route)
+                panel=window.pages[route].panel
+                direction,method=[row[1] for row in window.variant_strip.header_groups]
+                self.assertTrue(panel.method.isHidden())
+                self.assertTrue(panel.direction_row.isHidden())
+                self.assertEqual(direction.currentText(),'Directa')
+                direction.activate_choice(1)
+                self.assertEqual(panel.mode.currentIndex(),1)
+                self.assertEqual(method.currentText(),'Automático')
+                direction.activate_choice(0)
+                panel.expression.setText(formula)
+                if kind=='z':
+                    panel.lower.setText('-1')
+                    panel.upper.setText('2')
+                panel.direct_start.setText('-1')
+                panel.direct_stop.setText('1')
+                panel.direct_count.setText('3')
+                method.activate_choice(method.findText('Numérico'))
+                window.calculate_active()
+                self.wait_for_calculation(window)
+                self.assertEqual(panel.tabs.currentIndex(),0)
+                self.assertIn('Registro numérico',panel.report.toPlainText())
+                self.assertEqual(panel.output.views.currentIndex(),panel.output.table_index)
+                np.testing.assert_allclose(panel.output.result.values,expected,atol=1e-9)
+                direction.activate_choice(1)
+                self.assertEqual(method.currentText(),'Numérico')
+                if kind=='z':
+                    panel.start.setText('0')
+                    panel.count.setText('3')
+                    inverse=np.array([1.,.5,.25])
+                else:
+                    panel.numeric_stop.setText('1')
+                    panel.numeric_count.setText('3')
+                    inverse=np.exp(-np.linspace(.1,1,3))
+                window.calculate_active()
+                self.wait_for_calculation(window)
+                np.testing.assert_allclose(panel.output.result.values,inverse,atol=1e-8)
+                selector=window.variant_strip
+                selector.prepare_short_menu()
+                self.assertEqual([action.text() for action in selector.short_choice.menu().actions()],
+                                 ['Dirección','Método'])
+
+    def test_forced_numeric_dtft_inverse_publishes_a_signal_without_a_formula(self):
+        window=self.window()
+        route=ROUTES['dtft_symbolic',1]
+        window.open_tool(route)
+        panel=window.pages[route].panel
+        panel.method.setCurrentText('Numérico')
+        panel.expression.setText('exp(-2*i*w)')
+        panel.numeric_start.setText('0')
+        panel.numeric_count.setText('5')
+        window.calculate_active()
+        self.wait_for_calculation(window)
+        self.assertEqual(panel.tabs.currentIndex(),0)
+        self.assertIn('es una aproximación',panel.report.toPlainText())
+        self.assertIsNone(panel.last)
+        key=panel.output.result_ids[0]
+        signal=window.project.get(key)
+        self.assertEqual(signal.metadata['calculation_status'],'approximate')
+        self.assertFalse(signal.metadata['automatic_fallback'])
+        np.testing.assert_allclose(signal.values,[0,0,1,0,0],atol=1e-12)
+
+    def test_discrete_series_defaults_to_an_exact_coefficient_with_cas_reuse(self):
+        from signallab_pc.series_algebra import K
+        window=self.window();route=ROUTES['fourier',5];window.open_tool(route)
+        page=window.pages[route];panel=page.panel
+        self.assertEqual(panel.series_method.currentText(),'Automático')
+        page.context.source.mode.setCurrentIndex(1)
+        page.context.source.samples.setText('1, 0, -1, 0')
+        page.context.source.origin.setText('0')
+        window.calculate_active();self.wait_for_calculation(window)
+        self.assertIn('Coeficientes algebraicos',panel.report.toPlainText())
+        key=dict(page.context.output.formula_keys)['Coeficientes a[k]']
+        expression=restore(window.project.get(key)['result']['cas_encoded'])
+        self.assertEqual(sp.simplify(expression.subs(K,1)),sp.Rational(1,2))
+        self.assertEqual(sp.simplify(expression.subs(K,0)),0)
+        np.testing.assert_allclose(panel.result.values,[0,.5,0,.5])
+
+    def test_symbolic_discrete_series_is_not_blocked_by_a_missing_numerical_amplitude(self):
+        from signallab_pc.series_algebra import K
+        window=self.window();route=ROUTES['fourier',5];window.open_tool(route)
+        page=window.pages[route];entry=page.context.source
+        entry.expression.setText('a*cos(pi*n/2)');entry.series_length.field.setText('4')
+        window.calculate_active();self.wait_for_calculation(window)
+        self.assertIsNone(page.panel.result)
+        key=dict(page.context.output.formula_keys)['Coeficientes a[k]']
+        expression=restore(window.project.get(key)['result']['cas_encoded'])
+        self.assertEqual(str(expression.subs(K,1)),'a/2')
+
+    def test_algebraic_series_reuses_exact_coefficients_and_reconstruction(self):
+        from signallab_pc.series_algebra import K
+        window=self.window()
+        route=ROUTES['fourier',4]
+        window.open_tool(route)
+        page=window.pages[route]
+        panel=page.panel
+        self.assertTrue(panel.nt.isHidden())
+        panel.series_method.setCurrentIndex(1)
+        self.assertFalse(panel.nt.isHidden())
+        panel.series_method.setCurrentIndex(0)
+        panel.expression.setText('PulseTrain(t,2,1)+1')
+        panel.harmonics.setText('1')
+        window.calculate_active()
+        self.wait_for_calculation(window)
+        np.testing.assert_allclose(panel.result.values,[1j/np.pi,1.5,-1j/np.pi],atol=1e-15)
+        self.assertEqual(panel.result.metadata['period_s'],2)
+        self.assertIn('Reconstrucción con los armónicos elegidos',panel.report.toPlainText())
+        exact=dict(page.context.output.formula_keys)
+        coefficient=window.project.get(exact['Coeficientes c[k]'])
+        labelled=restore(coefficient['result']['cas_encoded'])
+        self.assertEqual(labelled.subs(K,0),sp.Rational(3,2))
+        self.assertEqual(window.project.dependencies()[exact['Coeficientes c[k]']],(exact['Reconstrucción algebraica'],))
+
+    def test_dft_preview_uses_list_length_and_shows_padding_or_truncation(self):
+        window=self.window()
+        route=ROUTES['basic','dft']
+        window.open_tool(route)
+        page=window.pages[route]
+        page.first.mode.setCurrentIndex(1)
+        page.first.samples.setText('1, 2, 1')
+        page.dft_length.setText('5')
+        self.assertIn('Se observan 3 de 3 muestras',page.dft_study.spacing.text())
+        self.assertIn('2 ceros',page.dft_study.spacing.text())
+        page.dft_length.setText('2')
+        self.assertIn('Se observan 2 de 3 muestras',page.dft_study.spacing.text())
+        self.assertIn('inicio del registro',page.dft_study.spacing.text())
+        page.dft_observed.setText('3')
+        self.assertIn('N debe ser mayor o igual',page.dft_study.spacing.text())
+
     def test_direct_dft_adjusts_window_and_resolution_in_the_same_workspace(self):
         from scipy.signal.windows import hann
 
@@ -28,6 +310,9 @@ class FourierVariantContracts(DesktopSessionFixture):
         self.assertEqual(window.current_operation, route)
         calculation = window.variant_strip.selectors[2][1]
         self.assertEqual(calculation.findText('Ventanas y resolución'), -1)
+        method=window.variant_strip.header_groups[1][1]
+        self.assertEqual(method.currentText(),'Numérico')
+        self.assertFalse(method.isEnabled())
         page = window.pages[route]
         source = Signal([1, 2, 3, 4, 5, 6], -3, metadata={
             'sample_rate_hz': 16, 'time_start_s': .25, 'amplitude_units': 'V',

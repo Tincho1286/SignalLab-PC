@@ -196,8 +196,12 @@ def _inverse_delayed_principal_value(term,frequency,index):
     if not isinstance(period,sp.Integer):return None
     coefficient,delay=pair
     position=index-delay
+    # On integer indices, sign(n) is the difference of two inclusive steps.
+    # Unlike sign(n).rewrite(Abs), this cannot manufacture 0/0 at the origin
+    # when SymPy later combines the comb, PV term and ordinary contribution.
+    direction=sp.Heaviside(position-1,1)-sp.Heaviside(-position-1,1) if position.is_integer is True else sp.sign(position)
     return (2*sp.pi*sp.I*orientation*coefficient*sp.exp(sp.I*origin*position)
-            *sp.sign(position)*sp.KroneckerDelta(sp.Mod(position,period),0))
+            *direction*sp.KroneckerDelta(sp.Mod(position,period),0))
 
 
 def inverse_periodic_impulses(value,frequency,index,lower,upper):
@@ -240,6 +244,7 @@ def inverse_periodic_impulses(value,frequency,index,lower,upper):
 
 def fourier_pairs(value,variable,output,*,inverse=False):
     """Extract certified distributions without breaking ordinary cancellations."""
+    from .algebraic_carriers import exponential_expansion
     from .periodic_signals import ImpulseTrain, affine_train_term, wrapped_period
 
     known=[];remaining=[];kernel=sp.exp((sp.I if inverse else -sp.I)*variable*output)
@@ -300,11 +305,9 @@ def fourier_pairs(value,variable,output,*,inverse=False):
             remaining.append(term);continue
         direct=polynomial_pair(term)
         if direct is not None:known.append(direct);continue
-        # Rewrite trigonometric carriers only. Rewriting all powers can turn
-        # t**2 into exp(2*log(t)), losing even the basic polynomial table.
-        trigonometric=term.replace(lambda node:node.func in (sp.sin,sp.cos),lambda node:node.rewrite(sp.exp))
-        rewritten=sp.Add.make_args(sp.expand(trigonometric,power_base=False,power_exp=False))
-        candidates=[polynomial_pair(item) for item in rewritten]
+        expanded=exponential_expansion(term,variable)
+        if expanded is None:remaining.append(term);continue
+        candidates=[polynomial_pair(item) for item in sp.Add.make_args(expanded)]
         if all(item is not None for item in candidates):known.extend(candidates)
         else:remaining.append(term)
     return sp.Add(*known),sp.Add(*remaining)
@@ -361,6 +364,7 @@ def _rational_laplace(value, variable, output):
 
 def ordinary_laplace(value, variable, output, *, split_support=True):
     """Apply an exponential translation after the base transform is evaluated."""
+    from .algebraic_carriers import exponential_expansion
     from .jobs import checkpoint
 
     if split_support and value.has(sp.Heaviside, sp.Piecewise, sp.Abs, sp.sign):
@@ -389,6 +393,14 @@ def ordinary_laplace(value, variable, output, *, split_support=True):
                     conditions.append(condition)
             return sp.Add(*pieces), sp.Max(-sp.oo,*planes), sp.And(*conditions)
 
+    # Keep the native entries for single sinusoids and use linearity for
+    # products and powers that are outside those entries.
+    if value.has(sp.sin,sp.cos,sp.sinh,sp.cosh) and any(
+            term.count(lambda node: node.func in (sp.sin,sp.cos,sp.sinh,sp.cosh))>1
+            or any(power.base.has(sp.sin,sp.cos,sp.sinh,sp.cosh) and power.exp.is_Integer and power.exp>1
+                   for power in term.atoms(sp.Pow)) for term in sp.Add.make_args(value)):
+        expanded = exponential_expansion(value, variable)
+        if expanded is not None:value = expanded
     components = {}
     for term in sp.Add.make_args(sp.expand_mul(value)):
         if term == 0:

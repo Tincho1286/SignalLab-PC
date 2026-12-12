@@ -1,6 +1,5 @@
 """Interfaz de escritorio SignalLab PC (primera entrega)."""
 
-import sys
 import threading
 import textwrap
 from pathlib import Path
@@ -43,8 +42,23 @@ class _OperationWorker(QRunnable):
         self.signals = _WorkerSignals()
 
     def run(self):
+        from time import monotonic
+
+        last_progress = None
+        next_update = 0.0
+
+        def report_progress(progress):
+            nonlocal last_progress, next_update
+            if progress == last_progress:
+                return
+            now = monotonic()
+            if now >= next_update:
+                last_progress = progress
+                next_update = now + .08
+                self.signals.progressed.emit(self, progress)
+
         try:
-            jobs.bind(self.cancel_event, lambda progress: self.signals.progressed.emit(self, progress))
+            jobs.bind(self.cancel_event, report_progress)
             jobs.checkpoint()
             result = self.function()
             jobs.checkpoint()
@@ -475,9 +489,10 @@ class SignalLabWindow(QMainWindow):
             suffix += 1
         self.signal_bank[key] = signal
 
-    def _set_signal(self, signal: Signal):
+    def _set_signal(self, signal: Signal, *, additional=()):
         self.signal = signal; self.last_path = None
         self._remember_signal(signal)
+        for value in additional:self._remember_signal(value)
         self.table_offset = 0
         self._refresh()
 
@@ -654,7 +669,7 @@ class SignalLabWindow(QMainWindow):
                 lambda result: self._operation_succeeded(result, f"Resultado {operation} · convención y escala registradas en metadatos."))
         except Exception as exc: QMessageBox.warning(self, "Operación no aplicada", str(exc))
 
-    def _run_operation(self, message, function, on_success, *, input_context=False, progress_label=None):
+    def _run_operation(self, message, function, on_success, *, input_context=False, progress_label=None, on_start=None):
         if self._workers:
             QMessageBox.information(self, "Cálculo en curso", "Esperá el resultado antes de iniciar otro cálculo.")
             return
@@ -665,14 +680,17 @@ class SignalLabWindow(QMainWindow):
         worker.origin=getattr(self,'current_operation',None)
         worker.input_context = input_context
         worker.last_progress = -1
-        self.cancel_button.setEnabled(True)
-        self.cancel_button.setVisible(True)
-        self._workers.append(worker)
         worker.signals.progressed.connect(self._worker_progress, Qt.ConnectionType.QueuedConnection)
         worker.signals.finished.connect(self._worker_finished, Qt.ConnectionType.QueuedConnection)
         worker.signals.failed.connect(self._worker_failed, Qt.ConnectionType.QueuedConnection)
+        if on_start is not None:
+            on_start(worker)
+        self.cancel_button.setEnabled(True)
+        self.cancel_button.setVisible(True)
+        self._workers.append(worker)
         self.statusBar().showMessage(message)
         self._thread_pool.start(worker)
+        return worker
 
     def _cancel_operations(self):
         for worker in self._workers:
@@ -823,22 +841,8 @@ class SignalLabWindow(QMainWindow):
 
 
 def main():
-    # Stable identity lets Windows associate all windows with the portable icon.
-    if sys.platform=='win32':
-        import ctypes
-        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID('SignalLab.PC.Desktop')
-    from .desktop_settings import apply_interface_scale
-    apply_interface_scale()
-    app = QApplication(sys.argv)
-    from PySide6.QtGui import QIcon
-    app.setWindowIcon(QIcon(str(Path(__file__).parent/'assets'/'signallab.ico')))
-    app.setStyle("Fusion")
-    app.setApplicationName("SignalLab PC")
-    from .runtime_diagnostics import install_exception_hook
-    install_exception_hook(app)
-    from .workbench import WorkbenchWindow
-    window = WorkbenchWindow(); window.show()
-    raise SystemExit(app.exec())
+    from .desktop_startup import main as start_desktop
+    raise SystemExit(start_desktop())
 
 
 

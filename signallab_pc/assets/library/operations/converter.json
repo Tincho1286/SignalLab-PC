@@ -1,0 +1,631 @@
+{
+  "version": 1,
+  "field_sets": {
+    "common": {
+      "fields": {
+        "mode": "Elegí conversión ADC, reconstrucción DAC, calidad espectral o estudio de sobremuestreo."
+      },
+      "field_labels": {
+        "mode": "Operación"
+      }
+    },
+    "range": {
+      "fields": {
+        "bits": "Entero entre 1 y 16. B bits generan 2ᴮ códigos y fijan el paso junto con el rango.",
+        "low": "Tensión inferior nominal del rango antes de aplicar los errores del conversor.",
+        "high": "Tensión superior nominal, estrictamente mayor que la inferior.",
+        "gain": "Factor positivo del conversor. Uno representa la escala nominal.",
+        "offset": "Tensión que traslada las transiciones o los niveles según el modelo."
+      },
+      "field_labels": {
+        "bits": "Resolución (bits)",
+        "low": "Extremo inferior (V)",
+        "high": "Extremo superior (V)",
+        "gain": "Ganancia",
+        "offset": "Offset (V)"
+      }
+    },
+    "adc": {
+      "fields": {
+        "adc_source": "Forma continua muestrea a instantes nuevos. Muestras de un registro cuantiza datos ya discretizados.",
+        "noise": "Desviación estándar del ruido aditivo de entrada. Cero lo desactiva.",
+        "seed": "Entero no negativo que permite repetir el ruido y, en una forma continua, el jitter.",
+        "deviations": "Un desvío por transición interior ordenada. Vacío usa los umbrales ideales. Dos transiciones iguales dejan un código sin intervalo."
+      },
+      "field_labels": {
+        "adc_source": "Entrada del ADC",
+        "noise": "Ruido RMS (V)",
+        "seed": "Semilla de ruido",
+        "deviations": "Desvíos en LSB separados por coma"
+      }
+    },
+    "acquisition": {
+      "fields": {
+        "time_grid": "Reloj uniforme separa las muestras en 1/Fs. Instantes explícitos evalúa las posiciones indicadas en la lista.",
+        "jitter": "Desviación de la perturbación temporal aleatoria. En cero, los instantes efectivos son los nominales.",
+        "aperture": "Duración de la ventana de promedio alrededor del instante efectivo. Cero evalúa la forma en un punto."
+      },
+      "field_labels": {
+        "time_grid": "Tiempos de muestreo",
+        "jitter": "Jitter RMS (s)",
+        "aperture": "Apertura (s)"
+      }
+    },
+    "clock": {
+      "fields": {
+        "rate": "Fs positiva. Si ya hay un reloj en el registro de entrada, se usa ese reloj.",
+        "start": "Instante de la primera muestra de salida. Vacío usa la referencia del registro o la convención del modelo."
+      },
+      "field_labels": {
+        "rate": "Frecuencia de muestreo (Hz)",
+        "start": "Primera muestra (s)"
+      }
+    },
+    "continuous": {
+      "fields": {
+        "continuous_source_formula": "Definí la forma de onda mediante una expresión en t.",
+        "continuous_source_samples": "Cargá los valores de la forma de onda en orden.",
+        "continuous_source_file": "Importá un registro temporal continuo compatible.",
+        "continuous_source_results": "Reutilizá la forma de onda desde el proyecto.",
+        "continuous_formula_mode": "Se evalúa la expresión en toda la rejilla indicada.",
+        "continuous_pieces_mode": "Definí valores y condiciones de cada intervalo.",
+        "continuous_pieces": "En cada punto gana la primera condición verdadera.",
+        "continuous_other": "Valor de la señal cuando no se cumple ninguna condición.",
+        "continuous_formula": "Usá t en segundos en la fórmula.",
+        "continuous_preview": "Comprobá la expresión y sus tramos.",
+        "continuous_samples": "Ingresá un valor real por posición en la rejilla.",
+        "continuous_origin": "Primer instante de la rejilla en segundos.",
+        "continuous_count": "Longitud de la rejilla usada al evaluar la fórmula.",
+        "continuous_recent": "Seleccioná un registro temporal de los resultados recientes.",
+        "continuous_step": "Separación de los puntos de la forma de onda de entrada, anterior al muestreo del conversor."
+      },
+      "field_labels": {
+        "continuous_source_formula": "Expresión",
+        "continuous_source_samples": "Muestras",
+        "continuous_source_file": "Archivo",
+        "continuous_source_results": "Resultados",
+        "continuous_formula_mode": "Fórmula",
+        "continuous_pieces_mode": "Por tramos",
+        "continuous_pieces": "Valor y Cuando",
+        "continuous_other": "En los demás casos",
+        "continuous_formula": "Expresión temporal",
+        "continuous_preview": "Vista previa",
+        "continuous_samples": "Valores separados por coma",
+        "continuous_origin": "Origen del registro",
+        "continuous_count": "Cantidad de puntos",
+        "continuous_recent": "Reutilizar señal",
+        "continuous_step": "Paso Δt (s)"
+      }
+    },
+    "discrete": {
+      "fields": {
+        "discrete_source_formula": "Definí el registro real mediante una expresión en n.",
+        "discrete_source_samples": "Cargá los valores de el registro real en orden.",
+        "discrete_source_file": "Importá un registro temporal discreto compatible.",
+        "discrete_source_results": "Reutilizá el registro real desde el proyecto.",
+        "discrete_formula_mode": "Se evalúa la expresión en toda la rejilla indicada.",
+        "discrete_pieces_mode": "Definí valores y condiciones de cada intervalo.",
+        "discrete_pieces": "En cada punto gana la primera condición verdadera.",
+        "discrete_other": "Valor de la señal cuando no se cumple ninguna condición.",
+        "discrete_formula": "Usá n entero en la fórmula.",
+        "discrete_preview": "Comprobá la expresión y sus tramos.",
+        "discrete_samples": "Ingresá un valor real por posición en la rejilla.",
+        "discrete_origin": "Índice entero de la primera muestra.",
+        "discrete_count": "Longitud de la rejilla usada al evaluar la fórmula.",
+        "discrete_recent": "Seleccioná un registro temporal de los resultados recientes."
+      },
+      "field_labels": {
+        "discrete_source_formula": "Expresión",
+        "discrete_source_samples": "Muestras",
+        "discrete_source_file": "Archivo",
+        "discrete_source_results": "Resultados",
+        "discrete_formula_mode": "Fórmula",
+        "discrete_pieces_mode": "Por tramos",
+        "discrete_pieces": "Valor y Cuando",
+        "discrete_other": "En los demás casos",
+        "discrete_formula": "Expresión temporal",
+        "discrete_preview": "Vista previa",
+        "discrete_samples": "Valores separados por coma",
+        "discrete_origin": "Origen del registro",
+        "discrete_count": "Cantidad de puntos",
+        "discrete_recent": "Reutilizar señal"
+      }
+    },
+    "digital": {
+      "fields": {
+        "dac_source_formula": "Definí los códigos del DAC mediante una expresión en n.",
+        "dac_source_samples": "Cargá los valores de los códigos del DAC en orden.",
+        "dac_source_file": "Importá un registro temporal discreto compatible.",
+        "dac_source_results": "Reutilizá los códigos del DAC desde el proyecto.",
+        "dac_formula_mode": "Se evalúa la expresión en toda la rejilla indicada.",
+        "dac_pieces_mode": "Definí valores y condiciones de cada intervalo.",
+        "dac_pieces": "En cada punto gana la primera condición verdadera.",
+        "dac_other": "Valor de la señal cuando no se cumple ninguna condición.",
+        "dac_formula": "Usá n entero en la fórmula.",
+        "dac_preview": "Comprobá la expresión y sus tramos.",
+        "dac_samples": "Ingresá un código entero sin signo por posición.",
+        "dac_origin": "Índice entero de la primera muestra.",
+        "dac_count": "Longitud de la rejilla usada al evaluar la fórmula.",
+        "dac_recent": "Seleccioná un registro temporal de los resultados recientes."
+      },
+      "field_labels": {
+        "dac_source_formula": "Expresión",
+        "dac_source_samples": "Muestras",
+        "dac_source_file": "Archivo",
+        "dac_source_results": "Resultados",
+        "dac_formula_mode": "Fórmula",
+        "dac_pieces_mode": "Por tramos",
+        "dac_pieces": "Valor y Cuando",
+        "dac_other": "En los demás casos",
+        "dac_formula": "Expresión temporal",
+        "dac_preview": "Vista previa",
+        "dac_samples": "Valores separados por coma",
+        "dac_origin": "Origen del registro",
+        "dac_count": "Cantidad de puntos",
+        "dac_recent": "Reutilizar señal"
+      }
+    },
+    "dac": {
+      "fields": {
+        "reconstruction": "Elegí retención, interpolación lineal o interpolación sinc truncada al registro.",
+        "factor": "Número entero de divisiones de cada intervalo entre códigos. Cambia la presentación de la forma reconstruida y conserva el reloj de códigos.",
+        "deviations": "Un desvío por código de salida, en orden desde el 0. Vacío usa los niveles ideales.",
+        "start": "Vacío usa el tiempo de entrada. Si falta, usa el primer índice dividido por Fs."
+      },
+      "field_labels": {
+        "reconstruction": "Reconstrucción DAC",
+        "factor": "Puntos por intervalo DAC",
+        "deviations": "Desvíos en LSB separados por coma",
+        "start": "Primera muestra (s)"
+      }
+    },
+    "metrics": {
+      "fields": {
+        "fundamental": "Frecuencia conocida de la componente fundamental que querés medir. Debe quedar entre cero y Nyquist.",
+        "window_fft": "Rectangular para un tono coherente. Para un tono entre bins, una ventana reduce la fuga a cambio de ensanchar el lóbulo principal.",
+        "harmonics": "Último número de armónico incluido al separar distorsión. Los armónicos se pliegan a la banda de Nyquist.",
+        "noise_from": "Borde inferior de la banda usada para integrar ruido, entre cero y Nyquist.",
+        "noise_to": "Borde superior. Vacío llega a Nyquist. Debe ser mayor que el borde inferior.",
+        "radius": "Número de bins que se agregan a cada lado para estimar la potencia del lóbulo. Vacío usa un ancho acorde a la ventana.",
+        "full_scale": "Amplitud de pico de un seno a escala completa, con las mismas unidades que el registro."
+      },
+      "field_labels": {
+        "fundamental": "Frecuencia del tono (Hz)",
+        "window_fft": "Ventana FFT",
+        "harmonics": "Medir hasta el armónico",
+        "noise_from": "Inicio de banda para medir (Hz)",
+        "noise_to": "Fin de banda para medir (Hz)",
+        "radius": "Bins a cada lado del tono",
+        "full_scale": "Pico de escala completa para ENOB"
+      }
+    },
+    "over": {
+      "fields": {
+        "oversampling": "Elegí cuantizador con dither o la simulación sigma-delta bipolar de primer orden.",
+        "osr": "Entero que fija la tasa final Fs/OSR y el borde de banda Fs/(2·OSR).",
+        "decimate": "Aplica un pasa bajos antes de bajar la tasa. La secuencia sobremuestreada sigue disponible."
+      },
+      "field_labels": {
+        "oversampling": "Modelo",
+        "osr": "Relación de sobremuestreo",
+        "decimate": "Filtrar y decimar a Fs / OSR"
+      }
+    },
+    "dither": {
+      "fields": {
+        "distribution": "Elegí ruido uniforme, triangular o sin dither. Se agrega antes de cuantizar y se conserva la semilla para repetir el ensayo.",
+        "subtractive": "Sustrae la misma perturbación después de cuantizar. Permite comparar el error sustractivo con el de un dither directo.",
+        "seed": "Entero no negativo que fija la perturbación para reproducir la comparación.",
+        "fraction": "Determina el paso de amplitud 2⁻ᶠ del cuantizador IQ."
+      },
+      "field_labels": {
+        "distribution": "Dither",
+        "subtractive": "Restar el mismo dither de la salida",
+        "seed": "Semilla de ruido",
+        "fraction": "Bits fraccionarios del cuantizador"
+      }
+    },
+    "sigma": {
+      "fields": {
+        "sigma_level": "Nivel positivo A. El modulador representa sus dos estados de salida con +A y −A."
+      },
+      "field_labels": {
+        "sigma_level": "Nivel bipolar de salida"
+      }
+    }
+  },
+  "reference_sets": {
+    "transfer": [
+      [
+        "Analog Devices · Transferencia y linealidad",
+        "https://www.analog.com/media/en/training-seminars/tutorials/MT-010.pdf"
+      ]
+    ],
+    "spectrum": [
+      [
+        "Analog Devices · SINAD, ENOB, SNR, THD y SFDR",
+        "https://www.analog.com/media/en/training-seminars/tutorials/MT-003.pdf"
+      ]
+    ]
+  },
+  "guides": [
+    {
+      "route": [
+        "converter",
+        0
+      ],
+      "id": "adquisicion-adc",
+      "title": "ADC con reloj uniforme",
+      "summary": "Simulá el paso de representaciones de tensión a códigos con una escala conocida.",
+      "when": {
+        "mode": "adc",
+        "adc_source": "continuous",
+        "time_grid": "uniform"
+      },
+      "field_sets": [
+        "common",
+        "range",
+        "adc",
+        "acquisition",
+        "continuous",
+        "clock"
+      ],
+      "fields": {
+        "count": "Cantidad entera de adquisiciones. El último instante nominal es t₀+(N−1)/Fs."
+      },
+      "field_labels": {
+        "count": "Cantidad de muestras"
+      },
+      "diagram": "Umbrales, niveles y reconstrucción",
+      "figure_sections": {
+        "Umbrales, niveles y reconstrucción": "Conversión y reloj"
+      },
+      "references": "transfer",
+      "blocks": [
+        [
+          "Relación matemática",
+          "Delta = (V_max-V_min)/2^B\nV_q = V_min+(c+1/2)*Delta"
+        ],
+        [
+          "Conversión y reloj",
+          "El reloj uniforme fija los instantes nominales. La apertura toma un promedio de la forma sobre la rejilla de entrada y el jitter puede desplazar las lecturas."
+        ]
+      ],
+      "procedure": "Cargá la entrada, elegí el reloj o los tiempos y completá resolución y extremos. Ajustá los errores de calibración sólo si querés incluirlos.",
+      "reading": "El informe distingue niveles representativos, códigos y error. Revisá los sobrepasos de los extremos y las transiciones antes de utilizar los códigos.",
+      "limits": "El modelo ideal da niveles en el centro de cada intervalo. Los valores fuera de escala se saturan. Los desvíos de transiciones deben conservar un orden no decreciente.",
+      "example": "Forma 4t+0,25 V, Fs=4 Hz, cuatro muestras y rango de 0 a 4 V. Dos bits y condiciones ideales. Códigos [0,1,2,3] y niveles [0.5,1.5,2.5,3.5] V."
+    },
+    {
+      "route": [
+        "converter",
+        0
+      ],
+      "id": "adc-instantes",
+      "title": "ADC en instantes explícitos",
+      "summary": "Simulá el paso de representaciones de tensión a códigos con una escala conocida.",
+      "when": {
+        "mode": "adc",
+        "adc_source": "continuous",
+        "time_grid": "explicit"
+      },
+      "field_sets": [
+        "common",
+        "range",
+        "adc",
+        "acquisition",
+        "continuous"
+      ],
+      "fields": {
+        "times": "Ingresá los tiempos en orden estrictamente creciente y dentro del intervalo representado por la forma de onda."
+      },
+      "field_labels": {
+        "times": "Instantes en segundos separados por coma"
+      },
+      "diagram": "Umbrales, niveles y reconstrucción",
+      "figure_sections": {
+        "Umbrales, niveles y reconstrucción": "Conversión y reloj"
+      },
+      "references": "transfer",
+      "blocks": [
+        [
+          "Relación matemática",
+          "Delta = (V_max-V_min)/2^B\nV_q = V_min+(c+1/2)*Delta"
+        ],
+        [
+          "Conversión y reloj",
+          "Los tiempos pueden estar desigualmente espaciados. Una lista irregular guarda tiempos explícitos y carece de una única Fs válida."
+        ]
+      ],
+      "procedure": "Cargá la entrada, elegí el reloj o los tiempos y completá resolución y extremos. Ajustá los errores de calibración sólo si querés incluirlos.",
+      "reading": "El informe distingue niveles representativos, códigos y error. Revisá los sobrepasos de los extremos y las transiciones antes de utilizar los códigos.",
+      "limits": "El modelo ideal da niveles en el centro de cada intervalo. Los valores fuera de escala se saturan. Los desvíos de transiciones deben conservar un orden no decreciente.",
+      "example": "Forma 4t+0,25 V, tiempos [0,0.25,0.75] s y rango 0 a 4 V. Dos bits y condiciones ideales. Códigos [0,1,3] y niveles [0.5,1.5,3.5] V."
+    },
+    {
+      "route": [
+        "converter",
+        0
+      ],
+      "id": "adc-registro",
+      "title": "ADC sobre registro discreto",
+      "summary": "Simulá el paso de representaciones de tensión a códigos con una escala conocida.",
+      "when": {
+        "mode": "adc",
+        "adc_source": "discrete"
+      },
+      "field_sets": [
+        "common",
+        "range",
+        "adc",
+        "discrete",
+        "clock"
+      ],
+      "fields": {},
+      "field_labels": {},
+      "diagram": "Umbrales, niveles y reconstrucción",
+      "figure_sections": {
+        "Umbrales, niveles y reconstrucción": "Conversión y reloj"
+      },
+      "references": "transfer",
+      "blocks": [
+        [
+          "Relación matemática",
+          "Delta = (V_max-V_min)/2^B\nV_q = V_min+(c+1/2)*Delta"
+        ],
+        [
+          "Conversión y reloj",
+          "El ADC aplica los umbrales a muestras disponibles. La operación conserva el eje del registro y puede agregar ruido de amplitud."
+        ]
+      ],
+      "procedure": "Cargá la entrada, elegí el reloj o los tiempos y completá resolución y extremos. Ajustá los errores de calibración sólo si querés incluirlos.",
+      "reading": "El informe distingue niveles representativos, códigos y error. Revisá los sobrepasos de los extremos y las transiciones antes de utilizar los códigos.",
+      "limits": "El modelo ideal da niveles en el centro de cada intervalo. Los valores fuera de escala se saturan. Los desvíos de transiciones deben conservar un orden no decreciente.",
+      "example": "Registro [0.7,1.7,2.7,3.7] V a 16 Hz con rango 0 a 4 V. Dos bits y condiciones ideales. Códigos [0,1,2,3] y niveles [0.5,1.5,2.5,3.5] V."
+    },
+    {
+      "route": [
+        "converter",
+        0
+      ],
+      "id": "reconstruccion-dac",
+      "title": "DAC por retención ZOH",
+      "summary": "Transformá códigos digitales en una forma de tensión sobre una rejilla física.",
+      "when": {
+        "mode": "dac",
+        "reconstruction": "zoh"
+      },
+      "field_sets": [
+        "common",
+        "range",
+        "clock",
+        "digital",
+        "dac"
+      ],
+      "fields": {},
+      "field_labels": {},
+      "diagram": "Umbrales, niveles y reconstrucción",
+      "figure_sections": {
+        "Umbrales, niveles y reconstrucción": "Conversión y reloj"
+      },
+      "references": "transfer",
+      "blocks": [
+        [
+          "Relación matemática",
+          "y(t) = V_c[k]"
+        ],
+        [
+          "Conversión y reloj",
+          "La salida conserva cada nivel desde su instante hasta el siguiente código. Los cambios ocurren en los instantes del reloj."
+        ]
+      ],
+      "procedure": "Cargá los códigos, seleccioná la escala y definí la reconstrucción y el reloj. Consultá los niveles junto a la salida reconstruida.",
+      "reading": "Compará el valor en los instantes de código y el comportamiento entre puntos. Cambiar la densidad de dibujo no cambia la tasa de códigos.",
+      "limits": "Todos los códigos deben ser enteros entre cero y 2ᴮ−1. La reconstrucción sinc usa una suma finita. En los extremos depende de ese truncamiento.",
+      "example": "Códigos [0,1,2,3] a 16 Hz, dos bits y escala 0 a 4 V. Forma [0.5,0.5,1.5,1.5,2.5,2.5,3.5] V con dos puntos por intervalo."
+    },
+    {
+      "route": [
+        "converter",
+        0
+      ],
+      "id": "dac-lineal",
+      "title": "DAC con interpolación lineal",
+      "summary": "Transformá códigos digitales en una forma de tensión sobre una rejilla física.",
+      "when": {
+        "mode": "dac",
+        "reconstruction": "linear"
+      },
+      "field_sets": [
+        "common",
+        "range",
+        "clock",
+        "digital",
+        "dac"
+      ],
+      "fields": {},
+      "field_labels": {},
+      "diagram": "Umbrales, niveles y reconstrucción",
+      "figure_sections": {
+        "Umbrales, niveles y reconstrucción": "Conversión y reloj"
+      },
+      "references": "transfer",
+      "blocks": [
+        [
+          "Relación matemática",
+          "y(t) = (1-alpha)*V_k+alpha*V_next"
+        ],
+        [
+          "Conversión y reloj",
+          "Cada intervalo une dos niveles consecutivos por una recta. La reconstrucción pasa exactamente por las tensiones en los instantes de los códigos."
+        ]
+      ],
+      "procedure": "Cargá los códigos, seleccioná la escala y definí la reconstrucción y el reloj. Consultá los niveles junto a la salida reconstruida.",
+      "reading": "Compará el valor en los instantes de código y el comportamiento entre puntos. Cambiar la densidad de dibujo no cambia la tasa de códigos.",
+      "limits": "Todos los códigos deben ser enteros entre cero y 2ᴮ−1. La reconstrucción sinc usa una suma finita. En los extremos depende de ese truncamiento.",
+      "example": "Códigos [0,1,2,3] a 16 Hz, dos bits y escala 0 a 4 V. Forma [0.5,1,1.5,2,2.5,3,3.5] V con dos puntos por intervalo."
+    },
+    {
+      "route": [
+        "converter",
+        0
+      ],
+      "id": "dac-sinc",
+      "title": "DAC con interpolación sinc",
+      "summary": "Transformá códigos digitales en una forma de tensión sobre una rejilla física.",
+      "when": {
+        "mode": "dac",
+        "reconstruction": "sinc"
+      },
+      "field_sets": [
+        "common",
+        "range",
+        "clock",
+        "digital",
+        "dac"
+      ],
+      "fields": {},
+      "field_labels": {},
+      "diagram": "Umbrales, niveles y reconstrucción",
+      "figure_sections": {
+        "Umbrales, niveles y reconstrucción": "Conversión y reloj"
+      },
+      "references": "transfer",
+      "blocks": [
+        [
+          "Relación matemática",
+          "y(t) = Sum(V_k*sinc(F_s*(t-t_k)), (k,0,N-1))"
+        ],
+        [
+          "Conversión y reloj",
+          "Cada código aporta una sinc desplazada y ponderada por su nivel. La suma usa los códigos disponibles en el registro. La sinc normalizada vale sin(πx)/(πx) y en x=0 toma el valor 1."
+        ]
+      ],
+      "procedure": "Cargá los códigos, seleccioná la escala y definí la reconstrucción y el reloj. Consultá los niveles junto a la salida reconstruida.",
+      "reading": "Compará el valor en los instantes de código y el comportamiento entre puntos. Cambiar la densidad de dibujo no cambia la tasa de códigos.",
+      "limits": "Todos los códigos deben ser enteros entre cero y 2ᴮ−1. La reconstrucción sinc usa una suma finita. En los extremos depende de ese truncamiento.",
+      "example": "Códigos [0,1,2,3] a 16 Hz, dos bits y escala 0 a 4 V. En los instantes de código valen [0.5,1.5,2.5,3.5] V. Entre ellos se obtiene la suma de cuatro sinc."
+    },
+    {
+      "route": [
+        "converter",
+        0
+      ],
+      "id": "medidas-espectrales",
+      "title": "Medir SNR, SINAD, THD y ENOB",
+      "summary": "Separá la potencia del tono, los armónicos y el residual con un espectro medido en Hz.",
+      "when": {
+        "mode": "metrics"
+      },
+      "field_sets": [
+        "common",
+        "discrete",
+        "clock",
+        "metrics"
+      ],
+      "fields": {},
+      "field_labels": {},
+      "references": "spectrum",
+      "blocks": [
+        [
+          "Relación matemática",
+          "THD_dB = 10*log(P_arm/P_tono,10)\nSINAD_dB = 10*log(P_tono/P_res,10)"
+        ],
+        [
+          "Conversión y reloj",
+          "La ventana determina el ancho del lóbulo que se integra. El tono y los armónicos se identifican por la frecuencia fundamental indicada. Los armónicos se pliegan en Nyquist."
+        ]
+      ],
+      "procedure": "Cargá un registro real y completá la frecuencia fundamental. Elegí ventana, banda y número de armónicos. Para ENOB, cargá el pico de escala completa.",
+      "reading": "THD mide potencia armónica respecto del tono. SNR excluye armónicos y SINAD los incluye en el residual. El informe indica si se cumplen las condiciones de ENOB.",
+      "limits": "ENOB se informa para tono coherente cerca de escala completa, SINAD finito y banda completa desde cero a Nyquist. Si los lóbulos se superponen la separación puede resultar ambigua.",
+      "example": "Fs=64 Hz, 64 muestras, cos(πn/4)+0,2cos(πn/2), ventana rectangular. Tono fundamental 8 Hz. Potencia de la fundamental 0,5. Potencia armónica 0,02. THD ≈ −13,98 dB.",
+      "diagram": "Bins de un tono y un armónico",
+      "figure_sections": {
+        "Bins de un tono y un armónico": "Conversión y reloj"
+      }
+    },
+    {
+      "route": [
+        "converter",
+        0
+      ],
+      "id": "dither-y-sigma-delta",
+      "title": "Cuantizador con dither",
+      "summary": "Estudiá el efecto de la cuantización sobre el ruido total y el ruido en banda.",
+      "when": {
+        "mode": "oversampling",
+        "oversampling": "dither"
+      },
+      "field_sets": [
+        "common",
+        "clock",
+        "discrete",
+        "over",
+        "dither"
+      ],
+      "fields": {},
+      "field_labels": {},
+      "references": "spectrum",
+      "blocks": [
+        [
+          "Relación matemática",
+          "y[n] = Q(x[n]+d[n])-d[n]"
+        ],
+        [
+          "Conversión y reloj",
+          "En el modo sustractivo se agrega una perturbación antes del cuantizador y se quita la misma después. En el modo directo, la perturbación queda en la salida."
+        ]
+      ],
+      "procedure": "Cargá un registro real, elegí el modelo y fijá la tasa y OSR. Activá filtrado y decimación para obtener también el registro a la tasa final.",
+      "reading": "Compará la secuencia, su error y la densidad espectral. El informe distingue la potencia total del error y la integrada en la banda definida por OSR.",
+      "limits": "La comparación requiere el mismo reloj, amplitud y banda. La NTF teórica corresponde al modelo linealizado. La modulación real puede presentar tonos repetitivos.",
+      "example": "Registro constante 1/2 de 32 muestras, Fs=32 Hz, OSR=4 y decimación desactivada. La salida conserva 0,5 y el error vale cero.",
+      "diagram": "Banda de error y sigma-delta",
+      "figure_sections": {
+        "Banda de error y sigma-delta": "Conversión y reloj"
+      }
+    },
+    {
+      "route": [
+        "converter",
+        0
+      ],
+      "id": "sigma-delta",
+      "title": "Sigma-delta de primer orden",
+      "summary": "Estudiá el efecto de la cuantización sobre el ruido total y el ruido en banda.",
+      "when": {
+        "mode": "oversampling",
+        "oversampling": "sigma_delta"
+      },
+      "field_sets": [
+        "common",
+        "clock",
+        "discrete",
+        "over",
+        "sigma"
+      ],
+      "fields": {},
+      "field_labels": {},
+      "references": "spectrum",
+      "blocks": [
+        [
+          "Relación matemática",
+          "u[n] = u[n-1]+x[n]-y[n-1]\nNTF(z)=1-z^(-1)"
+        ],
+        [
+          "Conversión y reloj",
+          "Un acumulador suma el error de la muestra con respecto a la salida anterior. El signo del estado decide el nivel bipolar siguiente. En el modelo linealizado, la NTF atenúa el ruido cerca de continua."
+        ]
+      ],
+      "procedure": "Cargá un registro real, elegí el modelo y fijá la tasa y OSR. Activá filtrado y decimación para obtener también el registro a la tasa final.",
+      "reading": "Compará la secuencia, su error y la densidad espectral. El informe distingue la potencia total del error y la integrada en la banda definida por OSR.",
+      "limits": "La comparación requiere el mismo reloj, amplitud y banda. La NTF teórica corresponde al modelo linealizado. La modulación real puede presentar tonos repetitivos.",
+      "example": "Registro constante 0 de 32 muestras, Fs=32 Hz, OSR=4 y decimación desactivada. La salida alterna [1,−1]. Su media sobre las 32 muestras es cero.",
+      "diagram": "Banda de error y sigma-delta",
+      "figure_sections": {
+        "Banda de error y sigma-delta": "Conversión y reloj"
+      }
+    }
+  ]
+}

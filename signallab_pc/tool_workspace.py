@@ -2,32 +2,38 @@
 from PySide6.QtCore import QEvent,Qt,QSize,QTimer,Signal
 from PySide6.QtWidgets import QWidget,QFrame,QVBoxLayout,QHBoxLayout,QLabel,QScrollArea,QSplitter,QTabWidget,QBoxLayout,QSizePolicy,QFormLayout,QPushButton,QApplication
 from .active_stack import ActiveStack,ActiveTabs
+from .desktop_metrics import INPUT_WIDTH, SPLITTER_WIDTH, SURFACE_GAP, SURFACE_MARGIN, WORKSPACE_MARGIN
 
 
 class Surface(QFrame):
-    def __init__(self,title,caption,content,scroll=False):
-        super().__init__();self.setObjectName('workspaceSurface');self.setMinimumWidth(0);root=QVBoxLayout(self);root.setContentsMargins(16,12,16,12);root.setSpacing(9)
+    def __init__(self,title,caption,content,scroll=False,*,parent=None):
+        super().__init__(parent);self.setObjectName('workspaceSurface');self.setMinimumWidth(0);root=QVBoxLayout(self);root.setContentsMargins(SURFACE_MARGIN,SURFACE_MARGIN,SURFACE_MARGIN,SURFACE_MARGIN);root.setSpacing(SURFACE_GAP)
         self.header=QHBoxLayout();self.title=QLabel(title);self.title.setObjectName('surfaceTitle');self.header.addWidget(self.title,1);root.addLayout(self.header);self.caption=QLabel(caption);self.caption.setObjectName('surfaceCaption');self.caption.setWordWrap(True);root.addWidget(self.caption)
-        if scroll and not isinstance(content,QScrollArea):
+        fields = None
+        if scroll and not isinstance(content, QScrollArea):
             inner=content.layout()
             if inner is not None:
                 for i in range(inner.count()):
                     candidate=inner.itemAt(i).widget()
                     if isinstance(candidate,QScrollArea) and candidate.widget() is not None:
                         body=candidate.takeWidget();item=inner.replaceWidget(candidate,body);del item;candidate.deleteLater()
-            area=QScrollArea();area.setWidgetResizable(True);area.setFrameShape(QFrame.Shape.NoFrame);area.setWidget(content);content=area
+            fields = content
+            content = QScrollArea(self)
+            content.setWidgetResizable(True)
+        elif scroll and content.widget() is not None:
+            fields = content.takeWidget()
         content.setMinimumWidth(0)
         if isinstance(content,QScrollArea):content.setFrameShape(QFrame.Shape.NoFrame);content.setMinimumHeight(0);content.setSizePolicy(QSizePolicy.Policy.Expanding,QSizePolicy.Policy.Expanding)
-        if scroll and isinstance(content, QScrollArea) and content.widget() is not None:
-            fields = content.takeWidget()
-            form_page = QWidget()
+        root.addWidget(content,1);self.content=content
+        if fields is not None:
+            form_page = QWidget(content.viewport())
             form_page.setObjectName('workspaceInputForm')
             form_box = QVBoxLayout(form_page)
             form_box.setContentsMargins(0, 0, 0, 0)
             form_box.setSpacing(0)
-            form_box.addWidget(fields, 1)
             content.setWidget(form_page)
-        root.addWidget(content,1);self.content=content
+            # Inherit the final viewport style before moving the whole form.
+            form_box.addWidget(fields, 1)
         if scroll:
             for form in content.findChildren(QFormLayout):form.setProperty('stackFields',True)
     def minimumSizeHint(self):return QSize(0,max(100 if self.title.isHidden() else 180,super().minimumSizeHint().height()))
@@ -37,7 +43,7 @@ class ToolWorkspace(QWidget):
     expansionChanged = Signal(bool)
 
     def __init__(self,inputs,results,parent=None,*,titles=('Datos de entrada','Resultado'),captions=('', '')):
-        super().__init__(parent);self.setObjectName('toolWorkspace');self.setProperty('workspaceLayout',True);self.compact=None;self.result_preferred=False;self.titles=titles;self.wide_sizes=[380,790]
+        super().__init__(parent);self.setObjectName('toolWorkspace');self.setProperty('workspaceLayout',True);self.compact=None;self.result_preferred=False;self.titles=titles;self.wide_sizes=[INPUT_WIDTH,790]
         self.output_expanded = False
         self._input_width_chosen = False
         self._width_pending = False
@@ -47,12 +53,14 @@ class ToolWorkspace(QWidget):
         self.handoff = None
         self.input_issue = None
         self.has_result = False
-        root=QVBoxLayout(self);root.setContentsMargins(16,0,16,12);self.modes=ActiveStack();root.addWidget(self.modes)
-        self.split=QSplitter(Qt.Orientation.Horizontal);self.split.setObjectName('toolSplit');self.split.setChildrenCollapsible(False);self.split.setHandleWidth(12);self.modes.addWidget(self.split)
+        root=QVBoxLayout(self);root.setContentsMargins(WORKSPACE_MARGIN,0,WORKSPACE_MARGIN,8);self.modes=ActiveStack();root.addWidget(self.modes)
+        self.split=QSplitter(Qt.Orientation.Horizontal);self.split.setObjectName('toolSplit');self.split.setChildrenCollapsible(False);self.split.setHandleWidth(SPLITTER_WIDTH);self.modes.addWidget(self.split)
         self.split.splitterMoved.connect(self.remember_input_width)
         self.tabs=ActiveTabs();self.tabs.setObjectName('workspaceModes');self.modes.addWidget(self.tabs)
         self.tabs.currentChanged.connect(self.schedule_height)
-        self.inputs=Surface(titles[0],captions[0],inputs,True);self.results=Surface(titles[1],captions[1],results)
+        # Wait for real geometry before mounting in the splitter or in the tabs.
+        self.inputs=Surface(titles[0],captions[0],inputs,True,parent=self)
+        self.results=Surface(titles[1],captions[1],results,parent=self)
         self.input_transition = QLabel()
         self.input_transition.setObjectName('muted')
         self.input_transition.setWordWrap(True)
@@ -63,9 +71,10 @@ class ToolWorkspace(QWidget):
         self.edit_inputs.clicked.connect(self.edit_current_inputs)
         self.edit_inputs.hide()
         self.results.header.addWidget(self.edit_inputs)
-        self.inputs.content.widget().installEventFilter(self)
+        self._width_body=self.inputs.content.widget()
+        self._width_body.installEventFilter(self)
         self.results.installEventFilter(self)
-        self.inputs.setObjectName('inputSurface');self.results.setObjectName('resultSurface');self.switch_mode(False)
+        self.inputs.setObjectName('inputSurface');self.results.setObjectName('resultSurface')
     def minimumSizeHint(self):return QSize(300,max(160 if self.compact else 240,self.modes.minimumSizeHint().height()+12))
     def sizeHint(self):return QSize(1040,620)
     def resizeEvent(self,event):
@@ -75,6 +84,11 @@ class ToolWorkspace(QWidget):
         if event.oldSize().width() != event.size().width():
             self.schedule_width()
             self.schedule_height()
+
+    def showEvent(self,event):
+        if self.compact is None:
+            self.switch_mode(self.width() < 870)
+        super().showEvent(event)
 
     def remember_input_width(self, *_):
         self._input_width_chosen = True
@@ -98,16 +112,18 @@ class ToolWorkspace(QWidget):
         # Wider forms may need more than half the workspace. Reserve enough
         # space for the result actions and let the input pane take the balance.
         result_space = max(380, int(available * .4))
-        width = min(available - result_space, max(380, body.minimumSizeHint().width() + chrome))
+        width = min(available - result_space, max(INPUT_WIDTH, body.minimumSizeHint().width() + chrome))
         if width > 0 and (width, available) != self._width_basis:
             self._width_basis = width, available
             self.split.setSizes([width, available - width])
 
     def eventFilter(self, watched, event):
-        if watched is self.results and event.type() == QEvent.Type.LayoutRequest:
-            self.schedule_height()
-        if watched is self.inputs.content.widget() and event.type() == QEvent.Type.LayoutRequest:
-            self.schedule_width()
+        # Qt may dispatch events during destruction, after the Python-side
+        # attributes have been released. Don't walk the widget hierarchy on
+        # unrelated events (including ChildRemoved during disposal).
+        if event.type()==QEvent.Type.LayoutRequest:
+            if watched is getattr(self,'results',None):self.schedule_height()
+            elif watched is getattr(self,'_width_body',None):self.schedule_width()
         return super().eventFilter(watched, event)
 
     def schedule_height(self, *_):
@@ -129,16 +145,16 @@ class ToolWorkspace(QWidget):
             sizes=self.split.sizes()
             if all(size>0 for size in sizes):self.wide_sizes=sizes
         self.compact=compact
-        margin = 8 if compact else 16
-        self.layout().setContentsMargins(margin,0,margin,12)
+        margin = 6 if compact else WORKSPACE_MARGIN
+        self.layout().setContentsMargins(margin,0,margin,8)
         self.edit_inputs.setVisible(self.has_result and not compact)
         self._width_basis=None
         for surface in (self.inputs,self.results):
             surface.title.setVisible(not compact)
             surface.caption.setVisible(not compact and bool(surface.caption.text()))
-            margins = (11, 8, 11, 8) if compact else (16, 12, 16, 12)
+            margins = (8, 6, 8, 6) if compact else (SURFACE_MARGIN,)*4
             surface.layout().setContentsMargins(*margins)
-            surface.layout().setSpacing(7 if compact else 9)
+            surface.layout().setSpacing(SURFACE_GAP)
         if compact:
             for surface,title in zip((self.inputs,self.results),self.titles):self.tabs.addTab(surface,title)
             self.modes.setCurrentWidget(self.tabs)
@@ -290,5 +306,5 @@ def configure_surfaces(page,panel,workspace):
         visible=not state.isHidden();previous=state.parentWidget().layout()
         if isinstance(previous,QFormLayout) and previous.indexOf(state)>=0:previous.takeRow(state)
         elif previous is not None:previous.removeWidget(state)
-        workspace.results.layout().insertWidget(3,state);state.setVisible(visible)
+        workspace.results.layout().insertWidget(2,state);state.setVisible(visible)
     return workspace

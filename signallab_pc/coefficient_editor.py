@@ -5,13 +5,7 @@ from PySide6.QtWidgets import QWidget,QVBoxLayout,QHBoxLayout,QTableView,QHeader
 from .report_view import ReportView
 from .wrapping_row import WrappingRow
 
-def split_coefficients(value):
-    parts=[];start=0;depth=0
-    for index,char in enumerate(value):
-        if char in '([{':depth+=1
-        elif char in ')]}':depth=max(0,depth-1)
-        elif char in ',;' and depth==0:parts.append(value[start:index].strip());start=index+1
-    parts.append(value[start:].strip());return parts
+from .math_source import split_coefficients
 
 class CoefficientRows(QAbstractTableModel):
     def __init__(self,parent=None):
@@ -36,6 +30,7 @@ class CoefficientEditor(QWidget):
     textChanged=Signal(str)
     def __init__(self,value='1',parent=None,digital=False):
         super().__init__(parent);self.setSizePolicy(QSizePolicy.Policy.Expanding,QSizePolicy.Policy.Fixed);box=QVBoxLayout(self);box.setContentsMargins(0,0,0,0);box.setSpacing(4)
+        self.setProperty('fullWidthParameter', True)
         self.inline = QLineEdit()
         self.inline.setPlaceholderText('Coeficientes separados por coma')
         self.inline.setToolTip('Admite pi, fracciones, 10^(-x), notación científica y complejos.')
@@ -74,7 +69,8 @@ class CoefficientEditor(QWidget):
         for index in indices:
             if index is None:powers.append('…');continue
             powers.append(self.model.data(self.model.index(index,0)))
-        self.order_note.setText('Orden de los coeficientes: '+', '.join(powers))
+        self.order_note.setText('Orden: '+', '.join(powers))
+        self.order_note.setToolTip('Orden de los coeficientes: '+', '.join(powers))
     def text(self):return ', '.join(self.model.values)
     def coefficients(self):
         from .scalar_expression import exact_constant

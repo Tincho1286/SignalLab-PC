@@ -14,6 +14,7 @@ from .transfer_plane import convergence,effective_plane_system,evaluate_plane
 
 MAX_LAPLACE_TIMES=64
 MAX_Z_INDICES=4096
+MAX_Z_INDEX_MAGNITUDE=4096
 MAX_Z_CONTOUR=65_536
 MAX_TRANSFORM_ORDER=256
 _ETA=64*np.finfo(float).eps
@@ -172,7 +173,8 @@ def inverse_z_numeric(system, indices, radius, *, atol=1e-10,rtol=1e-7,max_nodes
         raise ValueError('La operación requiere una transferencia racional en z.')
     order=_checked_order(system)+1
     n=np.asarray(indices)
-    if n.ndim!=1 or not 1<=len(n)<=MAX_Z_INDICES or n.dtype.kind not in 'iu' or np.any(n<-4096) or np.any(n>4096):
+    if (n.ndim!=1 or not 1<=len(n)<=MAX_Z_INDICES or n.dtype.kind not in 'iu'
+            or np.any(n<-MAX_Z_INDEX_MAGNITUDE) or np.any(n>MAX_Z_INDEX_MAGNITUDE)):
         raise ValueError('Ingresá hasta 4.096 índices enteros en el intervalo [−4096, 4096].')
     n=n.astype(np.int64)
     r=float(radius)

@@ -1,6 +1,6 @@
 """Authored scientific guidance for concrete operations, shared by F1 and the library."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import lru_cache
 import json
 import re
@@ -40,9 +40,25 @@ class OperationGuide:
     example: str = ''
     procedure: str = ''
     input_notes: str = ''
+    field_details: dict = field(default_factory=dict)
+    figure_sections: dict = field(default_factory=dict)
+    field_groups: dict = field(default_factory=dict)
 
     def field_rows(self):
-        return [(self.field_labels[key],text) for key,text in self.fields.items() if key in self.field_labels]
+        return [(self.field_labels[key], '\n\n'.join(filter(None, (text, self.field_details.get(key)))))
+                for key, text in self.fields.items()]
+
+    def grouped_field_rows(self):
+        rows = dict(zip(self.fields, self.field_rows()))
+        groups = [(title, [rows.pop(key) for key in keys]) for title, keys in self.field_groups.items()]
+        if rows:
+            groups.insert(0, ('Qué cargar en cada campo', list(rows.values())))
+        return groups
+
+    def describe_controls(self, controls):
+        for key, control in controls.items():
+            control.setAccessibleName(self.field_labels[key])
+            control.setToolTip(self.fields[key])
 
 
 @lru_cache(maxsize=1)
@@ -54,7 +70,12 @@ def operation_guides():
         document = json.loads(path.read_text(encoding='utf-8'))
         if document.get('version') != 1:
             raise ValueError(f'Versión de ayuda incompatible en {path.name}.')
-        for row in document['guides']:
+        rows = document['guides']
+        if any(row.get('campaign_families') for row in rows):
+            from .campaign_guides import campaign_guide_rows
+
+            rows = campaign_guide_rows(rows)
+        for row in rows:
             route = tuple(row['route'])
             key = row['id']
             guide_list = catalog.setdefault(route, [])
@@ -76,14 +97,50 @@ def operation_guides():
             references = tuple(block_pairs(sources)) if sources else ()
             if not all(urlsplit(url).scheme == 'https' and urlsplit(url).hostname for _, url in references):
                 raise ValueError(f'Una referencia no tiene una dirección HTTPS válida en {path.name}.')
-            fields, labels = row.get('fields', {}), row.get('field_labels', {})
+            shared_fields = [document.get('field_sets', {})[name] for name in row.get('field_sets', ())]
+            if row.get('local_sources'):
+                from .local_input_guides import source_fields
+
+                shared_fields.extend(source_fields(**source) for source in row['local_sources'])
+            field_groups = dict(row.get('field_groups', {}))
+            if domain := row.get('band_specification'):
+                from .band_specification import guide_fields
+
+                edges, by_shape = guide_fields(domain)
+                shared_fields.append(edges)
+                field_groups.update(by_shape)
+            if block := row.get('workflow_block'):
+                from .workflow_help import settings_help
+
+                parameters = settings_help()[block]
+                names = row['workflow_fields']
+                shared_fields.append({
+                    'fields': {name: parameters[name][1] for name in names},
+                    'field_labels': {name: parameters[name][0] for name in names},
+                })
+            fields, labels, field_details = ({name: value for source in (*shared_fields, row)
+                                             for name, value in source.get(group, {}).items()}
+                                            for group in ('fields', 'field_labels', 'field_details'))
+            figure_sections = row.get('figure_sections', {})
             if not all(isinstance(entries, dict) and all(isinstance(name, str) and isinstance(value, str) and value.strip()
-                                                         for name, value in entries.items()) for entries in (fields, labels)):
+                                                         for name, value in entries.items())
+                       for entries in (fields, labels, field_details, figure_sections)):
                 raise ValueError(f'Parámetros de ayuda inválidos para {route} / {key}.')
-            if not fields.keys() <= labels.keys():
+            if not field_details.keys() <= fields.keys() <= labels.keys():
                 raise ValueError(f'Faltan nombres visibles de parámetros para {route} / {key}.')
+            if not isinstance(field_groups, dict) or not all(
+                    isinstance(title, str) and title.strip() and isinstance(keys, list) and keys
+                    and all(isinstance(name, str) and name in fields for name in keys)
+                    for title, keys in field_groups.items()):
+                raise ValueError(f'Grupo de parámetros inválido para {route} / {key}.')
+            grouped_keys = [name for keys in field_groups.values() for name in keys]
+            if len(grouped_keys) != len(set(grouped_keys)):
+                raise ValueError(f'Un parámetro aparece en varios grupos para {route} / {key}.')
+            if not set(figure_sections.values()) <= {heading for heading, _ in details}:
+                raise ValueError(f'Una figura apunta a una sección inexistente de {route} / {key}.')
             guide_list.append(OperationGuide(key, row['title'], row['summary'], row.get('when', {}),
                                              tuple(details), references, fields, labels, row.get('diagram', ''),
+                                             field_details=field_details, figure_sections=figure_sections, field_groups=field_groups,
                                              **content))
     return {key: tuple(values) for key, values in catalog.items()}
 
@@ -93,7 +150,7 @@ def panel_fields(panel):
     for scope in (getattr(panel,'panel',None), panel):
         if scope is not None:
             fields.update(vars(scope))
-            for attribute in ('fields', 'editors'):
+            for attribute in ('fields', 'editors', 'example_fields', 'help_fields'):
                 controls = getattr(scope, attribute, {})
                 if isinstance(controls, dict):
                     fields.update(controls)

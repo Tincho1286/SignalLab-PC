@@ -177,7 +177,7 @@
         0
       ],
       "references": "state",
-      "example": "Guardá dos modelos discretos de un estado con A=0, B=1, C=1, D=0 y T=0.1 s. Usalos como primera y segunda etapa. Cargá una secuencia [1,2,3] con Fs=10 Hz y simulá en reposo. Cada etapa aporta una demora de una muestra. La segunda salida vale [0,0,1] durante los tres primeros índices."
+      "example": "Abrí el ejemplo Simular retardo y ganancia con dos relojes. La primera etapa (A=0, B=C=1, D=0, T=0,1 s) retrasa una muestra. La segunda (A=B=C=0, D=2, T=0,05 s) tiene ganancia directa 2. Con entrada [1,2,3] a 10 Hz y retención, la segunda salida vale [0,0,2,2,4] a 20 Hz. Podés definir las matrices y la entrada dentro de la herramienta, sin crear resultados previamente."
     },
     {
       "route": [
@@ -589,7 +589,7 @@
         2
       ],
       "references": "multirate",
-      "example": "Cargá [1,2,3,4] desde n=0, elegí Diezmar (sin filtro), factor M=2 y fase local 1. Obtenés [2,4]. Si la entrada tiene Fs=8 Hz, la salida usa Fs=4 Hz y conserva los instantes de las muestras elegidas."
+      "example": "Cargá [1,2,3,4] desde n=0 y elegí Diezmar (sin filtro) con M=2. Con la fase habitual 0, obtenés [1,3]. En Opciones avanzadas, cambiá la fase a 1 para obtener [2,4]. Si la entrada tiene Fs=8 muestras/s, la salida usa Fs=4 muestras/s y conserva los instantes de las muestras elegidas."
     },
     {
       "route": [
@@ -605,7 +605,7 @@
         4
       ],
       "references": "quantization",
-      "example": "Cargá [0.2,0.9], dos bits, mínimo −1 y máximo 1, redondeo y sin alinear cero. Los cuatro niveles son −1, −1/3, 1/3 y 1. La salida es [1/3,1], con Δ=2/3."
+      "example": "Cargá [0.2,0.9], dos bits, mínimo −1, máximo 1 y Redondeo. Los niveles son −1, −1/3, 1/3 y 1, con Δ=2/3. La señal cuantizada es [1/3,1] y el error firmado es [2/15,1/10]. Por defecto la SNR usa las dos filas."
     },
     {
       "route": [

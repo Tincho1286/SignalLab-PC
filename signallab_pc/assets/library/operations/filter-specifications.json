@@ -47,7 +47,8 @@
         "dp": "En amplitud el rango es A±δp. La fracción relativa usa A(1±δp). En dB usa A·10^(±δp/20).",
         "ds": "En amplitud se usa δs directamente. En fracción relativa se multiplica por la mayor amplitud A. En dB el máximo es A·10^(−δs/20).",
         "window": "Forma simétrica que pondera la respuesta ideal. Kaiser calcula β con la tolerancia más exigente y usa el ancho de transición más estrecho como referencia para estimar longitud.",
-        "taps": "Cantidad de coeficientes. Para Kaiser podés fijar L; con 0 se evalúan longitudes en orden creciente. El orden es M=L−1."
+        "taps": "Cantidad de coeficientes. Para Kaiser podés fijar L; con 0 se evalúan longitudes en orden creciente. El orden es M=L−1.",
+        "comparison_mode": "Elegí diseño individual, comparación por tolerancias, por longitud o por métodos."
       },
       "field_labels": {
         "amplitude_low": "Amplitud deseada en paso",
@@ -56,14 +57,16 @@
         "dp": "Variación absoluta de paso δp",
         "ds": "Máximo absoluto en rechazo δs",
         "window": "Ventana",
-        "taps": "Longitud L (0 = mínima automática)"
+        "taps": "Longitud L (0 = mínima automática)",
+        "comparison_mode": "Cálculo"
       },
       "input_notes": "Elegí el tipo de filtro. Cargá los bordes numerados de menor a mayor en rad/muestra, cada uno estrictamente entre 0 y π. Las zonas de transición son los intervalos entre bordes contiguos de distinto tipo. Las bandas están delimitadas en el dibujo.",
       "procedure": "Elegí la ventana y completá bordes, objetivos y tolerancias. Para Kaiser dejá L en 0 para estimar automáticamente o cargá un valor positivo para ensayar esa longitud. Las otras ventanas buscan su primera longitud aceptada.",
       "reading": "Leé L, M=L−1 y el retardo (L−1)/2. El gráfico muestra las franjas especificadas. Usá el informe para verificar mínimos y máximos de módulo, y Resultados para comparar h ideal, ventana y h del filtro.",
       "limits": "La longitud automática es la primera de esa ventana que supera la comprobación numérica de las bandas dentro del presupuesto. Si el filtro debe tener paso en π, la simetría exige longitud impar.",
       "example": "Para el pasabajos, cargá 0.3*pi y 0.4*pi en ese orden. Con amplitud 1, tolerancia de paso 0.05 y rechazo 0.01 en amplitud, el informe compara el módulo de paso con [0.95, 1.05] y el máximo de rechazo con 0.01. Con una Kaiser fija de L=40, el orden es 39 y el retardo 19.5 muestras. El cero de un FIR simétrico de longitud par en π se conserva aunque alguna tolerancia no se alcance.",
-      "references": "fir"
+      "references": "fir",
+      "band_specification": "digital"
     },
     {
       "route": [
@@ -91,21 +94,36 @@
         "amplitude_high": "Objetivo A de las frecuencias altas en un rechazabanda FIR. Puede diferir de la ganancia de paso inferior.",
         "tolerance_units": "Amplitud y fracción relativa usan números positivos. Decibelios admite un desvío simétrico alrededor de cada objetivo de paso y una atenuación de rechazo respecto de la mayor amplitud de paso.",
         "dp": "En amplitud el rango es A±δp. La fracción relativa usa A(1±δp). En dB usa A·10^(±δp/20).",
-        "ds": "En amplitud se usa δs directamente. En fracción relativa se multiplica por la mayor amplitud A. En dB el máximo es A·10^(−δs/20)."
+        "ds": "En amplitud se usa δs directamente. En fracción relativa se multiplica por la mayor amplitud A. En dB el máximo es A·10^(−δs/20).",
+        "comparison_mode": "Elegí diseño individual, comparación por tolerancias, por longitud o por métodos.",
+        "compare_kaiser": "Incluí esta ventana en la comparación. Ajusta su forma con β según la atenuación objetivo.",
+        "compare_hann": "Incluí esta ventana en la comparación. Transición más ancha que la rectangular, con lóbulos laterales reducidos.",
+        "compare_hamming": "Incluí esta ventana en la comparación. Reduce el primer lóbulo lateral respecto de Hann con distinta caída lejana.",
+        "compare_blackman": "Incluí esta ventana en la comparación. Mayor atenuación lateral a costa de un lóbulo principal más ancho.",
+        "compare_bartlett": "Incluí esta ventana en la comparación. Ventana triangular. Su respuesta suaviza los lóbulos laterales en comparación con la rectangular.",
+        "compare_boxcar": "Incluí esta ventana en la comparación. Ponderación uniforme. Para una longitud dada produce transición estrecha y lóbulos laterales más altos."
       },
       "field_labels": {
         "amplitude_low": "Amplitud deseada en paso",
         "amplitude_high": "Amplitud de paso superior",
         "tolerance_units": "Unidad de las tolerancias",
         "dp": "Variación absoluta de paso δp",
-        "ds": "Máximo absoluto en rechazo δs"
+        "ds": "Máximo absoluto en rechazo δs",
+        "comparison_mode": "Cálculo",
+        "compare_kaiser": "Kaiser",
+        "compare_hann": "Hann",
+        "compare_hamming": "Hamming",
+        "compare_blackman": "Blackman",
+        "compare_bartlett": "Bartlett",
+        "compare_boxcar": "Rectangular"
       },
       "input_notes": "Elegí el tipo de filtro. Cargá los bordes numerados de menor a mayor en rad/muestra, cada uno estrictamente entre 0 y π. Las zonas de transición son los intervalos entre bordes contiguos de distinto tipo. Las bandas están delimitadas en el dibujo.",
       "procedure": "Marcá las ventanas que querés comparar. Definí una sola máscara y calculá. Seleccioná cada resultado para abrir su respuesta o llevar sus coeficientes a Flujos.",
       "reading": "Compará L y el menor margen frente a las tolerancias. Cada resultado incluye su tipo FIR, retardo y mediciones de paso y rechazo.",
       "limits": "Si una ventana agota el presupuesto de búsqueda, el informe deja constancia y puede devolver las ventanas que sí se diseñaron.",
       "example": "Para el pasabajos, cargá 0.3*pi y 0.4*pi en ese orden. Con amplitud 1, tolerancia de paso 0.05 y rechazo 0.01 en amplitud, el informe compara el módulo de paso con [0.95, 1.05] y el máximo de rechazo con 0.01. Si elegís Kaiser y Hamming, cada una tiene su propia L. Compará con el mismo intervalo de transición y el mismo límite de 0.01 en rechazo.",
-      "references": "fir"
+      "references": "fir",
+      "band_specification": "digital"
     },
     {
       "route": [
@@ -134,7 +152,14 @@
         "tolerance_units": "Amplitud y fracción relativa usan números positivos. Decibelios admite un desvío simétrico alrededor de cada objetivo de paso y una atenuación de rechazo respecto de la mayor amplitud de paso.",
         "dp": "En amplitud el rango es A±δp. La fracción relativa usa A(1±δp). En dB usa A·10^(±δp/20).",
         "ds": "En amplitud se usa δs directamente. En fracción relativa se multiplica por la mayor amplitud A. En dB el máximo es A·10^(−δs/20).",
-        "common_length": "Cantidad de coeficientes que comparten los diseños comparados. Es un entero positivo. Los métodos de comparación conjunta requieren longitud impar."
+        "common_length": "Cantidad de coeficientes que comparten los diseños comparados. Es un entero positivo. Los métodos de comparación conjunta requieren longitud impar.",
+        "comparison_mode": "Elegí diseño individual, comparación por tolerancias, por longitud o por métodos.",
+        "compare_kaiser": "Incluí esta ventana en la comparación. Ajusta su forma con β según la atenuación objetivo.",
+        "compare_hann": "Incluí esta ventana en la comparación. Transición más ancha que la rectangular, con lóbulos laterales reducidos.",
+        "compare_hamming": "Incluí esta ventana en la comparación. Reduce el primer lóbulo lateral respecto de Hann con distinta caída lejana.",
+        "compare_blackman": "Incluí esta ventana en la comparación. Mayor atenuación lateral a costa de un lóbulo principal más ancho.",
+        "compare_bartlett": "Incluí esta ventana en la comparación. Ventana triangular. Su respuesta suaviza los lóbulos laterales en comparación con la rectangular.",
+        "compare_boxcar": "Incluí esta ventana en la comparación. Ponderación uniforme. Para una longitud dada produce transición estrecha y lóbulos laterales más altos."
       },
       "field_labels": {
         "amplitude_low": "Amplitud deseada en paso",
@@ -142,14 +167,22 @@
         "tolerance_units": "Unidad de las tolerancias",
         "dp": "Variación absoluta de paso δp",
         "ds": "Máximo absoluto en rechazo δs",
-        "common_length": "Longitud común L (coeficientes)"
+        "common_length": "Longitud común L (coeficientes)",
+        "comparison_mode": "Cálculo",
+        "compare_kaiser": "Kaiser",
+        "compare_hann": "Hann",
+        "compare_hamming": "Hamming",
+        "compare_blackman": "Blackman",
+        "compare_bartlett": "Bartlett",
+        "compare_boxcar": "Rectangular"
       },
       "input_notes": "Elegí el tipo de filtro. Cargá los bordes numerados de menor a mayor en rad/muestra, cada uno estrictamente entre 0 y π. Las zonas de transición son los intervalos entre bordes contiguos de distinto tipo. Las bandas están delimitadas en el dibujo.",
       "procedure": "Marcá al menos una ventana e ingresá L común. Calculá y alterná entre las respuestas o seleccioná ver varios diseños con la misma escala.",
       "reading": "Todos los FIR del estudio tienen el mismo retardo (L−1)/2. El informe muestra qué ventanas cumplen y sus valores extremos, aunque alguna quede fuera de las tolerancias.",
       "limits": "Usá L impar si el pasaaltos o rechazabanda deben tener paso en π.",
       "example": "Para el pasabajos, cargá 0.3*pi y 0.4*pi en ese orden. Con amplitud 1, tolerancia de paso 0.05 y rechazo 0.01 en amplitud, el informe compara el módulo de paso con [0.95, 1.05] y el máximo de rechazo con 0.01. Con L=31 y ventanas Hann y Hamming, los dos filtros quedan con orden 30 y retardo 15 muestras. Sus extremos de módulo pueden diferir.",
-      "references": "fir"
+      "references": "fir",
+      "band_specification": "digital"
     },
     {
       "route": [
@@ -179,7 +212,8 @@
         "dp": "En amplitud el rango es A±δp. La fracción relativa usa A(1±δp). En dB usa A·10^(±δp/20).",
         "ds": "En amplitud se usa δs directamente. En fracción relativa se multiplica por la mayor amplitud A. En dB el máximo es A·10^(−δs/20).",
         "common_length": "Cantidad de coeficientes que comparten los diseños comparados. Es un entero positivo. Los métodos de comparación conjunta requieren longitud impar.",
-        "comparison_fractional_bits": "Bits de la parte fraccionaria usados para cuantizar los coeficientes con dos bits enteros. Se compara el filtro calculado con el de coeficientes cuantizados."
+        "comparison_fractional_bits": "Bits de la parte fraccionaria usados para cuantizar los coeficientes con dos bits enteros. Se compara el filtro calculado con el de coeficientes cuantizados.",
+        "comparison_mode": "Elegí diseño individual, comparación por tolerancias, por longitud o por métodos."
       },
       "field_labels": {
         "amplitude_low": "Amplitud deseada en paso",
@@ -188,14 +222,16 @@
         "dp": "Variación absoluta de paso δp",
         "ds": "Máximo absoluto en rechazo δs",
         "common_length": "Longitud común L (coeficientes)",
-        "comparison_fractional_bits": "Bits fraccionarios de los coeficientes IQ"
+        "comparison_fractional_bits": "Bits fraccionarios de los coeficientes IQ",
+        "comparison_mode": "Cálculo"
       },
       "input_notes": "Elegí el tipo de filtro. Cargá los bordes numerados de menor a mayor en rad/muestra, cada uno estrictamente entre 0 y π. Las zonas de transición son los intervalos entre bordes contiguos de distinto tipo. Las bandas están delimitadas en el dibujo.",
       "procedure": "Cargá la máscara, elegí L impar de al menos 3 y completá los bits fraccionarios. Usá el informe para comparar resultados con coeficientes de cálculo y con coeficientes cuantizados.",
       "reading": "El informe muestra el menor margen de cada método, la variación máxima de módulo por cuantización y los coeficientes saturados. Equiripple busca reducir el error máximo ponderado. Mínimos cuadrados reduce el error cuadrático ponderado por bandas.",
       "limits": "Los tres métodos comparan un grupo específico de diseños y comparten L. El formato de comparación admite de 0 a 32 bits fraccionarios. Revalidá tolerancias con la precisión final de implementación.",
       "example": "Para el pasabajos, cargá 0.3*pi y 0.4*pi en ese orden. Con amplitud 1, tolerancia de paso 0.05 y rechazo 0.01 en amplitud, el informe compara el módulo de paso con [0.95, 1.05] y el máximo de rechazo con 0.01. Con L=65 y 14 bits fraccionarios, el informe muestra I2Q14 para los coeficientes cuantizados. El retardo común es 32 muestras.",
-      "references": "fir"
+      "references": "fir",
+      "band_specification": "digital"
     },
     {
       "route": [
@@ -224,7 +260,8 @@
         "dp": "En amplitud el rango es A±δp. La fracción relativa usa A(1±δp). En dB usa A·10^(±δp/20).",
         "ds": "En amplitud se usa δs directamente. En fracción relativa se multiplica por la mayor amplitud A. En dB el máximo es A·10^(−δs/20).",
         "sos_order": "Orden de los biquads de la cascada. Reducir el pico interno busca reducir las excursiones entre secciones.",
-        "sos_scaling": "Equilibrar los picos distribuye las ganancias entre secciones conservando la función de transferencia ideal."
+        "sos_scaling": "Equilibrar los picos distribuye las ganancias entre secciones conservando la función de transferencia ideal.",
+        "method": "Elegí el prototipo digital, comparación de familias o la conversión desde Butterworth analógico."
       },
       "field_labels": {
         "amplitude_low": "Amplitud deseada en paso",
@@ -232,14 +269,16 @@
         "dp": "Variación absoluta de paso δp",
         "ds": "Máximo absoluto en rechazo δs",
         "sos_order": "Orden de las secciones SOS",
-        "sos_scaling": "Escalado de secciones"
+        "sos_scaling": "Escalado de secciones",
+        "method": "Método"
       },
       "input_notes": "Elegí el tipo de filtro. Cargá los bordes de menor a mayor en rad/muestra, estrictamente entre 0 y π. En rechazabanda ingresá una amplitud común para ambos intervalos de paso.",
       "procedure": "Elegí Butterworth digital y definí las bandas, amplitud y tolerancias. Podés elegir el orden y escalado de las secciones. Calculá y revisá el módulo en los bordes y dentro de las bandas.",
       "reading": "El módulo es monótono en cada lado de la transición de un pasabajos.",
       "limits": "La elección de familia y tolerancias determina el orden. Si vas a implementar el filtro, revisá la respuesta temporal y el rango interno de sus secciones.",
       "example": "Para el pasabajos, cargá 0.3*pi y 0.4*pi en ese orden. Con amplitud 1, tolerancia de paso 0.05 y rechazo 0.01 en amplitud, el informe compara el módulo de paso con [0.95, 1.05] y el máximo de rechazo con 0.01. Usá la respuesta en frecuencia para identificar los bordes de paso y rechazo.",
-      "references": "iir"
+      "references": "iir",
+      "band_specification": "digital"
     },
     {
       "route": [
@@ -268,7 +307,8 @@
         "dp": "En amplitud el rango es A±δp. La fracción relativa usa A(1±δp). En dB usa A·10^(±δp/20).",
         "ds": "En amplitud se usa δs directamente. En fracción relativa se multiplica por la mayor amplitud A. En dB el máximo es A·10^(−δs/20).",
         "sos_order": "Orden de los biquads de la cascada. Reducir el pico interno busca reducir las excursiones entre secciones.",
-        "sos_scaling": "Equilibrar los picos distribuye las ganancias entre secciones conservando la función de transferencia ideal."
+        "sos_scaling": "Equilibrar los picos distribuye las ganancias entre secciones conservando la función de transferencia ideal.",
+        "method": "Elegí el prototipo digital, comparación de familias o la conversión desde Butterworth analógico."
       },
       "field_labels": {
         "amplitude_low": "Amplitud deseada en paso",
@@ -276,14 +316,16 @@
         "dp": "Variación absoluta de paso δp",
         "ds": "Máximo absoluto en rechazo δs",
         "sos_order": "Orden de las secciones SOS",
-        "sos_scaling": "Escalado de secciones"
+        "sos_scaling": "Escalado de secciones",
+        "method": "Método"
       },
       "input_notes": "Elegí el tipo de filtro. Cargá los bordes de menor a mayor en rad/muestra, estrictamente entre 0 y π. En rechazabanda ingresá una amplitud común para ambos intervalos de paso.",
       "procedure": "Elegí Chebyshev I digital y definí las bandas, amplitud y tolerancias. Podés elegir el orden y escalado de las secciones. Calculá y revisá el módulo en los bordes y dentro de las bandas.",
       "reading": "La ondulación de paso alcanza los niveles definidos por la pérdida máxima. La banda de rechazo es monótona.",
       "limits": "La elección de familia y tolerancias determina el orden. Si vas a implementar el filtro, revisá la respuesta temporal y el rango interno de sus secciones.",
       "example": "Para el pasabajos, cargá 0.3*pi y 0.4*pi en ese orden. Con amplitud 1, tolerancia de paso 0.05 y rechazo 0.01 en amplitud, el informe compara el módulo de paso con [0.95, 1.05] y el máximo de rechazo con 0.01. Usá la respuesta en frecuencia para identificar los bordes de paso y rechazo.",
-      "references": "iir"
+      "references": "iir",
+      "band_specification": "digital"
     },
     {
       "route": [
@@ -312,7 +354,8 @@
         "dp": "En amplitud el rango es A±δp. La fracción relativa usa A(1±δp). En dB usa A·10^(±δp/20).",
         "ds": "En amplitud se usa δs directamente. En fracción relativa se multiplica por la mayor amplitud A. En dB el máximo es A·10^(−δs/20).",
         "sos_order": "Orden de los biquads de la cascada. Reducir el pico interno busca reducir las excursiones entre secciones.",
-        "sos_scaling": "Equilibrar los picos distribuye las ganancias entre secciones conservando la función de transferencia ideal."
+        "sos_scaling": "Equilibrar los picos distribuye las ganancias entre secciones conservando la función de transferencia ideal.",
+        "method": "Elegí el prototipo digital, comparación de familias o la conversión desde Butterworth analógico."
       },
       "field_labels": {
         "amplitude_low": "Amplitud deseada en paso",
@@ -320,14 +363,16 @@
         "dp": "Variación absoluta de paso δp",
         "ds": "Máximo absoluto en rechazo δs",
         "sos_order": "Orden de las secciones SOS",
-        "sos_scaling": "Escalado de secciones"
+        "sos_scaling": "Escalado de secciones",
+        "method": "Método"
       },
       "input_notes": "Elegí el tipo de filtro. Cargá los bordes de menor a mayor en rad/muestra, estrictamente entre 0 y π. En rechazabanda ingresá una amplitud común para ambos intervalos de paso.",
       "procedure": "Elegí Chebyshev II digital y definí las bandas, amplitud y tolerancias. Podés elegir el orden y escalado de las secciones. Calculá y revisá el módulo en los bordes y dentro de las bandas.",
       "reading": "El paso es monótono. Los ceros producen mínimos en el rechazo.",
       "limits": "La elección de familia y tolerancias determina el orden. Si vas a implementar el filtro, revisá la respuesta temporal y el rango interno de sus secciones.",
       "example": "Para el pasabajos, cargá 0.3*pi y 0.4*pi en ese orden. Con amplitud 1, tolerancia de paso 0.05 y rechazo 0.01 en amplitud, el informe compara el módulo de paso con [0.95, 1.05] y el máximo de rechazo con 0.01. Usá la respuesta en frecuencia para identificar los bordes de paso y rechazo.",
-      "references": "iir"
+      "references": "iir",
+      "band_specification": "digital"
     },
     {
       "route": [
@@ -356,7 +401,8 @@
         "dp": "En amplitud el rango es A±δp. La fracción relativa usa A(1±δp). En dB usa A·10^(±δp/20).",
         "ds": "En amplitud se usa δs directamente. En fracción relativa se multiplica por la mayor amplitud A. En dB el máximo es A·10^(−δs/20).",
         "sos_order": "Orden de los biquads de la cascada. Reducir el pico interno busca reducir las excursiones entre secciones.",
-        "sos_scaling": "Equilibrar los picos distribuye las ganancias entre secciones conservando la función de transferencia ideal."
+        "sos_scaling": "Equilibrar los picos distribuye las ganancias entre secciones conservando la función de transferencia ideal.",
+        "method": "Elegí el prototipo digital, comparación de familias o la conversión desde Butterworth analógico."
       },
       "field_labels": {
         "amplitude_low": "Amplitud deseada en paso",
@@ -364,14 +410,16 @@
         "dp": "Variación absoluta de paso δp",
         "ds": "Máximo absoluto en rechazo δs",
         "sos_order": "Orden de las secciones SOS",
-        "sos_scaling": "Escalado de secciones"
+        "sos_scaling": "Escalado de secciones",
+        "method": "Método"
       },
       "input_notes": "Elegí el tipo de filtro. Cargá los bordes de menor a mayor en rad/muestra, estrictamente entre 0 y π. En rechazabanda ingresá una amplitud común para ambos intervalos de paso.",
       "procedure": "Elegí Elíptico digital y definí las bandas, amplitud y tolerancias. Podés elegir el orden y escalado de las secciones. Calculá y revisá el módulo en los bordes y dentro de las bandas.",
       "reading": "Compará el orden y la ondulación con las otras familias y observá la respuesta temporal antes de elegir.",
       "limits": "La elección de familia y tolerancias determina el orden. Si vas a implementar el filtro, revisá la respuesta temporal y el rango interno de sus secciones.",
       "example": "Para el pasabajos, cargá 0.3*pi y 0.4*pi en ese orden. Con amplitud 1, tolerancia de paso 0.05 y rechazo 0.01 en amplitud, el informe compara el módulo de paso con [0.95, 1.05] y el máximo de rechazo con 0.01. Usá la respuesta en frecuencia para identificar los bordes de paso y rechazo.",
-      "references": "iir"
+      "references": "iir",
+      "band_specification": "digital"
     },
     {
       "route": [
@@ -400,7 +448,8 @@
         "dp": "En amplitud el rango es A±δp. La fracción relativa usa A(1±δp). En dB usa A·10^(±δp/20).",
         "ds": "En amplitud se usa δs directamente. En fracción relativa se multiplica por la mayor amplitud A. En dB el máximo es A·10^(−δs/20).",
         "sos_order": "Orden de los biquads de la cascada. Reducir el pico interno busca reducir las excursiones entre secciones.",
-        "sos_scaling": "Equilibrar los picos distribuye las ganancias entre secciones conservando la función de transferencia ideal."
+        "sos_scaling": "Equilibrar los picos distribuye las ganancias entre secciones conservando la función de transferencia ideal.",
+        "method": "Elegí el prototipo digital, comparación de familias o la conversión desde Butterworth analógico."
       },
       "field_labels": {
         "amplitude_low": "Amplitud deseada en paso",
@@ -408,14 +457,16 @@
         "dp": "Variación absoluta de paso δp",
         "ds": "Máximo absoluto en rechazo δs",
         "sos_order": "Orden de las secciones SOS",
-        "sos_scaling": "Escalado de secciones"
+        "sos_scaling": "Escalado de secciones",
+        "method": "Método"
       },
       "input_notes": "Elegí el tipo de filtro. Cargá los bordes de menor a mayor en rad/muestra, estrictamente entre 0 y π. En rechazabanda ingresá una amplitud común para ambos intervalos de paso.",
       "procedure": "Elegí Comparar las cuatro familias digitales y definí las bandas, amplitud y tolerancias. Podés elegir el orden y escalado de las secciones. Calculá y revisá el módulo en los bordes y dentro de las bandas.",
       "reading": "Cada familia obtiene su propio orden y se guarda por separado. Compará módulo, fase, retardo o respuesta temporal y seleccioná cuál llevar a otra herramienta.",
       "limits": "La elección de familia y tolerancias determina el orden. Si vas a implementar el filtro, revisá la respuesta temporal y el rango interno de sus secciones.",
       "example": "Para el pasabajos, cargá 0.3*pi y 0.4*pi en ese orden. Con amplitud 1, tolerancia de paso 0.05 y rechazo 0.01 en amplitud, el informe compara el módulo de paso con [0.95, 1.05] y el máximo de rechazo con 0.01. Usá la respuesta en frecuencia para identificar los bordes de paso y rechazo.",
-      "references": "iir"
+      "references": "iir",
+      "band_specification": "digital"
     },
     {
       "route": [
@@ -443,21 +494,24 @@
         "tolerance_units": "Amplitud y fracción relativa usan números positivos. Decibelios admite un desvío simétrico alrededor de cada objetivo de paso y una atenuación de rechazo respecto de la mayor amplitud de paso.",
         "dp": "En amplitud el rango es A±δp. La fracción relativa usa A(1±δp). En dB usa A·10^(±δp/20).",
         "ds": "En amplitud se usa δs directamente. En fracción relativa se multiplica por la mayor amplitud A. En dB el máximo es A·10^(−δs/20).",
-        "period": "Período de muestreo positivo en segundos. Vincula los bordes digitales ω con los del prototipo analógico Ω."
+        "period": "Período de muestreo positivo en segundos. Vincula los bordes digitales ω con los del prototipo analógico Ω.",
+        "method": "Elegí el prototipo digital, comparación de familias o la conversión desde Butterworth analógico."
       },
       "field_labels": {
         "amplitude_low": "Amplitud deseada en paso",
         "tolerance_units": "Unidad de las tolerancias",
         "dp": "Variación absoluta de paso δp",
         "ds": "Máximo absoluto en rechazo δs",
-        "period": "T de la transformación (s)"
+        "period": "T de la transformación (s)",
+        "method": "Método"
       },
       "input_notes": "Elegí el tipo de filtro. Cargá los bordes de menor a mayor en rad/muestra, estrictamente entre 0 y π. En rechazabanda ingresá una amplitud común para ambos intervalos de paso.",
       "procedure": "Elegí Butterworth por bilineal con predeformación y definí las bandas, amplitud y tolerancias. Cargá también T en segundos. Calculá y revisá el módulo en los bordes y dentro de las bandas.",
       "reading": "Se conservan el prototipo H(s) y el filtro H(z). Ω=(2/T)·tan(ω/2) mapea los bordes al prototipo.",
       "limits": "La elección de familia y tolerancias determina el orden. Si vas a implementar el filtro, revisá la respuesta temporal y el rango interno de sus secciones.",
       "example": "Para el pasabajos, cargá 0.3*pi y 0.4*pi en ese orden. Con amplitud 1, tolerancia de paso 0.05 y rechazo 0.01 en amplitud, el informe compara el módulo de paso con [0.95, 1.05] y el máximo de rechazo con 0.01. Usá T=0.1 s. La banda especificada en el informe digital sigue expresada en rad/muestra.",
-      "references": "iir"
+      "references": "iir",
+      "band_specification": "digital"
     },
     {
       "route": [
@@ -485,21 +539,24 @@
         "tolerance_units": "Amplitud y fracción relativa usan números positivos. Decibelios admite un desvío simétrico alrededor de cada objetivo de paso y una atenuación de rechazo respecto de la mayor amplitud de paso.",
         "dp": "En amplitud el rango es A±δp. La fracción relativa usa A(1±δp). En dB usa A·10^(±δp/20).",
         "ds": "En amplitud se usa δs directamente. En fracción relativa se multiplica por la mayor amplitud A. En dB el máximo es A·10^(−δs/20).",
-        "period": "Período de muestreo positivo en segundos. Vincula los bordes digitales ω con los del prototipo analógico Ω."
+        "period": "Período de muestreo positivo en segundos. Vincula los bordes digitales ω con los del prototipo analógico Ω.",
+        "method": "Elegí el prototipo digital, comparación de familias o la conversión desde Butterworth analógico."
       },
       "field_labels": {
         "amplitude_low": "Amplitud deseada en paso",
         "tolerance_units": "Unidad de las tolerancias",
         "dp": "Variación absoluta de paso δp",
         "ds": "Máximo absoluto en rechazo δs",
-        "period": "T de la transformación (s)"
+        "period": "T de la transformación (s)",
+        "method": "Método"
       },
       "input_notes": "Elegí el tipo de filtro. Cargá los bordes de menor a mayor en rad/muestra, estrictamente entre 0 y π. En rechazabanda ingresá una amplitud común para ambos intervalos de paso.",
       "procedure": "Elegí Butterworth por invarianza al impulso y definí las bandas, amplitud y tolerancias. Cargá también T en segundos. Calculá y revisá el módulo en los bordes y dentro de las bandas.",
       "reading": "Se conservan ambos sistemas y se comprueba la respuesta digital. Las réplicas espectrales pueden modificar el rechazo.",
       "limits": "El prototipo debe ser estrictamente propio. Un pasaaltos con término directo queda fuera de este método. Verificá el cumplimiento digital en el informe.",
       "example": "Para el pasabajos, cargá 0.3*pi y 0.4*pi en ese orden. Con amplitud 1, tolerancia de paso 0.05 y rechazo 0.01 en amplitud, el informe compara el módulo de paso con [0.95, 1.05] y el máximo de rechazo con 0.01. Usá T=0.1 s. La banda especificada en el informe digital sigue expresada en rad/muestra.",
-      "references": "iir"
+      "references": "iir",
+      "band_specification": "digital"
     }
   ]
 }

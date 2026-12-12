@@ -24,7 +24,7 @@ FUNCTIONS = {"sinc": lambda x:sp.Piecewise((sp.S.One,sp.Eq(x,0)),(sp.sin(sp.pi*x
 from .hyperbolic import symbolic_functions
 FUNCTIONS.update(symbolic_functions())
 FUNCTIONS['chebyshevt']=symbolic_term
-FUNCTIONS.update({name.lower():getattr(sp,name) for name in ('expint','Ei','Si','Ci')})
+FUNCTIONS.update({name.lower():getattr(sp,name) for name in ('expint','Ei','Si','Ci','erfi')})
 from .periodic_signals import SYMBOLIC_FUNCTIONS as periodic_functions
 FUNCTIONS.update(periodic_functions)
 
@@ -110,7 +110,7 @@ def execute(request):
     if request.get('operation') not in OPERATIONS:return _execute(request)
     from .calculation_notes import capture
     with capture() as records:result=_execute(request)
-    if 'input_definition' not in result and request.get('expression'):
+    if 'input_definition' not in result and request.get('expression') is not None:
         from .expression_definition import prepare
         variable=Z if request['operation']=='z_inverse_expression' else S
         definition=prepare(request['expression'],variable,'complex',conditions=request.get('input_conditions',()))
@@ -144,6 +144,9 @@ def _execute(request):
     if operation=='roc_regions':
         from .roc_regions import regions
         return regions(request)
+    if operation=='difference_equation_numerical':
+        from .difference_equations import numerical
+        return numerical(request)
     if operation=="difference_equation":
         from .difference_equations import solve
         return solve(request)
@@ -153,8 +156,32 @@ def _execute(request):
     if operation=='cas_numeric_input':
         from .cas_numerical import convert_worker_input
         return convert_worker_input(request)
+    if operation=='cas_sample_record':
+        from .cas_dft import export_record
+        return export_record(request)
+    if operation=='cas_state_record':
+        from .cas_states import export_model
+        return export_model(request)
+    if operation=='fourier_series':
+        from .series_algebra import execute as series
+        return series(request)
+    if operation=='discrete_fourier_series':
+        from .series_algebra import discrete_coefficients
+        return discrete_coefficients(request)
     if operation=="cas_worksheet":
         from .cas_engine import calculate
+        return calculate(request)
+    if operation=='direct_transform_numerical':
+        from .transform_direct_numerical import calculate
+        return calculate(request)
+    if operation=='continuous_series_numerical':
+        from .fourier_numerical import series
+        return series(request)
+    if operation == 'fourier_numerical':
+        from .fourier_numerical import calculate
+        return calculate(request)
+    if operation=='signal_measures_numerical':
+        from .measures_numerical import calculate
         return calculate(request)
     if operation in ("signal_measures_expression","signal_measures_window"):
         from .measures_symbolic import measure_expression,sample_measure_expression
@@ -166,8 +193,17 @@ def _execute(request):
         from .z_algebra import direct,inverse
         return (direct if operation=='z_expression' else inverse)(request)
     if operation in ("laplace", "inverse_laplace") and request.get("interpretation") == "bilateral":
-        from .laplace_algebra import direct, inverse
-        return (direct if operation == "laplace" else inverse)(request)
+        from .laplace_algebra import direct, inverse, require_source_roc
+
+        if operation == "laplace":
+            return direct(request)
+        result = inverse(request)
+        if request.get('source_roc_condition'):
+            from .cas_engine import restore
+            expression = request['expression']
+            value = expression if isinstance(expression,sp.Expr) else parse(expression)
+            require_source_roc(value,result,restore(request['source_roc_condition']))
+        return result
     expression = request.get("expression", "")
     if operation == 'dtft_expression':
         from .expression_definition import prepare,attach
@@ -178,6 +214,15 @@ def _execute(request):
         if lower.is_finite and upper.is_finite:ensure_working_set(int(upper-lower+1),bytes_per_sample=1024,live_arrays=8)
         definition=prepare(expression,N,'discrete',(lower,upper),request.get('input_conditions',()));value=definition.expression
         if value.has(W,T,S,Z):raise ValueError('La secuencia usa n y no puede contener variables temporales continuas o de frecuencia.')
+        from .series_algebra import tone_dtft
+        tones=tone_dtft(value,N,W,lower,upper)
+        if tones is not None:
+            bilateral=lower==-sp.oo and upper==sp.oo
+            from .periodic_generalized import SCOPE
+            return attach({'operation':'dtft_expression','result':str(tones),'condition':'True','output_variable':'w',
+                'evaluated':True,'method':'periodic_spectrum' if bilateral else 'periodic_abel_limit',
+                'frequency_units':'rad/muestra','convention':'X(w) = sum x[n] exp(-i*w*n)',
+                'scope':'Espectro de líneas: se suman los tonos equivalentes módulo 2π.' if bilateral else SCOPE},definition,exact=tones)
         if lower==-sp.oo and upper==sp.oo:
             from .periodic_signals import cycle_dtft, discrete_cycle
             cycle=discrete_cycle(value,N)
@@ -263,7 +308,10 @@ def _execute(request):
                 input_signal=prepare(request['periodic_fourier_source'],T,'continuous')
                 original=input_signal.integral_expression()
                 pair=periodic_fourier_pair(original,T,W)
-                if pair is not None and parse(str(pair[0]))==parse(expression):
+                def matches_spectrum(spectrum):
+                    if isinstance(expression,sp.Expr):return spectrum==expression or sp.simplify(spectrum-value)==0
+                    return parse(str(spectrum))==parse(expression)
+                if pair is not None and matches_spectrum(pair[0]):
                     exact=pair[1]
                     return attach({'operation':operation,'result':str(exact),'condition':'True','evaluated':True,
                         'output_variable':'t','frequency_units':'rad/s','method':'periodic_fourier_pair',
@@ -271,7 +319,7 @@ def _execute(request):
                         'scope':'Se recupera la señal que genera estas líneas. En un salto se toma el promedio de ambos límites laterales. El espectro no distingue cambios en instantes aislados.'},definition,exact=exact)
                 spectrum=(continuous_spectrum(original,T,W) if value.has(PVCot) or original.has(ImpulseTrain)
                           else windowed_periodic_fourier(original,T,W))
-                if spectrum is not None and (parse(str(spectrum))==parse(expression) or sp.simplify(spectrum-value)==0):
+                if spectrum is not None and (matches_spectrum(spectrum) or sp.simplify(spectrum-value)==0):
                     recovered=input_signal.expression
                     return attach({'operation':operation,'result':str(recovered),'condition':'True','evaluated':True,
                         'output_variable':'t','frequency_units':'rad/s','method':'periodic_source_inverse',
@@ -304,20 +352,37 @@ def _execute(request):
                     'output_variable':'t','frequency_units':'rad/s',
                     'convention':'x(t) = integral X(w) exp(i*w*t) dw / (2*pi)',
                     'scope':'Inversa por integración de bandas y pares de Fourier. Los valores aislados de frecuencia tienen medida nula.'},definition,exact=exact)
+            # A rational spectrum is the restriction of a Laplace expression
+            # to Re(s)=0. Use the same ROC and pole-side logic as Laplace.
+            if value.free_symbols == {W} and value.is_rational_function(W):
+                from .cas_engine import restore
+                from .laplace_algebra import PoleOnInversionLine, inverse as inverse_laplace
+                try:
+                    rational_inverse = inverse_laplace({'expression':value.subs(W,S/sp.I), 'laplace_roc':'line', 'sigma':'0'})
+                except PoleOnInversionLine as error:
+                    raise ValueError('La inversa ordinaria requiere confirmar que el eje imaginario esté dentro de la ROC. Revisá los polos sobre el eje y definí el espectro generalizado si corresponde.') from error
+                except ValueError:
+                    pass  # The generic Fourier engine can still try this expression.
+                else:
+                    exact=restore(rational_inverse['cas_encoded'])+principal_inverse
+                    return attach({'operation':operation,'result':str(exact),'condition':'True','evaluated':True,
+                        'output_variable':'t','frequency_units':'rad/s','method':'laplace_on_imaginary_axis',
+                        'convention':'x(t) = integral X(w) exp(i*w*t) dw / (2*pi)',
+                        'scope':'Se invierte la expresión racional tomando s=i·ω. La ROC contiene el eje imaginario; los polos a cada lado determinan qué términos son derechos e izquierdos.'},definition,exact=exact)
         else:
             pair=periodic_fourier_pair(value,T,W)
             if pair is not None:
                 exact=pair[0]
                 return attach({'operation':operation,'result':str(exact),'condition':'True','evaluated':True,
                     'output_variable':'w','frequency_units':'rad/s','method':'periodic_fourier_pair',
-                    'periodic_fourier_source':expression,
+                    'periodic_fourier_source':str(expression),
                     'convention':'X(w) = integral x(t) exp(-i*w*t) dt',
                     'scope':'Cada componente con período T aporta líneas separadas por 2π/T. Las líneas que coinciden suman sus áreas.'},definition,exact=exact)
             windowed=windowed_periodic_fourier(value,T,W)
             if windowed is not None:
                 return attach({'operation':operation,'result':str(windowed),'condition':'True','evaluated':True,
                     'output_variable':'w','frequency_units':'rad/s','method':'windowed_periodic_fourier',
-                    'periodic_fourier_source':expression,
+                    'periodic_fourier_source':str(expression),
                     'convention':'X(w) = integral x(t) exp(-i*w*t) dt',
                     'scope':'Se integra exactamente la parte afectada por el recorte. Si queda una repetición común a ambos lados, sus líneas se suman a la corrección continua.'},definition,exact=windowed)
             generalized=continuous_spectrum(value,T,W)
@@ -325,7 +390,7 @@ def _execute(request):
                 scope=SCOPE if generalized.has(PVCot) else 'Se conserva el área de cada impulso y se suman los aportes de los intervalos activos del tren.'
                 return attach({'operation':operation,'result':str(generalized),'condition':'True','evaluated':True,
                     'output_variable':'w','frequency_units':'rad/s','method':'periodic_abel_limit' if generalized.has(PVCot) else 'impulse_train_spectrum',
-                    'periodic_fourier_source':expression,'convention':'X(w) = integral x(t) exp(-i*w*t) dt',
+                    'periodic_fourier_source':str(expression),'convention':'X(w) = integral x(t) exp(-i*w*t) dt',
                     'scope':scope},definition,exact=generalized)
             if has_nonzero_periodic_tail(value,T):
                 integral=sp.Integral(value*sp.exp(-sp.I*W*T),(T,-sp.oo,sp.oo))
@@ -440,35 +505,12 @@ def _execute(request):
         return {'operation':'expression_grid','samples':[[float(v.real),float(v.imag)] for v in values],
                 'origin':start,'step':width/(count-1),'variable':request['variable'],'expression':expression,
                 'scope':'Ventana de la expresión. Los impulsos conservan su posición y área.' if distribution else 'Muestras de la expresión indicada en una ventana finita.',**extra}
-    if operation == 'continuous_correlation':
-        from .continuous_algebra import convolution, plot_preview
-        left=parse(request['left']);right=parse(request['right'])
-        if left.has(TAU) or right.has(TAU):raise ValueError('Las entradas no deben contener la variable de retardo tau.')
-        integrand=left*sp.conjugate(right.subs(T,T-TAU))
-        period=request.get('period')
-        if period:
-            duration=sp.simplify(parse(period))
-            if duration.free_symbols or duration.is_positive!=True or duration.is_finite!=True:raise ValueError('El periodo debe ser una constante positiva finita.')
-            limits=(T,0,duration)
-            result=sp.simplify(sp.integrate(integrand,limits))
-        else:
-            result=convolution(left,right,T,correlation=True,lag=TAU)
-        from .transform_status import closed
-        response={'operation':'continuous_correlation','result':str(result),'evaluated':closed(result),
-                'output_variable':'tau','period':str(duration) if period else None,
-                'scope':'Integral de un periodo, sin normalizar. Las expresiones deben ser periódicas con el periodo indicado.' if period else 'Correlación bilateral sin normalizar. Las expresiones incluyen su soporte y condiciones de convergencia.',
-                'convention':'R(tau) = integral x(t) conjugate(h(t-tau)) dt'}
-        return plot_preview(response, result, TAU, request.get('plot_window'))
-    if operation == "continuous_convolution":
-        left=parse(request['left']);right=parse(request['right'])
-        causal=bool(request.get('causal',True))
-        from .continuous_algebra import convolution, plot_preview
-        result=convolution(left,right,T,causal=causal)
-        from .transform_status import closed
-        response={'operation':'continuous_convolution','result':str(result),'evaluated':closed(result),'output_variable':'t',
-                'scope':'Ambas entradas son cero para t<0; las fórmulas indicadas valen para t>=0.' if causal else 'Convolución bilateral; las expresiones deben incluir su soporte y cumplir las condiciones de convergencia.',
-                'convention':'integral x(tau) h(t-tau) d tau'}
-        return plot_preview(response, result, T, request.get('plot_window'))
+    if operation == 'convolution_numerical':
+        from .convolution_numerical import calculate
+        return calculate(request)
+    if operation in ('continuous_correlation','continuous_convolution'):
+        from .continuous_algebra import calculate
+        return calculate(request)
     if operation == 'system_frequency_expression':
         from .periodic_signals import ImpulseTrain,PVCot
         domain=request['domain']
@@ -481,6 +523,7 @@ def _execute(request):
         return dict(operation=operation,domain=domain,model_kind='frequency',transfer=str(expr),factored=str(expr),evaluated=not pending,output_variable='w',frequency_units='rad/muestra' if domain=='digital' else 'rad/s',
             parameters=sorted(map(str,expr.free_symbols-{W})),scope='Respuesta en frecuencia definida directamente en w. No implica una transformada Z o Laplace en una región abierta ni una realización finita con coeficientes b/a.')
     if operation == "system_formula":
+        from .cas_engine import encode
         from .periodic_signals import ImpulseTrain, PVCot
         domain=request['domain']
         if domain not in ('analog','digital'):raise ValueError('Dominio de sistema inválido.')
@@ -498,34 +541,40 @@ def _execute(request):
         b=sp.Poly(numerator,variable).all_coeffs();a=sp.Poly(denominator,variable).all_coeffs()
         advance=max(0,len(b)-len(a)) if domain=='digital' else 0
         if domain=='digital':b=[sp.S.Zero]*max(0,len(a)-len(b))+b
-        result=execute(dict(operation='system_analysis',domain=domain,b=list(map(str,b)),a=list(map(str,a)),impulse=request.get('impulse',False)))
-        result.update(transfer=str(expr),factored=str(sp.factor(expr)),advance=advance,scope=('Expresión racional ingresada. Las potencias de z positivas y negativas se convierten algebraicamente; una fórmula sola no fija la ROC ni prueba estabilidad interna tras cancelaciones.' if domain=='digital' else 'Expresión racional en s. La fórmula no fija por sí sola causalidad ni prueba estabilidad interna tras cancelaciones.'))
+        result=execute(dict(operation='system_analysis',domain=domain,b=b,a=a,impulse=request.get('impulse',False)))
+        result.update(transfer=str(expr),cas_encoded=encode(expr),factored=str(sp.factor(expr)),advance=advance,scope=('Expresión racional ingresada. Las potencias de z positivas y negativas se convierten algebraicamente; una fórmula sola no fija la ROC ni prueba estabilidad interna tras cancelaciones.' if domain=='digital' else 'Expresión racional en s. La fórmula no fija por sí sola causalidad ni prueba estabilidad interna tras cancelaciones.'))
         return result
     if operation == "system_analysis":
         domain=request['domain']
         if domain not in ('analog','digital'):raise ValueError('Dominio de sistema inválido.')
+        from .cas_engine import encode
         from .scalar_expression import exact_constant,numerical_value
+        from .system_algebra import coefficient_domain,polynomial
         b=[exact_constant(v,parameters=True) for v in request['b']]
         a=[exact_constant(v,parameters=True) for v in request['a']]
         if not b or not a or all(v==0 for v in a):raise ValueError('El denominador no puede ser nulo.')
         if any(v.has(S,Z,T,N,sp.oo,sp.zoo,sp.nan) for v in b+a):raise ValueError('Los coeficientes deben ser constantes finitas o parámetros.')
         if domain=='digital' and a[0]==0:raise ValueError('La representación digital requiere a0 distinto de cero.')
         variable=S if domain=='analog' else Z
-        def polynomial(coefficients):
-            return sum(v*variable**(len(coefficients)-i-1 if domain=='analog' else -i) for i,v in enumerate(coefficients))
-        numerator=polynomial(b);denominator=polynomial(a)
+        numerator=polynomial(b,variable);denominator=polynomial(a,variable)
         expression=sp.cancel(numerator/denominator)
-        result={'operation':'system_analysis','domain':domain,'original_numerator':str(numerator),'original_denominator':str(denominator),
+        validity=coefficient_domain(a,digital=domain=='digital')
+        result={'operation':'system_analysis','domain':domain,'evaluated':True,
+                'output_variable':str(variable),'cas_encoded':encode(expression)}
+        if validity is not sp.true:
+            result['cas_domain_condition']=encode(validity)
+        if request.get('algebra_only'):
+            return result
+        result.update({'original_numerator':str(numerator),'original_denominator':str(denominator),
                 'transfer':str(expression),'factored':str(sp.factor(expression)),
                 'coefficient_convention':'descending powers of s' if domain=='analog' else 'ascending powers of z^-1',
                 'exact_b':[str(v) for v in b],'exact_a':[str(v) for v in a],
                 'scope':'Representación algebraica de los coeficientes ingresados. Simplificar H no prueba estabilidad interna ni identifica una ROC.',
-                'parameters':sorted(str(v) for coefficient in b+a for v in coefficient.free_symbols)}
+                'parameters':sorted(str(v) for coefficient in b+a for v in coefficient.free_symbols)})
         from .procedure import step
         condition=str(sp.Ne(denominator,0))
         result['procedure']=[step('Construir los polinomios','Aplicar la convención de coeficientes',None,str(numerator)+' / ('+str(denominator)+')',conditions='Potencias descendentes de s' if domain=='analog' else 'Potencias ascendentes de z⁻¹',source='symbolic.system_analysis'),
             step('Simplificar la transferencia','Cancelación algebraica exacta',str(numerator)+' / ('+str(denominator)+')',expression,conditions=condition,interpretation='No se infiere estabilidad interna ni una ROC de una cancelación.',source='sympy.cancel')]
-        result.update(evaluated=True,output_variable=str(variable))
         if not any(v.free_symbols for v in b+a):
             normalizer=next(v for v in a if v!=0)
             try:
@@ -543,21 +592,36 @@ def _execute(request):
         return result
     if operation == "laplace":
         from .expression_definition import prepare,attach
+        from .cas_engine import encode
+        from .laplace_algebra import convergence_condition,roc_fields
+
         definition=prepare(expression,T,'continuous',(sp.S.Zero,sp.oo),request.get('input_conditions',()),'unilateral_0minus');value=definition.integral_expression()
         if value.has(S,N,Z,W):raise ValueError('Laplace directa: ingresá x(t) usando t. Para una expresión en s elegí Inversa.')
         from .impulse_pairs import unilateral_laplace
         result, plane, condition = unilateral_laplace(value, T, S)
-        return attach({"operation": "Laplace unilateral", "result": str(result), "convergence": f"Re(s) > {plane}", "convergence_abscissa":str(plane),
-                "condition": str(condition), "output_variable":"s", "scope": "Laplace unilateral: se integra desde 0− hasta infinito. Los valores para t<0 no forman parte de esta transformada.", "evaluated": not result.has(sp.LaplaceTransform,sp.Integral,sp.oo,sp.zoo,sp.nan)},definition)
+        scope = "Laplace unilateral: se integra desde 0− hasta infinito. El soporte anterior a cero queda fuera de la integral."
+        region = convergence_condition(plane,sp.oo)
+        empty = condition is sp.false or region is sp.false
+        if empty:
+            scope = "La integral unilateral no converge. Revisá las singularidades y el crecimiento de la señal para t≥0."
+        answer = {"operation":"Laplace unilateral", "result":str(result), "convergence_abscissa":str(plane),
+                  "condition":str(condition), "output_variable":"s",
+                  "scope":scope,
+                  "evaluated":not empty and not result.has(sp.LaplaceTransform,sp.Integral,sp.oo,sp.zoo,sp.nan),
+                  "convergence_empty":empty}
+        if answer['evaluated']:
+            answer.update(roc_fields(plane,sp.oo),roc_condition_encoded=encode(region))
+            answer['convergence'] = answer['roc']
+        return attach(answer,definition,exact=result,condition=sp.And(condition,region))
     if operation == "inverse_laplace":
-        value=parse(expression)
+        from .cas_engine import encode
+
+        value=expression if isinstance(expression,sp.Expr) else parse(expression)
         if value.has(T,N,Z,W):raise ValueError('Laplace inversa: ingresá X(s) usando s. Para una expresión en t elegí Directa.')
         from .laplace_impulse_inverse import inverse_impulse_laplace
 
         train=inverse_impulse_laplace(value,S,T,unilateral=True)
         if train is not None:
-            from .cas_engine import encode
-
             waveform,lower,_=train
             return {'operation':'Laplace inversa','result':str(waveform),'cas_encoded':encode(waveform),
                     'output_variable':'t','evaluated':True,'method':'impulse_geometric_series',
@@ -567,7 +631,13 @@ def _execute(request):
         numeric_result=laplace_numeric(value,S,T)
         if numeric_result is not None:return numeric_result
         result = sp.inverse_laplace_transform(value, S, T)
-        return {"operation": "Laplace inversa", "result": str(result), "output_variable":"t", "scope": "Interpretación causal: la salida es cero para t<0. No determina otras regiones de convergencia bilaterales.", "evaluated": not result.has(sp.InverseLaplaceTransform,sp.Integral,sp.zoo,sp.nan)}
+        from .partial_fractions import coefficient_condition
+
+        condition = coefficient_condition((result,),coordinate=T)
+        return {"operation": "Laplace inversa", "result": str(result), "output_variable":"t", "cas_encoded":encode(result),
+                "cas_domain_condition":encode(condition),
+                "scope":"Se usa la convención unilateral. Para determinar una señal bilateral, elegí su región de convergencia.",
+                "evaluated":not result.has(sp.InverseLaplaceTransform,sp.Integral,sp.zoo,sp.nan)}
     if operation == "z_finite":
         origin_value=sp.simplify(parse(str(request["origin"])))
         if not isinstance(origin_value,sp.Integer):raise ValueError("El primer índice debe ser un entero exacto.")
@@ -613,6 +683,9 @@ def _execute(request):
                 "coefficients": [str(value) for value in coefficients], "numeric_samples": numeric,
                 "scope": "Rama de soporte acotado inferiormente; primeros N términos, no toda la señal infinita",
                 "roc": "Exterior de todos los polos finitos no cancelados. La misma expresión con otra ROC puede dar otra secuencia."}
+    if operation=='ode_numerical':
+        from .ode_equations import numerical
+        return numerical(request)
     if operation == "ode":
         from .ode_equations import solve
         return solve(request)

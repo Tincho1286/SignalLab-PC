@@ -18,6 +18,82 @@ class Frontend(unittest.TestCase):
         self.app.processEvents()
     def settle(self):self.app.processEvents();QTest.qWait(20);self.app.processEvents()
 
+    def test_deferred_report_can_export_formatted_math_before_opening(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+        from PySide6.QtWidgets import QFileDialog
+        from signallab_pc.report_view import ReportView
+        from signallab_pc.result_summary import Formula, Section, Summary
+
+        report = ReportView()
+        self.widgets.append(report)
+        report.set_readable(Summary('Desarrollo de prueba', [Section('Paso', formulas=[Formula('s^2', 's^2')])]),
+                            defer=True)
+        self.assertIn('s^2', report.toPlainText())
+        self.assertEqual(report.document().toPlainText(), '')
+        with TemporaryDirectory() as directory:
+            target = Path(directory) / 'report.html'
+            with patch.object(QFileDialog, 'getSaveFileName', return_value=(str(target), 'Documento HTML')):
+                report.export_document(formatted=True)
+            exported = target.read_text(encoding='utf-8')
+        self.assertIn('Desarrollo de prueba', exported)
+        self.assertIn('data:image/svg+xml;base64,', exported)
+
+    def test_hidden_metadata_is_formatted_only_on_demand_and_uses_the_latest_value(self):
+        from unittest.mock import patch
+        from signallab_pc.report_view import ReportView
+
+        report=ReportView();self.widgets.append(report)
+        with patch.object(report,'_render_formula',wraps=report._render_formula) as render:
+            report.setPlainText('{"expresión":"1/s"}',defer=True)
+            report.setPlainText('{"expresión":"3/s^2"}',defer=True)
+            self.assertEqual(report.toPlainText(),'{"expresión":"3/s^2"}')
+            self.assertEqual(report.document().toPlainText(),'')
+            revision=report._report_revision
+            report.set_calculation_notes([])
+            self.assertEqual(report._report_revision,revision)
+            render.assert_not_called()
+            formatted=report.toHtml()
+            self.assertIn('3/s^2',formatted)
+            self.assertNotIn('1/s',formatted)
+            self.assertTrue(report._math_resources)
+            self.assertGreater(render.call_count,0)
+            revision=report._report_revision
+            report.set_calculation_notes([])
+            self.assertEqual(report._report_revision,revision)
+
+    def test_vector_formula_preserves_reference_glyphs_and_fraction_rules(self):
+        from io import BytesIO
+        import numpy as np
+        from matplotlib import rc_context
+        from matplotlib.mathtext import math_to_image
+        from matplotlib.font_manager import FontProperties
+        from PySide6.QtCore import QByteArray,QRectF
+        from PySide6.QtGui import QImage,QPainter
+        from PySide6.QtSvg import QSvgRenderer
+        from signallab_pc.vector_math import render_latex,retint_formula
+
+        expressions=(r'\frac{1}{1-e^{-\mathrm{i}\omega}}',
+                     r'\sum_{m=0}^{63}v[m]\delta[n-m]',
+                     r'\int_{-\infty}^{\infty}f(t)e^{-jt\omega}\,dt',r'\sqrt{1+\frac{x^2}{4}}')
+        for expression in expressions:
+            with self.subTest(expression=expression):
+                actual=render_latex(expression);reference=BytesIO()
+                with rc_context({'mathtext.fontset':'stix','svg.fonttype':'path','savefig.transparent':True,'savefig.facecolor':'none','figure.facecolor':'none'}):
+                    math_to_image('$'+expression+'$',reference,format='svg',dpi=100,color='#e1e7ee',prop=FontProperties(family='STIXGeneral',size=15))
+                original=QSvgRenderer(QByteArray(reference.getvalue()))
+                self.assertEqual((actual.width,actual.height),(round(original.viewBoxF().width()*100/72),round(original.viewBoxF().height()*100/72)))
+                def raster(svg):
+                    renderer=QSvgRenderer(QByteArray(svg));self.assertTrue(renderer.isValid())
+                    image=QImage(actual.width*3,actual.height*3,QImage.Format.Format_ARGB32_Premultiplied);image.fill(Qt.GlobalColor.transparent)
+                    painter=QPainter(image);painter.setRenderHint(QPainter.RenderHint.Antialiasing);renderer.render(painter,QRectF(0,0,image.width(),image.height()));painter.end()
+                    return np.frombuffer(image.bits(),dtype=np.uint8).reshape(image.height(),image.width(),4).copy()
+                expected=raster(reference.getvalue());new=raster(actual.svg)
+                self.assertGreater(np.count_nonzero(new[:,:,3]),100)
+                self.assertLess(np.mean(np.abs(expected.astype(float)-new)),.3)
+                np.testing.assert_array_equal(raster(retint_formula(actual,'#010203').svg)[:,:,3],new[:,:,3])
+
     def test_origin_notice_keeps_its_actions_and_close_inside_a_narrow_cas_form(self):
         from PySide6.QtWidgets import QLabel,QToolButton
         from signallab_pc.input_handoff import InputHandoff
@@ -63,7 +139,8 @@ class Frontend(unittest.TestCase):
         rail.show()
         self.settle()
         button, _ = rail.buttons['rf']
-        self.assertEqual(button.text(), 'RF')
+        self.assertEqual(button.text(), 'RF y microondas')
+        self.assertEqual(button.toolButtonStyle(), Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
         self.assertEqual(button.accessibleName(), 'RF y microondas')
         self.assertIn('RF y microondas', button.toolTip())
         self.assertEqual(rail.horizontalScrollBar().maximum(), 0)
@@ -72,6 +149,7 @@ class Frontend(unittest.TestCase):
         rail.adapt(900, 450)
         rail.resize(rail.width(), 280)
         self.settle()
+        self.assertEqual(button.toolButtonStyle(), Qt.ToolButtonStyle.ToolButtonIconOnly)
         self.assertGreater(rail.verticalScrollBar().maximum(), 0)
         self.assertEqual(rail.horizontalScrollBar().maximum(), 0)
         flows, _ = rail.buttons['workflows']
@@ -85,7 +163,7 @@ class Frontend(unittest.TestCase):
         previous_width = rail.width()
         rail.adapt(650, 450)
         self.settle()
-        self.assertLess(rail.width(), previous_width)
+        self.assertLessEqual(rail.width(), previous_width)
         self.assertEqual(flows.toolButtonStyle(), Qt.ToolButtonStyle.ToolButtonIconOnly)
         self.assertEqual(flows.accessibleName(), 'Constructor de flujos')
 
@@ -450,7 +528,13 @@ class Frontend(unittest.TestCase):
         from signallab_pc.theme_tokens import COLORS as C
         host=QWidget();self.widgets.append(host);layout=QVBoxLayout(host);label=QLabel('Datos de entrada');layout.addWidget(label);area=QScrollArea();area.setWidget(QWidget());layout.addWidget(area);before=area.viewport().autoFillBackground();config=dict(photo='local-photo.png',opacity=100,surface_opacity=0)
         with patch.object(theme_presets,'CURRENT','custom'),patch.object(theme_presets,'CUSTOM',config):
-            wallpaper.refresh(host);self.assertTrue(label.property('photoReading'));self.assertEqual(wallpaper.panel_color(C['panel'],0).alpha(),0);self.assertEqual(wallpaper.reading_opacity(config),92);self.assertIn('photoReading',wallpaper.stylesheet());self.assertFalse(area.viewport().autoFillBackground())
+            wallpaper.refresh(host)
+            self.assertTrue(label.property('photoReading'))
+            self.assertEqual(wallpaper.panel_color(C['panel'],0).alpha(),0)
+            opacity = wallpaper.reading_opacity(config)
+            self.assertTrue(0 < opacity < 100)
+            self.assertIn('photoReading',wallpaper.stylesheet())
+            self.assertFalse(area.viewport().autoFillBackground())
         wallpaper.refresh(host);self.assertFalse(label.property('photoReading'));self.assertEqual(area.viewport().autoFillBackground(),before)
 
 

@@ -9,6 +9,23 @@ from .project import encode
 
 TYPED=(Signal,Transfer,StateModel)
 
+
+def generated_title(value):
+    """Expand internal names in generated records while preserving labels entered by users."""
+    if not isinstance(value, Signal):
+        return None
+    name = value.name
+    operation = value.metadata.get('operation')
+    prefixes = {'DFT': ('DFT_', 'Coeficientes DFT de '), 'IDFT': ('IDFT_', 'Secuencia de la DFT inversa de '),
+                'DTFT': ('DTFT_', 'Espectro DTFT de ')}
+    if operation in prefixes:
+        prefix, caption = prefixes[operation]
+        if name.startswith(prefix) and name[len(prefix):]:
+            return caption+name[len(prefix):]
+    return {'Coeficientes_FS': 'Coeficientes de la serie continua · Muestras de A[k]',
+            'Coeficientes_DFS': 'Coeficientes de la serie discreta · Muestras de A[k]'}.get(name)
+
+
 def typed_outputs(value,seen=None):
     seen=set() if seen is None else seen
     if id(value) in seen:return
@@ -62,7 +79,7 @@ class ResultJournal:
         page=window.pages.get(route);panel=getattr(page,'panel',None)
         if getattr(panel,'calculation_title',None):self.title=self.origin['title']=panel.calculation_title
         from .report_view import ReportView
-        self.page=page;self.calculation_notes=[]
+        self.page=page;self.calculation_notes=[];self.prefer_report=True;self.updated_reports=[]
         views=list(page.findChildren(ReportView)) if page is not None else []
         views.extend(view for view in (getattr(page,'report',None),getattr(panel,'report',None)) if view is not None)
         self.reports={view:view.toPlainText() for view in views}
@@ -82,18 +99,22 @@ class ResultJournal:
         self.records.append(key);self.values.append(value)
         if value is self.result or isinstance(value,dict) and value.get('result') is self.result:self.whole_result_stored=True
     def accept(self,result,callback):
-        self.result=result;previous=getattr(self.window,'_result_journal',None);self.window._result_journal=self
+        from .calculation_mode import Resolution
+        self.result=result.value if isinstance(result,Resolution) else result
+        previous=getattr(self.window,'_result_journal',None);self.window._result_journal=self
         try:
             try:callback(result)
             except Exception:
-                self.collect(result)
+                self.collect(self.result)
                 raise
             self.window._last_calculation_notes=self.calculation_notes
             from .report_view import ReportView
             views=list(self.page.findChildren(ReportView)) if self.page is not None else []
-            for view in set([*self.reports,*views]):
-                if getattr(view,'_raw','') and getattr(view,'_report_revision',0)!=self.report_versions.get(view,-1) and hasattr(view,'set_calculation_notes'):view.set_calculation_notes(self.calculation_notes)
-            self.collect(result)
+            for view in dict.fromkeys([*self.reports,*views]):
+                if getattr(view,'_report_revision',0)!=self.report_versions.get(view,-1) and (getattr(view,'_raw','') or view.toPlainText()):
+                    self.updated_reports.append(view)
+                    if getattr(view,'_raw','') and hasattr(view,'set_calculation_notes'):view.set_calculation_notes(self.calculation_notes)
+            self.collect(self.result)
             if self.calculation_notes:
                 from .calculation_notes import plain_text
                 self.window.publish({'report':plain_text(self.calculation_notes),'calculation_notes':self.calculation_notes},title='Indeterminaciones · '+self.title,operation='Levantamiento de indeterminaciones',parents=self.records[:])

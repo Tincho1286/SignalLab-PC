@@ -2,121 +2,435 @@
   "version": 1,
   "guides": [
     {
-      "example": "En Reconstrucción DWT, elegí Haar, una descomposición de un nivel, extensión simétrica y la entrada discreta [1,1,3,3]. Todas las bandas reconstruye la lista original. Solo aproximación también la recupera porque cada par es constante.",
-      "route": ["experimental_wavelet", 0],
+      "procedure": "Cargá la señal, elegí la wavelet madre y los extremos de escala. Calculá y abrí Escalograma. Revisá la zona afectada por los bordes.",
+      "reading": "Cada fila corresponde a una escala. Para Morlet compleja cmor1.5-1.0, la frecuencia central normalizada es 1/escala ciclos por muestra. El reloj convierte a Hz.",
+      "limits": "Se admiten escalas positivas crecientes y hasta 512 filas, con escala máxima de 32768. Cerca de los extremos, la extensión por ceros afecta la interpretación.",
+      "example": "Ingresá 32 ceros desde n=−4, Morlet compleja, escalas de 2 a 8 y tres escalas. Se evalúan 2, 4 y 8; todos los coeficientes son cero.",
+      "route": [
+        "experimental_wavelet",
+        0
+      ],
       "id": "estudiar-wavelets",
-      "title": "Analizar una señal con wavelets",
-      "summary": "Ubicá oscilaciones en el tiempo, reconstruí bandas o aplicá un umbral a los detalles.",
+      "title": "Escalograma CWT",
+      "summary": "Muestra la energía local de cada escala y su frecuencia equivalente para un registro uniforme.",
       "diagram": "Frecuencia local y efecto de los bordes",
       "blocks": [
-        ["CWT", "Elegí la wavelet madre y un rango de escalas. El escalograma muestra 10 log₁₀(|CWT|²) y la frecuencia equivalente de cada escala. La zona clara marca las muestras afectadas por la extensión por ceros."],
-        ["DWT", "Elegí la familia, la extensión y los niveles. Podés conservar todas las bandas, solo la aproximación o un detalle. El informe registra la cantidad de coeficientes de cada banda."],
-        ["Umbral", "Elegí umbral duro o suave. Con una referencia limpia, una reducción del RMS indica menor error frente a esa referencia. Revisá el gráfico para detectar detalles de la señal que se hayan atenuado."]
+        [
+          "CWT",
+          "Elegí la wavelet madre y un rango de escalas. El escalograma muestra 10 log₁₀(|CWT|²) y la frecuencia equivalente de cada escala. La zona clara marca las muestras afectadas por la extensión por ceros."
+        ]
       ],
-      "references": [["Documentación de PyWavelets", "https://pywavelets.readthedocs.io/en/latest/"]],
+      "references": [
+        [
+          "Documentación de PyWavelets",
+          "https://pywavelets.readthedocs.io/en/latest/"
+        ]
+      ],
       "fields": {
         "operation": "Escalograma para localizar frecuencias, reconstrucción para aislar bandas o reducción de ruido para umbralizar detalles.",
         "domain": "Elegí si el registro proviene de una secuencia discreta o de muestras de una señal continua.",
         "cwt_family": "Morlet compleja conserva fase. Morlet real y sombrero mexicano emplean núcleos reales.",
-        "dwt_family": "La familia fija la longitud de los filtros de separación y los cambios que se concentran en los detalles.",
-        "selection": "Reconstruí todas las bandas, la aproximación más lenta o un detalle específico. El detalle 1 tiene las oscilaciones más rápidas."
+        "low": "Escala positiva sin unidades, valor por defecto 2. Una escala pequeña examina cambios rápidos.",
+        "high": "Extremo superior de escala, valor por defecto 32 y máximo 32768. Debe superar la primera si hay varias escalas.",
+        "count": "Entero entre 1 y 512. Vacío usa 32. Se usa una malla geométrica."
       },
       "field_labels": {
         "operation": "Estudio",
         "domain": "Tipo de entrada",
         "cwt_family": "Wavelet madre",
-        "dwt_family": "Familia wavelet",
-        "selection": "Reconstruir"
-      }
-    },
-    {
-      "route": ["experimental_generate", 0],
-      "id": "generar-registro",
-      "title": "Generar una señal con reloj físico",
-      "summary": "Definí la forma, Fs y la referencia temporal de una señal de prueba.",
-      "diagram": "Ocho muestras por período",
-      "blocks": [
-        ["Tono y reloj", "Con n₀ como primer índice, el incremento por muestra es 2π·f/Fs. La amplitud A y la fase inicial definen la parte real y la componente en cuadratura."],
-        ["Ejemplo", "Usá un tono real de 1 kHz con Fs de 8 kHz y fase cero. El primer período ocupa n₀ a n₀+7. Al pasar a I/Q, la parte imaginaria aporta el seno en cuadratura."],
-        ["Procedimiento", "Elegí la forma, completá los parámetros que aparecen y pulsá Generar señal. Podés pasar el registro a Fourier, a un análisis temporal o al constructor de flujos."],
-        ["Límite del modelo", "La cantidad de muestras limita el registro disponible. Una secuencia repetitiva puede contener una fracción del período o varios períodos, según el intervalo elegido."]
-      ],
-      "references": [],
-      "fields": {
-        "parameters": "Elegí la forma en el selector superior. Los campos inferiores se adaptan a la forma elegida."
+        "low": "Primera escala",
+        "high": "Última escala",
+        "count": "Cantidad de escalas"
       },
-      "field_labels": {"parameters": "Forma y reloj"}
+      "when": {
+        "operation": "cwt"
+      },
+      "local_sources": [
+        {
+          "prefix": "discrete_",
+          "domain": "discrete",
+          "name": "señal para analizar",
+          "purpose": "Usá un registro uniforme. La CWT evalúa coeficientes en sus coordenadas originales y el reloj convierte las frecuencias equivalentes cuando está disponible."
+        },
+        {
+          "prefix": "continuous_",
+          "domain": "continuous",
+          "name": "señal para analizar",
+          "purpose": "Usá un registro uniforme. La CWT evalúa coeficientes en sus coordenadas originales y el reloj convierte las frecuencias equivalentes cuando está disponible."
+        }
+      ]
     },
     {
-      "route": ["sdr_capture", 0],
+      "procedure": "1. Elegí la fuente. Para practicar sin hardware, seleccioná SDR virtual · ruido I/Q. Para observar una señal real, buscá un equipo USB o completá la conexión de Red. Para repetir una medida con los mismos datos, abrí una grabación SigMF.\n\n2. Revisá el reloj de muestreo Fs y la frecuencia central. Si el origen es físico, elegí el canal y el puerto conectado. Si hay dudas sobre ganancia, ancho de banda o formato, empezá por conservar los ajustes del receptor y leé los valores efectivos del informe.\n\n3. Seleccioná el modo de recepción. Para inspeccionar una señal indefinidamente, usá Ver en vivo sin guardar. Para volver a medir o compartir los datos, indicá una cantidad de muestras o una duración y elegí un destino.\n\n4. Iniciá la recepción. Elegí la vista que corresponda a tu pregunta. Al terminar, revisá en el informe los ajustes efectivos y si hubo discontinuidades.",
+      "route": [
+        "sdr_capture",
+        0
+      ],
       "id": "recepcion-sdr",
       "title": "Recibir y grabar una señal",
-      "summary": "Recibí muestras desde un equipo físico, un tono virtual o un archivo SigMF.",
+      "summary": "Recibí muestras desde un equipo físico, un receptor virtual que genera ruido I/Q o un archivo SigMF.",
       "diagram": "Del espectro de banda base al eje de RF",
+      "figure_sections": {
+        "Del puerto RF a la FFT y al archivo": "Cadena de recepción I/Q",
+        "Del espectro de banda base al eje de RF": "Separación de bins y ejes de frecuencia"
+      },
       "blocks": [
-        ["Equipo USB", "Elegí Equipo detectado, pulsá Buscar dispositivos y seleccioná el receptor. El número de serie o la dirección USB identifica cuál se abre. El acceso USB depende de los permisos y controladores del sistema."],
-        ["Red", "Elegí PlutoSDR / PlutoSky para usar libiio, o Servidor SoapyRemote para un equipo que ofrece ese servicio. Usá una dirección IPv4 o un nombre de red que tu computadora pueda alcanzar. El perfil SoapyRemote puede seleccionar el módulo del SDR en el servidor."],
-        ["Formato de recepción", "Elegí Automático, CF32 explícito o CS8, CS12, CS16 y CS32 según el controlador. CS12 entrega I y Q en tres bytes. El informe CS8 por libiio (Tezuka) confirma que el Pluto usa IQ8 en el transporte. Para los demás modos, el formato indica las muestras que el controlador entrega a SignalLab."],
-        ["Espectro", "El eje de banda base está centrado en 0 Hz. En RF se suma la frecuencia central efectiva. El rango dinámico del waterfall controla los colores y conserva el valor científico de cada celda."],
-        ["Registro", "Detener y guardar conserva las muestras que ya llegaron. Cancelar descarta el cálculo. En SigMF verificá la referencia antes de cargar un intervalo para análisis."],
-        ["Monitoreo continuo", "Ver en vivo sin guardar analiza una ventana reciente. Para encadenar etapas, abrí Flujos y asigná SDR por USB o SDR por red a una entrada. En SDR en vivo, elegí la salida y abrí el monitor."],
-        ["Archivos sin metadatos", "Importá el binario con representación, tipo de código, orden de bytes, Fs y escala explícitos. I y Q forman un par por muestra; por ejemplo, ci16_le guarda I y Q como enteros de 16 bits little-endian. La conversión es (código − desplazamiento) × escala. El SigMF de salida conserva los códigos; el centro y el tiempo inicial permanecen desconocidos si no se declararon."],
-        ["Intervalos", "Cargá un intervalo [inicio, fin) del archivo para reutilizarlo como señal. Si el archivo fue movido, buscalo desde la referencia del proyecto: se verifican las huellas antes de leerlo. La copia completa conserva también las anotaciones."],
-        ["Ráfaga", "Probá un registro temporal con loopback digital como destino inicial. El comprobante registra el origen y la configuración efectiva. Para TX físico se exige una acción independiente de autorización con ganancia manual y límites por ráfaga; no se reanuda al abrir proyectos ni después de una desconexión."]
+        [
+          "Aplicaciones",
+          "Usá el visor para verificar qué parte de la banda ocupa una señal, identificar una interferencia o elegir un intervalo para análisis posterior. Una grabación conserva las muestras y permite repetir ese análisis sin depender de que la señal siga en el aire."
+        ],
+        [
+          "Cadena de recepción I/Q",
+          "La entrada de radiofrecuencia (RF) pasa por un selector y un amplificador. La conversión con un oscilador local sitúa en banda base la zona alrededor de la frecuencia central Fc. El conversor analógico-digital y la etapa de filtrado y diezmado del receptor producen los pares I y Q. Un par representa una muestra compleja x[n] = I[n] + jQ[n]. El controlador lleva esos pares a la computadora.\n\nLa tasa Fs fija el intervalo entre muestras, 1/Fs segundos, y el ancho total que se puede representar en banda base. El filtro RF modifica la respuesta del equipo dentro y fuera de esa banda. Un filtro de 56 MHz con Fs de 10 MS/s sigue mostrando aproximadamente 10 MHz. Para conocer el ancho útil cerca de los bordes, consultá la respuesta de tu cadena RF."
+        ],
+        [
+          "SDR virtual",
+          "El receptor virtual genera ruido blanco I/Q. Las partes I y Q son independientes, con media cero y varianza teórica 1/32 cada una. La potencia media teórica del par es 1/16 en unidades de muestra al cuadrado. Las ventanas individuales fluctúan. La frecuencia central etiqueta el eje de RF y la forma del espectro sigue siendo la de un ruido blanco. Para probar un tono o una fórmula en vivo, usá Generador continuo en Flujos."
+        ],
+        [
+          "Equipo USB",
+          "Elegí Equipo detectado, pulsá Buscar dispositivos y seleccioná el receptor. El número de serie o la dirección USB identifica cuál se abre. El acceso USB depende de los permisos y controladores del sistema."
+        ],
+        [
+          "Red",
+          "Elegí PlutoSDR / PlutoSky para usar libiio, o Servidor SoapyRemote para un equipo que ofrece ese servicio. Usá una dirección IPv4 o un nombre de red que tu computadora pueda alcanzar. El perfil SoapyRemote puede seleccionar el módulo del SDR en el servidor."
+        ],
+        [
+          "Formato de recepción",
+          "Elegí Automático, CF32 explícito o CS8, CS12, CS16 y CS32 según el controlador. CS12 entrega I y Q en tres bytes. El informe CS8 por libiio (Tezuka) confirma que el Pluto usa IQ8 en el transporte. Para los demás modos, el formato indica las muestras que el controlador entrega a SignalLab."
+        ],
+        [
+          "Separación de bins y ejes de frecuencia",
+          "La FFT toma N muestras ponderadas por la ventana elegida. El eje de banda base recorre un período de ancho Fs con separación Δf = Fs/N. Al usar el eje de RF, a cada desplazamiento f se le suma la frecuencia central efectiva Fc. Para Fs = 10 MS/s, Fc = 100 MHz y N = 16384, el eje cubre desde 95 MHz hasta justo antes de 105 MHz y los bins distan unos 610 Hz.\n\nLa separación de bins pertenece a la rejilla. Para distinguir dos emisoras cercanas también importa el ancho del lóbulo principal de la ventana y la diferencia de nivel entre ellas. Si una portadora fuerte tapa una débil por fuga espectral, probá Blackman-Harris y verificá si el ancho de su lóbulo aún permite separarlas."
+        ],
+        [
+          "Amplitud y densidad de potencia",
+          "El espectro de amplitud sirve para medir picos. Con una referencia digital de amplitud A_FS, dBFS equivale a 20 log₁₀(A/A_FS) para la amplitud de línea A que muestra el visor. La densidad espectral de potencia (PSD) expresa potencia por hertz. Su escala dBFS/Hz usa 10 log₁₀ de la densidad referida a A_FS² por hertz. La potencia de una banda se obtiene integrando la densidad lineal sobre esa banda.\n\nEn el espectro relativo, el pico visible se normaliza a 0 dB. Un cambio en ese pico mueve toda la traza relativa. Usá dBFS con referencia para comparaciones absolutas en la escala digital. Para medir dBm en el conector necesitás calibrar el receptor, la ganancia y la cadena RF."
+        ],
+        [
+          "Historial y trazas",
+          "El waterfall conserva un historial de densidad. En una captura, cada fila corresponde a una ventana evaluada. En monitoreo físico, cada fila contiene la potencia media de las ventanas calculadas entre dos actualizaciones de pantalla. Las interrupciones de recepción aparecen como una fila vacía. Usá el rango de colores para distinguir cambios débiles. Esa escala de color conserva los valores de densidad. En el espectro, Última ventana responde de inmediato. Promedio reciente calcula una media de potencia ponderada por la cantidad de ventanas y disminuye la fluctuación del ruido. En monitoreo físico utiliza hasta las últimas 16 actualizaciones, con todas las ventanas evaluadas en ese intervalo. Máximo reciente conserva picos transitorios en cada bin dentro del historial corto."
+        ],
+        [
+          "Caudal y pérdidas",
+          "El caudal de muestras sin cabeceras se estima multiplicando Fs por los bytes de cada par I/Q. A 10 MS/s, CS8 transporta 20 MB/s de carga útil y CS16 transporta 40 MB/s si esos son los formatos del enlace. Medí el caudal real para sumar cabeceras, copias y conversiones. La tasa sostenible depende también del controlador, el firmware, el bus y el ritmo de lectura.\n\nUn desbordamiento o una discontinuidad indica que el registro puede tener muestras faltantes. El reemplazo de un cuadro visual indica que el gráfico muestra un estado más reciente. Si el visor no mantiene el ritmo, reducí la actualización visual o evaluá la FFT por intervalos. Si las pérdidas aparecen también en la recepción, compará caudales y buffers antes de atribuir el problema a la FFT."
+        ],
+        [
+          "Registro",
+          "Detener y guardar conserva las muestras que ya llegaron. Cancelar descarta el cálculo. En SigMF verificá la referencia antes de cargar un intervalo para análisis."
+        ],
+        [
+          "Monitoreo continuo",
+          "Ver en vivo sin guardar analiza ventanas recientes. Para encadenar etapas, abrí Flujos y asigná SDR por USB o SDR por red a una entrada. Conectá un Visor temporal, un Visor de espectro o un Visor de constelación I/Q a la etapa que quieras observar. Después pulsá Iniciar flujo en vivo."
+        ],
+        [
+          "Comparar dos receptores o visores",
+          "Igualá centro efectivo, canal RX, antena, Fs, filtro RF y ganancia. Para comparar niveles digitales usá dBFS cuando ambos equipos tengan referencia. Igualá longitud, ventana y tipo de traza. El ruido integrado en un bin depende del ancho equivalente de la ventana. La mediana de densidad en dBFS/Hz ayuda a comparar el fondo con distintas FFT si buena parte de la banda está libre. No equivale a medir el ruido propio del receptor con una carga calibrada."
+        ],
+        [
+          "Archivos sin metadatos",
+          "Importá el binario con representación, tipo de código, orden de bytes, Fs y escala explícitos. I y Q forman un par por muestra; por ejemplo, ci16_le guarda I y Q como enteros de 16 bits little-endian. La conversión es (código − desplazamiento) × escala. El SigMF de salida conserva los códigos; el centro y el tiempo inicial permanecen desconocidos si no se declararon."
+        ],
+        [
+          "Intervalos",
+          "Cargá un intervalo [inicio, fin) del archivo para reutilizarlo como señal. Si el archivo fue movido, buscalo desde la referencia del proyecto: se verifican las huellas antes de leerlo. La copia completa conserva también las anotaciones."
+        ],
+        [
+          "Ráfaga",
+          "Probá un registro temporal con loopback digital como destino inicial. El comprobante registra el origen y la configuración efectiva. Para TX físico se exige una acción independiente de autorización con ganancia manual y límites por ráfaga; no se reanuda al abrir proyectos ni después de una desconexión."
+        ]
       ],
-      "references": [["Especificación SigMF", "https://sigmf.org/"], ["Manual PlutoSky R2 con Tezuka", "https://blog.opensourcesdrlab.com/archives/plutosky-r2-tezuka-firmware-user-manual"], ["Documentación de SoapyRemote", "https://github.com/pothosware/SoapyRemote/wiki"]],
-      "reading": "La pantalla indica la Fs efectiva en muestras/s. El cursor en RF muestra la frecuencia central más el desplazamiento de banda base. Los desbordamientos del equipo y los cuadros omitidos por el visor aparecen por separado. Si guardás la recepción, podés reutilizar un intervalo de la grabación como señal.",
+      "references": [
+        [
+          "Especificación SigMF",
+          "https://sigmf.org/"
+        ],
+        [
+          "Manual PlutoSky R2 con Tezuka",
+          "https://blog.opensourcesdrlab.com/archives/plutosky-r2-tezuka-firmware-user-manual"
+        ],
+        [
+          "Cadena de recepción y conversión del AD9361",
+          "https://www.analog.com/en/products/ad9361.html"
+        ],
+        [
+          "Documentación de SoapyRemote",
+          "https://github.com/pothosware/SoapyRemote/wiki"
+        ]
+      ],
+      "reading": "En Frecuencia elegí Banda base para leer el desplazamiento desde el centro, o Radiofrecuencia para leer el centro efectivo más ese desplazamiento. El eje expresa las marcas en Hz, kHz o MHz y el cursor conserva los valores en Hz. Arrastrá el intervalo del navegador inferior para ampliar la banda de interés. Doble clic restablece la banda completa. La vista temporal ofrece segundos, milisegundos, microsegundos o índices. La constelación muestra I frente a Q. El informe separa los desbordamientos del receptor, los bloques perdidos y los cuadros visuales reemplazados.",
       "limits": "El instalador incluye los módulos PlutoSDR, RTL-SDR, HackRF y SoapyRemote. En el portable se selecciona un entorno SDR instalado en el sistema. Cada formato depende del controlador y el canal. SoapyRemote requiere que el receptor remoto tenga el servidor en ejecución.",
-      "example": "Elegí SDR virtual, Fs de 48 000 muestras/s y Ver en vivo sin guardar. El tono ocupa una posición de 6 000 Hz en banda base. En Flujos, Probar con un tono virtual lleva ese tono a 0 Hz y muestra una Fs de salida de 24 000 muestras/s.",
+      "example": "Para distinguir la frecuencia central de la tasa, elegí SDR virtual · ruido I/Q, Frecuencia central de 100000000 Hz, Tasa solicitada de 48000 muestras/s, modo Por número de muestras con 8192 y destino Proyecto. En Avanzadas configurá FFT de 1024 puntos, ventana Hann y solapamiento del 50 %. Seleccioná Radiofrecuencia en la vista. La referencia es 100 MHz y la separación por bin es 48000/1024 = 46,875 Hz. La banda abarca desde 99,976 MHz hasta un bin antes de 100,024 MHz. La potencia de cada bin fluctúa entre ejecuciones.\n\nElegí Densidad promedio para observar un fondo más uniforme. Repetí con el centro en 101000000 Hz. La banda se desplaza 1 MHz y conserva su ancho. Después podés repetir el ejercicio con Ver en vivo sin guardar y comprobar que el proyecto no incorpora un registro nuevo.",
       "fields": {
-        "source": "Elegí un tono virtual, una grabación SigMF, un equipo detectado o Red.",
+        "source": "Elegí ruido I/Q virtual, una grabación SigMF, un equipo detectado o Red. El SDR virtual genera ruido en toda la banda de Fs; sintonizarlo desplaza la referencia del eje RF.",
+        "device": "Pulsá Buscar dispositivos y elegí el receptor por nombre o número de serie. La edición instalable usa su propio entorno de controladores. Usá un entorno SDR externo solo si necesitás otro controlador o si estás usando un portable sin entorno disponible.",
         "network_device": "PlutoSDR / PlutoSky abre el servicio libiio propio del equipo. Servidor SoapyRemote usa una dirección y un puerto definidos en el servidor.",
         "pluto_host": "Dirección IPv4 o nombre de red del Pluto. La dirección habitual es 192.168.2.1.",
         "remote_host": "Dirección IPv4 o nombre del servidor SoapyRemote.",
         "remote_port": "Puerto TCP del servidor, normalmente 55132.",
         "remote_driver": "Tipo de dispositivo del servidor. Por ejemplo rtlsdr para un RTL-SDR. Dejalo vacío si el servidor ofrece un solo receptor.",
         "pluto_transport": "Automático, CS8, CS12, CS16, CS32 o CF32. El informe indica la codificación usada y el diagnóstico lista los formatos admitidos.",
+        "channel": "Número de canal RX que empieza en 0. En PlutoSky, 0 corresponde a RX1 y 1 a RX2 cuando el firmware lo admite. Cambialo con la recepción detenida.",
+        "antenna": "Nombre exacto del puerto RF que anuncia el controlador para ese canal, por ejemplo A_BALANCED si figura entre sus opciones. Dejalo vacío para conservar el puerto actual. El canal RX selecciona el flujo de muestras; este campo selecciona el puerto físico dentro de ese canal.",
+        "agc": "Activa el ajuste automático de ganancia del receptor. Desactivalo si querés comparar señales con una ganancia manual fija.",
+        "agc_mode": "Con AGC activo, Pluto admite los modos que anuncia el firmware. Lento, rápido e híbrido cambian cómo reacciona ante variaciones de potencia. Predeterminado delega la elección del modo al adaptador del equipo.",
+        "gain_db": "Ganancia en dB dentro del rango indicado por el receptor. Se aplica con el AGC desactivado. Vacío deja el valor manual vigente.",
+        "bandwidth_hz": "Ancho en Hz del filtro analógico RF que admite el receptor. Vacío conserva su ajuste. La banda visible de I/Q se determina por Fs; configurar un filtro de 56 MHz con Fs de 10 MS/s sigue mostrando aproximadamente 10 MHz.",
+        "replay_rate": "Fs en Hz para una grabación sin tasa declarada. Si el archivo ya incluye su reloj, se usa esa metadata. En un binario sin cabecera, indicá Fs al importarlo.",
+        "replay_button": "Abrí una grabación con sus muestras y metadatos SigMF. En Flujos se reproduce a la tasa declarada por el archivo.",
+        "playback": "Reloj nominal reproduce las muestras a la cadencia de Fs. Acelerada lee tan rápido como permiten el equipo y el procesamiento; la escala temporal de la señal sigue dada por Fs.",
         "capture_mode": "Elegí una cantidad de muestras, una duración, grabación hasta detener o monitoreo sin guardar. Solo el monitoreo prescinde del plazo máximo de adquisición.",
-        "center_hz": "Frecuencia central de referencia para el tono virtual.",
-        "sample_rate_hz": "Muestras por segundo del tono virtual.",
+        "center_hz": "Centro del eje RF en Hz. El ruido virtual cubre la banda centrada en esa frecuencia.",
+        "sample_rate_hz": "Tasa en muestras/s. Define el ancho de la banda visible, también en el receptor virtual.",
         "rf_center_hz": "Frecuencia que querés sintonizar en Hz. Se representa en 0 Hz de banda base. Si lo dejás vacío, se usan 433,92 MHz.",
-        "rf_sample_rate_hz": "Muestras por segundo solicitadas al equipo. El campo sugiere una tasa según el receptor. El informe indica la tasa efectiva.",
+        "rf_sample_rate_hz": "Muestras complejas por segundo. Con Pluto por USB o IP, vacío usa la tasa actual informada por el equipo; para otros controladores se sugiere una tasa. El informe indica la Fs efectiva.",
+        "samples": "Cantidad de muestras complejas que querés recibir en el modo Por número de muestras. Cada par I/Q cuenta como una muestra.",
         "duration_s": "Tiempo de señal que se convierte a muestras con la tasa efectiva.",
-        "offset_hz": "Frecuencia del tono dentro de la banda base de entrada que la conversión digital lleva a 0 Hz en la vista.",
+        "destination": "Proyecto conserva la captura como segmentos de señal. Archivo SigMF guarda los datos y la metadata en disco y permite abrir un intervalo después. Grabar hasta detener utiliza un archivo.",
+        "datatype": "Precisión por componente en el archivo SigMF. Flotante de 32 bits ocupa la mitad de espacio que flotante de 64 bits; el ajuste del archivo es independiente del formato I/Q del dispositivo.",
+        "wall_s": "Límite de tiempo real para la captura o grabación. Es independiente de la duración de señal solicitada. Ver en vivo sin guardar continúa hasta que detengas la recepción o termine la fuente.",
+        "buffer_samples": "Muestras por bloque de lectura. Vacío elige un tamaño para el equipo. Un bloque grande reduce llamadas al controlador y puede aumentar la demora de entrega del primer cuadro.",
+        "nfft": "Puntos de cada FFT. La separación entre bins es Fs/N. En Ver en vivo sin guardar con un SDR físico, vacío busca alrededor de 1 kHz o menos dentro de la memoria del historial y un máximo automático de 32 768 puntos. A 10 MS/s, el historial inicial da aproximadamente 610 Hz por bin. En otros modos, vacío usa 1024. Si cargás N, se respeta ese valor.",
+        "window": "Ponderación antes de la FFT. Hann es el ajuste inicial. Blackman-Harris de cuatro términos reduce la fuga de señales fuertes a cambio de un lóbulo principal más ancho. Rectangular ofrece el lóbulo más angosto de estas opciones y mayor fuga.",
+        "overlap_percent": "Porcentaje de muestras compartidas entre ventanas consecutivas. 50 % usa un salto de media ventana. Aumentarlo agrega trabajo y las ventanas solapadas comparten información.",
+        "waterfall_rows": "Cantidad de filas recientes del historial. En adquisición finita, una fila equivale a una FFT. En monitoreo físico, una fila reúne las FFT calculadas desde la actualización visual anterior. Una fila vacía marca una discontinuidad. El máximo se ajusta al tamaño de la FFT.",
+        "fps": "Máximo de actualizaciones visuales por segundo. Bajalo para reducir carga del gráfico. La tasa de recepción del equipo sigue fijada por Fs.",
+        "live_spectrum": "Por intervalos evalúa grupos de ventanas y conserva todo el ancho de la banda I/Q. Una señal breve puede caer entre grupos. Todas evalúa cada ventana disponible y exige más procesamiento. En monitoreo físico, cada actualización del waterfall resume en potencia media todas las FFT calculadas desde la anterior. Una fila vacía señala una interrupción.",
+        "remove_mean": "Resta la media I/Q de cada ventana antes de la FFT. Reduce un desplazamiento DC y también puede atenuar una señal real situada exactamente en el centro. Solo afecta el análisis espectral.",
+        "view": "Elegí espectro para picos, waterfall para su evolución, densidad promedio para el fondo, I/Q en el tiempo para transitorios o constelación para comparar I con Q.",
+        "frequency": "Banda base muestra el desplazamiento en Hz respecto del centro. Radiofrecuencia suma la frecuencia central efectiva y requiere conocerla.",
+        "time_axis": "La unidad automática elige s, ms o µs según el intervalo. También podés fijar la unidad o usar el índice de muestra n dentro del cuadro.",
+        "trace": "Promedio reciente combina en potencia hasta 16 ventanas del historial para estabilizar el espectro. Última ventana muestra la FFT instantánea. Máximo reciente conserva el mayor valor por bin dentro de esas mismas ventanas.",
+        "scale": "Automática usa dBFS en espectros con escala completa conocida y dB relativos si falta esa referencia. dB relativos lleva el máximo de la traza a 0 dB. dBFS compara con la escala digital del receptor. Lineal conserva las unidades de las muestras.",
+        "range_db": "Intervalo de colores del waterfall, en dB de densidad por debajo del límite superior. Ese límite se adapta de forma estable; no modifica el eje de amplitud del espectro.",
+        "processing": "Sin procesar observa la banda que entrega el receptor. DDC traslada y diezma la vista. Filtro digital causal aplica coeficientes a la señal del visor. Las muestras originales grabadas conservan su definición.",
+        "offset_hz": "Frecuencia dentro de la banda base de entrada que la conversión digital lleva a 0 Hz en la vista.",
         "decimation": "Divisor entero de la tasa de la vista. Se aplica un filtro antialias antes de reducirla.",
         "numerator": "Coeficientes b₀, b₁, … para las potencias de z⁻¹, separados por comas.",
         "denominator": "Coeficientes a₀, a₁, … para las potencias de z⁻¹. Para un FIR usá 1.",
-        "average_windows": "Dejalo vacío para usar todas las ventanas del segmento. Escribí un número para promediar las N más recientes."
+        "average_windows": "Ajuste de la vista Densidad promedio. Vacío usa todas las ventanas evaluadas del segmento continuo. Un número limita ese promedio a las N más recientes. La traza Promedio reciente del espectro tiene su propio historial de hasta 16 ventanas.",
+        "raw_input": "Elegí el archivo de muestras sin encabezado. Para una grabación que ya tiene metadatos SigMF, usá Abrir grabación SigMF en la vista principal.",
+        "raw_output": "Elegí un destino SigMF distinto del binario. El resultado conserva los bytes de entrada y agrega la información que completes en el formulario.",
+        "raw_representation": "I/Q complejo lee dos componentes consecutivas por muestra, primero I y después Q. Una componente real lee un código por muestra.",
+        "raw_code": "Indicá el tipo y ancho por componente usado al escribir el archivo. Por ejemplo, Entero 16 bits con signo para los códigos entre −32768 y 32767.",
+        "raw_endian": "Elegí cómo se guardaron los bytes de cada componente. Little-endian pone primero el menos significativo. Los códigos de 8 bits usan un solo byte y ocultan este campo.",
+        "raw_rate": "Tasa de muestreo conocida en Hz. Es obligatoria y positiva. Contá pares por segundo si la señal es I/Q.",
+        "raw_center": "Centro de RF conocido en Hz. Si lo dejás vacío, el centro queda desconocido y se usa banda base en el visor.",
+        "raw_scale": "Multiplicador positivo que convierte cada código en unidades de amplitud. Empieza en 1. Para normalizar enteros con signo de 16 bits se puede usar 1/32768.",
+        "raw_offset": "Valor que se resta a cada código antes de multiplicar por la escala. Empieza en 0. Para un ADC de 8 bits sin signo con reposo en 128, usá 128.",
+        "raw_units": "Escribí la unidad de amplitud si la conocés. Vacío usa la unidad que corresponde al formato y la escala ingresados.",
+        "raw_first": "Índice entero asignado a la primera muestra del archivo. El valor inicial es 0. Se usa como ancla del reloj al cargar intervalos.",
+        "raw_time": "Instante conocido de la primera muestra, en segundos. Vacío mantiene el origen temporal como desconocido.",
+        "tx_destination": "Loopback digital devuelve la ráfaga dentro del software. Para un equipo físico elegí un dispositivo con TX por USB o red.",
+        "tx_hardware": "Elegí el dispositivo encontrado por nombre o número de serie y consultá qué canales TX anuncia.",
+        "tx_network_type": "PlutoSDR / PlutoSky usa libiio. SoapyRemote requiere un servidor preparado para el equipo.",
+        "tx_host": "Ingresá la dirección IP o el nombre del Pluto o del servidor SoapyRemote. Usá el valor que tenga tu equipo.",
+        "tx_port": "Puerto TCP del servidor SoapyRemote, entre 1 y 65535. El valor inicial es 55132.",
+        "tx_driver": "Nombre del módulo Soapy que identifica el SDR remoto. Dejalo vacío si el servidor permite identificar el equipo sin ese dato.",
+        "tx_source": "Elegí un registro temporal discreto del proyecto con Fs conocida y hasta un millón de muestras. El reloj del registro fija la tasa de la ráfaga.",
+        "tx_center": "Centro de la ráfaga en Hz. Se completa desde el registro si está disponible. En loopback puede quedar vacío. Un equipo físico requiere el valor.",
+        "tx_max": "Límite de duración de la ráfaga en segundos. Empieza en 0,25. Debe ser positivo y como máximo de 1 s. Si la señal dura más, recortá el registro antes de usarlo.",
+        "tx_gain": "Ganancia manual en dB, obligatoria para TX físico. Ingresá un valor que admita el canal elegido.",
+        "tx_bandwidth": "Ancho del filtro RF de transmisión en Hz. Si lo completás, es positivo y debe pertenecer a un rango admitido por el canal.",
+        "tx_antenna": "Nombre exacto del puerto TX que anuncia el controlador. Vacío conserva el puerto activo.",
+        "tx_channel": "Índice entero del canal TX, desde 0. Se acepta sólo si el equipo lo anuncia.",
+        "tx_channel_choice": "Aparece después de Consultar canales TX disponibles. Elegí uno de los canales devueltos; el controlador consulta capacidades sin iniciar una ráfaga.",
+        "vertical_mode": "Automático reajusta los límites sólo cuando hace falta. Los picos breves no provocan una contracción inmediata. Manual conserva el intervalo indicado, incluso si llegan valores fuera del gráfico.",
+        "vertical_min": "Límite inferior del eje vertical, en las unidades de la vista activa: amplitud, fase, densidad, Q o historial del waterfall.",
+        "vertical_max": "Límite superior del eje vertical. Debe ser finito y mayor que el mínimo. Se conserva por vista y escala de amplitud."
       },
       "field_labels": {
         "source": "Fuente",
+        "device": "Dispositivo detectado",
         "network_device": "Dispositivo por red",
-        "pluto_host": "Dirección del Pluto",
-        "remote_host": "Dirección del servidor",
+        "pluto_host": "Dirección IP o nombre",
+        "remote_host": "Dirección IP o nombre del servidor",
         "remote_port": "Puerto del servidor",
-        "remote_driver": "Controlador remoto",
+        "remote_driver": "Controlador del SDR remoto (opcional)",
         "pluto_transport": "Formato I/Q de recepción",
+        "channel": "Canal RX",
+        "antenna": "Antena / puerto RF (opcional)",
+        "agc": "Activar ganancia automática (AGC)",
+        "agc_mode": "Modo AGC del Pluto",
+        "gain_db": "Ganancia manual (dB)",
+        "bandwidth_hz": "Ancho de banda del filtro RF (Hz)",
+        "replay_rate": "Fs si falta en el archivo (Hz)",
+        "replay_button": "Abrir grabación SigMF…",
+        "playback": "Reproducción",
         "capture_mode": "Modo de recepción",
-        "center_hz": "Frecuencia central",
-        "sample_rate_hz": "Tasa de muestreo",
-        "rf_center_hz": "Frecuencia central RF",
-        "rf_sample_rate_hz": "Tasa de recepción",
-        "duration_s": "Duración",
-        "offset_hz": "Traslación a banda base",
-        "decimation": "Diezmado",
-        "numerator": "Numerador del filtro",
-        "denominator": "Denominador del filtro",
-        "average_windows": "Ventanas del promedio"
+        "center_hz": "Frecuencia central (Hz)",
+        "sample_rate_hz": "Tasa solicitada (muestras/s)",
+        "rf_center_hz": "Frecuencia central RF (Hz)",
+        "rf_sample_rate_hz": "Tasa de recepción (muestras/s)",
+        "samples": "Muestras",
+        "duration_s": "Duración de señal (s)",
+        "destination": "Guardar en",
+        "datatype": "Precisión del archivo",
+        "wall_s": "Límite de tiempo de captura (s)",
+        "buffer_samples": "Muestras por bloque",
+        "nfft": "Longitud FFT",
+        "window": "Ventana",
+        "overlap_percent": "Solapamiento (%)",
+        "waterfall_rows": "Filas del waterfall",
+        "fps": "Actualización visual (Hz)",
+        "live_spectrum": "Ventanas del análisis en vivo",
+        "remove_mean": "Quitar la media de cada ventana FFT",
+        "view": "Vista",
+        "frequency": "Frecuencia",
+        "time_axis": "Eje temporal",
+        "trace": "Traza del espectro",
+        "scale": "Escala de amplitud",
+        "range_db": "Rango del waterfall (dB)",
+        "processing": "Procesamiento de la vista",
+        "offset_hz": "Trasladar a banda base el tono en (Hz)",
+        "decimation": "Factor de diezmado de la vista",
+        "numerator": "Coeficientes del numerador b[k]",
+        "denominator": "Coeficientes del denominador a[k]",
+        "average_windows": "Ventanas para promediar PSD",
+        "raw_input": "Elegir archivo binario…",
+        "raw_output": "Elegir destino SigMF…",
+        "raw_representation": "Representación",
+        "raw_code": "Código por componente",
+        "raw_endian": "Orden de bytes",
+        "raw_rate": "Fs conocida (Hz)",
+        "raw_center": "Frecuencia central (Hz)",
+        "raw_scale": "Escala por código",
+        "raw_offset": "Desplazamiento de código",
+        "raw_units": "Unidad de amplitud",
+        "raw_first": "Primer índice n",
+        "raw_time": "Tiempo de primera muestra (s)",
+        "tx_destination": "Destino",
+        "tx_hardware": "Equipo USB",
+        "tx_network_type": "Equipo de red",
+        "tx_host": "IP o nombre",
+        "tx_port": "Puerto SoapyRemote",
+        "tx_driver": "Controlador remoto (opcional)",
+        "tx_source": "Elegir registro temporal…",
+        "tx_center": "Frecuencia central (Hz)",
+        "tx_max": "Duración máxima (s)",
+        "tx_gain": "Ganancia TX manual (dB)",
+        "tx_bandwidth": "Ancho de banda (Hz, opcional)",
+        "tx_antenna": "Antena (opcional)",
+        "tx_channel": "Índice TX (0 = TX1, 1 = TX2)",
+        "tx_channel_choice": "Canal TX disponible",
+        "vertical_mode": "Rango vertical",
+        "vertical_min": "Mínimo vertical",
+        "vertical_max": "Máximo vertical"
+      },
+      "field_groups": {
+        "Fuente y ajustes de recepción": [
+          "source",
+          "device",
+          "network_device",
+          "pluto_host",
+          "remote_host",
+          "remote_port",
+          "remote_driver",
+          "pluto_transport",
+          "channel",
+          "antenna",
+          "agc",
+          "agc_mode",
+          "gain_db",
+          "bandwidth_hz",
+          "center_hz",
+          "sample_rate_hz",
+          "rf_center_hz",
+          "rf_sample_rate_hz",
+          "replay_button",
+          "replay_rate",
+          "playback"
+        ],
+        "Adquisición, archivo e historial": [
+          "capture_mode",
+          "samples",
+          "duration_s",
+          "destination",
+          "datatype",
+          "wall_s",
+          "buffer_samples",
+          "nfft",
+          "window",
+          "overlap_percent",
+          "waterfall_rows",
+          "average_windows",
+          "fps",
+          "live_spectrum",
+          "remove_mean"
+        ],
+        "Visualización y procesamiento": [
+          "view",
+          "frequency",
+          "time_axis",
+          "trace",
+          "scale",
+          "range_db",
+          "vertical_mode",
+          "vertical_min",
+          "vertical_max",
+          "processing",
+          "offset_hz",
+          "decimation",
+          "numerator",
+          "denominator"
+        ],
+        "Importar un binario I/Q": [
+          "raw_input",
+          "raw_output",
+          "raw_representation",
+          "raw_code",
+          "raw_endian",
+          "raw_rate",
+          "raw_center",
+          "raw_scale",
+          "raw_offset",
+          "raw_units",
+          "raw_first",
+          "raw_time"
+        ],
+        "Preparar loopback o ráfaga TX": [
+          "tx_destination",
+          "tx_hardware",
+          "tx_network_type",
+          "tx_host",
+          "tx_port",
+          "tx_driver",
+          "tx_source",
+          "tx_center",
+          "tx_max",
+          "tx_gain",
+          "tx_bandwidth",
+          "tx_antenna",
+          "tx_channel",
+          "tx_channel_choice"
+        ]
+      },
+      "field_details": {
+        "pluto_transport": "CS8, CS12, CS16 y CS32 son pares de enteros con signo de 8, 12, 16 y 32 bits por componente. CF32 usa dos flotantes de 32 bits. CS16 es habitual. Automático elige la ruta según el equipo y el controlador. El formato solicitado al controlador y el formato que viaja físicamente pueden ser distintos. La indicación CS8 por libiio (Tezuka) identifica la ruta IQ8 del Pluto.",
+        "antenna": "Leé Antena / puerto RF efectivo en el informe. Si el controlador rechaza el texto, volvé a dejarlo vacío o copiá el nombre exacto que informa para el canal seleccionado. Para cambiar de RX1 a RX2 modificá Canal RX con la recepción detenida.",
+        "bandwidth_hz": "Ingresá un valor dentro de los rangos que anuncia el canal. Compará Filtro RF solicitado y efectivo. Si el equipo rechaza un valor que esperabas encontrar en su ficha técnica, revisá el canal, la tasa y el perfil del firmware. El mismo transceptor puede anunciar rangos distintos según su configuración.",
+        "capture_mode": "Por número de muestras solicita una cantidad de pares I/Q. Por duración solicita el menor número entero de muestras que cubra la duración con la tasa efectiva. Grabar hasta detener usa SigMF. En monitoreo continuo se conservan ventanas para el visor, y los datos no se agregan al proyecto como registro completo.",
+        "buffer_samples": "El bloque es la unidad de entrega del controlador. La FFT puede reunir datos de varios bloques o evaluar varias ventanas dentro de uno. Usá Automático como punto de partida. Cambiar este tamaño afecta la latencia y el caudal, independientemente de la resolución en frecuencia.",
+        "window": "Hann es un punto de partida para tonos fuera de los bins. Hamming reduce los primeros lóbulos laterales frente a Hann. Blackman mejora la supresión de fuga y ensancha el lóbulo principal. Blackman-Harris de cuatro términos reduce todavía más la fuga. Rectangular resulta útil si los tonos coinciden con los bins o si se necesita un lóbulo estrecho y se admite mayor fuga fuera de éstos.",
+        "view": "Espectro y waterfall muestra la última traza elegida junto al historial. Espectro FFT deja más espacio para la traza actual. Densidad promedio promedia la potencia por hertz. Waterfall muestra la evolución de la densidad por ventana. I/Q en el tiempo muestra ambas componentes frente a tiempo o índice. Constelación I/Q dibuja Q frente a I.",
+        "trace": "Para inspeccionar un pulso breve, probá Máximo reciente y observá también el waterfall para ubicarlo en el historial. Para comparar el fondo entre capturas, manteniendo ventana y tasa, probá Promedio reciente. Si cambiás la resolución, compará la densidad por hertz en lugar del piso por bin. En monitoreo físico, Promedio y Máximo reciente reúnen hasta 16 actualizaciones; Última ventana conserva la FFT instantánea sin promediar.",
+        "offset_hz": "Por ejemplo, si la señal está a +200 kHz de Fc, ingresá 200000 para llevarla a 0 Hz antes de diezmar. Elegí el divisor dejando margen para la banda ocupada después de reducir Fs.",
+        "range_db": "El valor inicial es 90 dB. Reducilo para dar más contraste a cambios cercanos al nivel máximo. Los valores muy por debajo de ese máximo se muestran con el color inferior de la escala."
       }
     },
     {
-      "example": "Con Osciloscopio virtual, pulsá Leer traza. Se obtienen seis muestras entre −1.25 ms y 0 ms, a 4 kHz. El código 100 representa 0.375 V con la escala de la traza.",
+      "reading": "Compará el eje en segundos con el disparo del instrumento. El código recibido se multiplica por la escala vertical y se suma al origen para obtener el valor mostrado.",
+      "limits": "Este perfil lee una traza analógica Y(t) detenida de un Tektronix MDO3000. Si el instrumento devuelve una envolvente o un formato distinto, prepará otra captura en el equipo. Los códigos binarios deben ser enteros de uno o dos bytes. Si la traza supera Máximo de puntos, reducí el intervalo en el osciloscopio y repetí la lectura.",
+      "example": "Con Osciloscopio virtual, pulsá Leer traza. El preámbulo fija XZERO=−1,25 ms, XINCR=0,25 ms, YZERO=0,125 V y YMULT=0,0025 V por código. Para el segundo código, 100, se obtiene t[1]=−1,00 ms y x[1]=0,125+100·0,0025=0,375 V. La traza tiene seis muestras y termina en t[5]=0 ms. Si la enviás a la DFT, el reloj de 4 kHz permite leer sus bins en Hz.",
       "route": ["instrument_scope", 0],
       "id": "leer-traza",
       "title": "Leer una traza analógica",
       "summary": "Recuperá el tiempo y la amplitud de cada muestra usando la escala que declara la traza.",
       "diagram": "De códigos binarios a amplitud y tiempo",
+      "figure_sections": {"De códigos binarios a amplitud y tiempo": "Del preámbulo al registro"},
       "blocks": [
+        ["Aplicaciones", "Usá una traza medida como entrada de un análisis de Fourier, de una medida de amplitud o de una comparación con la salida de un modelo. El registro conserva unidades, reloj y la procedencia de la lectura."],
+        ["Del preámbulo al registro", "Las consultas VISA identifican el equipo y le piden la descripción de la traza y sus bytes. El preámbulo informa el orden de bytes, tipo de código, cantidad de puntos y factores de escala. SignalLab convierte esos datos en muestras y los guarda junto con el origen relativo al disparo."],
         ["Tiempo de las muestras", "t[n] = XZERO + n·XINCR, con n = 0 en la primera muestra de la transferencia. El origen temporal puede ser anterior al disparo."],
         ["Amplitud de la traza", "x[n] = YZERO + YMULT·c[n] para el perfil MDO3000. c[n] es el código entero que entrega el instrumento. El resultado conserva el nombre de la unidad vertical."],
         ["Procedimiento", "En el simulador, pulsá Leer traza para ver seis valores. Con un instrumento, prepará el canal en el equipo, elegí el Python con los controladores y buscá o ingresá el recurso VISA. El informe permite comprobar el canal y la procedencia."],
@@ -128,8 +442,8 @@
         "address": "Dirección completa del recurso VISA, igual a la que informa el backend instalado.",
         "channel": "El canal elegido se compara con el del osciloscopio. Dejalo en canal activo para aceptar cualquiera de los canales analógicos.",
         "backend": "Usá IVI para el controlador VISA del fabricante o PyVISA-py para los transportes preparados con ese backend.",
-        "max_points": "La traza se acepta completa hasta este máximo. Para reducirla, ajustá el intervalo en el equipo.",
-        "timeout_ms": "Plazo por intercambio. Una espera agotada cierra la conexión y conserva el último resultado guardado."
+        "max_points": "Ingresá de 1 a 1048576 puntos. Vacío permite el máximo. Si el equipo anuncia más, reducí el intervalo de transferencia en el osciloscopio.",
+        "timeout_ms": "Plazo por intercambio en milisegundos. Vacío usa 3000 ms. Una espera agotada cierra la conexión y conserva el último resultado guardado."
       },
       "field_labels": {
         "source": "Origen de la traza",
@@ -137,7 +451,509 @@
         "channel": "Canal esperado",
         "backend": "Backend",
         "max_points": "Máximo de puntos",
-        "timeout_ms": "Plazo por consulta"
+        "timeout_ms": "Plazo por consulta (ms)"
+      }
+    },
+    {
+      "route": [
+        "experimental_wavelet",
+        0
+      ],
+      "references": [
+        [
+          "Documentación de PyWavelets",
+          "https://pywavelets.readthedocs.io/en/latest/"
+        ]
+      ],
+      "diagram": "Frecuencia local y efecto de los bordes",
+      "id": "wavelet-reconstruir-all",
+      "title": "Reconstrucción DWT · Todas las bandas",
+      "summary": "La síntesis suma todas las bandas calculadas. Recupera el registro original dentro de la precisión numérica.",
+      "when": {
+        "operation": "reconstruct",
+        "selection": "all"
+      },
+      "local_sources": [
+        {
+          "prefix": "discrete_",
+          "domain": "discrete",
+          "name": "señal para descomponer",
+          "purpose": "La DWT separa el registro en bandas con filtros y reducción de tasa."
+        },
+        {
+          "prefix": "continuous_",
+          "domain": "continuous",
+          "name": "señal para descomponer",
+          "purpose": "La DWT separa el registro en bandas con filtros y reducción de tasa."
+        }
+      ],
+      "blocks": [
+        [
+          "Síntesis por bandas",
+          "La síntesis suma todas las bandas calculadas. Recupera el registro original dentro de la precisión numérica."
+        ]
+      ],
+      "procedure": "Elegí la familia, extensión, nivel y las bandas. Calculá y compará la salida con la entrada.",
+      "reading": "El informe indica cuántos coeficientes pertenecen a cada banda; la salida conserva el eje temporal.",
+      "limits": "El máximo nivel depende del largo del registro y de los filtros. Elegí un detalle que exista en la descomposición.",
+      "example": "Con Haar, un nivel, [1,3,5,7], la aproximación es [2,2,6,6] y el detalle es [−1,1,−1,1]. La suma recupera [1,3,5,7].",
+      "field_labels": {
+        "operation": "Estudio",
+        "domain": "Tipo de entrada",
+        "dwt_family": "Familia wavelet",
+        "extension": "Extensión de bordes",
+        "level": "Niveles de análisis",
+        "selection": "Reconstruir"
+      },
+      "fields": {
+        "operation": "Elegí Reconstrucción DWT para seleccionar bandas.",
+        "domain": "Secuencia discreta o registro continuo muestreado.",
+        "dwt_family": "Haar usa filtros de dos coeficientes. Las familias db2, db4, sym4 y coif1 emplean filtros más largos, con distinta localización y simetría.",
+        "extension": "Simétrica refleja extremos, periódica periodiza la señal, Ceros agrega valores nulos y Reflexión refleja sin repetir las muestras extremas.",
+        "level": "Automático elige un nivel permitido. Podés usar un entero de 1 a 22 dentro del máximo que admite el registro y la familia.",
+        "selection": "Todas conserva cada banda, Solo aproximación conserva la banda más lenta y Solo un detalle aísla el nivel elegido."
+      }
+    },
+    {
+      "route": [
+        "experimental_wavelet",
+        0
+      ],
+      "references": [
+        [
+          "Documentación de PyWavelets",
+          "https://pywavelets.readthedocs.io/en/latest/"
+        ]
+      ],
+      "diagram": "Frecuencia local y efecto de los bordes",
+      "id": "wavelet-reconstruir-approximation",
+      "title": "Reconstrucción DWT · Solo aproximación",
+      "summary": "La síntesis conserva los coeficientes de aproximación y pone a cero los detalles. Resalta variaciones lentas.",
+      "when": {
+        "operation": "reconstruct",
+        "selection": "approximation"
+      },
+      "local_sources": [
+        {
+          "prefix": "discrete_",
+          "domain": "discrete",
+          "name": "señal para descomponer",
+          "purpose": "La DWT separa el registro en bandas con filtros y reducción de tasa."
+        },
+        {
+          "prefix": "continuous_",
+          "domain": "continuous",
+          "name": "señal para descomponer",
+          "purpose": "La DWT separa el registro en bandas con filtros y reducción de tasa."
+        }
+      ],
+      "blocks": [
+        [
+          "Síntesis por bandas",
+          "La síntesis conserva los coeficientes de aproximación y pone a cero los detalles. Resalta variaciones lentas."
+        ]
+      ],
+      "procedure": "Elegí la familia, extensión, nivel y las bandas. Calculá y compará la salida con la entrada.",
+      "reading": "El informe indica cuántos coeficientes pertenecen a cada banda; la salida conserva el eje temporal.",
+      "limits": "El máximo nivel depende del largo del registro y de los filtros. Elegí un detalle que exista en la descomposición.",
+      "example": "Con Haar, un nivel, [1,3,5,7], la aproximación es [2,2,6,6] y el detalle es [−1,1,−1,1]. La suma recupera [1,3,5,7].",
+      "field_labels": {
+        "operation": "Estudio",
+        "domain": "Tipo de entrada",
+        "dwt_family": "Familia wavelet",
+        "extension": "Extensión de bordes",
+        "level": "Niveles de análisis",
+        "selection": "Reconstruir"
+      },
+      "fields": {
+        "operation": "Elegí Reconstrucción DWT para seleccionar bandas.",
+        "domain": "Secuencia discreta o registro continuo muestreado.",
+        "dwt_family": "Haar usa filtros de dos coeficientes. Las familias db2, db4, sym4 y coif1 emplean filtros más largos, con distinta localización y simetría.",
+        "extension": "Simétrica refleja extremos, periódica periodiza la señal, Ceros agrega valores nulos y Reflexión refleja sin repetir las muestras extremas.",
+        "level": "Automático elige un nivel permitido. Podés usar un entero de 1 a 22 dentro del máximo que admite el registro y la familia.",
+        "selection": "Todas conserva cada banda, Solo aproximación conserva la banda más lenta y Solo un detalle aísla el nivel elegido."
+      }
+    },
+    {
+      "route": [
+        "experimental_wavelet",
+        0
+      ],
+      "references": [
+        [
+          "Documentación de PyWavelets",
+          "https://pywavelets.readthedocs.io/en/latest/"
+        ]
+      ],
+      "diagram": "Frecuencia local y efecto de los bordes",
+      "id": "wavelet-reconstruir-detail",
+      "title": "Reconstrucción DWT · Solo un detalle",
+      "summary": "La síntesis conserva únicamente el detalle elegido; el resto de coeficientes se pone a cero.",
+      "when": {
+        "operation": "reconstruct",
+        "selection": "detail"
+      },
+      "local_sources": [
+        {
+          "prefix": "discrete_",
+          "domain": "discrete",
+          "name": "señal para descomponer",
+          "purpose": "La DWT separa el registro en bandas con filtros y reducción de tasa."
+        },
+        {
+          "prefix": "continuous_",
+          "domain": "continuous",
+          "name": "señal para descomponer",
+          "purpose": "La DWT separa el registro en bandas con filtros y reducción de tasa."
+        }
+      ],
+      "blocks": [
+        [
+          "Síntesis por bandas",
+          "La síntesis conserva únicamente el detalle elegido; el resto de coeficientes se pone a cero."
+        ]
+      ],
+      "procedure": "Elegí la familia, extensión, nivel y las bandas. Calculá y compará la salida con la entrada.",
+      "reading": "El informe indica cuántos coeficientes pertenecen a cada banda; la salida conserva el eje temporal.",
+      "limits": "El máximo nivel depende del largo del registro y de los filtros. Elegí un detalle que exista en la descomposición.",
+      "example": "Con Haar, un nivel, [1,3,5,7], la aproximación es [2,2,6,6] y el detalle es [−1,1,−1,1]. La suma recupera [1,3,5,7].",
+      "field_labels": {
+        "operation": "Estudio",
+        "domain": "Tipo de entrada",
+        "dwt_family": "Familia wavelet",
+        "extension": "Extensión de bordes",
+        "level": "Niveles de análisis",
+        "selection": "Reconstruir",
+        "detail": "Número de detalle · 1 es el más fino"
+      },
+      "fields": {
+        "operation": "Elegí Reconstrucción DWT para seleccionar bandas.",
+        "domain": "Secuencia discreta o registro continuo muestreado.",
+        "dwt_family": "Haar usa filtros de dos coeficientes. Las familias db2, db4, sym4 y coif1 emplean filtros más largos, con distinta localización y simetría.",
+        "extension": "Simétrica refleja extremos, periódica periodiza la señal, Ceros agrega valores nulos y Reflexión refleja sin repetir las muestras extremas.",
+        "level": "Automático elige un nivel permitido. Podés usar un entero de 1 a 22 dentro del máximo que admite el registro y la familia.",
+        "selection": "Todas conserva cada banda, Solo aproximación conserva la banda más lenta y Solo un detalle aísla el nivel elegido.",
+        "detail": "Entero de 1 a la cantidad de niveles calculados. El detalle 1 representa la escala temporal más corta."
+      }
+    },
+    {
+      "route": [
+        "experimental_wavelet",
+        0
+      ],
+      "references": [
+        [
+          "Documentación de PyWavelets",
+          "https://pywavelets.readthedocs.io/en/latest/"
+        ]
+      ],
+      "diagram": "Frecuencia local y efecto de los bordes",
+      "id": "wavelet-umbral-soft-all",
+      "title": "Umbral suave · todos los detalles",
+      "summary": "Reduce los coeficientes de detalle antes de reconstruir la señal.",
+      "when": {
+        "operation": "denoise",
+        "threshold_mode": "soft",
+        "threshold_scope": "all"
+      },
+      "local_sources": [
+        {
+          "prefix": "discrete_",
+          "domain": "discrete",
+          "name": "registro observado",
+          "purpose": "Los detalles que selecciones se someten al umbral."
+        },
+        {
+          "prefix": "continuous_",
+          "domain": "continuous",
+          "name": "registro observado",
+          "purpose": "Los detalles que selecciones se someten al umbral."
+        },
+        {
+          "prefix": "discrete_reference_",
+          "domain": "discrete",
+          "name": "referencia limpia",
+          "purpose": "Debe compartir el eje, reloj y demás condiciones de la entrada para comparar el error."
+        },
+        {
+          "prefix": "continuous_reference_",
+          "domain": "continuous",
+          "name": "referencia limpia",
+          "purpose": "Debe compartir el eje, reloj y demás condiciones de la entrada para comparar el error."
+        }
+      ],
+      "blocks": [
+        [
+          "Regla de umbral",
+          "Suave conserva la fase del coeficiente y reduce su módulo en T si supera T. Duro conserva íntegro el coeficiente cuando su módulo alcanza T. En ambos casos los coeficientes pequeños se anulan."
+        ]
+      ],
+      "procedure": "Elegí familia, bordes, niveles, alcance y clase de umbral. Definí T o usá la estimación automática. Si disponés de una referencia limpia, activá su entrada.",
+      "reading": "Compará la señal reconstruida con el registro original. Una referencia limpia habilita la comparación del error RMS antes y después del tratamiento.",
+      "limits": "El umbral automático se estima a partir del detalle más fino. La reducción puede afectar componentes legítimas del registro. Una referencia debe compartir eje, reloj, centro, representación y escala.",
+      "example": "Haar con un nivel, [1,3,5,7] y T=1. El módulo de cada detalle es √2. En modo duro se conserva; en suave baja a √2−1. Solo aproximación sería [2,2,6,6].",
+      "field_labels": {
+        "operation": "Estudio",
+        "domain": "Tipo de entrada",
+        "dwt_family": "Familia wavelet",
+        "extension": "Extensión de bordes",
+        "level": "Niveles de análisis",
+        "threshold_mode": "Clase de umbral",
+        "threshold_scope": "Aplicar a",
+        "threshold": "Umbral en coeficientes",
+        "clean": "Comparar con una referencia limpia"
+      },
+      "fields": {
+        "operation": "Reducción de ruido aplica un umbral sobre detalles DWT.",
+        "domain": "Secuencia discreta o registro continuo muestreado.",
+        "dwt_family": "Selecciona los filtros de descomposición y reconstrucción; Haar permite comprobar directamente el promedio y la diferencia de cada par.",
+        "extension": "Escoge cómo se completa el registro al evaluar filtros en los bordes.",
+        "level": "Automático o entero positivo hasta el máximo compatible con la longitud y familia.",
+        "threshold_mode": "Suave reduce el módulo en T hasta un mínimo de cero. Duro suprime los módulos menores a T y conserva los restantes.",
+        "threshold_scope": "Todos los detalles o solo el número de detalle indicado; se conserva la aproximación.",
+        "threshold": "Magnitud no negativa en unidades de los coeficientes. Vacío estima el umbral a partir del detalle más fino.",
+        "clean": "Activa un segundo registro con el mismo eje y escala para medir el error respecto de una referencia conocida."
+      }
+    },
+    {
+      "route": [
+        "experimental_wavelet",
+        0
+      ],
+      "references": [
+        [
+          "Documentación de PyWavelets",
+          "https://pywavelets.readthedocs.io/en/latest/"
+        ]
+      ],
+      "diagram": "Frecuencia local y efecto de los bordes",
+      "id": "wavelet-umbral-soft-detail",
+      "title": "Umbral suave · un detalle",
+      "summary": "Reduce los coeficientes de detalle antes de reconstruir la señal.",
+      "when": {
+        "operation": "denoise",
+        "threshold_mode": "soft",
+        "threshold_scope": "detail"
+      },
+      "local_sources": [
+        {
+          "prefix": "discrete_",
+          "domain": "discrete",
+          "name": "registro observado",
+          "purpose": "Los detalles que selecciones se someten al umbral."
+        },
+        {
+          "prefix": "continuous_",
+          "domain": "continuous",
+          "name": "registro observado",
+          "purpose": "Los detalles que selecciones se someten al umbral."
+        },
+        {
+          "prefix": "discrete_reference_",
+          "domain": "discrete",
+          "name": "referencia limpia",
+          "purpose": "Debe compartir el eje, reloj y demás condiciones de la entrada para comparar el error."
+        },
+        {
+          "prefix": "continuous_reference_",
+          "domain": "continuous",
+          "name": "referencia limpia",
+          "purpose": "Debe compartir el eje, reloj y demás condiciones de la entrada para comparar el error."
+        }
+      ],
+      "blocks": [
+        [
+          "Regla de umbral",
+          "Suave conserva la fase del coeficiente y reduce su módulo en T si supera T. Duro conserva íntegro el coeficiente cuando su módulo alcanza T. En ambos casos los coeficientes pequeños se anulan."
+        ]
+      ],
+      "procedure": "Elegí familia, bordes, niveles, alcance y clase de umbral. Definí T o usá la estimación automática. Si disponés de una referencia limpia, activá su entrada.",
+      "reading": "Compará la señal reconstruida con el registro original. Una referencia limpia habilita la comparación del error RMS antes y después del tratamiento.",
+      "limits": "El umbral automático se estima a partir del detalle más fino. La reducción puede afectar componentes legítimas del registro. Una referencia debe compartir eje, reloj, centro, representación y escala.",
+      "example": "Haar con un nivel, [1,3,5,7] y T=1. El módulo de cada detalle es √2. En modo duro se conserva; en suave baja a √2−1. Solo aproximación sería [2,2,6,6].",
+      "field_labels": {
+        "operation": "Estudio",
+        "domain": "Tipo de entrada",
+        "dwt_family": "Familia wavelet",
+        "extension": "Extensión de bordes",
+        "level": "Niveles de análisis",
+        "threshold_mode": "Clase de umbral",
+        "threshold_scope": "Aplicar a",
+        "threshold": "Umbral en coeficientes",
+        "clean": "Comparar con una referencia limpia",
+        "detail": "Número de detalle · 1 es el más fino"
+      },
+      "fields": {
+        "operation": "Reducción de ruido aplica un umbral sobre detalles DWT.",
+        "domain": "Secuencia discreta o registro continuo muestreado.",
+        "dwt_family": "Selecciona los filtros de descomposición y reconstrucción; Haar permite comprobar directamente el promedio y la diferencia de cada par.",
+        "extension": "Escoge cómo se completa el registro al evaluar filtros en los bordes.",
+        "level": "Automático o entero positivo hasta el máximo compatible con la longitud y familia.",
+        "threshold_mode": "Suave reduce el módulo en T hasta un mínimo de cero. Duro suprime los módulos menores a T y conserva los restantes.",
+        "threshold_scope": "Todos los detalles o solo el número de detalle indicado; se conserva la aproximación.",
+        "threshold": "Magnitud no negativa en unidades de los coeficientes. Vacío estima el umbral a partir del detalle más fino.",
+        "clean": "Activa un segundo registro con el mismo eje y escala para medir el error respecto de una referencia conocida.",
+        "detail": "Elegí un entero entre 1 y el nivel de descomposición."
+      }
+    },
+    {
+      "route": [
+        "experimental_wavelet",
+        0
+      ],
+      "references": [
+        [
+          "Documentación de PyWavelets",
+          "https://pywavelets.readthedocs.io/en/latest/"
+        ]
+      ],
+      "diagram": "Frecuencia local y efecto de los bordes",
+      "id": "wavelet-umbral-hard-all",
+      "title": "Umbral duro · todos los detalles",
+      "summary": "Reduce los coeficientes de detalle antes de reconstruir la señal.",
+      "when": {
+        "operation": "denoise",
+        "threshold_mode": "hard",
+        "threshold_scope": "all"
+      },
+      "local_sources": [
+        {
+          "prefix": "discrete_",
+          "domain": "discrete",
+          "name": "registro observado",
+          "purpose": "Los detalles que selecciones se someten al umbral."
+        },
+        {
+          "prefix": "continuous_",
+          "domain": "continuous",
+          "name": "registro observado",
+          "purpose": "Los detalles que selecciones se someten al umbral."
+        },
+        {
+          "prefix": "discrete_reference_",
+          "domain": "discrete",
+          "name": "referencia limpia",
+          "purpose": "Debe compartir el eje, reloj y demás condiciones de la entrada para comparar el error."
+        },
+        {
+          "prefix": "continuous_reference_",
+          "domain": "continuous",
+          "name": "referencia limpia",
+          "purpose": "Debe compartir el eje, reloj y demás condiciones de la entrada para comparar el error."
+        }
+      ],
+      "blocks": [
+        [
+          "Regla de umbral",
+          "Suave conserva la fase del coeficiente y reduce su módulo en T si supera T. Duro conserva íntegro el coeficiente cuando su módulo alcanza T. En ambos casos los coeficientes pequeños se anulan."
+        ]
+      ],
+      "procedure": "Elegí familia, bordes, niveles, alcance y clase de umbral. Definí T o usá la estimación automática. Si disponés de una referencia limpia, activá su entrada.",
+      "reading": "Compará la señal reconstruida con el registro original. Una referencia limpia habilita la comparación del error RMS antes y después del tratamiento.",
+      "limits": "El umbral automático se estima a partir del detalle más fino. La reducción puede afectar componentes legítimas del registro. Una referencia debe compartir eje, reloj, centro, representación y escala.",
+      "example": "Haar con un nivel, [1,3,5,7] y T=1. El módulo de cada detalle es √2. En modo duro se conserva; en suave baja a √2−1. Solo aproximación sería [2,2,6,6].",
+      "field_labels": {
+        "operation": "Estudio",
+        "domain": "Tipo de entrada",
+        "dwt_family": "Familia wavelet",
+        "extension": "Extensión de bordes",
+        "level": "Niveles de análisis",
+        "threshold_mode": "Clase de umbral",
+        "threshold_scope": "Aplicar a",
+        "threshold": "Umbral en coeficientes",
+        "clean": "Comparar con una referencia limpia"
+      },
+      "fields": {
+        "operation": "Reducción de ruido aplica un umbral sobre detalles DWT.",
+        "domain": "Secuencia discreta o registro continuo muestreado.",
+        "dwt_family": "Selecciona los filtros de descomposición y reconstrucción; Haar permite comprobar directamente el promedio y la diferencia de cada par.",
+        "extension": "Escoge cómo se completa el registro al evaluar filtros en los bordes.",
+        "level": "Automático o entero positivo hasta el máximo compatible con la longitud y familia.",
+        "threshold_mode": "Suave reduce el módulo en T hasta un mínimo de cero. Duro suprime los módulos menores a T y conserva los restantes.",
+        "threshold_scope": "Todos los detalles o solo el número de detalle indicado; se conserva la aproximación.",
+        "threshold": "Magnitud no negativa en unidades de los coeficientes. Vacío estima el umbral a partir del detalle más fino.",
+        "clean": "Activa un segundo registro con el mismo eje y escala para medir el error respecto de una referencia conocida."
+      }
+    },
+    {
+      "route": [
+        "experimental_wavelet",
+        0
+      ],
+      "references": [
+        [
+          "Documentación de PyWavelets",
+          "https://pywavelets.readthedocs.io/en/latest/"
+        ]
+      ],
+      "diagram": "Frecuencia local y efecto de los bordes",
+      "id": "wavelet-umbral-hard-detail",
+      "title": "Umbral duro · un detalle",
+      "summary": "Reduce los coeficientes de detalle antes de reconstruir la señal.",
+      "when": {
+        "operation": "denoise",
+        "threshold_mode": "hard",
+        "threshold_scope": "detail"
+      },
+      "local_sources": [
+        {
+          "prefix": "discrete_",
+          "domain": "discrete",
+          "name": "registro observado",
+          "purpose": "Los detalles que selecciones se someten al umbral."
+        },
+        {
+          "prefix": "continuous_",
+          "domain": "continuous",
+          "name": "registro observado",
+          "purpose": "Los detalles que selecciones se someten al umbral."
+        },
+        {
+          "prefix": "discrete_reference_",
+          "domain": "discrete",
+          "name": "referencia limpia",
+          "purpose": "Debe compartir el eje, reloj y demás condiciones de la entrada para comparar el error."
+        },
+        {
+          "prefix": "continuous_reference_",
+          "domain": "continuous",
+          "name": "referencia limpia",
+          "purpose": "Debe compartir el eje, reloj y demás condiciones de la entrada para comparar el error."
+        }
+      ],
+      "blocks": [
+        [
+          "Regla de umbral",
+          "Suave conserva la fase del coeficiente y reduce su módulo en T si supera T. Duro conserva íntegro el coeficiente cuando su módulo alcanza T. En ambos casos los coeficientes pequeños se anulan."
+        ]
+      ],
+      "procedure": "Elegí familia, bordes, niveles, alcance y clase de umbral. Definí T o usá la estimación automática. Si disponés de una referencia limpia, activá su entrada.",
+      "reading": "Compará la señal reconstruida con el registro original. Una referencia limpia habilita la comparación del error RMS antes y después del tratamiento.",
+      "limits": "El umbral automático se estima a partir del detalle más fino. La reducción puede afectar componentes legítimas del registro. Una referencia debe compartir eje, reloj, centro, representación y escala.",
+      "example": "Haar con un nivel, [1,3,5,7] y T=1. El módulo de cada detalle es √2. En modo duro se conserva; en suave baja a √2−1. Solo aproximación sería [2,2,6,6].",
+      "field_labels": {
+        "operation": "Estudio",
+        "domain": "Tipo de entrada",
+        "dwt_family": "Familia wavelet",
+        "extension": "Extensión de bordes",
+        "level": "Niveles de análisis",
+        "threshold_mode": "Clase de umbral",
+        "threshold_scope": "Aplicar a",
+        "threshold": "Umbral en coeficientes",
+        "clean": "Comparar con una referencia limpia",
+        "detail": "Número de detalle · 1 es el más fino"
+      },
+      "fields": {
+        "operation": "Reducción de ruido aplica un umbral sobre detalles DWT.",
+        "domain": "Secuencia discreta o registro continuo muestreado.",
+        "dwt_family": "Selecciona los filtros de descomposición y reconstrucción; Haar permite comprobar directamente el promedio y la diferencia de cada par.",
+        "extension": "Escoge cómo se completa el registro al evaluar filtros en los bordes.",
+        "level": "Automático o entero positivo hasta el máximo compatible con la longitud y familia.",
+        "threshold_mode": "Suave reduce el módulo en T hasta un mínimo de cero. Duro suprime los módulos menores a T y conserva los restantes.",
+        "threshold_scope": "Todos los detalles o solo el número de detalle indicado; se conserva la aproximación.",
+        "threshold": "Magnitud no negativa en unidades de los coeficientes. Vacío estima el umbral a partir del detalle más fino.",
+        "clean": "Activa un segundo registro con el mismo eje y escala para medir el error respecto de una referencia conocida.",
+        "detail": "Elegí un entero entre 1 y el nivel de descomposición."
       }
     }
   ]

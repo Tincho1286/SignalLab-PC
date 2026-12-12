@@ -1,5 +1,16 @@
 # Registro de riesgos
 
+## Riesgos previstos de Fase 11
+
+| Riesgo | Control previsto | Evidencia de salida |
+| --- | --- | --- |
+| Simplificaciones que cambian el significado matemático | Conservar dominio, hipótesis, precisión e interpretación al representar y reutilizar expresiones. | Oráculos y regresiones en bordes, ramas, singularidades y condiciones. WP02 y WP08. |
+| Divergencia entre el CAS y otras herramientas | Compartir contratos y motores. Mantener formatos de proyecto y rutas de transferencia compatibles. | Pruebas cruzadas con los mismos datos y supuestos. WP03 y WP07. |
+| Opciones difíciles de encontrar o errores que interrumpen el recorrido | Verificar accesos, unidades, formatos, preservación de datos y recuperación en los formularios. | Auditoría funcional por herramienta y regresiones. WP01, WP04, WP05 y WP08. |
+| Optimización aparente o regresiones en cálculos y cancelación | Medir los mismos perfiles, separar los tramos de interfaz y cálculo, y verificar invalidación de cachés y liberación de recursos. | Línea base y comparación reproducible en Windows y Linux. WP00, WP06 y WP08. |
+
+Estos riesgos orientan la auditoría futura. Los hallazgos comprobados, su severidad y sus criterios cuantitativos se registrarán tras la autorización de inicio. La Fase 12 reevaluará riesgos residuales y deuda con el producto integrado. [Plan de Fase 11](phase_11/README.md#riesgos-y-controles) · [Plan de Fase 12](phase_12/README.md#riesgos-y-definición-de-terminado)
+
 ## Riesgos activos de Fase 10
 
 | Riesgo | Mitigación y alcance | Próxima comprobación |

@@ -1,165 +1,1180 @@
 {
   "version": 1,
+  "field_sets": {
+    "source": {
+      "fields": {
+        "source_formula": "Generá la secuencia discreta evaluando una fórmula en el intervalo indicado.",
+        "source_samples": "Cargá los valores de entrada en orden creciente de índice.",
+        "source_file": "Importá una secuencia de CSV, JSON o MATLAB. Revisá su frecuencia de muestreo si ya viene registrada.",
+        "source_results": "Elegí una secuencia temporal del proyecto. La tasa de muestreo y el primer instante registrado se heredan de forma predeterminada.",
+        "formula": "Escribí x[n] como función del índice entero n. La fórmula sólo se muestrea en los N índices que cargás.",
+        "formula_mode": "Usá una expresión única si la misma regla vale para todo el intervalo.",
+        "pieces_mode": "Definí un valor y una condición por tramo. La primera condición verdadera determina la muestra.",
+        "pieces": "Evaluá cada condición sobre n. La última fila general es independiente de las condiciones anteriores.",
+        "other": "Amplitud cuando ninguna condición de los tramos se cumple.",
+        "source_expression": "La vista matemática muestra la definición que se evalúa en los índices de entrada. El filtro actúa sobre esas muestras.",
+        "preview": "Inspeccioná cómo interpreta el editor la fórmula o sus tramos.",
+        "origin": "Primer índice entero de la secuencia de entrada. La salida obtiene un índice local desde cero. El campo de tiempo inicial conserva o fija el origen físico.",
+        "count": "Cantidad entera positiva de puntos de la fórmula. Con una lista, se usa la longitud de esa lista.",
+        "samples": "Ingresá una amplitud por muestra. El FIR admite valores reales o complejos. Para CIC, usá una secuencia real.",
+        "recent": "Elegí un registro temporal discreto. No se aceptan directamente coeficientes de Fourier como muestras de tiempo."
+      },
+      "field_labels": {
+        "source_formula": "Expresión",
+        "source_samples": "Muestras",
+        "source_file": "Archivo",
+        "source_results": "Resultados",
+        "formula": "Expresión en n",
+        "formula_mode": "Fórmula directa",
+        "pieces_mode": "Por tramos",
+        "pieces": "Valor y Cuando",
+        "other": "En los demás casos",
+        "source_expression": "Definición de x[n]",
+        "preview": "Vista previa",
+        "origin": "Índice inicial n₀",
+        "count": "Muestras N",
+        "samples": "Valores separados por coma",
+        "recent": "Señales recientes compatibles"
+      }
+    },
+    "clock": {
+      "fields": {
+        "rate": "Frecuencia positiva de las muestras de entrada. Si la señal trae reloj, el formulario muestra y usa esa tasa salvo que actives Usar el reloj indicado.",
+        "start": "Instante físico del índice inicial, en segundos. Se puede dejar vacío si la señal carece de origen físico.",
+        "override": "Reinterpreta las amplitudes con Fs y tiempo inicial del formulario. Cambia la asignación física de los puntos, sin interpolar la entrada antes del cambio de tasa.",
+        "read_clock_button": "Recupera Fs y el tiempo inicial almacenados con la señal. Se desactiva la reinterpretación."
+      },
+      "field_labels": {
+        "rate": "Fs de entrada (muestras/s)",
+        "start": "Tiempo de la primera muestra (s)",
+        "override": "Usar el reloj indicado",
+        "read_clock_button": "Restaurar reloj registrado"
+      }
+    },
+    "implementation": {
+      "fields": {
+        "implementation": "FIR centrado procesa el registro completo y compensa el retardo. FIR por bloques preserva memoria y retardo causal. CIC trabaja con enteros de punto fijo. FIR multietapa encadena varios cambios de tasa."
+      },
+      "field_labels": {
+        "implementation": "Realización"
+      }
+    },
+    "fir": {
+      "fields": {
+        "width": "Entero positivo D. Para una relación reducida distinta de 1, la longitud del diseño es 2D·máx(L,M)+1. Más coeficientes suelen estrechar la transición y requieren más trabajo.",
+        "beta": "Constante real no negativa. β=0 usa una ventana rectangular. A igual longitud, β mayor reduce los lóbulos secundarios y ensancha el lóbulo principal."
+      },
+      "field_labels": {
+        "width": "Semilongitud FIR por fase",
+        "beta": "β de la ventana Kaiser"
+      }
+    },
+    "ratio": {
+      "fields": {
+        "up": "Factor entero positivo de interpolación. En la relación reducida fija Fs intermedia = L·Fs de entrada.",
+        "down": "Factor entero positivo de diezmado. Se toma una muestra de cada M en la rejilla intermedia."
+      },
+      "field_labels": {
+        "up": "Multiplicador L",
+        "down": "Divisor M"
+      }
+    },
+    "target": {
+      "fields": {
+        "target": "Frecuencia positiva de salida. La relación con Fs de entrada debe ser racional y su implementación debe respetar los límites de la realización elegida."
+      },
+      "field_labels": {
+        "target": "Fs de salida deseada (muestras/s)"
+      }
+    },
+    "offline": {
+      "fields": {
+        "boundary": "Con Cero, toda muestra fuera del registro se considera nula. Continuación lineal extrapola la recta que pasa por los dos extremos del registro y requiere al menos dos muestras."
+      },
+      "field_labels": {
+        "boundary": "Fuera del registro"
+      }
+    },
+    "stream": {
+      "fields": {
+        "blocks": "Cantidad entera positiva, hasta 32768. Vacío elige hasta 512 muestras del registro. Los estados se conservan entre bloques.",
+        "flush": "Entrega la respuesta de las memorias del FIR después de terminar la entrada. Al desactivarlo se conserva sólo el tramo asociado al registro."
+      },
+      "field_labels": {
+        "blocks": "Muestras por bloque",
+        "flush": "Incluir la cola del FIR"
+      }
+    },
+    "phase": {
+      "fields": {
+        "phase": "Entero φ entre 0 y M−1 tras reducir L/M. Selecciona los índices φ+mM en la rejilla rápida. Si hay primer instante físico, se desplaza por φ/Fs intermedia."
+      },
+      "field_labels": {
+        "phase": "Fase en la rejilla rápida"
+      }
+    },
+    "select-filter": {
+      "fields": {
+        "stream_filter_mode": "Diseñá un FIR Kaiser automáticamente o cargá un FIR causal del proyecto para la rejilla intermedia."
+      },
+      "field_labels": {
+        "stream_filter_mode": "Coeficientes del FIR"
+      }
+    },
+    "project-filter": {
+      "fields": {
+        "stream_filter_button": "Seleccioná un sistema digital causal de denominador constante. Si el filtro trae un período físico, debe coincidir con 1/(L·Fs de entrada). Los coeficientes se usan con la ganancia que tienen."
+      },
+      "field_labels": {
+        "stream_filter_button": "Elegir filtro FIR"
+      }
+    },
+    "cic": {
+      "fields": {
+        "cic_phase": "Índice φ desde 0 hasta R−1. Para decimar, elige la muestra del grupo y mueve el primer instante por φ/Fs de entrada. Para interpolar, coloca el impulso dentro del grupo.",
+        "cic_stages": "Número entero N entre 1 y 8. Se usan N integradores y N peines. Aumentan el rechazo, la caída dentro de banda y el crecimiento de palabra.",
+        "differential": "Entero D entre 1 y 16. Se expresa en muestras de la rejilla de menor tasa y fija los nulos del CIC.",
+        "cic_word": "Vacío usa acumulación entera exacta. Un entero de 2 a 256 activa aritmética modular con signo. El informe cuenta los desbordes en cada tramo.",
+        "cic_fraction": "Entero Q de 0 a 126. La entrada se cuantiza con dos bits enteros, incluido el signo, y Q fraccionarios. El paso es 2⁻Q. Si el valor excede el formato, se satura.",
+        "cic_normalize": "Divide por la ganancia nominal del CIC. Para decimar es (R·D)^N. Para interpolar se divide esa ganancia por R para obtener la ganancia nominal de una entrada constante.",
+        "cic_compensate": "Agrega un FIR en la rejilla de menor tasa. Se coloca después del CIC decimador o antes del CIC interpolador."
+      },
+      "field_labels": {
+        "cic_phase": "Fase en la rejilla rápida",
+        "cic_stages": "Integradores y peines",
+        "differential": "Retardo diferencial",
+        "cic_word": "Bits del acumulador modular",
+        "cic_fraction": "Bits fraccionarios de entrada",
+        "cic_normalize": "Normalizar ganancia en continua",
+        "cic_compensate": "Compensar la caída del CIC con un FIR"
+      }
+    },
+    "cic-ratio": {
+      "fields": {
+        "cic_up": "Factor entero positivo de interpolación. Tras reducir L/M, uno de los factores debe quedar en 1 y el otro entre 2 y 256.",
+        "cic_down": "Factor entero positivo de decimación. Tras reducir L/M, uno de los factores debe quedar en 1 y el otro entre 2 y 256."
+      },
+      "field_labels": {
+        "cic_up": "Multiplicador L",
+        "cic_down": "Divisor M"
+      }
+    },
+    "cic-target": {
+      "fields": {
+        "cic_target": "Si queda vacío, divide por dos la tasa de entrada. Un valor explícito en Hz debe dar una interpolación o una decimación entera de 2 a 256."
+      },
+      "field_labels": {
+        "cic_target": "Fs de salida deseada (muestras/s)"
+      }
+    },
+    "compensate": {
+      "fields": {
+        "cic_pass": "Borde positivo de la banda donde se compensa la caída. Debe quedar antes del primer nulo del CIC y antes del rechazo.",
+        "cic_stop": "Borde de rechazo en la rejilla de menor tasa. Debe cumplir 0 < paso < rechazo < π.",
+        "cic_taps": "Cantidad impar de coeficientes del FIR, de 5 a 513. Un valor mayor aumenta la memoria y el retardo del compensador."
+      },
+      "field_labels": {
+        "cic_pass": "Fin de paso a la tasa baja (rad/muestra)",
+        "cic_stop": "Inicio de rechazo a la tasa baja (rad/muestra)",
+        "cic_taps": "Coeficientes del compensador"
+      }
+    },
+    "cascade": {
+      "fields": {
+        "ratios": "Hasta ocho relaciones de enteros positivos, aplicadas de izquierda a derecha. Cada etapa usa fase cero y su propia rejilla intermedia."
+      },
+      "field_labels": {
+        "ratios": "Etapas L/M separadas por coma"
+      }
+    },
+    "rate-choice": {
+      "fields": {
+        "mode": "Ingresá L y M directamente o pedí una frecuencia de salida. La relación se reduce antes de diseñar y ejecutar la conversión."
+      },
+      "field_labels": {
+        "mode": "Definir conversión"
+      }
+    },
+    "block-size": {
+      "fields": {
+        "blocks": "Cantidad entera positiva, hasta 32768. Vacío elige hasta 512 muestras del registro. Los estados se conservan entre bloques."
+      },
+      "field_labels": {
+        "blocks": "Muestras por bloque"
+      }
+    }
+  },
   "guides": [
     {
-      "example": "Elegí Operaciones con palabras y Convertir. Configurá I2Q2 con dos bits enteros y dos fraccionarios, incluidos signo y punto binario. El valor −1/2 usa el patrón 11.10 en complemento a dos.",
-      "route": ["sampling", 5],
-      "id": "palabras-q",
-      "title": "Aritmética de palabras Q",
-      "summary": "Elegí el formato de salida y cargá los operandos exactos.",
-      "when": {"study": 3},
-      "blocks": [
-        ["Formato", "I2Q14 usa dos bits enteros, incluido el signo, y catorce fraccionarios. El punto separa ambos grupos, por ejemplo 11.11111111111111. UIQ designa palabras sin signo."],
-        ["Patrones y conversiones", "Para leer un patrón usá 0b o 0x. En binario podés incluir el punto, por ejemplo 0b11.11111111111111. Para convertir un decimal o fracción elegí Convertir. La operación redondea antes de aplicar saturación, wraparound o rechazo."],
-        ["MAC", "El producto puede mantener toda su precisión o convertirse. Después se suma al acumulador y se convierte una vez al formato de salida."]
+      "route": [
+        "rational_resampling",
+        0
       ],
-      "references": [["Aritmética de punto fijo de Arm", "https://arm-software.github.io/CMSIS-DSP/latest/group__BiquadCascadeDF1.html"]],
-      "field_labels": {
-        "fixed_bits": "Desplazamiento en bits",
-        "fixed_output_integer": "Bits enteros"
+      "id": "tasa-0",
+      "title": "FIR centrado · relación L/M",
+      "summary": "Conserva el primer instante del registro y compensa el retardo del FIR simétrico.",
+      "when": {
+        "implementation": "offline",
+        "mode": 0
       },
-      "fields": {"fixed_output_integer": "En Q cuenta también el bit de signo.", "fixed_bits": "Un desplazamiento positivo multiplica por 2 elevado a los bits. Uno negativo divide."}
+      "field_sets": [
+        "source",
+        "clock",
+        "implementation",
+        "rate-choice",
+        "ratio",
+        "offline",
+        "fir"
+      ],
+      "field_groups": {
+        "Entrada": [
+          "source_formula",
+          "source_samples",
+          "source_file",
+          "source_results",
+          "formula",
+          "formula_mode",
+          "pieces_mode",
+          "pieces",
+          "other",
+          "source_expression",
+          "preview",
+          "origin",
+          "count",
+          "samples",
+          "recent"
+        ],
+        "Reloj de entrada": [
+          "rate",
+          "start",
+          "override",
+          "read_clock_button"
+        ],
+        "Conversión": [
+          "implementation",
+          "mode",
+          "up",
+          "down"
+        ],
+        "Extensión del registro": [
+          "boundary"
+        ],
+        "Filtro antialias": [
+          "width",
+          "beta"
+        ]
+      },
+      "blocks": [
+        [
+          "Rejillas y reloj",
+          "En una etapa, Fs intermedia = L·Fs de entrada y Fs de salida = Fs intermedia/M."
+        ],
+        [
+          "Alineación",
+          "Conserva el primer instante del registro y compensa el retardo del FIR simétrico."
+        ]
+      ],
+      "references": [
+        [
+          "SciPy · Conversión polifásica de tasa",
+          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.resample_poly.html"
+        ],
+        [
+          "Oppenheim y Schafer · Procesamiento digital de señales",
+          "https://ocw.mit.edu/courses/res-6-dtsp-discrete-time-signal-processing/download/"
+        ]
+      ],
+      "figure_sections": {
+        "Tres relojes de una conversión": "Rejillas y reloj"
+      },
+      "procedure": "Cargá el registro, su reloj y la conversión. Calculá y consultá el resultado y el filtro antialias.",
+      "reading": "El primer instante del resultado es el de la entrada. El informe explica el largo del FIR y su rejilla intermedia.",
+      "limits": "Los bordes dependen de la extensión elegida. Un FIR real tiene banda de transición.",
+      "example": "Cinco muestras [0,0,1,0,0], Fs=8 Hz, primer instante −0,25 s. Convertí por 2/1 con D=1, β=0 y extensión nula. Hay diez muestras a 16 Hz, desde −0,25 s. El centro de la respuesta del FIR cae en t=0."
     },
     {
-      "example": "Cargá H(z)=1/2 y la secuencia [1, 0.5, −1]. Elegí realización directa con estado inicial cero, I2Q2 en entradas, coeficientes, productos, estados y salida, y acumulador suficiente. Los valores esperados son [0.5,0.25,−0.5], idénticos a la referencia flotante.",
-      "route": ["sampling", 5],
-      "id": "realizacion-q",
-      "title": "Realización con formatos por etapa",
-      "summary": "Cada memoria y cada etapa usa su propia precisión cuando la configurás.",
-      "when": {"study": 2, "operation_rounding": 2},
-      "blocks": [
-        ["Estado inicial", "Usá una constante para todos los estados o una lista siguiendo el orden que indica el informe. En directa I van primero las entradas pasadas, después las salidas pasadas."],
-        ["Acumulador", "Activá convertir sumas y asigná sus bits. Una lista de longitudes permite medir si las mismas operaciones desbordan con menos bits."],
-        ["Comparación", "La referencia original usa la entrada y los coeficientes en coma flotante. La segunda referencia usa los valores cuantizados y deja de redondear durante la ejecución. Comparalas con la salida fija para distinguir el efecto de almacenar los valores del efecto de redondear cada operación."],
-        ["Reutilización", "En Resultados quedan el filtro cuantizado, la salida y las referencias finitas. «Exportar resultado…» sobre Códigos y estados guarda las palabras exactas. La tabla CSV contiene los códigos con signo y sus patrones, y el archivo hexadecimal guarda el vector que elijas."]
+      "route": [
+        "rational_resampling",
+        0
       ],
-      "references": [["Realización de biquads de Arm", "https://arm-software.github.io/CMSIS-DSP/latest/group__BiquadCascadeDF1.html"]],
-      "field_labels": {
-        "filter_sweep": "Longitudes del acumulador separadas por coma",
-        "initial": "Memoria inicial · un valor o lista",
-        "tail": "Ceros agregados al final"
+      "id": "tasa-1",
+      "title": "FIR centrado · frecuencia objetivo",
+      "summary": "Conserva el primer instante del registro y compensa el retardo del FIR simétrico.",
+      "when": {
+        "implementation": "offline",
+        "mode": 1
       },
-      "fields": {"initial": "Cada valor representa una memoria antes de la primera muestra.", "tail": "Cantidad de ceros que se agregan al registro con el mismo reloj para observar el decaimiento o un ciclo de los estados.", "filter_sweep": "Separá hasta ocho longitudes totales por coma. Los bits fraccionarios del acumulador se mantienen."}
+      "field_sets": [
+        "source",
+        "clock",
+        "implementation",
+        "rate-choice",
+        "target",
+        "offline",
+        "fir"
+      ],
+      "field_groups": {
+        "Entrada": [
+          "source_formula",
+          "source_samples",
+          "source_file",
+          "source_results",
+          "formula",
+          "formula_mode",
+          "pieces_mode",
+          "pieces",
+          "other",
+          "source_expression",
+          "preview",
+          "origin",
+          "count",
+          "samples",
+          "recent"
+        ],
+        "Reloj de entrada": [
+          "rate",
+          "start",
+          "override",
+          "read_clock_button"
+        ],
+        "Conversión": [
+          "implementation",
+          "mode",
+          "target"
+        ],
+        "Extensión del registro": [
+          "boundary"
+        ],
+        "Filtro antialias": [
+          "width",
+          "beta"
+        ]
+      },
+      "blocks": [
+        [
+          "Rejillas y reloj",
+          "En una etapa, Fs intermedia = L·Fs de entrada y Fs de salida = Fs intermedia/M."
+        ],
+        [
+          "Alineación",
+          "Conserva el primer instante del registro y compensa el retardo del FIR simétrico."
+        ]
+      ],
+      "references": [
+        [
+          "SciPy · Conversión polifásica de tasa",
+          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.resample_poly.html"
+        ],
+        [
+          "Oppenheim y Schafer · Procesamiento digital de señales",
+          "https://ocw.mit.edu/courses/res-6-dtsp-discrete-time-signal-processing/download/"
+        ]
+      ],
+      "figure_sections": {
+        "Tres relojes de una conversión": "Rejillas y reloj"
+      },
+      "procedure": "Cargá el registro, su reloj y la conversión. Calculá y consultá el resultado y el filtro antialias.",
+      "reading": "El primer instante del resultado es el de la entrada. El informe explica el largo del FIR y su rejilla intermedia.",
+      "limits": "Los bordes dependen de la extensión elegida. Un FIR real tiene banda de transición.",
+      "example": "Ocho unos a 8 Hz y primer instante 0,125 s. Pedí 4 Hz con D=1, β=0 y extensión lineal. El reloj se reduce a 4 Hz y se conservan cuatro unos desde 0,125 s."
     },
     {
-      "example": "Cargá [0.2,0.5,−0.2], formato I2Q2 con signo, factor de escala 1, redondeo al par y saturación. El paso es 1/4. La salida vale [0.25,0.5,−0.25], con errores [0.05,0,−0.05].",
-      "route": ["sampling", 5],
-      "id": "cuantizacion-registro",
-      "title": "Cuantización y comparación de señales",
-      "summary": "Medí el error sobre las muestras y compará perfiles sin editar la entrada.",
-      "when": {"study": 4},
-      "blocks": [
-        ["Error", "El error es la muestra almacenada menos la entrada escalada. Los ceros de la entrada no se incluyen en el error relativo."],
-        ["Perfil", "Variar cambia la longitud, los bits fraccionarios, la escala, el redondeo o la política de desborde. Los demás campos se conservan."]
+      "route": [
+        "rational_resampling",
+        0
       ],
-      "references": [["Transferencias y cuantización", "https://www.analog.com/media/en/training-seminars/tutorials/MT-010.pdf"]],
-      "field_labels": {
-        "quantization_amplitude": "Multiplicar la entrada por"
+      "id": "fir-bloques-razon",
+      "title": "FIR por bloques · relación L/M",
+      "summary": "Procesa el registro con estado entre bloques y conserva el retardo causal de los filtros.",
+      "when": {
+        "implementation": "polyphase",
+        "mode": 0,
+        "stream_filter_mode": "kaiser"
       },
-      "fields": {"quantization_amplitude": "Escala racional aplicada a la entrada antes de cuantizar."}
+      "field_sets": [
+        "source",
+        "clock",
+        "implementation",
+        "rate-choice",
+        "ratio",
+        "stream",
+        "phase",
+        "select-filter",
+        "fir"
+      ],
+      "field_groups": {
+        "Entrada": [
+          "source_formula",
+          "source_samples",
+          "source_file",
+          "source_results",
+          "formula",
+          "formula_mode",
+          "pieces_mode",
+          "pieces",
+          "other",
+          "source_expression",
+          "preview",
+          "origin",
+          "count",
+          "samples",
+          "recent"
+        ],
+        "Reloj de entrada": [
+          "rate",
+          "start",
+          "override",
+          "read_clock_button"
+        ],
+        "Conversión": [
+          "implementation",
+          "mode",
+          "up",
+          "down"
+        ],
+        "Procesamiento por bloques": [
+          "blocks",
+          "flush",
+          "phase"
+        ],
+        "Filtro antialias": [
+          "stream_filter_mode",
+          "width",
+          "beta"
+        ]
+      },
+      "blocks": [
+        [
+          "Rejillas y reloj",
+          "En una etapa, Fs intermedia = L·Fs de entrada y Fs de salida = Fs intermedia/M."
+        ],
+        [
+          "Alineación",
+          "Procesa el registro con estado entre bloques y conserva el retardo causal de los filtros."
+        ]
+      ],
+      "references": [
+        [
+          "Oppenheim y Schafer · Procesamiento digital de señales",
+          "https://ocw.mit.edu/courses/res-6-dtsp-discrete-time-signal-processing/download/"
+        ]
+      ],
+      "figure_sections": {
+        "Tres relojes de una conversión": "Rejillas y reloj"
+      },
+      "procedure": "Cargá el registro, su reloj y la conversión. Calculá y consultá el resultado y el filtro antialias.",
+      "reading": "Consultá por etapa la tasa, la cantidad de muestras, la fase y el retardo. La fase de decimación puede mover el primer instante y el retardo describe la respuesta del filtro.",
+      "limits": "La salida incorpora el transitorio de arranque. El primer índice de salida es local y su reloj se informa por separado.",
+      "example": "Cargá [1,2,1,0] a 12 Hz desde 0,5 s. Elegí L=2, M=3, fase 1, D=1, β=0 y activá la cola. El resultado usa 8 Hz. El primer instante de salida es 0,5 + 1/24 s. La cola cae tras el último dato de entrada."
     },
     {
-      "example": "Usá [1,1,1,1] con Fs=8 Hz, L=1, M=2, una etapa CIC, retardo diferencial 1 y fase 1. Dejá vacío el acumulador modular y activá normalizar ganancia en continua. Los dos bloques completos de dos muestras dan [1,1] a 4 Hz.",
-      "route": ["rational_resampling", 0],
+      "route": [
+        "rational_resampling",
+        0
+      ],
+      "id": "fir-bloques-frecuencia",
+      "title": "FIR por bloques · frecuencia objetivo",
+      "summary": "Procesa el registro con estado entre bloques y conserva el retardo causal de los filtros.",
+      "when": {
+        "implementation": "polyphase",
+        "mode": 1,
+        "stream_filter_mode": "kaiser"
+      },
+      "field_sets": [
+        "source",
+        "clock",
+        "implementation",
+        "rate-choice",
+        "target",
+        "stream",
+        "phase",
+        "select-filter",
+        "fir"
+      ],
+      "field_groups": {
+        "Entrada": [
+          "source_formula",
+          "source_samples",
+          "source_file",
+          "source_results",
+          "formula",
+          "formula_mode",
+          "pieces_mode",
+          "pieces",
+          "other",
+          "source_expression",
+          "preview",
+          "origin",
+          "count",
+          "samples",
+          "recent"
+        ],
+        "Reloj de entrada": [
+          "rate",
+          "start",
+          "override",
+          "read_clock_button"
+        ],
+        "Conversión": [
+          "implementation",
+          "mode",
+          "target"
+        ],
+        "Procesamiento por bloques": [
+          "blocks",
+          "flush",
+          "phase"
+        ],
+        "Filtro antialias": [
+          "stream_filter_mode",
+          "width",
+          "beta"
+        ]
+      },
+      "blocks": [
+        [
+          "Rejillas y reloj",
+          "En una etapa, Fs intermedia = L·Fs de entrada y Fs de salida = Fs intermedia/M."
+        ],
+        [
+          "Alineación",
+          "Procesa el registro con estado entre bloques y conserva el retardo causal de los filtros."
+        ]
+      ],
+      "references": [
+        [
+          "Oppenheim y Schafer · Procesamiento digital de señales",
+          "https://ocw.mit.edu/courses/res-6-dtsp-discrete-time-signal-processing/download/"
+        ]
+      ],
+      "figure_sections": {
+        "Tres relojes de una conversión": "Rejillas y reloj"
+      },
+      "procedure": "Cargá el registro, su reloj y la conversión. Calculá y consultá el resultado y el filtro antialias.",
+      "reading": "Consultá por etapa la tasa, la cantidad de muestras, la fase y el retardo. La fase de decimación puede mover el primer instante y el retardo describe la respuesta del filtro.",
+      "limits": "La salida incorpora el transitorio de arranque. El primer índice de salida es local y su reloj se informa por separado.",
+      "example": "El mismo registro [1,2,1,0] de 12 Hz, desde 0,5 s. Pedí 8 Hz, D=1, β=0 y fase cero. Desactivá la cola. La razón es 2/3. Se conservan tres muestras a 8 Hz desde 0,5 s, con el retardo causal del FIR."
+    },
+    {
+      "route": [
+        "rational_resampling",
+        0
+      ],
+      "id": "fir-proyecto-razon",
+      "title": "FIR por bloques con FIR del proyecto · relación L/M",
+      "summary": "Procesa el registro con estado entre bloques y conserva el retardo causal de los filtros.",
+      "when": {
+        "implementation": "polyphase",
+        "mode": 0,
+        "stream_filter_mode": "project"
+      },
+      "field_sets": [
+        "source",
+        "clock",
+        "implementation",
+        "rate-choice",
+        "ratio",
+        "stream",
+        "phase",
+        "select-filter",
+        "project-filter"
+      ],
+      "field_groups": {
+        "Entrada": [
+          "source_formula",
+          "source_samples",
+          "source_file",
+          "source_results",
+          "formula",
+          "formula_mode",
+          "pieces_mode",
+          "pieces",
+          "other",
+          "source_expression",
+          "preview",
+          "origin",
+          "count",
+          "samples",
+          "recent"
+        ],
+        "Reloj de entrada": [
+          "rate",
+          "start",
+          "override",
+          "read_clock_button"
+        ],
+        "Conversión": [
+          "implementation",
+          "mode",
+          "up",
+          "down"
+        ],
+        "Procesamiento por bloques": [
+          "blocks",
+          "flush",
+          "phase"
+        ],
+        "Filtro antialias": [
+          "stream_filter_mode",
+          "stream_filter_button"
+        ]
+      },
+      "blocks": [
+        [
+          "Rejillas y reloj",
+          "En una etapa, Fs intermedia = L·Fs de entrada y Fs de salida = Fs intermedia/M."
+        ],
+        [
+          "Alineación",
+          "Procesa el registro con estado entre bloques y conserva el retardo causal de los filtros."
+        ]
+      ],
+      "references": [
+        [
+          "Oppenheim y Schafer · Procesamiento digital de señales",
+          "https://ocw.mit.edu/courses/res-6-dtsp-discrete-time-signal-processing/download/"
+        ]
+      ],
+      "figure_sections": {
+        "Tres relojes de una conversión": "Rejillas y reloj"
+      },
+      "procedure": "Prepará primero el FIR indicado en Analizar un sistema. Cargá el ejemplo, elegí el FIR guardado y calculá.",
+      "reading": "Consultá por etapa la tasa, la cantidad de muestras, la fase y el retardo. La fase de decimación puede mover el primer instante y el retardo describe la respuesta del filtro.",
+      "limits": "La salida incorpora el transitorio de arranque. El primer índice de salida es local y su reloj se informa por separado.",
+      "example": "Cargá [1,3,2,4] a 8 Hz desde 0,5 s. Usá 1/2 y fase 1. En Analizar un sistema, creá H(z) digital con b=[1/2,1/2], a=1. Elegilo como FIR del proyecto sin reloj físico. Los promedios de los pares son [2,3] a 4 Hz. El primer instante es 0,625 s."
+    },
+    {
+      "route": [
+        "rational_resampling",
+        0
+      ],
+      "id": "fir-proyecto-frecuencia",
+      "title": "FIR por bloques con FIR del proyecto · frecuencia objetivo",
+      "summary": "Procesa el registro con estado entre bloques y conserva el retardo causal de los filtros.",
+      "when": {
+        "implementation": "polyphase",
+        "mode": 1,
+        "stream_filter_mode": "project"
+      },
+      "field_sets": [
+        "source",
+        "clock",
+        "implementation",
+        "rate-choice",
+        "target",
+        "stream",
+        "phase",
+        "select-filter",
+        "project-filter"
+      ],
+      "field_groups": {
+        "Entrada": [
+          "source_formula",
+          "source_samples",
+          "source_file",
+          "source_results",
+          "formula",
+          "formula_mode",
+          "pieces_mode",
+          "pieces",
+          "other",
+          "source_expression",
+          "preview",
+          "origin",
+          "count",
+          "samples",
+          "recent"
+        ],
+        "Reloj de entrada": [
+          "rate",
+          "start",
+          "override",
+          "read_clock_button"
+        ],
+        "Conversión": [
+          "implementation",
+          "mode",
+          "target"
+        ],
+        "Procesamiento por bloques": [
+          "blocks",
+          "flush",
+          "phase"
+        ],
+        "Filtro antialias": [
+          "stream_filter_mode",
+          "stream_filter_button"
+        ]
+      },
+      "blocks": [
+        [
+          "Rejillas y reloj",
+          "En una etapa, Fs intermedia = L·Fs de entrada y Fs de salida = Fs intermedia/M."
+        ],
+        [
+          "Alineación",
+          "Procesa el registro con estado entre bloques y conserva el retardo causal de los filtros."
+        ]
+      ],
+      "references": [
+        [
+          "Oppenheim y Schafer · Procesamiento digital de señales",
+          "https://ocw.mit.edu/courses/res-6-dtsp-discrete-time-signal-processing/download/"
+        ]
+      ],
+      "figure_sections": {
+        "Tres relojes de una conversión": "Rejillas y reloj"
+      },
+      "procedure": "Prepará primero el FIR indicado en Analizar un sistema. Cargá el ejemplo, elegí el FIR guardado y calculá.",
+      "reading": "Consultá por etapa la tasa, la cantidad de muestras, la fase y el retardo. La fase de decimación puede mover el primer instante y el retardo describe la respuesta del filtro.",
+      "limits": "La salida incorpora el transitorio de arranque. El primer índice de salida es local y su reloj se informa por separado.",
+      "example": "Cargá [1,2,3] a 8 Hz desde 0,5 s. Pedí 16 Hz. En Analizar un sistema, creá H(z) digital con b=[1,1], a=1. Elegilo como FIR del proyecto sin reloj físico. El FIR de dos coeficientes repite cada valor. Obtenés [1,1,2,2,3,3] a 16 Hz, desde 0,5 s."
+    },
+    {
+      "route": [
+        "rational_resampling",
+        0
+      ],
       "id": "cic-bloques",
-      "title": "Cambio de tasa con CIC",
-      "summary": "Elegí un factor entero y revisá cuánto crece la palabra y dónde se aplica la compensación.",
-      "when": {"implementation": "cic"},
-      "blocks": [
-        ["Factor y fase", "L=1 decima por M. M=1 interpola por L. La fase es el índice de la muestra que se toma o del impulso que se inserta dentro de cada grupo."],
-        ["Palabra", "Vacío usa acumulación entera exacta. Con bits explícitos cada etapa conserva su patrón en complemento a dos y cuenta los wraps."]
-      ],
-      "references": [["Artículo original de Hogenauer", "https://doi.org/10.1109/TASSP.1981.1163535"]],
-      "field_labels": {
-        "differential": "Retardo diferencial"
+      "title": "CIC · relación L/M",
+      "summary": "Procesa el registro con estado entre bloques y conserva el retardo causal de los filtros.",
+      "when": {
+        "implementation": "cic",
+        "mode": 0
       },
-      "fields": {"differential": "Retardo de cada peine en muestras de la rejilla de frecuencia baja."}
+      "field_sets": [
+        "source",
+        "clock",
+        "implementation",
+        "rate-choice",
+        "cic-ratio",
+        "block-size",
+        "cic"
+      ],
+      "field_groups": {
+        "Entrada": [
+          "source_formula",
+          "source_samples",
+          "source_file",
+          "source_results",
+          "formula",
+          "formula_mode",
+          "pieces_mode",
+          "pieces",
+          "other",
+          "source_expression",
+          "preview",
+          "origin",
+          "count",
+          "samples",
+          "recent"
+        ],
+        "Reloj de entrada": [
+          "rate",
+          "start",
+          "override",
+          "read_clock_button"
+        ],
+        "Conversión": [
+          "implementation",
+          "mode",
+          "cic_up",
+          "cic_down"
+        ],
+        "Procesamiento por bloques": [
+          "blocks"
+        ],
+        "CIC": [
+          "cic_phase",
+          "cic_stages",
+          "differential",
+          "cic_word",
+          "cic_fraction",
+          "cic_normalize",
+          "cic_compensate"
+        ]
+      },
+      "blocks": [
+        [
+          "Rejillas y reloj",
+          "En una etapa, Fs intermedia = L·Fs de entrada y Fs de salida = Fs intermedia/M."
+        ],
+        [
+          "Alineación",
+          "Procesa el registro con estado entre bloques y conserva el retardo causal de los filtros."
+        ]
+      ],
+      "references": [
+        [
+          "Artículo original de Hogenauer",
+          "https://doi.org/10.1109/TASSP.1981.1163535"
+        ]
+      ],
+      "figure_sections": {
+        "Tres relojes de una conversión": "Rejillas y reloj"
+      },
+      "procedure": "Cargá el registro, su reloj y la conversión. Calculá y consultá el resultado y el filtro antialias.",
+      "reading": "Consultá por etapa la tasa, la cantidad de muestras, la fase y el retardo. La fase de decimación puede mover el primer instante y el retardo describe la respuesta del filtro.",
+      "limits": "La salida incorpora el transitorio de arranque. El primer índice de salida es local y su reloj se informa por separado. El CIC admite una tasa por factor entero y requiere una señal real.",
+      "example": "Cargá cuatro unos a 8 Hz desde 0,5 s. CIC con 1/2, una etapa, retardo diferencial 1, fase 1 y normalización activa. Cada grupo de dos aporta [1,1] tras normalizar la ganancia. La salida es [1,1] a 4 Hz y empieza en 0,625 s."
     },
     {
-      "route": ["rational_resampling", 0],
+      "route": [
+        "rational_resampling",
+        0
+      ],
+      "id": "cic-frecuencia",
+      "title": "CIC · frecuencia objetivo",
+      "summary": "Procesa el registro con estado entre bloques y conserva el retardo causal de los filtros.",
+      "when": {
+        "implementation": "cic",
+        "mode": 1
+      },
+      "field_sets": [
+        "source",
+        "clock",
+        "implementation",
+        "rate-choice",
+        "cic-target",
+        "block-size",
+        "cic"
+      ],
+      "field_groups": {
+        "Entrada": [
+          "source_formula",
+          "source_samples",
+          "source_file",
+          "source_results",
+          "formula",
+          "formula_mode",
+          "pieces_mode",
+          "pieces",
+          "other",
+          "source_expression",
+          "preview",
+          "origin",
+          "count",
+          "samples",
+          "recent"
+        ],
+        "Reloj de entrada": [
+          "rate",
+          "start",
+          "override",
+          "read_clock_button"
+        ],
+        "Conversión": [
+          "implementation",
+          "mode",
+          "cic_target"
+        ],
+        "Procesamiento por bloques": [
+          "blocks"
+        ],
+        "CIC": [
+          "cic_phase",
+          "cic_stages",
+          "differential",
+          "cic_word",
+          "cic_fraction",
+          "cic_normalize",
+          "cic_compensate"
+        ]
+      },
+      "blocks": [
+        [
+          "Rejillas y reloj",
+          "En una etapa, Fs intermedia = L·Fs de entrada y Fs de salida = Fs intermedia/M."
+        ],
+        [
+          "Alineación",
+          "Procesa el registro con estado entre bloques y conserva el retardo causal de los filtros."
+        ]
+      ],
+      "references": [
+        [
+          "Artículo original de Hogenauer",
+          "https://doi.org/10.1109/TASSP.1981.1163535"
+        ]
+      ],
+      "figure_sections": {
+        "Tres relojes de una conversión": "Rejillas y reloj"
+      },
+      "procedure": "Cargá el registro, su reloj y la conversión. Calculá y consultá el resultado y el filtro antialias.",
+      "reading": "Consultá por etapa la tasa, la cantidad de muestras, la fase y el retardo. La fase de decimación puede mover el primer instante y el retardo describe la respuesta del filtro.",
+      "limits": "La salida incorpora el transitorio de arranque. El primer índice de salida es local y su reloj se informa por separado. El CIC admite una tasa por factor entero y requiere una señal real.",
+      "example": "Cargá cuatro unos a 8 Hz desde 0,5 s. Dejá vacía la frecuencia de salida y elegí una etapa, retardo diferencial 1, fase 1, sin normalizar. La tasa automática es 4 Hz. Sin normalizar, la ganancia 2 produce [2,2] y el primer instante es 0,625 s."
+    },
+    {
+      "route": [
+        "rational_resampling",
+        0
+      ],
+      "id": "cic-compensado-razon",
+      "title": "CIC con compensador · relación L/M",
+      "summary": "Procesa el registro con estado entre bloques y conserva el retardo causal de los filtros.",
+      "when": {
+        "implementation": "cic",
+        "mode": 0,
+        "cic_compensate": true
+      },
+      "field_sets": [
+        "source",
+        "clock",
+        "implementation",
+        "rate-choice",
+        "cic-ratio",
+        "stream",
+        "cic",
+        "compensate"
+      ],
+      "field_groups": {
+        "Entrada": [
+          "source_formula",
+          "source_samples",
+          "source_file",
+          "source_results",
+          "formula",
+          "formula_mode",
+          "pieces_mode",
+          "pieces",
+          "other",
+          "source_expression",
+          "preview",
+          "origin",
+          "count",
+          "samples",
+          "recent"
+        ],
+        "Reloj de entrada": [
+          "rate",
+          "start",
+          "override",
+          "read_clock_button"
+        ],
+        "Conversión": [
+          "implementation",
+          "mode",
+          "cic_up",
+          "cic_down"
+        ],
+        "Procesamiento por bloques": [
+          "blocks",
+          "flush"
+        ],
+        "CIC": [
+          "cic_phase",
+          "cic_stages",
+          "differential",
+          "cic_word",
+          "cic_fraction",
+          "cic_normalize",
+          "cic_compensate"
+        ],
+        "Compensador": [
+          "cic_pass",
+          "cic_stop",
+          "cic_taps"
+        ]
+      },
+      "blocks": [
+        [
+          "Rejillas y reloj",
+          "En una etapa, Fs intermedia = L·Fs de entrada y Fs de salida = Fs intermedia/M."
+        ],
+        [
+          "Alineación",
+          "Procesa el registro con estado entre bloques y conserva el retardo causal de los filtros."
+        ]
+      ],
+      "references": [
+        [
+          "Artículo original de Hogenauer",
+          "https://doi.org/10.1109/TASSP.1981.1163535"
+        ]
+      ],
+      "figure_sections": {
+        "Tres relojes de una conversión": "Rejillas y reloj"
+      },
+      "procedure": "Cargá el registro, su reloj y la conversión. Calculá y consultá el resultado y el filtro antialias.",
+      "reading": "Consultá por etapa la tasa, la cantidad de muestras, la fase y el retardo. La fase de decimación puede mover el primer instante y el retardo describe la respuesta del filtro.",
+      "limits": "La salida incorpora el transitorio de arranque. El primer índice de salida es local y su reloj se informa por separado. El CIC admite una tasa por factor entero y requiere una señal real.",
+      "example": "Usá cuatro unos a 8 Hz desde 0,5 s y CIC 1/2 con fase 1, una etapa y retardo diferencial 1. Normalizá y compensá con 15 coeficientes, paso π/8 y rechazo π/2 a la tasa baja. Primero se obtienen dos unos a 4 Hz. El compensador procesa ese registro a 4 Hz y, con cola, genera 16 muestras desde 0,625 s."
+    },
+    {
+      "route": [
+        "rational_resampling",
+        0
+      ],
+      "id": "cic-compensado-frecuencia",
+      "title": "CIC con compensador · frecuencia objetivo",
+      "summary": "Procesa el registro con estado entre bloques y conserva el retardo causal de los filtros.",
+      "when": {
+        "implementation": "cic",
+        "mode": 1,
+        "cic_compensate": true
+      },
+      "field_sets": [
+        "source",
+        "clock",
+        "implementation",
+        "rate-choice",
+        "cic-target",
+        "stream",
+        "cic",
+        "compensate"
+      ],
+      "field_groups": {
+        "Entrada": [
+          "source_formula",
+          "source_samples",
+          "source_file",
+          "source_results",
+          "formula",
+          "formula_mode",
+          "pieces_mode",
+          "pieces",
+          "other",
+          "source_expression",
+          "preview",
+          "origin",
+          "count",
+          "samples",
+          "recent"
+        ],
+        "Reloj de entrada": [
+          "rate",
+          "start",
+          "override",
+          "read_clock_button"
+        ],
+        "Conversión": [
+          "implementation",
+          "mode",
+          "cic_target"
+        ],
+        "Procesamiento por bloques": [
+          "blocks",
+          "flush"
+        ],
+        "CIC": [
+          "cic_phase",
+          "cic_stages",
+          "differential",
+          "cic_word",
+          "cic_fraction",
+          "cic_normalize",
+          "cic_compensate"
+        ],
+        "Compensador": [
+          "cic_pass",
+          "cic_stop",
+          "cic_taps"
+        ]
+      },
+      "blocks": [
+        [
+          "Rejillas y reloj",
+          "En una etapa, Fs intermedia = L·Fs de entrada y Fs de salida = Fs intermedia/M."
+        ],
+        [
+          "Alineación",
+          "Procesa el registro con estado entre bloques y conserva el retardo causal de los filtros."
+        ]
+      ],
+      "references": [
+        [
+          "Artículo original de Hogenauer",
+          "https://doi.org/10.1109/TASSP.1981.1163535"
+        ]
+      ],
+      "figure_sections": {
+        "Tres relojes de una conversión": "Rejillas y reloj"
+      },
+      "procedure": "Cargá el registro, su reloj y la conversión. Calculá y consultá el resultado y el filtro antialias.",
+      "reading": "Consultá por etapa la tasa, la cantidad de muestras, la fase y el retardo. La fase de decimación puede mover el primer instante y el retardo describe la respuesta del filtro.",
+      "limits": "La salida incorpora el transitorio de arranque. El primer índice de salida es local y su reloj se informa por separado. El CIC admite una tasa por factor entero y requiere una señal real.",
+      "example": "Cargá [1,0,0,0] a 8 Hz desde 0,5 s y pedí 16 Hz. Usá una etapa, retardo diferencial 1, fase 0, normalización y compensador de 15 coeficientes con paso π/8 y rechazo π/2. Desactivá la cola. El compensador opera a 8 Hz antes del CIC 2/1. Se entregan ocho muestras a 16 Hz desde el mismo instante físico."
+    },
+    {
+      "route": [
+        "rational_resampling",
+        0
+      ],
       "id": "fir-multietapa",
-      "title": "Cambio de tasa FIR multietapa",
-      "summary": "Encadená cambios de tasa con filtros FIR causales y conservá el reloj de cada etapa.",
-      "when": {"implementation": "multistage"},
-      "blocks": [
-        ["Fundamento", "Cada etapa interpola por Lᵢ, aplica un FIR pasabajos y decima por Mᵢ. La tasa final es Fs·∏(Lᵢ/Mᵢ). La fase de decimación de las etapas es cero."],
-        ["Procedimiento", "Cargá el registro, elegí FIR multietapa y escribí las relaciones en orden. Ajustá el FIR antialias y la entrega de la cola; luego calculá."],
-        ["Resultados", "El informe distingue las tasas y los tamaños de las etapas. Los transitorios y el retardo de los FIR causales forman parte de la salida."],
-        ["Validez y errores frecuentes", "Todos los factores deben ser enteros positivos. Se admiten hasta ocho etapas. Ninguna etapa puede recuperar contenido perdido por aliasing previo."]
-      ],
-      "example": "Cargá una secuencia de 96 muestras a 48 kHz y las etapas 2/3, 3/4. La tasa final debe ser 24 kHz. Desactivá la cola para estudiar solo la conversión del registro; no compares sus extremos con un filtro centrado sin considerar el retardo.",
-      "field_labels": {"ratios": "Etapas L/M separadas por coma", "rate": "Fs de entrada (muestras/s)", "width": "Semilongitud FIR por fase", "beta": "β de la ventana Kaiser", "flush": "Incluir la cola del FIR"},
-      "fields": {"ratios": "Cada fracción representa una etapa L/M. Se aplican de izquierda a derecha.", "rate": "Si el registro contiene Fs, ese reloj se usa salvo reinterpretación explícita.", "width": "Semilongitud usada al diseñar el FIR de cada etapa.", "beta": "Controla los lóbulos secundarios de la ventana Kaiser.", "flush": "Incluye la respuesta de las memorias del FIR tras terminar las muestras de entrada."},
-      "references": [["Oppenheim y Schafer · Procesamiento digital de señales", "https://ocw.mit.edu/courses/res-6-dtsp-discrete-time-signal-processing/download/"]]
-    },
-    {
-      "example": "Elegí Muestras de un registro. Cargá [0.7,1.7,2.7,3.7] V, Fs=16 Hz, resolución 2 bits y escala de 0 a 4 V, con ganancia unitaria y sin ruido. Los códigos son [0,1,2,3] y los niveles representativos [0.5,1.5,2.5,3.5] V.",
-      "route": ["converter", 0],
-      "id": "adquisicion-adc",
-      "title": "Muestreo y cuantización ADC",
-      "summary": "Definí la escala y el reloj de captura. La curva muestra las transiciones y los posibles códigos faltantes.",
-      "when": {"mode": "adc"},
-      "blocks": [
-        ["Escala", "El tamaño de una LSB es el rango nominal en voltios dividido por la cantidad de códigos."],
-        ["Apertura y jitter", "Jitter desplaza cada instante. La apertura promedia el registro continuo alrededor de ese instante."],
-        ["Desvíos", "Un código falta cuando dos transiciones coinciden y su intervalo tiene ancho cero."]
-      ],
-      "references": [["Características de transferencia ADC", "https://www.analog.com/media/en/training-seminars/tutorials/MT-010.pdf"]],
-      "field_labels": {
-        "deviations": "Desvíos en LSB separados por coma"
+      "title": "FIR multietapa",
+      "summary": "Procesa el registro con estado entre bloques y conserva el retardo causal de los filtros.",
+      "when": {
+        "implementation": "multistage"
       },
-      "fields": {"deviations": "Desplazamiento en LSB de cada transición interior, de menor a mayor."}
-    },
-    {
-      "example": "Cargá códigos [0,1,2,3], Fs=16 Hz, dos bits y escala de 0 a 4 V. Elegí retención ZOH. La salida en cada instante de código vale [0.5,1.5,2.5,3.5] V y se conserva entre códigos.",
-      "route": ["converter", 0],
-      "id": "reconstruccion-dac",
-      "title": "Reconstrucción DAC",
-      "summary": "Convertí códigos enteros en niveles y observá la salida con reloj físico.",
-      "when": {"mode": "dac"},
-      "blocks": [
-        ["Entrada", "Los códigos van de cero a 2 elevado a los bits menos uno."],
-        ["Salida", "En la reconstrucción ZOH cada voltaje se mantiene entre códigos."]
+      "field_sets": [
+        "source",
+        "clock",
+        "implementation",
+        "cascade",
+        "stream",
+        "fir"
       ],
-      "references": [["Terminología del convertidor", "https://www.analog.com/media/en/training-seminars/tutorials/MT-010.pdf"]],
-      "field_labels": {
-        "deviations": "Desvíos en LSB separados por coma"
+      "field_groups": {
+        "Entrada": [
+          "source_formula",
+          "source_samples",
+          "source_file",
+          "source_results",
+          "formula",
+          "formula_mode",
+          "pieces_mode",
+          "pieces",
+          "other",
+          "source_expression",
+          "preview",
+          "origin",
+          "count",
+          "samples",
+          "recent"
+        ],
+        "Reloj de entrada": [
+          "rate",
+          "start",
+          "override",
+          "read_clock_button"
+        ],
+        "Conversión": [
+          "implementation",
+          "ratios"
+        ],
+        "Procesamiento por bloques": [
+          "blocks",
+          "flush"
+        ],
+        "Filtro antialias": [
+          "width",
+          "beta"
+        ]
       },
-      "fields": {"deviations": "Desvío en LSB de cada código de salida."}
-    },
-    {
-      "example": "Cargá cos(2*pi*n/8) en 64 índices desde cero, Fs=64 Hz, tono fundamental 8 Hz, ventana rectangular y hasta el tercer armónico. La potencia fundamental es 1/2 en unidades de amplitud al cuadrado. El resto del espectro queda cerca de cero.",
-      "route": ["converter", 0],
-      "id": "medidas-espectrales",
-      "title": "Medidas de calidad ADC y DAC",
-      "summary": "Elegí el tono y la banda de medida. La FFT separa el tono, los armónicos y el residual.",
-      "when": {"mode": "metrics"},
       "blocks": [
-        ["Agrupación", "La ventana determina cuántos bins representan el lóbulo principal. Los armónicos se pliegan hacia la banda de Nyquist."],
-        ["ENOB", "Se estima cuando el tono medido es coherente, cercano al pico de escala completa y la banda cubre Nyquist."]
+        [
+          "Rejillas y reloj",
+          "La tasa final es la inicial multiplicada por el producto de las razones de la cadena."
+        ],
+        [
+          "Alineación",
+          "Procesa el registro con estado entre bloques y conserva el retardo causal de los filtros."
+        ]
       ],
-      "references": [["SINAD, ENOB, SNR, THD y SFDR", "https://www.analog.com/media/en/training-seminars/tutorials/MT-003.pdf"]],
-      "field_labels": {
-        "full_scale": "Pico de escala completa para ENOB"
-      },
-      "fields": {"full_scale": "Amplitud de pico de un seno de escala completa, en las unidades del registro."}
-    },
-    {
-      "example": "Elegí Cuantizador con dither, pero seleccioná Sin dither. Introducí una secuencia constante de 32 valores 0.5 con Fs=32 Hz y OSR=4. Usá dos bits fraccionarios y la decimación desactivada. El valor es exactamente representable, así que la salida conserva 0.5 y el error es cero.",
-      "route": ["converter", 0],
-      "id": "dither-y-sigma-delta",
-      "title": "Dither y sigma-delta",
-      "summary": "Compará la potencia de error integrada sobre la banda definida por OSR.",
-      "when": {"mode": "oversampling"},
-      "blocks": [
-        ["Dither", "La semilla permite repetir el ruido sumado antes del cuantizador. Si activás sustractivo, se resta la misma secuencia."],
-        ["Sigma-delta", "El modelo de primer orden produce una salida bipolar. Se muestra por separado la transferencia de ruido 1−z⁻¹ del modelo linealizado."]
+      "references": [
+        [
+          "Oppenheim y Schafer · Procesamiento digital de señales",
+          "https://ocw.mit.edu/courses/res-6-dtsp-discrete-time-signal-processing/download/"
+        ]
       ],
-      "references": [["Fundamentos de conversión", "https://www.analog.com/media/en/training-seminars/tutorials/MT-003.pdf"]],
-      "field_labels": {
-        "osr": "Relación de sobremuestreo"
+      "figure_sections": {
+        "Tres relojes de una conversión": "Rejillas y reloj"
       },
-      "fields": {"osr": "Relación de sobremuestreo. La semibanda observada es Fs dividida por dos veces OSR."}
+      "procedure": "Cargá el registro, su reloj y la conversión. Calculá y consultá el resultado y el filtro antialias.",
+      "reading": "Consultá por etapa la tasa, la cantidad de muestras, la fase y el retardo. La fase de decimación puede mover el primer instante y el retardo describe la respuesta del filtro.",
+      "limits": "La salida incorpora el transitorio de arranque. El primer índice de salida es local y su reloj se informa por separado.",
+      "example": "Cargá ocho muestras [1,0,−1,0,1,0,−1,0] a 48 Hz desde 0,5 s. Usá 2/3, 3/4 con D=1, β=0 y sin cola. Cada etapa usa fase 0. Las tasas pasan de 48 a 32 y luego 24 Hz. La cadena entrega cinco muestras desde 0,5 s."
     }
   ]
 }

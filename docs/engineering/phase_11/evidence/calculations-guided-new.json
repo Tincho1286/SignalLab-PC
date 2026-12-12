@@ -1,0 +1,535 @@
+{
+  "source": {
+    "commit": "e235715164891ac30e9971a4d70da63a7f99fc73",
+    "patch_sha256": "faaef7dfdbf3d7c655fc75ab34e61615d740399a05b8819df37fa280f6c210c6",
+    "untracked_source": {}
+  },
+  "backend": "offscreen",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "python": "3.14.10",
+  "scope": "Desktop execution and publication smoke audit; individual mathematical oracles remain required.",
+  "counts": {
+    "records-delivered": 12
+  },
+  "cases": [
+    {
+      "route": [
+        "course_tools",
+        "bandpass_sampling"
+      ],
+      "case": "muestreo-pasabanda-margen",
+      "open_ms": 567.97,
+      "calculate_ms": 162.88,
+      "largest_gap_ms": 84.04,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Tasas de muestreo pasabanda",
+          "operation": "Informe de Tasas de muestreo pasabanda",
+          "parents": 0
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "course_tools",
+        "lines"
+      ],
+      "case": "parseval-lineas-armonicas",
+      "open_ms": 409.88,
+      "calculate_ms": 671.5,
+      "largest_gap_ms": 533.62,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Entrada: Coeficientes de serie continua c[k]",
+          "parents": 0,
+          "samples": 3,
+          "origin": -1,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Pesos de líneas de potencia",
+          "operation": "Potencia periódica y líneas espectrales",
+          "parents": 1,
+          "samples": 3,
+          "origin": -3.141592653589793,
+          "step": 3.141592653589793,
+          "domain": "frequency",
+          "units": "rad/s",
+          "sample_rate": null
+        },
+        {
+          "kind": "calculation",
+          "title": "Potencia periódica y líneas espectrales",
+          "operation": "Informe de Potencia periódica y líneas espectrales",
+          "parents": 2
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "frequency_filter",
+        0
+      ],
+      "case": "filtro-ideal-pasabajos-sinc",
+      "open_ms": 452.91,
+      "calculate_ms": 2222.85,
+      "largest_gap_ms": 164.52,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "X(ω)",
+          "operation": "Entrada: Respuesta en frecuencia",
+          "parents": 0,
+          "samples": 2049,
+          "origin": -3.141592653589793,
+          "step": 0.0030679615757712823,
+          "domain": "frequency",
+          "units": "rad/muestra",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Respuesta H(ω)",
+          "operation": "Filtro por respuesta en frecuencia",
+          "parents": 1,
+          "samples": 2049,
+          "origin": -3.141592653589793,
+          "step": 0.0030679615757712823,
+          "domain": "frequency",
+          "units": "rad/muestra",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Respuesta al impulso h",
+          "operation": "Filtro por respuesta en frecuencia",
+          "parents": 2,
+          "samples": 9,
+          "origin": -4,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "calculation",
+          "title": "Definición algebraica H(w)",
+          "operation": "Filtro por respuesta en frecuencia",
+          "parents": 1
+        },
+        {
+          "kind": "calculation",
+          "title": "Expresión algebraica de la respuesta al impulso",
+          "operation": "Filtro por respuesta en frecuencia",
+          "parents": 2
+        },
+        {
+          "kind": "calculation",
+          "title": "Filtro por tramos",
+          "operation": "Informe de filtro por tramos",
+          "parents": 5
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "transform_numeric",
+        0
+      ],
+      "case": "evaluar-transferencia-plano",
+      "open_ms": 148.17,
+      "calculate_ms": 1841.63,
+      "largest_gap_ms": 26.83,
+      "records": [
+        {
+          "kind": "system",
+          "title": "Sistema definido por fórmula",
+          "operation": "Transformada racional",
+          "parents": 0,
+          "domain": "analog",
+          "numerator": 1,
+          "denominator": 2
+        },
+        {
+          "kind": "calculation",
+          "title": "Transformada numérica",
+          "operation": "evaluate",
+          "parents": 1
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "transform_numeric",
+        "laplace"
+      ],
+      "case": "laplace-inversa-exponencial-numerica",
+      "open_ms": 102.16,
+      "calculate_ms": 2335.21,
+      "largest_gap_ms": 103.9,
+      "records": [
+        {
+          "kind": "system",
+          "title": "Sistema definido por fórmula",
+          "operation": "Transformada racional",
+          "parents": 0,
+          "domain": "analog",
+          "numerator": 1,
+          "denominator": 2
+        },
+        {
+          "kind": "calculation",
+          "title": "Transformada numérica",
+          "operation": "inverse",
+          "parents": 1
+        },
+        {
+          "kind": "signal",
+          "title": "Laplace inversa numérica",
+          "operation": "Muestras verificadas de transformada inversa",
+          "parents": 1,
+          "samples": 4,
+          "origin": 0.25,
+          "step": 0.25,
+          "domain": "continuous",
+          "units": "s",
+          "sample_rate": null
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "numerical_interpolation",
+        0
+      ],
+      "case": "interpolacion-lineal-dos-nodos",
+      "open_ms": 209.48,
+      "calculate_ms": 147.41,
+      "largest_gap_ms": 109.6,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Interpolación y ajuste",
+          "operation": "interpolate",
+          "parents": 0
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "numerical_methods",
+        "roots"
+      ],
+      "case": "raiz-real-brent",
+      "open_ms": 101.4,
+      "calculate_ms": 61.96,
+      "largest_gap_ms": 57.38,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Método numérico",
+          "operation": "root",
+          "parents": 0
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "numerical_optimization",
+        0
+      ],
+      "case": "minimo-cuadratico-acotado",
+      "open_ms": 112.11,
+      "calculate_ms": 50.64,
+      "largest_gap_ms": 46.59,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Método numérico",
+          "operation": "optimize",
+          "parents": 0
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "estimation",
+        "wiener"
+      ],
+      "case": "wiener-correlaciones-escalar",
+      "open_ms": 316.06,
+      "calculate_ms": 18.21,
+      "largest_gap_ms": 15.39,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Ecuaciones de Wiener–Hopf",
+          "operation": "Diseño estadístico",
+          "parents": 0
+        },
+        {
+          "kind": "system",
+          "title": "Filtro FIR de Wiener–Hopf",
+          "operation": "Filtro FIR de Wiener–Hopf",
+          "parents": 1,
+          "domain": "digital",
+          "numerator": 2,
+          "denominator": 1
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "estimation",
+        "wiener"
+      ],
+      "case": "wiener-ajuste-ganancia",
+      "open_ms": 293.19,
+      "calculate_ms": 82.82,
+      "largest_gap_ms": 65.82,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Entrada estadística",
+          "parents": 0,
+          "samples": 4,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Entrada estadística",
+          "parents": 0,
+          "samples": 4,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "calculation",
+          "title": "Filtro FIR de Wiener · x",
+          "operation": "Filtro FIR de Wiener",
+          "parents": 2
+        },
+        {
+          "kind": "system",
+          "title": "Filtro FIR de Wiener",
+          "operation": "Filtro FIR de Wiener",
+          "parents": 1,
+          "domain": "digital",
+          "numerator": 1,
+          "denominator": 1
+        },
+        {
+          "kind": "signal",
+          "title": "Estimación de Wiener",
+          "operation": "Estimación de Wiener",
+          "parents": 1,
+          "samples": 4,
+          "origin": 0,
+          "step": 1,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Error residual de Wiener",
+          "operation": "Error residual de Wiener",
+          "parents": 1,
+          "samples": 4,
+          "origin": 0,
+          "step": 1,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Señal de referencia",
+          "operation": "Señal de referencia",
+          "parents": 1,
+          "samples": 4,
+          "origin": 0,
+          "step": 1,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Señal observada",
+          "operation": "Señal observada",
+          "parents": 1,
+          "samples": 4,
+          "origin": 0,
+          "step": 1,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "estimation",
+        "kalman"
+      ],
+      "case": "kalman-estado-constante",
+      "open_ms": 341.53,
+      "calculate_ms": 40.34,
+      "largest_gap_ms": 22.06,
+      "records": [
+        {
+          "kind": "state_space",
+          "title": "Modelo para Kalman",
+          "operation": "Modelo discreto para Kalman",
+          "parents": 0,
+          "states": 1,
+          "inputs": 1,
+          "outputs": 1
+        },
+        {
+          "kind": "calculation",
+          "title": "Filtrado de Kalman",
+          "operation": "Estimar estados",
+          "parents": 1
+        },
+        {
+          "kind": "signal",
+          "title": "Predicción · estado 1",
+          "operation": "Predicción · estado 1",
+          "parents": 1,
+          "samples": 2,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": 1.0
+        },
+        {
+          "kind": "signal",
+          "title": "Corrección · estado 1",
+          "operation": "Corrección · estado 1",
+          "parents": 1,
+          "samples": 2,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": 1.0
+        },
+        {
+          "kind": "signal",
+          "title": "Varianza posterior · estado 1",
+          "operation": "Varianza posterior · estado 1",
+          "parents": 1,
+          "samples": 2,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": 1.0
+        },
+        {
+          "kind": "calculation",
+          "title": "Filtro de Kalman",
+          "operation": "Filtro de Kalman",
+          "parents": 5
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "communications",
+        "measure"
+      ],
+      "case": "calidad-etiquetas-iq",
+      "open_ms": 299.66,
+      "calculate_ms": 30.57,
+      "largest_gap_ms": 22.42,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Etiquetas transmitidas",
+          "operation": "Entrada de medición BER/SER",
+          "parents": 0
+        },
+        {
+          "kind": "calculation",
+          "title": "Etiquetas recibidas",
+          "operation": "Entrada de medición BER/SER",
+          "parents": 0
+        },
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Entrada: Símbolos I/Q de referencia",
+          "parents": 0,
+          "samples": 4,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Entrada: Símbolos I/Q observados",
+          "parents": 0,
+          "samples": 4,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "calculation",
+          "title": "BER, SER y EVM",
+          "operation": "",
+          "parents": 4
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    }
+  ]
+}

@@ -3,12 +3,22 @@ import ast,io,math,re,tokenize
 import sympy as sp
 from sympy.core.function import FunctionClass,AppliedUndef
 from sympy.core.relational import Relational
+from sympy.functions.special.hyper import TupleArg
+from sympy.integrals.risch import NonElementaryIntegral
 from .resources import ensure_working_set
 from .impulse_pairs import impulse
 from .cas_domains import bare, substitute, with_domain, scoped_result, solve_scalar, intrinsic_system_domain, function_domain
-from .cas_calculus import (characteristic, compare, gradient, hessian, jacobian, linear_solve, matrix_rank_condition,
+from .cas_calculus import (characteristic, compare, eigenvectors, gradient, hessian, jacobian, linear_solve, matrix_rank_condition,
                            numeric_root_seed)
 from .cas_result_status import classify
+from .cas_algebra import COMPLEX_COMMANDS, POLYNOMIAL_COMMANDS
+from .cas_dft import COMMANDS as FINITE_FOURIER_COMMANDS
+from .cas_series import COMMANDS as SERIES_COMMANDS
+from .cas_transforms import COMMANDS as TRANSFORM_COMMANDS
+from .cas_signal_products import FORMULA_COMMANDS as SIGNAL_FORMULAS, SAMPLE_COMMANDS as SIGNAL_RECORDS
+from .cas_lti import COMMANDS as LTI_COMMANDS
+from .cas_equations import COMMANDS as LINEAR_EQUATIONS
+from .cas_states import COMMANDS as STATE_COMMANDS
 from .chebyshev_basis import symbolic_term
 
 
@@ -21,10 +31,10 @@ CONSTANTS={'pi':sp.pi,'e':sp.E,'i':sp.I,'j':sp.I,'oo':sp.oo,'infinity':sp.oo,
     'naturals':sp.S.Naturals,'naturals0':sp.S.Naturals0,'emptyset':sp.S.EmptySet,
     **{name.lower():value for name,value in SERIALIZED_CONSTANTS.items()}}
 FUNCTIONS={name:getattr(sp,name) for name in ('sin','cos','tan','asin','acos','atan','atan2',
-    'sinh','cosh','tanh','asinh','acosh','atanh','exp','expint','log','polylog','lerchphi','sqrt','factorial','binomial','gamma','erf','erfc',
+    'sinh','cosh','tanh','asinh','acosh','atanh','exp','expint','log','polylog','lerchphi','sqrt','factorial','binomial','gamma','erf','erfc','erfi',
     'simplify','expand','factor','cancel','together','apart','trigsimp','expand_trig','powsimp',
     'diff','integrate','limit','series','summation','product','dsolve','nsolve','laplace_transform','inverse_laplace_transform',
-    'gcd','lcm','div','rem','factorint','floor','ceiling','sign','conjugate')}
+    'gcd','lcm','factorint','floor','ceiling','sign','conjugate')}
 FUNCTIONS.update({'sinc':lambda x:sp.Piecewise((sp.S.One,sp.Eq(x,0)),(sp.sin(sp.pi*x)/(sp.pi*x),True)),'abs':sp.Abs,'ln':sp.log,'re':sp.re,'im':sp.im,'conj':sp.conjugate,
     'arg':sp.arg,'min':sp.Min,'max':sp.Max,'mod':sp.Mod,'ceil':sp.ceiling,'and':sp.And,'or':sp.Or,'not':sp.Not,'piecewise':sp.Piecewise,'where':lambda condition,value,otherwise:sp.Piecewise((value,condition),(otherwise,True)),'heaviside':sp.Heaviside,'diracdelta':impulse,'dirac':impulse,'impulse':impulse,
     'step':lambda value:sp.Heaviside(value,1),'kroneckerdelta':sp.KroneckerDelta,
@@ -35,7 +45,7 @@ FUNCTIONS.update({'sinc':lambda x:sp.Piecewise((sp.S.One,sp.Eq(x,0)),(sp.sin(sp.
     'rref':lambda a:a.rref(),'diag':sp.diag,'eye':sp.eye,'zeros':sp.zeros,'ones':sp.ones,
     'eq':lambda a,b:sp.Eq(a,b,evaluate=False),'ne':lambda a,b:sp.Ne(a,b,evaluate=False)})
 FUNCTIONS.update({'int':sp.integrate,'derive':sp.diff,'chebyshevt':symbolic_term,
-    'gradient':gradient,'jacobian':jacobian,'hessian':hessian,'charpoly':characteristic,
+    'gradient':gradient,'jacobian':jacobian,'hessian':hessian,'charpoly':characteristic,'eigenvectors':eigenvectors,
     'linear_solve':linear_solve,'compare':compare,
     'trig2exp':lambda value: value.applyfunc(lambda entry:entry.rewrite(sp.exp)) if isinstance(value,sp.MatrixBase) else value.rewrite(sp.exp),
     'exp2trig':lambda value:value.replace(lambda v:v.func==sp.exp,lambda v:sp.cos(v.args[0]/sp.I)+sp.I*sp.sin(v.args[0]/sp.I))})
@@ -44,7 +54,8 @@ FUNCTIONS.update(symbolic_functions())
 FUNCTIONS.update({name.lower():getattr(sp,name) for name in ('Ei','Si','Ci')})
 from .periodic_signals import ImpulseTrain, PVCot, SYMBOLIC_FUNCTIONS as periodic_functions
 FUNCTIONS.update(periodic_functions)
-SPECIAL={'assume','solve','solve_real','linsolve','approx','evalf','exact','subst','purge','ans'}
+SCOPED_COMMANDS=TRANSFORM_COMMANDS.keys() | SERIES_COMMANDS | SIGNAL_FORMULAS | LTI_COMMANDS | LINEAR_EQUATIONS | STATE_COMMANDS
+SPECIAL={'assume','solve','solve_real','linsolve','solve_in','poly_roots','approx','evalf','exact','subst','purge','ans'} | SCOPED_COMMANDS | FINITE_FOURIER_COMMANDS | SIGNAL_RECORDS | POLYNOMIAL_COMMANDS | COMPLEX_COMMANDS
 NAME=re.compile(r'[A-Za-z][A-Za-z0-9_]*\Z')
 
 
@@ -60,6 +71,8 @@ HEADS['ImpulseTrain']=ImpulseTrain
 HEADS['PVCot']=PVCot
 from sympy.functions.elementary.piecewise import ExprCondPair
 HEADS['ExprCondPair']=ExprCondPair
+HEADS['TupleArg']=TupleArg
+HEADS['NonElementaryIntegral']=NonElementaryIntegral
 
 
 def restore(source):
@@ -98,6 +111,10 @@ def encode(value):
     if isinstance(value,dict):return '{'+','.join(encode(k)+':'+encode(v) for k,v in value.items())+'}'
     if isinstance(value,list):return '['+','.join(encode(v) for v in value)+']'
     if isinstance(value,tuple):return '('+','.join(encode(v) for v in value)+(',' if len(value)==1 else '')+')'
+    if isinstance(value,sp.MatrixBase):
+        # Matrix entries already hold canonical SymPy trees. Skip the second
+        # ordering pass on every sum while keeping the same constructors.
+        return sp.srepr(value,order='none')
     return sp.srepr(value)
 
 
@@ -128,6 +145,7 @@ class Calculator:
         self.locals={};self.undefined=set();self._resolving=set();self.numeric_root=False;self.approximation_requested=False
         self.frequency_axis_removed=False;self.removed_coordinates=set()
         self.operation_notices=[]
+        self.display_form=None
 
     def resolve(self,value):
         if isinstance(value,list):return [self.resolve(v) for v in value]
@@ -339,6 +357,43 @@ class Calculator:
                         pairs.append((value,test))
                     self.domain_restrictions.append(sp.Or(*defined))
                     return sp.Piecewise(*pairs)
+                if key in SCOPED_COMMANDS and name not in self.functions:
+                    if key in SERIES_COMMANDS:
+                        from .cas_series import calculate,coordinate_scope
+                    elif key in SIGNAL_FORMULAS:
+                        from .cas_signal_products import formula as calculate, coordinate_scope
+                    elif key in LTI_COMMANDS:
+                        from .cas_lti import calculate, coordinate_scope
+                    elif key in LINEAR_EQUATIONS:
+                        from .cas_equations import calculate, coordinate_scope
+                    elif key in STATE_COMMANDS:
+                        from .cas_states import calculate, coordinate_scope
+                    else:
+                        from .cas_transforms import calculate,coordinate_scope
+                    outer=self.locals
+                    context_start=len(self.contexts)
+                    scope=coordinate_scope(self,key,node.args) if key in LTI_COMMANDS or key in STATE_COMMANDS else coordinate_scope(self,key)
+                    self.locals={**outer, **scope}
+                    try:
+                        arguments=[collect(arg) for arg in node.args]
+                    finally:
+                        self.locals=outer
+                    return calculate(self,key,[value for value,_ in arguments],[domain for _,domain in arguments],context_start)
+                if key in SIGNAL_RECORDS and name not in self.functions:
+                    from .cas_signal_products import samples
+                    context_start=len(self.contexts)
+                    arguments=[]
+                    origins=[]
+                    for argument in node.args:
+                        start=len(self.contexts)
+                        arguments.append(collect(argument))
+                        origins.append(self.contexts[start:])
+                    return samples(self,key,[value for value,_ in arguments],[domain for _,domain in arguments],origins,context_start)
+                if key in FINITE_FOURIER_COMMANDS and name not in self.functions:
+                    from .cas_dft import calculate
+                    context_start=len(self.contexts)
+                    arguments=[collect(arg) for arg in node.args]
+                    return calculate(self,key,[value for value,_ in arguments],[domain for _,domain in arguments],context_start)
                 evaluated=(scoped_arguments(key,node.args) if name not in self.functions else [collect(arg) for arg in node.args])
                 args=[value for value,_ in evaluated]
                 domains=[domain for _,domain in evaluated]
@@ -356,7 +411,7 @@ class Calculator:
                     self.domain_restrictions.extend(domains)
                     return self.resolve(substitute(body,list(replacements.items())))
                 if key in SPECIAL or name=='N':
-                    return self.special('approx' if name=='N' else key,args,domains)
+                    return self.special('approx' if name=='N' else key,args,domains,top_level=node is tree.body)
                 if key in {'laplace_transform','inverse_laplace_transform'} and len(args)>=3 and isinstance(args[1],sp.Symbol):
                     bound=bare(args[1]);retained=[]
                     for term in sp.And.make_args(domains[0]):
@@ -428,8 +483,42 @@ class Calculator:
             raise ValueError('Escribí una expresión matemática. No se admiten atributos, archivos ni instrucciones de Python.')
         return visit(tree.body)
 
-    def special(self,name,args,domains):
+    def special(self,name,args,domains,*,top_level=False):
+        if name in {'solve_in','poly_roots'}:
+            from .cas_assumptions import solution_domain
+            from .cas_roots import in_interval, polynomial_roots
+
+            required = 4 if name == 'solve_in' else 2
+            if len(args) != required or not isinstance(args[1], sp.Symbol):
+                syntax = 'solve_in(ecuación, incógnita, inicio, fin)' if name == 'solve_in' else 'poly_roots(polinomio, incógnita)'
+                raise ValueError('Usá '+syntax+' con una incógnita libre.')
+            expression, variable = args[:2]
+            domain = solution_domain(variable, self.assumptions)
+            condition = sp.And(*domains)
+            if name == 'solve_in':
+                return in_interval(expression, variable, *args[2:], domain, condition)
+            return polynomial_roots(expression, variable, domain, condition)
         if name not in {'subst','solve','solve_real','linsolve'}:self.domain_restrictions.extend(domains)
+        if name in POLYNOMIAL_COMMANDS:
+            from .cas_algebra import polynomial
+
+            value, condition = polynomial(name,args)
+            self.domain_restrictions.append(condition)
+            if name=='coeffs':
+                self.operation_notices.append('Coeficientes desde la potencia mayor hasta la constante, con un cero en cada potencia ausente.')
+            elif name in ('poly_div','div','rem'):
+                self.operation_notices.append('Resultado en orden cociente y resto. El divisor y su término principal deben ser distintos de cero.' if name!='rem' else 'Se devuelve el resto de la división polinómica. Se conserva la condición sobre el término principal del divisor.')
+            return value
+        if name in COMPLEX_COMMANDS:
+            from .cas_algebra import complex_form
+
+            value, condition, form = complex_form(name,args)
+            self.domain_restrictions.append(condition)
+            if top_level:
+                self.display_form=form
+            if name=='polar':
+                self.operation_notices.append('Lista en orden [módulo, fase principal]. La fase se expresa en radianes entre −π y π, con π incluido y −π excluido. Para módulo cero, la fase es indefinida.')
+            return value
         if name in {'approx','evalf'}:
             if not 1<=len(args)<=2:raise ValueError('Usá approx(expr) o approx(expr,dígitos).')
             digits=args[1] if len(args)==2 else sp.Integer(15)
@@ -514,11 +603,63 @@ def presentation(value):
     return {'kind':'scalar','latex':latex(shown),'text':source(shown) if isinstance(shown,sp.Expr) else str(shown),'pretty':sp.pretty(shown,use_unicode=True)}
 
 
-def present_result(value):
+def numeric_set_preview(value, exact_text):
+    """Give long finite sets a compact view while preserving their exact value."""
+    from sympy.core.evalf import PrecisionExhausted
+    from .jobs import checkpoint
+
+    if not isinstance(value,sp.FiniteSet) or len(exact_text)<=320:
+        return None
+    roots=value.args[:20]
+    if not all(root.is_number and not root.has(sp.Float) for root in roots):
+        return None
+
+    def approximate(digits):
+        rows=[]
+        for root in roots:
+            checkpoint()
+            try:
+                rounded=root.evalf(digits,maxn=80,strict=True)
+            except (PrecisionExhausted,ValueError,ArithmeticError):
+                return None
+            real,imag=rounded.as_real_imag()
+            if real.is_finite is not True or imag.is_finite is not True:
+                return None
+            text=sp.sstr(real,full_prec=False)
+            if imag:
+                sign=(' − ' if imag<0 else ' + ') if real else ('−' if imag<0 else '')
+                if not real:
+                    text=''
+                text+=sign+sp.sstr(abs(imag),full_prec=False)+' i'
+            rows.append(((real,imag),text.replace('-','−')))
+        return [text for _,text in sorted(rows,key=lambda row:row[0])]
+
+    digits=12
+    rows=approximate(digits)
+    if rows is None:
+        return None
+    if len(set(rows))<len(rows):
+        finer=approximate(20)
+        if finer is not None:
+            digits,rows=20,finer
+    return {'kind':'numeric-set','total':len(value),'digits':digits,'rows':rows,
+            'coincident_at_display_precision':len(set(rows))<len(rows)}
+
+
+def present_result(value, form=None):
     from .auxiliary import presentation as show
-    from .signal_notation import source as signal_source
+    from .signal_notation import SignalLatexPrinter, SignalPrinter, source as signal_source
+    if form is not None:
+        # A requested representation can remain factored in the view without
+        # storing unevaluated wrappers in the worksheet's exact value.
+        def alternate():
+            text=SignalPrinter({'order':'none'}).doprint(form)
+            return {'kind':'scalar','text':text,'latex':SignalLatexPrinter().doprint(form),'pretty':sp.pretty(form,use_unicode=True)}
+        view,notice=show('Vista de la forma exponencial',alternate,lambda:presentation(value))
+        return view['text'],view,[notice] if notice else []
     plain,plain_notice=show('Texto matemático',lambda:signal_source(value) if isinstance(value,sp.Expr) else str(value),lambda:str(value))
-    data,view_notice=show('Vista matemática',lambda:presentation(value),lambda:{'kind':'scalar','text':plain,'pretty':plain,'latex':''})
+    data,view_notice=show('Vista matemática',lambda:numeric_set_preview(value,plain) or presentation(value),
+                          lambda:{'kind':'scalar','text':plain,'pretty':plain,'latex':''})
     return plain,data,[n for n in (plain_notice,view_notice) if n]
 
 
@@ -563,13 +704,14 @@ def calculate(request):
     if calculator.numeric_root:notice.append('Raíz numérica local: depende de la aproximación inicial y no representa todas las soluciones.')
     if defined:notice.append('Definición guardada: '+defined+'.')
     from .cas_context import combine,remember
-    context=combine(calculator,value,body if assignment else source,notice)
+    context=combine(calculator,value,body if assignment else source,notice,encoded=encoded)
     inherited=any(origin.get('numeric_origin') is True for origin in calculator.contexts)
     result_status,qualifiers=classify(value,conditioned=domain is not sp.true or bool(context.get('system_context')),
                                       source=body if assignment else source,
                                       approximate=calculator.numeric_root or calculator.approximation_requested or inherited)
     if result_status=='approximate' or 'approximate' in qualifiers:context['numeric_origin']=True
     if result_status=='pending':notice.append('El resultado conserva términos o condiciones simbólicas pendientes.')
+    if result_status=='asymptotic':notice.append('El desarrollo conserva un término de orden. Su validez es local al punto de expansión; el resto todavía forma parte del resultado.')
     if result_status=='undefined':notice.append('Al menos un componente del resultado carece de un valor definido.')
     if inherited and not calculator.approximation_requested and result_status=='approximate':
         notice.append('El cálculo conserva el origen numérico de al menos una referencia.')
@@ -586,7 +728,7 @@ def calculate(request):
     assumption_rows=descriptions(calculator.assumptions)
     for name,description in assumption_rows:
         if name in calculator.assumption_changes:notice.append('Supuestos de '+name+': '+description+'.')
-    plain,view,presentation_notices=present_result(value)
+    plain,view,presentation_notices=present_result(value,calculator.display_form)
     notice.extend(presentation_notices)
     expression=None;symbols=[]
     if isinstance(value,sp.Expr) and not isinstance(value,sp.MatrixExpr):

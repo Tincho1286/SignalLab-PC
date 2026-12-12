@@ -10,8 +10,8 @@ from PySide6.QtWidgets import QCheckBox,QComboBox,QFormLayout,QLineEdit,QMenu,QP
 from .active_stack import ActiveTabs
 from .filters import Transfer,validate_roc
 from .jobs import checkpoint
-from .numeric_input import integer_field,real_field
-from .operation_guides import bind_operation_help
+from .numeric_input import integer_field,list_field,real_field
+from .operation_guides import update_field_help
 from .rational_input import formula_system
 from .report_view import ReportView,report_panel
 from .result_state import ResultState
@@ -19,15 +19,17 @@ from .result_toolbar import ResultActionBar
 from .signal_plot import plot_samples
 from .system_import import install_system_import
 from .tool_workspace import ToolWorkspace
-from .transform_numeric import MAX_LAPLACE_TIMES,MAX_Z_INDICES
-from .transform_numeric_application import TransformNumericRequest,run_transform_numeric,store_transform_numeric
-from .validation import show_input_error
+from .scalar_expression import real_value
+from .transform_numeric import MAX_LAPLACE_TIMES,MAX_Z_INDICES,MAX_Z_INDEX_MAGNITUDE
+from .transform_numeric_application import MAX_PLANE_COORDINATES,TransformNumericRequest,run_transform_numeric,store_transform_numeric
+from .validation import invalid,show_input_error
 
 
 class TransformNumericPanel(QWidget):
     def __init__(self,window,task=None):
         super().__init__()
         self.window=window
+        self.guide_route = ('transform_numeric', task or 0)
         self.loaded=None
         inputs,outputs=QWidget(),QWidget()
         self.form=QFormLayout(inputs)
@@ -49,6 +51,7 @@ class TransformNumericPanel(QWidget):
             self.operation.setCurrentIndex(self.operation.findData('inverse'))
             self.form.setRowVisible(self.domain,False)
         self.formula=QLineEdit()
+        self.formula.setPlaceholderText('Escribí o importá una fórmula racional')
         self.form.addRow('Fórmula racional',self.formula)
         self.region=QComboBox()
         self.region.addItems(['Sin declarar','','',''])
@@ -90,40 +93,53 @@ class TransformNumericPanel(QWidget):
         chart.addWidget(self.canvas)
         self.tabs.addTab(page,'Valores calculados')
         self.tabs.setTabVisible(1,False)
+        from .result_table import ResultTable
+        self.values=ResultTable()
+        self.values_tab=self.tabs.addTab(self.values,'Registro numérico')
+        self.tabs.setTabVisible(self.values_tab,False)
         output_layout=QVBoxLayout(outputs)
         self.workspace=ToolWorkspace(inputs,outputs,self,titles=('Transformada y dominio','Valores y convergencia'))
         self.reuse=QPushButton('Usar señal en…')
         self.reuse_menu=QMenu(self.reuse)
         self.reuse.setMenu(self.reuse_menu)
         self.reuse.hide()
+        self.cas=QPushButton('Enviar a CAS')
+        self.cas.hide()
+        self._result_key=None
+        self.cas.clicked.connect(self.send_to_cas)
         actions=ResultActionBar()
         actions.add_action(self.reuse,'reuse')
+        actions.add_action(self.cas,'cas')
         output_layout.addWidget(actions)
         output_layout.addWidget(self.tabs)
         QVBoxLayout(self).addWidget(self.workspace)
         for selector in (self.operation,self.domain,self.region):
             selector.currentIndexChanged.connect(self.update_fields)
+        self.count.textChanged.connect(self.update_fields)
         self.update_fields()
-        bind_operation_help(('transform_numeric',task or 0),self)
 
     def update_fields(self,*_):
         digital=self.domain.currentData()=='digital'
         inverse=self.operation.currentData()=='inverse'
         regions=(('Exterior a los polos','Interior a los polos','Contiene un círculo') if digital
                  else ('A la derecha de los polos','A la izquierda de los polos','Contiene una línea vertical'))
+        self.region.setItemText(0,'Suponer inversa causal' if inverse and not digital else 'Sin declarar')
         for index,label in enumerate(regions,1):self.region.setItemText(index,label)
         self.form.labelForField(self.region_coordinate).setText('Radio interior' if digital else 'Parte real interior σ')
         self.form.labelForField(self.formula).setText('X(z)' if digital else 'X(s)')
+        self.formula.setToolTip('Usá una fracción de polinomios en '+('z. Se admiten potencias negativas de z.' if digital else 's, con coeficientes constantes.'))
         self.form.labelForField(self.start).setText('Primer índice' if digital else 'Primer tiempo (s)')
         self.form.labelForField(self.stop).setText('Último índice' if digital else 'Último tiempo (s)')
         self.start.setToolTip('Índice entero inicial.' if digital else 'Primer tiempo estrictamente positivo en segundos.')
         self.stop.setToolTip('Índice entero final incluido.' if digital else 'Último tiempo en segundos.')
+        single_time=inverse and not digital and self.count.text().strip()=='1'
         for field,visible in ((self.region_coordinate,self.region.currentIndex()==3),(self.formal,not inverse),
-                              (self.real,not inverse),(self.imag,not inverse),(self.start,inverse),(self.stop,inverse),
+                              (self.real,not inverse),(self.imag,not inverse),(self.start,inverse),(self.stop,inverse and not single_time),
                               (self.count,inverse and not digital),(self.radius,inverse and digital)):
             field.setProperty('calculationInput',visible)
             self.form.setRowVisible(field,visible)
         self.state.refresh()
+        update_field_help(self.guide_route, self)
 
     def load_system(self,system,key):
         from .phase_summary import transfer_formula
@@ -139,23 +155,26 @@ class TransformNumericPanel(QWidget):
         self.loaded=(expression,system.domain,Transfer.from_document(system.to_document()),key)
 
     def request(self,digital):
-        from .numeric_input import real_list
-
         if self.operation.currentData()=='evaluate':
-            real,imag=real_list(self.real.text()),real_list(self.imag.text())
+            real=list_field(self.real,real_value,maximum=MAX_PLANE_COORDINATES)
+            imag=list_field(self.imag,real_value,maximum=MAX_PLANE_COORDINATES)
             if len(real)!=len(imag) and min(len(real),len(imag))!=1:
-                raise ValueError('Las dos listas deben tener el mismo largo o una de ellas debe ser escalar.')
+                invalid(self.imag,f'contiene {len(imag)} valores para {len(real)} partes reales.',
+                        f'Ingresá un valor común o {len(real)} valores, uno por punto.',value=self.imag.text())
             points=np.asarray(real)+1j*np.asarray(imag)
             return TransformNumericRequest('evaluate',tuple(points),formal=self.formal.isChecked())
         if digital:
-            start,stop=integer_field(self.start),integer_field(self.stop)
+            limits={'minimum':-MAX_Z_INDEX_MAGNITUDE,'maximum':MAX_Z_INDEX_MAGNITUDE}
+            start,stop=integer_field(self.start,**limits),integer_field(self.stop,**limits)
             if not 1<=stop-start+1<=MAX_Z_INDICES:
-                raise ValueError('Indicá un intervalo creciente con hasta 4.096 índices enteros.')
+                invalid(self.stop,'la secuencia de índices es decreciente o demasiado larga.',
+                        f'Ingresá hasta {MAX_Z_INDICES} índices consecutivos desde {start}.',value=self.stop.text())
             return TransformNumericRequest('inverse',tuple(range(start,stop+1)),radius=real_field(self.radius,minimum=0,strict=True))
-        start,stop=real_field(self.start,minimum=0,strict=True),real_field(self.stop,minimum=0,strict=True)
+        start=real_field(self.start,minimum=0,strict=True)
         count=integer_field(self.count,minimum=1,maximum=MAX_LAPLACE_TIMES)
-        if count>1 and stop<=start:
-            raise ValueError('El último tiempo debe ser mayor que el primero.')
+        if count==1:
+            return TransformNumericRequest('inverse',(start,))
+        stop=real_field(self.stop,minimum=start,strict=True)
         return TransformNumericRequest('inverse',tuple(np.linspace(start,stop,count).tolist()))
 
     def calculate(self):
@@ -163,12 +182,19 @@ class TransformNumericPanel(QWidget):
             domain=self.domain.currentData()
             digital=domain=='digital'
             source=self.formula.text().strip()
-            if not source:raise ValueError('Ingresá o importá la fórmula racional.')
+            if not source:
+                invalid(self.formula,'falta la fórmula racional.',f'Escribí X({"z" if digital else "s"}) o importá una función de transferencia.',value=source)
             request=self.request(digital)
             mode=(None,'right','left','radius' if digital else 'line')[self.region.currentIndex()]
+            if request.operation=='inverse' and digital and mode is None:
+                invalid(self.region,'falta elegir la región de convergencia.',
+                        'Elegí exterior, interior o un anillo que contenga un círculo de radio indicado.')
+            if request.operation=='inverse' and not digital and mode=='left':
+                invalid(self.region,'la inversa numérica de Laplace admite una región causal.',
+                        'Elegí Inversa algebraica si necesitás una región a la izquierda de los polos.')
             roc={'mode':mode} if mode else None
             if mode in ('line','radius'):
-                roc['radius' if digital else 'sigma']=real_field(self.region_coordinate)
+                roc['radius' if digital else 'sigma']=real_field(self.region_coordinate,minimum=0 if digital else None,strict=digital)
             roc=validate_roc(roc,domain)
             project=self.window.project
             draft=self.state.snapshot()
@@ -196,21 +222,27 @@ class TransformNumericPanel(QWidget):
                     if np.isfinite(values).all():
                         self.report.set_matrices(execution.document['report'],{'Primera columna: punto · segunda columna: valor':values})
                 self.draw(execution)
-                self.set_reuse(project,receipt['signal_id'],digital)
+                self.values.set_signals((execution.signal,) if execution.signal is not None else ())
+                self.tabs.setTabVisible(self.values_tab,execution.signal is not None)
+                self.set_reuse(project,receipt['signal_id'])
                 self.workspace.show_results()
 
             self.window._run_operation('Calculando la transformada racional…',work,accept)
         except Exception as error:show_input_error(self,'Revisá la transformada y su dominio',error)
 
-    def set_reuse(self,project,key,digital):
-        from .workspaces import ROUTES
-
+    def set_reuse(self,project,key):
         self.reuse_menu.clear()
+        self._result_key=key
         self.reuse.setVisible(key is not None)
+        self.cas.setVisible(key is not None)
         if key is None:return
-        for route in (ROUTES['basic','generate'],ROUTES['basic','dft'] if digital else ROUTES['fourier',1]):
-            self.reuse_menu.addAction(route[0],lambda _=False,destination=route:
-                                     self.window.send_signal(project.get(key),key,destination))
+        from .toolbox import populate_signal_menu
+        self._reuse_refs=populate_signal_menu(self.reuse_menu,self.window,project.get(key),key)
+
+    def send_to_cas(self):
+        if self._result_key is not None:
+            from .cas_transfer import send_to_cas
+            send_to_cas(self.window,self._result_key)
 
     def draw(self,execution):
         self.tabs.setTabVisible(1,True)

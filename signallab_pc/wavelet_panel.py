@@ -39,6 +39,12 @@ class WaveletPanel(QWidget):
             self.sources[kind].bind_project(window)
             self.references[kind].bind_project(window)
             self.form.addRow(self.sources[kind])
+        self.example_fields={f'{kind}_input':source for kind,source in self.sources.items()}
+        self.example_fields.update({f'{kind}_reference':source for kind,source in self.references.items()})
+        named_sources=[(kind,source) for kind,source in self.sources.items()]
+        named_sources.extend((f'{kind}_reference',source) for kind,source in self.references.items())
+        self.help_fields={f'{prefix}_{name}':control for prefix,source in named_sources
+                          for name,control in source.guide_controls().items()}
         self.form.addRow(self.clean)
         for reference in self.references.values():
             self.form.addRow(reference)

@@ -20,6 +20,7 @@ def _context():
 
 
 def _choose_inputs(window, definition, previous, *, example_network=False):
+    from .results_browser import add_record_choice
     if not definition.inputs:
         return {}
     dialog=QDialog(window)
@@ -55,8 +56,7 @@ def _choose_inputs(window, definition, previous, *, example_network=False):
             default = _REFERENCE_NETWORK
         for record,info in catalog:
             if definition.accepts_input(label,info):
-                archived=' · Archivado' if record.get('organization',{}).get('archived') else ''
-                select.addItem(record['title']+' · '+record['operation']+archived,record['id'])
+                add_record_choice(select, record, info)
         if select.count()==1:
             select.setItemText(0,'No hay resultados compatibles')
         select.setCurrentIndex(max(0,select.findData(default)))
@@ -116,19 +116,29 @@ def _run(window, project, definition, previous, *, example_network=False):
         run_bound_workflow(window, project, definition, bindings)
 
 
-def run_bound_workflow(window, project, definition, bindings, *, on_complete=None, on_progress=None):
+def run_bound_workflow(window, project, definition, bindings, *, on_complete=None, on_progress=None,
+                       on_elapsed=None, on_start=None):
+    from time import perf_counter
+
     def prepare():
+        start = perf_counter()
         ctx = _context()
         if _REFERENCE_NETWORK in bindings.values():
-            return _prepare_reference_study(project, definition, bindings, ctx)
-        return prepare_workflow(project, definition, bindings, context=ctx).publish
+            publish = _prepare_reference_study(project, definition, bindings, ctx)
+        else:
+            publish = prepare_workflow(project, definition, bindings, context=ctx).publish
+        return publish, perf_counter()-start
 
-    def complete(publish):
+    def complete(result):
         if window.project is project:
+            publish, elapsed = result
             receipt=publish(project)
             window.refresh_project()
+            if on_elapsed is not None:
+                on_elapsed(elapsed)
             if on_complete is None:
                 window.focus_result(receipt.result_id)
+                window.set_calculation_elapsed(window.desktop_keys.active_page(), elapsed)
             else:
                 on_complete(receipt)
 
@@ -141,8 +151,7 @@ def run_bound_workflow(window, project, definition, bindings, *, on_complete=Non
             on_progress(f'{label} · {percentage} %')
         return label
 
-    window._run_view_operation(progress(0), prepare, complete, progress_label=progress)
-    return window._workers[-1] if window._workers else None
+    return window._run_view_operation(progress(0), prepare, complete, progress_label=progress, on_start=on_start)
 
 
 def preflight_bound_workflow(project, definition, bindings):
@@ -182,6 +191,8 @@ def open_workflow_builder(window, key=None):
     previous = getattr(window, '_workflow_builder', None)
     if previous is not None:
         if key is None and previous.project is window.project:
+            if previous.isMinimized():
+                previous.setWindowState(previous.windowState() & ~Qt.WindowState.WindowMinimized)
             previous.show()
             previous.raise_()
             previous.activateWindow()
@@ -268,13 +279,15 @@ def open_live_workflow(builder, plan, *, record=None):
                 super().reject()
 
     dialog = LiveDialog(builder)
-    dialog.setWindowTitle('Flujo SDR en vivo')
+    dialog.setWindowTitle('Flujo en vivo')
     dialog.closing = False
     layout = QVBoxLayout(dialog)
     step_names={row['id']:CATALOG[row['operation']].name for row in builder.draft.steps}
     stages = ' → '.join([f'Entrada ({plan.input})',
                         *(f'{name} · {step_names.get(name,name)}' for name,_,_ in plan.stages),
                         f'Monitor ({plan.output})'])
+    if plan.monitors:
+        stages = f'Fuente · {plan.input}\n'+'\n'.join(f'{tap.name} ← {tap.source}' for tap in plan.monitors)
     label = QLabel(stages)
     label.setTextFormat(Qt.TextFormat.PlainText)
     label.setWordWrap(True)
@@ -287,8 +300,7 @@ def open_live_workflow(builder, plan, *, record=None):
         from .workflow_live_source import apply_rx_settings
         apply_rx_settings(dialog.panel,kind,builder.live_settings)
         if plan.analysis is not None:
-            if plan.analysis.operation=='dft':dialog.panel.sdr_view.enable_dft_views()
-            dialog.panel.sdr_view.mode.setCurrentIndex(dialog.panel.sdr_view.mode.findData(plan.analysis.view))
+            dialog.panel.sdr_view.configure_monitor(plan.analysis.view)
         QTimer.singleShot(0,dialog.panel,dialog.panel.calculate)
     layout.addWidget(dialog.panel,1)
     from PySide6.QtWidgets import QPushButton

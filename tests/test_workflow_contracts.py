@@ -24,7 +24,9 @@ class Host:
     def statusBar(self):return self.bar
     def publish(self,value,**options):return self.project.add(value,**options)
     def register_publication(self,key,value):self.publications[key]=value
-    def _run_operation(self,label,compute,accept):accept(compute())
+    def _run_operation(self,label,compute,accept,*,on_start=None):
+        # This host delivers synchronously. Pool lifecycle is verified with the real host.
+        accept(compute())
     def open_tool(self,route):
         self.current_operation=tuple(route)
         if self.current_operation not in self.pages:
@@ -573,6 +575,27 @@ class WorkflowContracts(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             text,path=diagnostic(seen[0],worker.failure_details,'Health probe',folder)
             self.assertEqual(path.parent,Path(folder));self.assertIn('ArithmeticError',path.read_text(encoding='utf-8'));self.assertIn('Referencia:',text)
+
+    def test_worker_coalesces_progress_before_queueing_ui_updates(self):
+        from signallab_pc import jobs
+        from signallab_pc.ui import _OperationWorker
+
+        now = 0.0
+
+        def calculate():
+            nonlocal now
+            for now, value in ((0., 0), (.01, 1), (.03, 2), (.09, 3), (.18, 3), (.19, 4)):
+                jobs.publish_progress(value)
+            return 'resultado'
+
+        worker = _OperationWorker(calculate)
+        progress, results = [], []
+        worker.signals.progressed.connect(lambda _worker, value: progress.append(value))
+        worker.signals.finished.connect(lambda _worker, value: results.append(value))
+        with patch('time.monotonic', side_effect=lambda: now):
+            worker.run()
+        self.assertEqual(progress, [0, 3, 4])
+        self.assertEqual(results, ['resultado'])
 
     def test_numerical_frequency_limits_reach_report_and_export(self):
         from signallab_pc.frequency_analysis import export_frequency
@@ -1124,7 +1147,9 @@ class WorkflowContracts(unittest.TestCase):
             for example in example_records():
                 with self.subTest(example=example['id']):
                     library.search.setText(example['title']);library.kind.setCurrentIndex(4);library.filter(example['title'])
-                    self.assertEqual(len(library.filtered),1);self.assertEqual(library.open_button.text(),'Cargar datos del ejemplo')
+                    self.assertEqual(library.filtered[0]['article_id'],'example:'+example['id'])
+                    self.assertEqual(library.selected_example['id'],example['id'])
+                    self.assertEqual(library.open_button.text(),'Cargar datos del ejemplo')
                     library.open_button.click();self.assertEqual(host.current_operation,ROUTES[tuple(example['tool'])])
                     panel=host.pages[host.current_operation].panel
                     if 'system' in example:self.assertEqual(panel.roc_choice.currentIndex(),1)

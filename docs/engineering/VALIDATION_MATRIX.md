@@ -2,7 +2,7 @@
 
 ## Criterios vigentes
 
-El Quality Gate de expansión rige las fases autorizadas hasta la 10. Cada fase agrega oráculos y controles por dominio antes de ejecutar sus pruebas. La matriz se evalúa en Windows y Linux sobre **el mismo SHA limpio**, con resultados por plataforma y requisitos trazables.
+Los requisitos acumulativos de la etapa de expansión siguen vigentes en la Fase 11. Cada fase autorizada agrega oráculos y controles por dominio antes de ejecutar sus pruebas. La matriz se evalúa en Windows y Linux sobre **el mismo SHA limpio**, con resultados por plataforma y requisitos trazables.
 
 | Control | Evidencia mínima |
 | --- | --- |
@@ -40,7 +40,13 @@ La matriz de 2.8.x añade 34 módulos críticos experimentales al universo vigen
 
 ## Calificación de Fase 11
 
-La calificación definitiva eleva a ≥99 % las líneas, ramas y funciones globales, y las líneas y ramas de componentes críticos. El protocolo fija el inventario de funciones, denominadores, exclusiones justificadas y reconciliación por plataforma antes de medir. La cobertura complementa oráculos independientes y pruebas que comprueban resultados. Mantener métricas auditables y resolver en cada fase los defectos que le corresponden. [Paquetes y dictámenes de Fase 11](ROADMAP.md#fase-11--consolidación-y-calificación-definitiva)
+La familia 2.9.x conserva los criterios vigentes y agrega evidencia por herramienta. La auditoría comprueba acceso, formularios, entradas inválidas, errores visibles, resultado principal, gráficos, ayuda, reuso e interoperabilidad. Las regresiones deben preservar proyectos históricos y la paridad con Python y CLI cuando se comparta una operación.
+
+Las expresiones mostradas y reutilizadas se contrastan con oráculos independientes y con la forma original dentro de su dominio, incluidos condiciones, regiones de convergencia y casos límite. Las mediciones comparan los perfiles de la línea base de WP00 con el candidato final, incluyendo latencia, memoria, CPU, cancelación y recuperación donde apliquen. Los objetivos cuantitativos se fijan tras medir la línea base. La política de interfaz y escalado conserva el alcance de los criterios vigentes. [Plan y definición de terminado](phase_11/README.md#criterios-de-aceptación-y-definición-de-terminado)
+
+## Calificación de Fase 12
+
+La calificación definitiva conserva los cinco umbrales de ≥99 % para líneas, ramas y funciones globales, y líneas y ramas de componentes críticos. El protocolo fija el inventario de funciones, denominadores, exclusiones justificadas y reconciliación por plataforma antes de medir. La cobertura complementa oráculos independientes y pruebas que comprueban resultados. Mantener métricas auditables y resolver en cada fase los defectos que le corresponden. La consolidación incluye arquitectura, validación científica, seguridad, recursos, datos, distribución y mantenimiento. [Paquetes y dictámenes de Fase 12](phase_12/README.md)
 
 ## Matriz histórica de estabilización
 

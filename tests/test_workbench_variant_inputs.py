@@ -94,6 +94,42 @@ class VariantInputContracts(DesktopSessionFixture):
         self.assertIn('modelo continuo',plan.note)
         np.testing.assert_array_equal(target.panel.read_model().A,[[-1]])
 
+    def test_generator_detects_period_only_when_repetition_needs_it(self):
+        from signallab_pc.signal_period import formula_period
+
+        with patch('signallab_pc.signal_period.formula_period',wraps=formula_period) as detect:
+            window=self.window()
+            route=ROUTES['basic','generate']
+            window.open_tool(route)
+            field=window.pages[route].first
+            field.expression.setText('cos(pi*n/2)')
+            detect.assert_not_called()
+            field.repeat_period.setChecked(True)
+            self.assertEqual(field.period.text(),'4')
+            self.assertEqual(detect.call_count,1)
+            field.period.setText('8')
+            field.repeat_period.setChecked(False)
+            field.repeat_period.setChecked(True)
+            self.assertEqual(field.period.text(),'8')
+            self.assertEqual(detect.call_count,1)
+            field.repeat_period.setChecked(False)
+            field.expression.setText('cos(pi*n/3)')
+            self.assertEqual(detect.call_count,1)
+            field.repeat_period.setChecked(True)
+            self.assertEqual(field.period.text(),'6')
+            self.assertEqual(detect.call_count,2)
+            field.repeat_period.setChecked(False)
+            field.expression.setText('cos(pi*n/2)+sin(pi*n/3)')
+            field.repeat_period.setChecked(True)
+            self.assertTrue(field.repeat_length.timer.isActive())
+            window.calculate_active()
+            self.wait_for_calculation(window)
+            self.assertEqual(field.period.text(),'12')
+            self.assertFalse(field.repeat_length.timer.isActive())
+            value=window.pages[route].basic_result.result
+            n=value.axis
+            np.testing.assert_allclose(value.values,np.cos(np.pi*n/2)+np.sin(np.pi*n/3),atol=1e-13)
+
     def test_discrete_series_reuses_full_period_definition_instead_of_just_the_plot(self):
         route = ROUTES['basic','generate']
         window = self.window()

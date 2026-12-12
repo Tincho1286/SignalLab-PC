@@ -197,7 +197,9 @@ class ToolHit:
 
 _INDEX = []
 for _entry in ENTRIES:
-    for _key, _values in public_variants(_entry):
+    _legacy=_entry.get('searchable_legacy_variants',())
+    _search_variants=public_variants(_entry)+[(key,values) for key,values in _entry['variants'] if key in _legacy]
+    for _key, _values in _search_variants:
         _detail = DETAILS_BY_KEY[_key]
         _aliases = tuple(tokens(alias) for alias in ALIASES.get(_key, ()))
         if _key == ('basic', 'dft'):

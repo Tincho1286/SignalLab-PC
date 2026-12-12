@@ -5,14 +5,14 @@ import numpy as np
 from .model import Signal
 from .filters import Transfer
 from .state_space import StateModel
-from .result_expressions import expression_result
+from .result_expressions import ExpressionResult, expression_result
 from .resources import ensure_working_set
 
 
 _SAVED_ANSWER_FIELDS=(
     'text','presentation','notices','expression','symbols','assumptions','calculation_notes','provenance',
-    'frequency_units','frequency_condition','coordinate_variable','origin_conditions','context_rewrite','system_context',
-    'domain_condition','domain_symbols','domain_condition_implicit','domain_condition_analysis','result_status','result_qualifiers',
+    'frequency_units','frequency_condition','coordinate_variable','origin_conditions','context_rewrite','system_context','periodic_fourier_pair',
+    'domain_condition','domain_symbols','domain_condition_implicit','domain_condition_analysis','result_status','result_qualifiers','sample_record','state_record',
 )
 
 
@@ -43,13 +43,23 @@ def _unavailable_formula(value):
     )
 
 
+def _equation_definition(value):
+    request=value.get('request',{})
+    result=value.get('result',{})
+    if (request.get('operation') in ('ode','difference_equation') and isinstance(result,dict)
+            and result.get('evaluated') is False and result.get('cas_encoded')):
+        conditions=tuple(result[name] for name in ('condition','scope') if result.get(name))
+        return ExpressionResult(result['result'],result['output_variable'],conditions)
+    return None
+
+
 def can_send(value):
     if isinstance(value,(Signal,Transfer,StateModel)):return True
     if isinstance(value,dict):
         if 'cas_answer' in value:
             answer=value['cas_answer']
             return isinstance(answer,dict) and (bool(answer.get('encoded_value')) or expression_result(value) is not None)
-        if expression_result(value) is not None:return True
+        if expression_result(value) is not None or _equation_definition(value) is not None:return True
         if _unavailable_formula(value):return False
     if is_dataclass(value):return can_send(asdict(value))
     if isinstance(value,(int,float,complex,np.number,np.ndarray)):return True
@@ -67,8 +77,8 @@ def payload(value,window=None,seen=None):
     if isinstance(value,dict):
         if value.get('format')=='signallab-expression-grid':raise ValueError('Este registro contiene posiciones no definidas. Enviá la expresión algebraica al CAS; no se descartan las filas N/D.')
         if isinstance(value.get('cas_answer'),dict) and value['cas_answer'].get('encoded_value'):
-            answer=value['cas_answer'];return {'kind':'encoded','encoded':answer['encoded_value'],'conditions':answer.get('notices',[]),'provenance':answer.get('provenance'),'frequency_units':answer.get('frequency_units',''),'frequency_condition':answer.get('frequency_condition','True'),'coordinate_variable':answer.get('coordinate_variable'),'system_context':answer.get('system_context'),'domain_condition':answer.get('domain_condition'),'context_rewrite':answer.get('context_rewrite'),'numeric_origin':answer.get('result_status')=='approximate' or 'approximate' in answer.get('result_qualifiers',())}
-        expression=expression_result(value)
+            answer=value['cas_answer'];return {'kind':'encoded','encoded':answer['encoded_value'],'conditions':answer.get('notices',[]),'provenance':answer.get('provenance'),'frequency_units':answer.get('frequency_units',''),'frequency_condition':answer.get('frequency_condition','True'),'coordinate_variable':answer.get('coordinate_variable'),'system_context':answer.get('system_context'),'domain_condition':answer.get('domain_condition'),'context_rewrite':answer.get('context_rewrite'),'periodic_fourier_pair':answer.get('periodic_fourier_pair'),'sample_record':answer.get('sample_record'),'state_record':answer.get('state_record'),'numeric_origin':answer.get('result_status')=='approximate' or 'approximate' in answer.get('result_qualifiers',())}
+        expression=expression_result(value) or _equation_definition(value)
         if expression is not None:
             from .result_expressions import frequency_validity
             from .transform_context import result_roc,result_period
@@ -78,6 +88,11 @@ def payload(value,window=None,seen=None):
                     'domain_condition':result.get('cas_domain_condition'),
                     'encoded':result.get('cas_encoded'),'numeric_source':expression.numerical_source,'frequency_units':expression.units,'frequency_condition':frequency_validity(value),'numeric_origin':value.get('kind')=='numerical-method','provenance':{name:result[name] for name in ('input_definition','calculation_notes','calculation_status','periodic_fourier_source') if name in result}}
         if _unavailable_formula(value):return None
+        if isinstance(value.get('result'),dict) and value['result'].get('operation')=='signal_measures_numerical':
+            measures=value['result']
+            return {'kind':'measures','items':{name:{'approximation':measures[name]}
+                    for name in ('energy','mean_square','rms')},
+                    'conditions':[measures['scope']],'numeric_origin':True}
         if isinstance(value.get('result'),dict) and value['result'].get('operation')=='signal_measures_expression':
             data={name:{'expression':value['result'][name]['exact']} for name in ('energy','mean_square','rms')}
             return {'kind':'measures','items':data,'conditions':[value['result']['scope'],value['result']['classification']]}
@@ -96,12 +111,17 @@ def payload(value,window=None,seen=None):
         return {'kind':'system','b':pairs(value.b),'a':pairs(value.a),'domain':value.domain,'advance':value.advance,'period':value.sample_period_s,'roc':value.roc}
     if isinstance(value,Signal):
         ensure_working_set(int(value.values.size),bytes_per_sample=2048,live_arrays=4)
+        from .cas_dft import describe
         from .distributions import dirac_terms
         return {'kind':'samples','axis':[int(v) if value.domain=='discrete' else float(v) for v in value.axis],
                 'values':pairs(value.values),'units':value.units,'domain':value.domain,
-                'dirac':[[float(t),[float(w.real),float(w.imag)]] for t,w in dirac_terms(value)]}
+                'dirac':[[float(t),[float(w.real),float(w.imag)]] for t,w in dirac_terms(value)],
+                'sample_record':describe(value),
+                'numeric_origin':value.metadata.get('calculation_status')=='approximate'}
     if isinstance(value,StateModel):
-        return {'kind':'states','matrices':[{'rows':v.shape[0],'cols':v.shape[1],'values':pairs(v.reshape(-1))} for v in (value.A,value.B,value.C,value.D)],'period':value.dt}
+        matrices=(value.A,value.B,value.C,value.D)
+        ensure_working_set(sum(matrix.size for matrix in matrices),bytes_per_sample=2048,live_arrays=4)
+        return {'kind':'states','name':value.name,'matrices':[{'rows':v.shape[0],'cols':v.shape[1],'values':pairs(v.reshape(-1))} for v in matrices],'period':value.dt}
     if is_dataclass(value):value=asdict(value)
     if isinstance(value,np.ndarray):
         ensure_working_set(value.size,bytes_per_sample=2048,live_arrays=4)

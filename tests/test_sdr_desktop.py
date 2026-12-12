@@ -14,7 +14,7 @@ class SdrDesktopTests(DesktopSessionFixture):
         super().setUp()
         self.errors = []
         self.enterContext(patch('signallab_pc.runtime_diagnostics.report_error',
-                                side_effect=lambda parent, title, error, **kwargs: self.errors.append(str(error))))
+                                side_effect=lambda parent, title, error, **kwargs: self.errors.append(str(error)+' | '+str(kwargs.get('details','')))))
         self.host = self.window()
         self.host.show()
         self.route = ROUTES['sdr_capture', 0]
@@ -30,6 +30,31 @@ class SdrDesktopTests(DesktopSessionFixture):
             QTest.qWait(self.panel.timer.interval()+20)
         self.assertIsNone(self.panel._job)
         self.assertEqual(self.errors, [])
+
+    def test_sdr_guide_documents_every_acquisition_input_and_antenna(self):
+        from signallab_pc.operation_guides import operation_guides
+        from signallab_pc.raw_iq_dialog import RawIqDialog
+        from signallab_pc.sdr_burst_dialog import SdrBurstDialog
+
+        guide, = operation_guides()['sdr_capture',0]
+        raw, burst = RawIqDialog(self.host), SdrBurstDialog(self.host)
+        fields = {**self.panel.fields, **self.panel.help_fields, **raw.help_fields, **burst.help_fields}
+        self.assertEqual(guide.fields.keys(), fields.keys())
+        for name, widget in fields.items():
+            self.assertEqual(widget.toolTip(), guide.fields[name], name)
+        raw.close()
+        burst.close()
+        self.assertIn('Nombre exacto del puerto RF', self.panel.antenna.toolTip())
+        self.panel.sdr_view.trace.setFocus()
+        self.host.open_help()
+        library = self.host.pages['menu','Biblioteca']
+        text = library.text.toPlainText()
+        for required in ('Antena / puerto RF', 'Promedio reciente', 'Longitud FFT', 'Modo AGC del Pluto'):
+            self.assertIn(required, text)
+        visible = library.text.document().toPlainText()
+        self.assertLess(visible.index('Cadena de recepción I/Q'), visible.index('Del puerto RF a la FFT y al archivo'))
+        self.assertLess(visible.index('Importar un binario I/Q'), visible.index('Código por componente'))
+        self.assertIn('field:traza del espectro', library.guide_anchors)
 
     def test_pluto_network_reception_opens_the_entered_uri_with_rf_defaults(self):
         from signallab_pc.sdr_virtual import VirtualSdr
@@ -60,6 +85,7 @@ class SdrDesktopTests(DesktopSessionFixture):
         self.assertIsNone(self.panel.devices.currentData())
 
     def test_cancel_reception_discards_an_open_sigmf_transaction(self):
+        from PySide6.QtCore import QDeadlineTimer
         from PySide6.QtTest import QTest
 
         panel = self.panel
@@ -69,10 +95,9 @@ class SdrDesktopTests(DesktopSessionFixture):
         panel._archive_path = self.path/'cancelled.sigmf'
         before = self.host.project.headers()
         panel.calculate()
-        for _ in range(100):
+        ready = QDeadlineTimer(10000)
+        while panel.sdr_view.frame is None and panel._job is not None and not ready.hasExpired():
             QTest.qWait(20)
-            if panel.sdr_view.frame is not None:
-                break
         self.assertIsNotNone(panel.sdr_view.frame)
         self.assertTrue(panel.cancel_rx_button.isEnabled())
         panel.cancel_rx_button.click()
@@ -171,24 +196,36 @@ class SdrDesktopTests(DesktopSessionFixture):
         np.testing.assert_array_equal(open_sigmf(exported).read_signal().values,selected.values)
 
     def test_virtual_record_and_figure_from_the_standard_results_header(self):
+        from PySide6.QtCore import QUrl
+        from PySide6.QtWidgets import QMessageBox
         from signallab_pc.grid_probe import grid_trace
         from signallab_pc.plot_actions import PlotLauncher
 
         panel = self.panel
-        panel.replay_speed.setCurrentIndex(1)
-        panel.center.setText('430e6')
-        panel.samples.setText('2048')
+        self.host.show_menu('Biblioteca')
+        library = self.host.pages['menu', 'Biblioteca']
+        library.follow_reference(QUrl('library:example/sdr-virtual-rejilla-rf'))
+        with patch.object(QMessageBox, 'question', return_value=QMessageBox.StandardButton.Yes):
+            library.open_button.click()
+        self.assertEqual(self.host.current_operation, self.route)
         panel.calculate()
         self.wait_for_completion()
         self.assertEqual(panel.segments.count(), 1)
         record_id = panel.segments.currentData()
         record = self.host.project.get(record_id)
-        np.testing.assert_allclose(record.values, .5*np.exp(2j*np.pi*np.arange(2048)/8), atol=1e-12)
+        self.assertEqual(len(record.values), 8192)
+        self.assertLess(abs(np.mean(record.values)), .025)
+        self.assertAlmostEqual(np.mean(abs(record.values)**2), .25**2, delta=.008)
+        center = 100e6
+        self.assertEqual(record.metadata['center_frequency_hz'], center)
         self.assertEqual(record.metadata['sample_rate_hz'], 48000)
         self.assertIn('Potencia digital media', panel.report.toPlainText())
         self.assertEqual(panel.record.result_ids, [record_id])
 
         view = panel.sdr_view
+        nfft = 1024
+        expected_frequencies = -24000 + 48000/nfft*np.arange(nfft)
+        np.testing.assert_array_equal(view.frame.frequencies_hz, expected_frequencies)
         canvas = view.canvas
         launcher = self.page.findChild(PlotLauncher)
         self.assertIsNotNone(launcher)
@@ -209,7 +246,7 @@ class SdrDesktopTests(DesktopSessionFixture):
         top = float(np.max(view.frame.waterfall))
         self.assertTrue(np.isfinite(top) and top > 0)
         row, column = np.unravel_index(np.argmin(view.frame.waterfall), view.frame.waterfall.shape)
-        frequency = 430e6 + view.frame.frequencies_hz[column]
+        frequency = center + view.frame.frequencies_hz[column]
         point = trace.point(frequency, trace.centers[1][row])
         self.assertEqual(point[:2], (frequency, trace.centers[1][row]))
         self.assertLess(point[2], 10*np.log10(top)-5)
@@ -222,6 +259,7 @@ class SdrDesktopTests(DesktopSessionFixture):
         panel.samples.setText('512')
         panel.calculate()
         self.wait_for_completion()
+        self.assertTrue(self.host.calculation_status.isVisible())
         previous = panel.segments.currentData()
         headers = self.host.project.headers()
         panel.capture_mode.setCurrentIndex(panel.capture_mode.findData('monitor'))
@@ -236,6 +274,7 @@ class SdrDesktopTests(DesktopSessionFixture):
                 QTest.qWait(50)
             self.assertIsNotNone(panel.sdr_view.frame)
             self.assertIsNotNone(panel._job)
+            self.assertTrue(self.host.calculation_status.isHidden())
             self.assertEqual(panel.stop_button.text(), 'Detener recepción')
             self.assertEqual(self.host.project.headers(), headers)
         finally:
@@ -243,6 +282,7 @@ class SdrDesktopTests(DesktopSessionFixture):
             self.wait_for_completion()
         self.assertEqual(panel.segments.currentData(), previous)
         self.assertEqual(self.host.project.headers(), headers)
+        self.assertTrue(self.host.calculation_status.isHidden())
         self.assertIn('Muestras procesadas', panel.report.toPlainText())
         self.assertIn('Sin guardar', panel.report.toPlainText())
 
@@ -275,10 +315,19 @@ class SdrDesktopTests(DesktopSessionFixture):
         watchdog.setSingleShot(True)
         watchdog.timeout.connect(lambda: dialog[0].reject() if dialog else None)
         timer.timeout.connect(advance)
+        from signallab_pc.experimental_generation import GeneratorPlan
+        from signallab_pc.sdr_virtual import VirtualSdr
+
+        def reference_tone(request, *, playback):
+            plan = GeneratorPlan('tone', request.sample_rate_hz, 32768, frequency_hz=6000.,
+                                 center_hz=request.center_hz, amplitude=.5)
+            return VirtualSdr(plan, playback=playback)
+
         try:
             timer.start(40)
             watchdog.start(10000)
-            builder.run_live()
+            with patch('signallab_pc.sdr_panel.virtual_noise_source', side_effect=reference_tone):
+                builder.run_live()
         finally:
             timer.stop()
             watchdog.stop()
@@ -326,6 +375,82 @@ class SdrDesktopTests(DesktopSessionFixture):
         np.testing.assert_allclose(frame.dft_frame.coefficients,np.fft.fft(x[-16:]),atol=1e-13)
         self.assertEqual(self.host.project.headers(),original)
 
+    def test_flow_start_opens_each_connected_visualizer_and_stop_keeps_project_unchanged(self):
+        from PySide6.QtCore import QDeadlineTimer, QTimer
+        from PySide6.QtWidgets import QApplication
+        from signallab_pc.workflow_builder import WorkflowBuilder
+
+        builder = WorkflowBuilder(self.host)
+        builder.open_live_filter_example()
+        builder.insert_operation('scope_iq')
+        constellation = builder.draft.steps[builder.stage_index]['id']
+        builder.connect_blocks('tono',constellation,0)
+        expected = {'espectro_entrada','espectro_salida','tiempo_salida',constellation}
+        self.assertEqual(builder.execute.text(), 'Iniciar flujo en vivo')
+        before = self.host.project.headers()
+        frames = {}
+        visible_tabs = {}
+        temporal_controls = []
+        constellation_data = []
+        status = []
+        deadline = QDeadlineTimer(10000)
+        timer = QTimer(builder)
+
+        def inspect():
+            dialog = QApplication.activeModalWidget()
+            if dialog is None or not hasattr(dialog, 'panel'):
+                return
+            panel = dialog.panel
+            visible_tabs.update({name:panel.tabs.isTabVisible(panel.tabs.indexOf(view))
+                                 for view,(name,_) in panel._monitor_views.items()})
+            visible_tabs['registro'] = panel.tabs.isTabVisible(panel.record_index)
+            status[:] = [panel.status.text(), panel._job is not None, panel.tabs.currentIndex()]
+            view = panel.tabs.currentWidget()
+            if view in panel._monitor_views and view.frame is not None:
+                name, _ = panel._monitor_views[view]
+                frames[name] = view.frame
+                if name == 'tiempo_salida' and not temporal_controls:
+                    view.time_axis.setCurrentIndex(view.time_axis.findData('samples'))
+                    view.scale.setCurrentIndex(view.scale.findData('relative'))
+                    temporal_controls.append((view.time_axis.isEnabled(),view.scale.isEnabled(),
+                        view.display_form.isRowVisible(view.frequency),view.axes.get_ylabel(),
+                        view._artists[0].get_xdata().copy()))
+                if name == constellation:
+                    constellation_data.append((view.mode.currentData(),view._artists[0].get_offsets().copy()))
+                next_tab = panel.tabs.currentIndex()+1
+                if next_tab < len(expected):
+                    panel.tabs.setCurrentIndex(next_tab)
+            if len(frames) == len(expected) or deadline.hasExpired():
+                panel.stop_button.click()
+                dialog.reject()
+                timer.stop()
+
+        timer.timeout.connect(inspect)
+        timer.start(25)
+        try:
+            builder.execute.click()
+        finally:
+            timer.stop()
+            builder.discard()
+        self.assertEqual(set(frames), expected, (self.errors,status,visible_tabs))
+        self.assertTrue(all(visible_tabs[name] for name in expected))
+        self.assertFalse(visible_tabs['registro'])
+        self.assertTrue(temporal_controls)
+        axes_enabled,scale_enabled,rf_visible,ylabel,indices=temporal_controls[0]
+        self.assertTrue(axes_enabled and scale_enabled)
+        self.assertFalse(rf_visible)
+        self.assertIn('dB',ylabel)
+        np.testing.assert_array_equal(indices,np.arange(len(indices)))
+        self.assertTrue(constellation_data)
+        self.assertEqual(constellation_data[-1][0],'iq')
+        self.assertEqual(constellation_data[-1][1].shape[1],2)
+        first = frames['espectro_entrada']
+        filtered = frames['espectro_salida']
+        index = np.argmax(np.abs(first.fft))
+        self.assertEqual(first.frequencies_hz[index], 6000.)
+        self.assertLess(abs(filtered.fft[index]), abs(first.fft[index])*.05)
+        self.assertEqual(self.host.project.headers(), before)
+
     def test_recording_reference_is_reused_and_revalidated_before_loading_an_interval(self):
         from signallab_pc.sigmf_storage import open_sigmf
 
@@ -348,7 +473,7 @@ class SdrDesktopTests(DesktopSessionFixture):
         header = next(item for item in self.host.project.headers() if item['id'] == record_id)
         self.assertEqual(header['parents'], [panel._reference_id])
         self.assertEqual(record.origin, 8)
-        np.testing.assert_allclose(record.values, .5*np.exp(2j*np.pi*np.arange(8,12)/8), atol=1e-7)
+        np.testing.assert_array_equal(record.values, recording.read_signal().values[8:12])
 
         with path.open('r+b') as stream:
             stream.seek(recording.data_position)

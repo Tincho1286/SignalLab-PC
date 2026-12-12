@@ -6,7 +6,8 @@ from .signal_notation import source
 from .resources import ensure_working_set
 
 def rational_z(value):
-    expanded=value.rewrite(sp.exp);replacements={}
+    from .algebraic_carriers import euler_form
+    expanded=euler_form(value,W,quotients=True);replacements={}
     for atom in expanded.atoms(sp.exp):
         if not atom.has(W):continue
         power=sp.simplify(sp.diff(atom.args[0],W)/sp.I)
@@ -42,14 +43,14 @@ def inverse_expression(request):
     if exact is not None:
         return attach({'procedure':records,'operation':'DTFT inversa algebraica','result':source(exact),'display_result':source(exact),
             'evaluated':True,'condition':'True','output_variable':'n','frequency_units':'rad/muestra',
-            'input_expression':request['expression'],
+            'input_expression':definition.source,
             'scope':'La fórmula integra un período e incluye el valor en el origen. En la unión del período un impulso aislado tiene peso completo; si se especifican ambos extremos, sus aportes se promedian.'},definition,exact=exact)
     equivalent=rational_z(value)
     if equivalent is not None and not equivalent.free_symbols-{Z}:
         from .z_inverse import inverse
         try:result=inverse({'expression':str(equivalent),'roc':'radius','radius':'1','include_samples':False,'start':0,'count':1})
         except ValueError as exc:raise ValueError('La inversa ordinaria requiere que el círculo unidad no contenga polos. Revisá las singularidades de X(w). '+str(exc)) from exc
-        result.update(operation='DTFT inversa algebraica',output_variable='n',frequency_units='rad/muestra',condition='True',input_expression=request['expression'],z_equivalent=str(equivalent),
+        result.update(operation='DTFT inversa algebraica',output_variable='n',frequency_units='rad/muestra',condition='True',input_expression=definition.source,z_equivalent=str(equivalent),
             scope='Se usaron propiedades de Z con la ROC que contiene |z|=1. La secuencia puede ser derecha, izquierda o bilateral; no se presupone causalidad. '+result.get('scope',''))
         if lines!=0:
             from .cas_engine import restore
@@ -70,7 +71,7 @@ def inverse_expression(request):
     result=sp.simplify(result+lines) if lines!=0 else result
     evaluated=not result.has(sp.Integral,sp.Sum) and not result.has(sp.oo,-sp.oo,sp.zoo,sp.nan)
     answer={'operation':'DTFT inversa algebraica','result':source(result),'display_result':source(result),'evaluated':evaluated,
-        'condition':'True','output_variable':'n','frequency_units':'rad/muestra','input_expression':request['expression'],
+        'condition':'True','output_variable':'n','frequency_units':'rad/muestra','input_expression':definition.source,
         'scope':'x[n] = (1/2π) ∫ de ω₀ a ω₀+2π X(ω)e^(iωn)dω, para n entero. La entrada representa un período y se extiende periódicamente. Si queda una integral sin resolver, no se declara una expresión evaluada.'}
     return attach(answer,definition,exact=result)
 

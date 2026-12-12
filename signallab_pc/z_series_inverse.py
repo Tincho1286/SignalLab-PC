@@ -124,7 +124,7 @@ def inverse_tails(request, raw):
     if rational != 0:
         from .z_inverse import inverse
         include_samples = request.get('include_samples', True) and not (raw.free_symbols - {Z})
-        rational_result = inverse(dict(request, expression=str(rational), include_samples=include_samples),
+        rational_result = inverse(dict(request, expression=rational, include_samples=include_samples),
                                   sample_sink=rational_samples)
         rational_lower, rational_upper = restore(rational_result['roc_bounds_encoded'])
         lower = sp.Max(lower, rational_lower)
@@ -133,9 +133,8 @@ def inverse_tails(request, raw):
     if region is sp.false:
         raise ValueError('Los términos no comparten una región abierta de convergencia.')
     if mode == 'radius':
-        radius = parse(request.get('radius', '1'))
-        if radius.free_symbols or radius.is_positive is not True or radius.is_finite is not True:
-            raise ValueError('El radio debe ser real, positivo y finito.')
+        from .radial_conditions import inversion_radius
+        radius = inversion_radius(request)
         if sp.And(lower < radius, radius < upper) is not sp.true:
             raise ValueError('El radio debe estar estrictamente dentro de la ROC de la serie.')
 
@@ -165,7 +164,7 @@ def inverse_tails(request, raw):
 
     zero_included = not right and all(term.edge <= 0 for term in tails) and (not rational_result or rational_result['zero_included'])
     infinity_included = not left and all(term.edge >= 0 for term in tails) and (not rational_result or rational_result['infinity_included'])
-    rational_condition = parse(rational_result.get('condition', 'True')) if rational_result else sp.true
+    rational_condition = restore(rational_result['cas_domain_condition']) if rational_result and rational_result.get('cas_domain_condition') else sp.true
     condition = sp.And(region, rational_condition, *(sp.Ne(term.base, 0) for term in tails))
     from .signal_notation import SignalPrinter
     return {
@@ -175,6 +174,6 @@ def inverse_tails(request, raw):
         'origin': start, 'numeric_samples': samples, 'parameters': parameters,
         'roc': f"{lower}{' ≤ ' if zero_included else ' < '}|z| < {upper}",
         'infinity_included': infinity_included, 'zero_included': zero_included, 'roc_bounds_encoded': encode(sp.Tuple(lower, upper)),
-        'cas_encoded': encode(expression), 'condition': str(condition),
+        'cas_encoded': encode(expression), 'condition': str(condition), 'cas_domain_condition':encode(condition),
         'scope': 'Se aplicaron linealidad, desplazamiento y los coeficientes de las series logarítmicas o de potencias recíprocas. La ROC indicada es abierta en sus radios no nulos.',
     }

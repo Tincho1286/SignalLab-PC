@@ -1,4 +1,5 @@
 """A block navigator shares the standard report, data and reuse actions."""
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QWidget,QVBoxLayout,QHBoxLayout,QSpinBox,QComboBox,QLabel,QPushButton
 from . import block_inspection as math
 
@@ -14,7 +15,9 @@ class BlockInspector(QWidget):
         self.previous.clicked.connect(self.index.stepDown);self.next.clicked.connect(self.index.stepUp);row.insertWidget(1,self.index)
         self.part=QComboBox();self.part.addItems(['Entrada con historia','Salida de la FFT','Contribución / salida válida','Salida total en ese intervalo']);row.addWidget(self.part,1)
         self.note=QLabel();self.note.setWordWrap(True);layout.addWidget(self.note)
-        self.view=ResultView();layout.addWidget(self.view,1)
+        self.view=ResultView(defer_plot=False);layout.addWidget(self.view,1)
+        from .figure_representation import register_choices
+        register_choices(self.view.canvas, ('Parte del bloque', self.part))
         self.index.valueChanged.connect(self.calculate);self.part.currentIndexChanged.connect(self.display)
 
     def set_trace(self,trace,parents):
@@ -29,11 +32,13 @@ class BlockInspector(QWidget):
         def accept(data):
             if trace is not self.trace:return
             self.data=data;self.index.blockSignals(True);self.index.setValue(index+1);self.index.blockSignals(False);self.display()
-        self.owner._run_operation('Inspeccionando bloque de convolución…',lambda:math.inspect(trace,index),accept)
-        workers=getattr(self.owner,'_workers',[])
-        if workers:
-            self.index.setEnabled(False);self.previous.setEnabled(False);self.next.setEnabled(False)
-            workers[-1].signals.finished.connect(self.finished);workers[-1].signals.failed.connect(self.finished)
+        self.owner._run_operation('Inspeccionando bloque de convolución…',lambda:math.inspect(trace,index),accept,
+                                  on_start=self.bind_execution)
+
+    def bind_execution(self, worker):
+        self.index.setEnabled(False);self.previous.setEnabled(False);self.next.setEnabled(False)
+        worker.signals.finished.connect(self.finished,Qt.ConnectionType.QueuedConnection)
+        worker.signals.failed.connect(self.finished,Qt.ConnectionType.QueuedConnection)
 
     def finished(self,*_):
         self.index.setEnabled(True)

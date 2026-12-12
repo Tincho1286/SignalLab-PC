@@ -1,0 +1,3629 @@
+{
+  "version": 1,
+  "field_sets": {
+    "base": {
+      "fields": {
+        "distribution": "Elegí un modelo por el soporte y la relación entre muestras. Las distribuciones escalares generan observaciones independientes. Un proceso define cómo cambia una trayectoria.",
+        "method": "Elegí generar registros o calcular una propiedad disponible para el modelo. El selector habilita sólo las operaciones compatibles."
+      },
+      "field_labels": {
+        "distribution": "Distribución o proceso",
+        "method": "Operación"
+      }
+    },
+    "sample": {
+      "fields": {
+        "count": "Entero positivo de observaciones en cada realización.",
+        "advanced": "Muestra la cantidad de réplicas, origen, reloj y semilla.",
+        "seed": "Entero no negativo que inicia el generador. Con el mismo modelo y configuración permite repetir el registro.",
+        "fresh_seed": "Genera una semilla nueva y la copia al campo editable.",
+        "replicas": "Cantidad de trayectorias. Cada réplica usa un subflujo propio.",
+        "origin": "Primer índice entero. Cambia las coordenadas del registro, no el número de extracciones.",
+        "sample_rate": "Reloj positivo del registro. Con una tasa Fs, la separación física entre muestras es 1/Fs.",
+        "sample_choice": "Elegí el registro que querés graficar o reutilizar."
+      },
+      "field_labels": {
+        "count": "Cantidad de muestras",
+        "advanced": "Opciones avanzadas",
+        "seed": "Semilla reproducible",
+        "fresh_seed": "Elegir otra semilla",
+        "replicas": "Réplicas independientes",
+        "origin": "Índice inicial",
+        "sample_rate": "Frecuencia de muestreo opcional (Hz)",
+        "sample_choice": "Realización o componente mostrada"
+      }
+    },
+    "bernoulli": {
+      "fields": {
+        "probability": "Probabilidad p entre cero y uno, incluidos ambos extremos."
+      },
+      "field_labels": {
+        "probability": "Probabilidad de obtener 1"
+      }
+    },
+    "binomial": {
+      "fields": {
+        "binomial.trials": "n entero no negativo, número de ensayos independientes.",
+        "binomial.p": "p común a cada ensayo, entre 0 y 1."
+      },
+      "field_labels": {
+        "binomial.trials": "Cantidad de ensayos",
+        "binomial.p": "Probabilidad de éxito"
+      }
+    },
+    "negative_binomial": {
+      "fields": {
+        "negative_binomial.successes": "r entero positivo, cantidad de éxitos que detiene el ensayo.",
+        "negative_binomial.p": "p mayor que cero y hasta uno."
+      },
+      "field_labels": {
+        "negative_binomial.successes": "Cantidad de éxitos",
+        "negative_binomial.p": "Probabilidad de éxito"
+      }
+    },
+    "poisson": {
+      "fields": {
+        "poisson.rate": "λ no negativa por el intervalo que representa cada observación."
+      },
+      "field_labels": {
+        "poisson.rate": "Media de recuentos λ"
+      }
+    },
+    "geometric": {
+      "fields": {
+        "geometric.p": "Probabilidad por ensayo, mayor que cero y hasta uno."
+      },
+      "field_labels": {
+        "geometric.p": "Probabilidad de éxito"
+      }
+    },
+    "hypergeometric": {
+      "fields": {
+        "hypergeometric.population": "M entero positivo, cantidad total de elementos.",
+        "hypergeometric.successes": "K entero entre cero y M, elementos favorables de la población.",
+        "hypergeometric.draws": "d entero entre cero y M."
+      },
+      "field_labels": {
+        "hypergeometric.population": "Tamaño de la población",
+        "hypergeometric.successes": "Cantidad de éxitos",
+        "hypergeometric.draws": "Extracciones sin reemplazo"
+      }
+    },
+    "discrete_uniform": {
+      "fields": {
+        "discrete_uniform.low": "Entero a incluido.",
+        "discrete_uniform.high": "Entero b incluido y al menos a."
+      },
+      "field_labels": {
+        "discrete_uniform.low": "Límite inferior",
+        "discrete_uniform.high": "Límite superior"
+      }
+    },
+    "categorical": {
+      "fields": {
+        "categorical.probabilities": "Lista de probabilidades no negativas con suma uno. Las categorías se numeran desde 0."
+      },
+      "field_labels": {
+        "categorical.probabilities": "Probabilidades por categoría"
+      }
+    },
+    "uniform": {
+      "fields": {
+        "mean": "Centro μ del intervalo.",
+        "std": "σ positiva. Los extremos son μ ± √3·σ."
+      },
+      "field_labels": {
+        "mean": "Media teórica",
+        "std": "Desviación estándar"
+      }
+    },
+    "gaussian": {
+      "fields": {
+        "mean": "Centro μ, en la unidad de la variable.",
+        "std": "σ positiva para las propiedades de una densidad normal."
+      },
+      "field_labels": {
+        "mean": "Media teórica",
+        "std": "Desviación estándar"
+      }
+    },
+    "exponential": {
+      "fields": {
+        "exponential.scale": "τ positiva, igual a la media del tiempo de espera."
+      },
+      "field_labels": {
+        "exponential.scale": "Escala"
+      }
+    },
+    "gamma": {
+      "fields": {
+        "gamma.shape": "Forma a positiva.",
+        "gamma.scale": "θ positiva. Es el inverso de la tasa cuando la ley se parametriza por tasa."
+      },
+      "field_labels": {
+        "gamma.shape": "Parámetro de forma",
+        "gamma.scale": "Escala"
+      }
+    },
+    "beta": {
+      "fields": {
+        "beta.alpha": "Forma α positiva, regula el comportamiento cerca de 0.",
+        "beta.beta": "Forma β positiva, regula el comportamiento cerca de 1."
+      },
+      "field_labels": {
+        "beta.alpha": "Forma α",
+        "beta.beta": "Forma β"
+      }
+    },
+    "rayleigh": {
+      "fields": {
+        "rayleigh.scale": "σ positiva, igual a la desviación de cada componente normal real."
+      },
+      "field_labels": {
+        "rayleigh.scale": "Escala"
+      }
+    },
+    "rician": {
+      "fields": {
+        "rician.ratio": "ν/σ no negativa, donde ν es el módulo de la componente fija.",
+        "rician.scale": "Desviación σ positiva por componente real."
+      },
+      "field_labels": {
+        "rician.ratio": "Relación amplitud fija / desviación",
+        "rician.scale": "Escala"
+      }
+    },
+    "nakagami": {
+      "fields": {
+        "nakagami.shape": "m al menos 1/2.",
+        "nakagami.scale": "a positiva. El segundo momento de la amplitud es a²."
+      },
+      "field_labels": {
+        "nakagami.shape": "Parámetro de forma",
+        "nakagami.scale": "Escala"
+      }
+    },
+    "weibull": {
+      "fields": {
+        "weibull.shape": "k positivo.",
+        "weibull.scale": "λ positiva, en la unidad de amplitud o tiempo."
+      },
+      "field_labels": {
+        "weibull.shape": "Parámetro de forma",
+        "weibull.scale": "Escala"
+      }
+    },
+    "lognormal": {
+      "fields": {
+        "lognormal.log_mean": "μ de ln(X), no de X.",
+        "lognormal.log_std": "σ positiva para ln(X)."
+      },
+      "field_labels": {
+        "lognormal.log_mean": "Media del logaritmo",
+        "lognormal.log_std": "Desviación del logaritmo"
+      }
+    },
+    "chi_square": {
+      "fields": {
+        "chi_square.df": "ν positivo. Para ν entero, equivale a una suma de ν cuadrados normales estándar."
+      },
+      "field_labels": {
+        "chi_square.df": "Grados de libertad"
+      }
+    },
+    "student_t": {
+      "fields": {
+        "student_t.df": "ν positivo. La media existe para ν>1 y la varianza es finita para ν>2."
+      },
+      "field_labels": {
+        "student_t.df": "Grados de libertad"
+      }
+    },
+    "f": {
+      "fields": {
+        "f.df_num": "ν₁ positivo, asociado al primer cuadrado normalizado.",
+        "f.df_den": "ν₂ positivo. Media finita para ν₂>2 y varianza finita para ν₂>4."
+      },
+      "field_labels": {
+        "f.df_num": "Grados de libertad del numerador",
+        "f.df_den": "Grados de libertad del denominador"
+      }
+    },
+    "laplace": {
+      "fields": {
+        "laplace.location": "a, centro de simetría en unidades de amplitud.",
+        "laplace.scale": "b positiva, igual a la desviación absoluta media alrededor del centro."
+      },
+      "field_labels": {
+        "laplace.location": "Ubicación",
+        "laplace.scale": "Escala"
+      }
+    },
+    "cauchy": {
+      "fields": {
+        "cauchy.location": "a, centro y mediana.",
+        "cauchy.scale": "b positiva, igual a media amplitud del rango intercuartílico."
+      },
+      "field_labels": {
+        "cauchy.location": "Ubicación",
+        "cauchy.scale": "Escala"
+      }
+    },
+    "scalar-fields": {
+      "fields": {
+        "probability": "Probabilidad p entre cero y uno, incluidos ambos extremos.",
+        "binomial.trials": "n entero no negativo, número de ensayos independientes.",
+        "binomial.p": "p común a cada ensayo, entre 0 y 1.",
+        "negative_binomial.successes": "r entero positivo, cantidad de éxitos que detiene el ensayo.",
+        "negative_binomial.p": "p mayor que cero y hasta uno.",
+        "poisson.rate": "λ no negativa por el intervalo que representa cada observación.",
+        "geometric.p": "Probabilidad por ensayo, mayor que cero y hasta uno.",
+        "hypergeometric.population": "M entero positivo, cantidad total de elementos.",
+        "hypergeometric.successes": "K entero entre cero y M, elementos favorables de la población.",
+        "hypergeometric.draws": "d entero entre cero y M.",
+        "discrete_uniform.low": "Entero a incluido.",
+        "discrete_uniform.high": "Entero b incluido y al menos a.",
+        "categorical.probabilities": "Lista de probabilidades no negativas con suma uno. Las categorías se numeran desde 0.",
+        "mean": "Centro μ del intervalo. Centro μ, en la unidad de la variable.",
+        "std": "σ positiva. Los extremos son μ ± √3·σ. σ positiva para las propiedades de una densidad normal.",
+        "exponential.scale": "τ positiva, igual a la media del tiempo de espera.",
+        "gamma.shape": "Forma a positiva.",
+        "gamma.scale": "θ positiva. Es el inverso de la tasa cuando la ley se parametriza por tasa.",
+        "beta.alpha": "Forma α positiva, regula el comportamiento cerca de 0.",
+        "beta.beta": "Forma β positiva, regula el comportamiento cerca de 1.",
+        "rayleigh.scale": "σ positiva, igual a la desviación de cada componente normal real.",
+        "rician.ratio": "ν/σ no negativa, donde ν es el módulo de la componente fija.",
+        "rician.scale": "Desviación σ positiva por componente real.",
+        "nakagami.shape": "m al menos 1/2.",
+        "nakagami.scale": "a positiva. El segundo momento de la amplitud es a².",
+        "weibull.shape": "k positivo.",
+        "weibull.scale": "λ positiva, en la unidad de amplitud o tiempo.",
+        "lognormal.log_mean": "μ de ln(X), no de X.",
+        "lognormal.log_std": "σ positiva para ln(X).",
+        "chi_square.df": "ν positivo. Para ν entero, equivale a una suma de ν cuadrados normales estándar.",
+        "student_t.df": "ν positivo. La media existe para ν>1 y la varianza es finita para ν>2.",
+        "f.df_num": "ν₁ positivo, asociado al primer cuadrado normalizado.",
+        "f.df_den": "ν₂ positivo. Media finita para ν₂>2 y varianza finita para ν₂>4.",
+        "laplace.location": "a, centro de simetría en unidades de amplitud.",
+        "laplace.scale": "b positiva, igual a la desviación absoluta media alrededor del centro.",
+        "cauchy.location": "a, centro y mediana.",
+        "cauchy.scale": "b positiva, igual a media amplitud del rango intercuartílico."
+      },
+      "field_labels": {
+        "probability": "Probabilidad de obtener 1",
+        "binomial.trials": "Cantidad de ensayos",
+        "binomial.p": "Probabilidad de éxito",
+        "negative_binomial.successes": "Cantidad de éxitos",
+        "negative_binomial.p": "Probabilidad de éxito",
+        "poisson.rate": "Media de recuentos λ",
+        "geometric.p": "Probabilidad de éxito",
+        "hypergeometric.population": "Tamaño de la población",
+        "hypergeometric.successes": "Cantidad de éxitos",
+        "hypergeometric.draws": "Extracciones sin reemplazo",
+        "discrete_uniform.low": "Límite inferior",
+        "discrete_uniform.high": "Límite superior",
+        "categorical.probabilities": "Probabilidades por categoría",
+        "mean": "Media teórica",
+        "std": "Desviación estándar",
+        "exponential.scale": "Escala",
+        "gamma.shape": "Parámetro de forma",
+        "gamma.scale": "Escala",
+        "beta.alpha": "Forma α",
+        "beta.beta": "Forma β",
+        "rayleigh.scale": "Escala",
+        "rician.ratio": "Relación amplitud fija / desviación",
+        "rician.scale": "Escala",
+        "nakagami.shape": "Parámetro de forma",
+        "nakagami.scale": "Escala",
+        "weibull.shape": "Parámetro de forma",
+        "weibull.scale": "Escala",
+        "lognormal.log_mean": "Media del logaritmo",
+        "lognormal.log_std": "Desviación del logaritmo",
+        "chi_square.df": "Grados de libertad",
+        "student_t.df": "Grados de libertad",
+        "f.df_num": "Grados de libertad del numerador",
+        "f.df_den": "Grados de libertad del denominador",
+        "laplace.location": "Ubicación",
+        "laplace.scale": "Escala",
+        "cauchy.location": "Ubicación",
+        "cauchy.scale": "Escala"
+      }
+    },
+    "random_walk": {
+      "fields": {
+        "random_walk.initial": "Amplitud del primer punto.",
+        "random_walk.drift": "Incremento medio por paso.",
+        "random_walk.std": "Desviación de cada incremento gaussiano por paso."
+      },
+      "field_labels": {
+        "random_walk.initial": "Valor o estado inicial",
+        "random_walk.drift": "Deriva",
+        "random_walk.std": "Intensidad de la fluctuación"
+      }
+    },
+    "wiener": {
+      "fields": {
+        "wiener.initial": "Amplitud determinista en el instante inicial.",
+        "wiener.drift": "Incremento medio por segundo.",
+        "wiener.std": "Difusión por raíz de segundo. Multiplicala por √Δt para obtener desviación por intervalo."
+      },
+      "field_labels": {
+        "wiener.initial": "Valor o estado inicial",
+        "wiener.drift": "Deriva",
+        "wiener.std": "Intensidad de la fluctuación"
+      }
+    },
+    "poisson_process": {
+      "fields": {
+        "poisson_process.initial": "Recuento entero no negativo al inicio.",
+        "poisson_process.event_rate": "Tasa λ no negativa."
+      },
+      "field_labels": {
+        "poisson_process.initial": "Valor o estado inicial",
+        "poisson_process.event_rate": "Eventos por segundo"
+      }
+    },
+    "ornstein_uhlenbeck": {
+      "fields": {
+        "ornstein_uhlenbeck.initial": "Nivel inicial determinista. Vacío usa el equilibrio.",
+        "ornstein_uhlenbeck.mean": "Nivel hacia el que retorna la media.",
+        "ornstein_uhlenbeck.reversion": "θ estrictamente positiva en segundos inversos.",
+        "ornstein_uhlenbeck.std": "Difusión σ en amplitud por raíz de segundo."
+      },
+      "field_labels": {
+        "ornstein_uhlenbeck.initial": "Valor o estado inicial",
+        "ornstein_uhlenbeck.mean": "Nivel de equilibrio",
+        "ornstein_uhlenbeck.reversion": "Tasa de retorno (1/s)",
+        "ornstein_uhlenbeck.std": "Intensidad de la fluctuación"
+      }
+    },
+    "telegraph": {
+      "fields": {
+        "telegraph.initial": "0 para el estado bajo, 1 para el alto. Vacío usa equilibrio.",
+        "telegraph.low": "Amplitud del estado 0.",
+        "telegraph.high": "Amplitud del estado 1, mayor que el nivel bajo.",
+        "telegraph.rate_up": "Tasa no negativa en estado bajo.",
+        "telegraph.rate_down": "Tasa no negativa en estado alto. Las dos tasas no pueden ser cero."
+      },
+      "field_labels": {
+        "telegraph.initial": "Valor o estado inicial",
+        "telegraph.low": "Nivel bajo",
+        "telegraph.high": "Nivel alto",
+        "telegraph.rate_up": "Tasa baja a alta (1/s)",
+        "telegraph.rate_down": "Tasa alta a baja (1/s)"
+      }
+    },
+    "markov": {
+      "fields": {
+        "markov.initial": "Estado entero desde 0 o vector de probabilidades con suma uno. Vacío requiere un equilibrio único.",
+        "markov.transition": "Matriz P cuadrada y real, no negativa. La fila i contiene las probabilidades de ir del estado i a cada estado j y suma uno."
+      },
+      "field_labels": {
+        "markov.initial": "Valor o estado inicial",
+        "markov.transition": "Probabilidades de transición por fila"
+      }
+    },
+    "white_noise": {
+      "fields": {
+        "white_noise.variance": "Varianza total. Para un complejo propio, cada componente tiene la mitad.",
+        "white_noise.complex": "Activá para generar dos componentes gaussianas independientes y de igual varianza."
+      },
+      "field_labels": {
+        "white_noise.variance": "Varianza",
+        "white_noise.complex": "Salida compleja propia"
+      }
+    },
+    "colored_noise": {
+      "fields": {
+        "colored_noise.color": "Rosa usa 1/|f|, marrón usa 1/|f|², azul usa |f| y violeta usa |f|².",
+        "colored_noise.variance": "Varianza que normaliza el área de la densidad sobre la rejilla.",
+        "colored_noise.low_hz": "Menor módulo de frecuencia en la banda. Para rosa y marrón debe ser positivo.",
+        "colored_noise.high_hz": "Mayor módulo de frecuencia y mayor que el corte inferior.",
+        "colored_noise.complex": "Habilita muestras complejas propias. El espectro de este modelo de color es simétrico."
+      },
+      "field_labels": {
+        "colored_noise.color": "Color espectral",
+        "colored_noise.variance": "Varianza",
+        "colored_noise.low_hz": "Corte inferior (Hz)",
+        "colored_noise.high_hz": "Corte superior (Hz)",
+        "colored_noise.complex": "Salida compleja propia"
+      }
+    },
+    "impulsive_noise": {
+      "fields": {
+        "impulsive_noise.background_std": "Desviación del régimen más frecuente, no negativa.",
+        "impulsive_noise.impulse_std": "Desviación por muestra del régimen de impulsos, mayor o igual a la de fondo.",
+        "impulsive_noise.impulse_probability": "Probabilidad q entre 0 y 1 de elegir el régimen impulsivo.",
+        "impulsive_noise.complex": "Habilita un complejo propio. Se comparte entre I y Q la elección del régimen."
+      },
+      "field_labels": {
+        "impulsive_noise.background_std": "Desviación de fondo",
+        "impulsive_noise.impulse_std": "Desviación de los impulsos",
+        "impulsive_noise.impulse_probability": "Probabilidad de impulso",
+        "impulsive_noise.complex": "Salida compleja propia"
+      }
+    },
+    "specified_noise": {
+      "fields": {
+        "specified_noise.frequency_hz": "Dos o más puntos estrictamente crecientes dentro de la banda. Para salida real, cargá frecuencias no negativas.",
+        "specified_noise.density": "Un valor no negativo por cada frecuencia. Se interpola linealmente y se usa cero fuera del intervalo.",
+        "specified_noise.complex": "Para complejo podés indicar valores diferentes a cada lado de cero. Para real se refleja la parte positiva."
+      },
+      "field_labels": {
+        "specified_noise.frequency_hz": "Frecuencias en Hz",
+        "specified_noise.density": "PSD bilateral por Hz",
+        "specified_noise.complex": "Salida compleja propia"
+      }
+    },
+    "fir_noise": {
+      "fields": {
+        "fir_noise.taps": "Una lista de coeficientes del filtro. Los complejos exigen salida compleja.",
+        "fir_noise.variance": "Varianza del ruido blanco a la entrada del filtro.",
+        "fir_noise.complex": "Usá complejo para coeficientes complejos o para evaluar un filtro sobre ruido I/Q."
+      },
+      "field_labels": {
+        "fir_noise.taps": "Coeficientes h[n] del FIR",
+        "fir_noise.variance": "Varianza",
+        "fir_noise.complex": "Salida compleja propia"
+      }
+    },
+    "normal_vector": {
+      "fields": {
+        "location": "Una media real por componente.",
+        "covariance": "Matriz real, simétrica y semidefinida positiva. La diagonal contiene varianzas."
+      },
+      "field_labels": {
+        "location": "Vector de medias",
+        "covariance": "Covarianza"
+      }
+    },
+    "complex_vector": {
+      "fields": {
+        "location": "Una media compleja por componente.",
+        "covariance": "Matriz hermítica. La diagonal registra potencia de cada componente compleja.",
+        "pseudocovariance": "Matriz simétrica que complementa la covarianza en el modelo complejo. Vacío modela una normal propia."
+      },
+      "field_labels": {
+        "location": "Vector de medias",
+        "covariance": "Covarianza",
+        "pseudocovariance": "Pseudocovarianza opcional"
+      }
+    },
+    "multinomial": {
+      "fields": {
+        "multinomial.trials": "Entero no negativo de ensayos independientes por vector.",
+        "multinomial.probabilities": "Lista no negativa que suma 1. Cada posición es una categoría."
+      },
+      "field_labels": {
+        "multinomial.trials": "Cantidad de ensayos",
+        "multinomial.probabilities": "Probabilidades por categoría"
+      }
+    }
+  },
+  "reference_sets": {
+    "probability": [
+      [
+        "Penn State · Variables discretas",
+        "https://online.stat.psu.edu/stat414/Lesson07"
+      ],
+      [
+        "Penn State · Variables continuas",
+        "https://online.stat.psu.edu/stat414/Lesson14"
+      ]
+    ],
+    "process": [
+      [
+        "MIT · Procesos aleatorios y cadenas de Markov",
+        "https://ocw.mit.edu/courses/res-6-012-introduction-to-probability-spring-2018/pages/part-iii-random-processes/"
+      ]
+    ],
+    "noise": [
+      [
+        "NIST · Autocorrelación de un proceso",
+        "https://www.itl.nist.gov/div898/handbook/eda/section3/eda331.htm"
+      ]
+    ]
+  },
+  "guides": [
+    {
+      "route": [
+        "random",
+        "generate"
+      ],
+      "id": "bernoulli-poblacion",
+      "title": "Bernoulli · media y varianza",
+      "summary": "Consultá las propiedades teóricas de la distribución Bernoulli.",
+      "when": {
+        "distribution": "bernoulli",
+        "method": "population"
+      },
+      "field_sets": [
+        "base",
+        "bernoulli"
+      ],
+      "fields": {},
+      "field_labels": {},
+      "diagram": "Distribución y acumulación",
+      "figure_sections": {
+        "Distribución y acumulación": "Qué representa la variable"
+      },
+      "references": "probability",
+      "blocks": [
+        [
+          "Relación matemática",
+          "mu=p\nvar=p*(1-p)"
+        ],
+        [
+          "Qué representa la variable",
+          "Toma sólo los valores cero y uno."
+        ]
+      ],
+      "procedure": "Elegí la familia y cargá sus parámetros. Seleccioná Propiedades poblacionales y calculá.",
+      "reading": "Leé la media y la varianza con las unidades de la variable y sus unidades al cuadrado. En familias de cola pesada la existencia depende de los parámetros.",
+      "limits": "Los parámetros deben respetar el soporte indicado para este modelo.",
+      "example": "Probabilidad de obtener 1 .25. Media 0,25 y varianza 0,1875."
+    },
+    {
+      "route": [
+        "random",
+        "generate"
+      ],
+      "id": "binomial-poblacion",
+      "title": "Binomial · media y varianza",
+      "summary": "Consultá las propiedades teóricas de la distribución Binomial.",
+      "when": {
+        "distribution": "binomial",
+        "method": "population"
+      },
+      "field_sets": [
+        "base",
+        "binomial"
+      ],
+      "fields": {},
+      "field_labels": {},
+      "diagram": "Distribución y acumulación",
+      "figure_sections": {
+        "Distribución y acumulación": "Qué representa la variable"
+      },
+      "references": "probability",
+      "blocks": [
+        [
+          "Relación matemática",
+          "mu=n*p\nvar=n*p*(1-p)"
+        ],
+        [
+          "Qué representa la variable",
+          "Cuenta éxitos en n ensayos Bernoulli independientes. Su soporte es de 0 a n."
+        ]
+      ],
+      "procedure": "Elegí la familia y cargá sus parámetros. Seleccioná Propiedades poblacionales y calculá.",
+      "reading": "Leé la media y la varianza con las unidades de la variable y sus unidades al cuadrado. En familias de cola pesada la existencia depende de los parámetros.",
+      "limits": "Los parámetros deben respetar el soporte indicado para este modelo.",
+      "example": "Cantidad de ensayos 4 · Probabilidad de éxito .25. Media 1 y varianza 0,75."
+    },
+    {
+      "route": [
+        "random",
+        "generate"
+      ],
+      "id": "negative-binomial-poblacion",
+      "title": "Binomial negativa · media y varianza",
+      "summary": "Consultá las propiedades teóricas de la distribución Binomial negativa.",
+      "when": {
+        "distribution": "negative_binomial",
+        "method": "population"
+      },
+      "field_sets": [
+        "base",
+        "negative_binomial"
+      ],
+      "fields": {},
+      "field_labels": {},
+      "diagram": "Distribución y acumulación",
+      "figure_sections": {
+        "Distribución y acumulación": "Qué representa la variable"
+      },
+      "references": "probability",
+      "blocks": [
+        [
+          "Relación matemática",
+          "mu=r*(1-p)/p\nvar=r*(1-p)/p^2"
+        ],
+        [
+          "Qué representa la variable",
+          "Cuenta los fallos antes de lograr r éxitos. El primer valor posible es cero."
+        ]
+      ],
+      "procedure": "Elegí la familia y cargá sus parámetros. Seleccioná Propiedades poblacionales y calculá.",
+      "reading": "Leé la media y la varianza con las unidades de la variable y sus unidades al cuadrado. En familias de cola pesada la existencia depende de los parámetros.",
+      "limits": "Los parámetros deben respetar el soporte indicado para este modelo.",
+      "example": "Cantidad de éxitos 2 · Probabilidad de éxito .5. Media 2 y varianza 4."
+    },
+    {
+      "route": [
+        "random",
+        "generate"
+      ],
+      "id": "poisson-poblacion",
+      "title": "Poisson · media y varianza",
+      "summary": "Consultá las propiedades teóricas de la distribución Poisson.",
+      "when": {
+        "distribution": "poisson",
+        "method": "population"
+      },
+      "field_sets": [
+        "base",
+        "poisson"
+      ],
+      "fields": {},
+      "field_labels": {},
+      "diagram": "Distribución y acumulación",
+      "figure_sections": {
+        "Distribución y acumulación": "Qué representa la variable"
+      },
+      "references": "probability",
+      "blocks": [
+        [
+          "Relación matemática",
+          "mu=lambda_p\nvar=lambda_p"
+        ],
+        [
+          "Qué representa la variable",
+          "Cuenta eventos y toma enteros desde cero. En el modelo escalar, λ es la media por observación."
+        ]
+      ],
+      "procedure": "Elegí la familia y cargá sus parámetros. Seleccioná Propiedades poblacionales y calculá.",
+      "reading": "Leé la media y la varianza con las unidades de la variable y sus unidades al cuadrado. En familias de cola pesada la existencia depende de los parámetros.",
+      "limits": "Los parámetros deben respetar el soporte indicado para este modelo.",
+      "example": "Media de recuentos λ 3. Media 3 y varianza 3."
+    },
+    {
+      "route": [
+        "random",
+        "generate"
+      ],
+      "id": "geometric-poblacion",
+      "title": "Geométrica · media y varianza",
+      "summary": "Consultá las propiedades teóricas de la distribución Geométrica.",
+      "when": {
+        "distribution": "geometric",
+        "method": "population"
+      },
+      "field_sets": [
+        "base",
+        "geometric"
+      ],
+      "fields": {},
+      "field_labels": {},
+      "diagram": "Distribución y acumulación",
+      "figure_sections": {
+        "Distribución y acumulación": "Qué representa la variable"
+      },
+      "references": "probability",
+      "blocks": [
+        [
+          "Relación matemática",
+          "mu=1/p\nvar=(1-p)/p^2"
+        ],
+        [
+          "Qué representa la variable",
+          "Cuenta ensayos hasta el primer éxito, incluido el ensayo exitoso. Empieza en 1."
+        ]
+      ],
+      "procedure": "Elegí la familia y cargá sus parámetros. Seleccioná Propiedades poblacionales y calculá.",
+      "reading": "Leé la media y la varianza con las unidades de la variable y sus unidades al cuadrado. En familias de cola pesada la existencia depende de los parámetros.",
+      "limits": "Los parámetros deben respetar el soporte indicado para este modelo.",
+      "example": "Probabilidad de éxito .25. Media 4 y varianza 12."
+    },
+    {
+      "route": [
+        "random",
+        "generate"
+      ],
+      "id": "hypergeometric-poblacion",
+      "title": "Hipergeométrica · media y varianza",
+      "summary": "Consultá las propiedades teóricas de la distribución Hipergeométrica.",
+      "when": {
+        "distribution": "hypergeometric",
+        "method": "population"
+      },
+      "field_sets": [
+        "base",
+        "hypergeometric"
+      ],
+      "fields": {},
+      "field_labels": {},
+      "diagram": "Distribución y acumulación",
+      "figure_sections": {
+        "Distribución y acumulación": "Qué representa la variable"
+      },
+      "references": "probability",
+      "blocks": [
+        [
+          "Relación matemática",
+          "mu=d*K/M\nvar=d*(K/M)*(1-K/M)*(M-d)/(M-1)"
+        ],
+        [
+          "Qué representa la variable",
+          "Cuenta éxitos al extraer sin reemplazo. La proporción es K/M y las extracciones están ligadas entre sí."
+        ]
+      ],
+      "procedure": "Elegí la familia y cargá sus parámetros. Seleccioná Propiedades poblacionales y calculá.",
+      "reading": "Leé la media y la varianza con las unidades de la variable y sus unidades al cuadrado. En familias de cola pesada la existencia depende de los parámetros.",
+      "limits": "Los parámetros son conteos enteros. Si M=1, el recuento posible queda determinado y su varianza es cero.",
+      "example": "Tamaño de la población 10 · Cantidad de éxitos 4 · Extracciones sin reemplazo 2. Media 0,8 y varianza 32/75."
+    },
+    {
+      "route": [
+        "random",
+        "generate"
+      ],
+      "id": "discrete-uniform-poblacion",
+      "title": "Uniforme discreta · media y varianza",
+      "summary": "Consultá las propiedades teóricas de la distribución Uniforme discreta.",
+      "when": {
+        "distribution": "discrete_uniform",
+        "method": "population"
+      },
+      "field_sets": [
+        "base",
+        "discrete_uniform"
+      ],
+      "fields": {},
+      "field_labels": {},
+      "diagram": "Distribución y acumulación",
+      "figure_sections": {
+        "Distribución y acumulación": "Qué representa la variable"
+      },
+      "references": "probability",
+      "blocks": [
+        [
+          "Relación matemática",
+          "mu=(a+b)/2\nvar=((b-a+1)^2-1)/12"
+        ],
+        [
+          "Qué representa la variable",
+          "Cada entero entre a y b tiene la misma masa. N es el número de valores permitidos."
+        ]
+      ],
+      "procedure": "Elegí la familia y cargá sus parámetros. Seleccioná Propiedades poblacionales y calculá.",
+      "reading": "Leé la media y la varianza con las unidades de la variable y sus unidades al cuadrado. En familias de cola pesada la existencia depende de los parámetros.",
+      "limits": "Los parámetros deben respetar el soporte indicado para este modelo.",
+      "example": "Límite inferior -2 · Límite superior 2. Media 0 y varianza 2."
+    },
+    {
+      "route": [
+        "random",
+        "generate"
+      ],
+      "id": "categorical-poblacion",
+      "title": "Categórica · media y varianza",
+      "summary": "Consultá las propiedades teóricas de la distribución Categórica.",
+      "when": {
+        "distribution": "categorical",
+        "method": "population"
+      },
+      "field_sets": [
+        "base",
+        "categorical"
+      ],
+      "fields": {},
+      "field_labels": {},
+      "diagram": "Distribución y acumulación",
+      "figure_sections": {
+        "Distribución y acumulación": "Qué representa la variable"
+      },
+      "references": "probability",
+      "blocks": [
+        [
+          "Relación matemática",
+          "mu=Sum(j*p_j,(j,0,K-1))"
+        ],
+        [
+          "Qué representa la variable",
+          "Cada posición de la lista es una categoría numérica. Sus momentos dependen de la numeración elegida."
+        ]
+      ],
+      "procedure": "Elegí la familia y cargá sus parámetros. Seleccioná Propiedades poblacionales y calculá.",
+      "reading": "Leé la media y la varianza con las unidades de la variable y sus unidades al cuadrado. En familias de cola pesada la existencia depende de los parámetros.",
+      "limits": "Los parámetros deben respetar el soporte indicado para este modelo.",
+      "example": "Probabilidades por categoría .25,.5,.25. Media 1 y varianza 0,5."
+    },
+    {
+      "route": [
+        "random",
+        "generate"
+      ],
+      "id": "uniform-poblacion",
+      "title": "Uniforme continua · media y varianza",
+      "summary": "Consultá las propiedades teóricas de la distribución Uniforme continua.",
+      "when": {
+        "distribution": "uniform",
+        "method": "population"
+      },
+      "field_sets": [
+        "base",
+        "uniform"
+      ],
+      "fields": {},
+      "field_labels": {},
+      "diagram": "Distribución y acumulación",
+      "figure_sections": {
+        "Distribución y acumulación": "Qué representa la variable"
+      },
+      "references": "probability",
+      "blocks": [
+        [
+          "Relación matemática",
+          "a=mu-sqrt(3)*sigma\nb=mu+sqrt(3)*sigma"
+        ],
+        [
+          "Qué representa la variable",
+          "La densidad es constante entre los dos bordes simétricos alrededor de μ."
+        ]
+      ],
+      "procedure": "Elegí la familia y cargá sus parámetros. Seleccioná Propiedades poblacionales y calculá.",
+      "reading": "Leé la media y la varianza con las unidades de la variable y sus unidades al cuadrado. En familias de cola pesada la existencia depende de los parámetros.",
+      "limits": "Los parámetros deben respetar el soporte indicado para este modelo.",
+      "example": "Media teórica 1 · Desviación estándar 2. Media 1 y varianza 4."
+    },
+    {
+      "route": [
+        "random",
+        "generate"
+      ],
+      "id": "gaussian-poblacion",
+      "title": "Gaussiana · media y varianza",
+      "summary": "Consultá las propiedades teóricas de la distribución Gaussiana.",
+      "when": {
+        "distribution": "gaussian",
+        "method": "population"
+      },
+      "field_sets": [
+        "base",
+        "gaussian"
+      ],
+      "fields": {},
+      "field_labels": {},
+      "diagram": "Distribución y acumulación",
+      "figure_sections": {
+        "Distribución y acumulación": "Qué representa la variable"
+      },
+      "references": "probability",
+      "blocks": [
+        [
+          "Relación matemática",
+          "f_X(x)=exp(-(x-mu)^2/(2*sigma^2))/(sigma*sqrt(2*pi))"
+        ],
+        [
+          "Qué representa la variable",
+          "Es la ley normal escalar. Su soporte se extiende sobre todos los reales."
+        ]
+      ],
+      "procedure": "Elegí la familia y cargá sus parámetros. Seleccioná Propiedades poblacionales y calculá.",
+      "reading": "Leé la media y la varianza con las unidades de la variable y sus unidades al cuadrado. En familias de cola pesada la existencia depende de los parámetros.",
+      "limits": "Los parámetros deben respetar el soporte indicado para este modelo.",
+      "example": "Media teórica -1 · Desviación estándar 2. Media −1 y varianza 4."
+    },
+    {
+      "route": [
+        "random",
+        "generate"
+      ],
+      "id": "exponential-poblacion",
+      "title": "Exponencial · media y varianza",
+      "summary": "Consultá las propiedades teóricas de la distribución Exponencial.",
+      "when": {
+        "distribution": "exponential",
+        "method": "population"
+      },
+      "field_sets": [
+        "base",
+        "exponential"
+      ],
+      "fields": {},
+      "field_labels": {},
+      "diagram": "Distribución y acumulación",
+      "figure_sections": {
+        "Distribución y acumulación": "Qué representa la variable"
+      },
+      "references": "probability",
+      "blocks": [
+        [
+          "Relación matemática",
+          "mu=tau\nvar=tau^2"
+        ],
+        [
+          "Qué representa la variable",
+          "Modela una espera no negativa. Si los eventos tienen tasa λ, la escala es 1/λ."
+        ]
+      ],
+      "procedure": "Elegí la familia y cargá sus parámetros. Seleccioná Propiedades poblacionales y calculá.",
+      "reading": "Leé la media y la varianza con las unidades de la variable y sus unidades al cuadrado. En familias de cola pesada la existencia depende de los parámetros.",
+      "limits": "Los parámetros deben respetar el soporte indicado para este modelo.",
+      "example": "Escala 2. Media 2 y varianza 4."
+    },
+    {
+      "route": [
+        "random",
+        "generate"
+      ],
+      "id": "gamma-poblacion",
+      "title": "Gamma · media y varianza",
+      "summary": "Consultá las propiedades teóricas de la distribución Gamma.",
+      "when": {
+        "distribution": "gamma",
+        "method": "population"
+      },
+      "field_sets": [
+        "base",
+        "gamma"
+      ],
+      "fields": {},
+      "field_labels": {},
+      "diagram": "Distribución y acumulación",
+      "figure_sections": {
+        "Distribución y acumulación": "Qué representa la variable"
+      },
+      "references": "probability",
+      "blocks": [
+        [
+          "Relación matemática",
+          "mu=a*theta\nvar=a*theta^2"
+        ],
+        [
+          "Qué representa la variable",
+          "Tiene soporte positivo. Para forma entera representa una suma de esperas exponenciales independientes de igual escala."
+        ]
+      ],
+      "procedure": "Elegí la familia y cargá sus parámetros. Seleccioná Propiedades poblacionales y calculá.",
+      "reading": "Leé la media y la varianza con las unidades de la variable y sus unidades al cuadrado. En familias de cola pesada la existencia depende de los parámetros.",
+      "limits": "Los parámetros deben respetar el soporte indicado para este modelo.",
+      "example": "Parámetro de forma 3 · Escala 2. Media 6 y varianza 12."
+    },
+    {
+      "route": [
+        "random",
+        "generate"
+      ],
+      "id": "beta-poblacion",
+      "title": "Beta · media y varianza",
+      "summary": "Consultá las propiedades teóricas de la distribución Beta.",
+      "when": {
+        "distribution": "beta",
+        "method": "population"
+      },
+      "field_sets": [
+        "base",
+        "beta"
+      ],
+      "fields": {},
+      "field_labels": {},
+      "diagram": "Distribución y acumulación",
+      "figure_sections": {
+        "Distribución y acumulación": "Qué representa la variable"
+      },
+      "references": "probability",
+      "blocks": [
+        [
+          "Relación matemática",
+          "mu=alpha/(alpha+beta)\nvar=alpha*beta/((alpha+beta)^2*(alpha+beta+1))"
+        ],
+        [
+          "Qué representa la variable",
+          "Soporte de cero a uno, adecuado para fracciones continuas."
+        ]
+      ],
+      "procedure": "Elegí la familia y cargá sus parámetros. Seleccioná Propiedades poblacionales y calculá.",
+      "reading": "Leé la media y la varianza con las unidades de la variable y sus unidades al cuadrado. En familias de cola pesada la existencia depende de los parámetros.",
+      "limits": "Los parámetros deben respetar el soporte indicado para este modelo.",
+      "example": "Forma α 2 · Forma β 3. Media 0,4 y varianza 0,04."
+    },
+    {
+      "route": [
+        "random",
+        "generate"
+      ],
+      "id": "rayleigh-poblacion",
+      "title": "Rayleigh · media y varianza",
+      "summary": "Consultá las propiedades teóricas de la distribución Rayleigh.",
+      "when": {
+        "distribution": "rayleigh",
+        "method": "population"
+      },
+      "field_sets": [
+        "base",
+        "rayleigh"
+      ],
+      "fields": {},
+      "field_labels": {},
+      "diagram": "Distribución y acumulación",
+      "figure_sections": {
+        "Distribución y acumulación": "Qué representa la variable"
+      },
+      "references": "probability",
+      "blocks": [
+        [
+          "Relación matemática",
+          "mu=sigma*sqrt(pi/2)\nvar=(2-pi/2)*sigma^2"
+        ],
+        [
+          "Qué representa la variable",
+          "Modela el módulo de dos gaussianas centradas e independientes con igual varianza."
+        ]
+      ],
+      "procedure": "Elegí la familia y cargá sus parámetros. Seleccioná Propiedades poblacionales y calculá.",
+      "reading": "Leé la media y la varianza con las unidades de la variable y sus unidades al cuadrado. En familias de cola pesada la existencia depende de los parámetros.",
+      "limits": "Los parámetros deben respetar el soporte indicado para este modelo.",
+      "example": "Escala 2. Media √(2π) y varianza 8−2π."
+    },
+    {
+      "route": [
+        "random",
+        "generate"
+      ],
+      "id": "rician-poblacion",
+      "title": "Rician · media y varianza",
+      "summary": "Consultá las propiedades teóricas de la distribución Rician.",
+      "when": {
+        "distribution": "rician",
+        "method": "population"
+      },
+      "field_sets": [
+        "base",
+        "rician"
+      ],
+      "fields": {},
+      "field_labels": {},
+      "diagram": "Distribución y acumulación",
+      "figure_sections": {
+        "Distribución y acumulación": "Qué representa la variable"
+      },
+      "references": "probability",
+      "blocks": [
+        [
+          "Relación matemática",
+          "E_X2=nu^2+2*sigma^2"
+        ],
+        [
+          "Qué representa la variable",
+          "Modela el módulo de una componente fija más ruido gaussiano de dos componentes. Con ν=0 se obtiene Rayleigh."
+        ]
+      ],
+      "procedure": "Elegí la familia y cargá sus parámetros. Seleccioná Propiedades poblacionales y calculá.",
+      "reading": "Leé la media y la varianza con las unidades de la variable y sus unidades al cuadrado. En familias de cola pesada la existencia depende de los parámetros.",
+      "limits": "Los parámetros deben respetar el soporte indicado para este modelo.",
+      "example": "Relación amplitud fija / desviación 0 · Escala 1. Con cociente cero y escala 1, media √(π/2) y varianza 2−π/2."
+    },
+    {
+      "route": [
+        "random",
+        "generate"
+      ],
+      "id": "nakagami-poblacion",
+      "title": "Nakagami · media y varianza",
+      "summary": "Consultá las propiedades teóricas de la distribución Nakagami.",
+      "when": {
+        "distribution": "nakagami",
+        "method": "population"
+      },
+      "field_sets": [
+        "base",
+        "nakagami"
+      ],
+      "fields": {},
+      "field_labels": {},
+      "diagram": "Distribución y acumulación",
+      "figure_sections": {
+        "Distribución y acumulación": "Qué representa la variable"
+      },
+      "references": "probability",
+      "blocks": [
+        [
+          "Relación matemática",
+          "E_X2=a^2"
+        ],
+        [
+          "Qué representa la variable",
+          "Modela amplitudes positivas. El cuadrado de la amplitud sigue una gamma de forma m y escala a²/m."
+        ]
+      ],
+      "procedure": "Elegí la familia y cargá sus parámetros. Seleccioná Propiedades poblacionales y calculá.",
+      "reading": "Leé la media y la varianza con las unidades de la variable y sus unidades al cuadrado. En familias de cola pesada la existencia depende de los parámetros.",
+      "limits": "Los parámetros deben respetar el soporte indicado para este modelo.",
+      "example": "Parámetro de forma 1 · Escala 1. Con m=1 y a=1, media √π/2 y varianza 1−π/4."
+    },
+    {
+      "route": [
+        "random",
+        "generate"
+      ],
+      "id": "weibull-poblacion",
+      "title": "Weibull · media y varianza",
+      "summary": "Consultá las propiedades teóricas de la distribución Weibull.",
+      "when": {
+        "distribution": "weibull",
+        "method": "population"
+      },
+      "field_sets": [
+        "base",
+        "weibull"
+      ],
+      "fields": {},
+      "field_labels": {},
+      "diagram": "Distribución y acumulación",
+      "figure_sections": {
+        "Distribución y acumulación": "Qué representa la variable"
+      },
+      "references": "probability",
+      "blocks": [
+        [
+          "Relación matemática",
+          "F_X(x)=1-exp(-(x/lambda_w)^k)"
+        ],
+        [
+          "Qué representa la variable",
+          "Modela valores no negativos. Para k=1 es exponencial con la misma escala."
+        ]
+      ],
+      "procedure": "Elegí la familia y cargá sus parámetros. Seleccioná Propiedades poblacionales y calculá.",
+      "reading": "Leé la media y la varianza con las unidades de la variable y sus unidades al cuadrado. En familias de cola pesada la existencia depende de los parámetros.",
+      "limits": "Los parámetros deben respetar el soporte indicado para este modelo.",
+      "example": "Parámetro de forma 1 · Escala 2. Para k=1, media 2 y varianza 4."
+    },
+    {
+      "route": [
+        "random",
+        "generate"
+      ],
+      "id": "lognormal-poblacion",
+      "title": "Lognormal · media y varianza",
+      "summary": "Consultá las propiedades teóricas de la distribución Lognormal.",
+      "when": {
+        "distribution": "lognormal",
+        "method": "population"
+      },
+      "field_sets": [
+        "base",
+        "lognormal"
+      ],
+      "fields": {},
+      "field_labels": {},
+      "diagram": "Distribución y acumulación",
+      "figure_sections": {
+        "Distribución y acumulación": "Qué representa la variable"
+      },
+      "references": "probability",
+      "blocks": [
+        [
+          "Relación matemática",
+          "mu_X=exp(mu+sigma^2/2)\nvar_X=(exp(sigma^2)-1)*exp(2*mu+sigma^2)"
+        ],
+        [
+          "Qué representa la variable",
+          "La variable es positiva y su logaritmo natural sigue una normal."
+        ]
+      ],
+      "procedure": "Elegí la familia y cargá sus parámetros. Seleccioná Propiedades poblacionales y calculá.",
+      "reading": "Leé la media y la varianza con las unidades de la variable y sus unidades al cuadrado. En familias de cola pesada la existencia depende de los parámetros.",
+      "limits": "Los parámetros deben respetar el soporte indicado para este modelo.",
+      "example": "Media del logaritmo 0 · Desviación del logaritmo 1. Media √e y varianza e·(e−1)."
+    },
+    {
+      "route": [
+        "random",
+        "generate"
+      ],
+      "id": "chi-square-poblacion",
+      "title": "Chi-cuadrado · media y varianza",
+      "summary": "Consultá las propiedades teóricas de la distribución Chi-cuadrado.",
+      "when": {
+        "distribution": "chi_square",
+        "method": "population"
+      },
+      "field_sets": [
+        "base",
+        "chi_square"
+      ],
+      "fields": {},
+      "field_labels": {},
+      "diagram": "Distribución y acumulación",
+      "figure_sections": {
+        "Distribución y acumulación": "Qué representa la variable"
+      },
+      "references": "probability",
+      "blocks": [
+        [
+          "Relación matemática",
+          "mu=nu\nvar=2*nu"
+        ],
+        [
+          "Qué representa la variable",
+          "Su soporte es no negativo. La parametrización equivale a una gamma de forma ν/2 y escala 2."
+        ]
+      ],
+      "procedure": "Elegí la familia y cargá sus parámetros. Seleccioná Propiedades poblacionales y calculá.",
+      "reading": "Leé la media y la varianza con las unidades de la variable y sus unidades al cuadrado. En familias de cola pesada la existencia depende de los parámetros.",
+      "limits": "Los parámetros deben respetar el soporte indicado para este modelo.",
+      "example": "Grados de libertad 4. Media 4 y varianza 8."
+    },
+    {
+      "route": [
+        "random",
+        "generate"
+      ],
+      "id": "student-t-poblacion",
+      "title": "Student t · media y varianza",
+      "summary": "Consultá las propiedades teóricas de la distribución Student t.",
+      "when": {
+        "distribution": "student_t",
+        "method": "population"
+      },
+      "field_sets": [
+        "base",
+        "student_t"
+      ],
+      "fields": {},
+      "field_labels": {},
+      "diagram": "Distribución y acumulación",
+      "figure_sections": {
+        "Distribución y acumulación": "Qué representa la variable"
+      },
+      "references": "probability",
+      "blocks": [
+        [
+          "Relación matemática",
+          "mu=0\nvar=nu/(nu-2)"
+        ],
+        [
+          "Qué representa la variable",
+          "Distribución simétrica de colas más pesadas que la normal para grados de libertad finitos."
+        ]
+      ],
+      "procedure": "Elegí la familia y cargá sus parámetros. Seleccioná Propiedades poblacionales y calculá.",
+      "reading": "Leé la media y la varianza con las unidades de la variable y sus unidades al cuadrado. En familias de cola pesada la existencia depende de los parámetros.",
+      "limits": "Los parámetros deben respetar el soporte indicado para este modelo.",
+      "example": "Grados de libertad 4. Con 4 grados de libertad, media 0 y varianza 2."
+    },
+    {
+      "route": [
+        "random",
+        "generate"
+      ],
+      "id": "f-poblacion",
+      "title": "F · media y varianza",
+      "summary": "Consultá las propiedades teóricas de la distribución F.",
+      "when": {
+        "distribution": "f",
+        "method": "population"
+      },
+      "field_sets": [
+        "base",
+        "f"
+      ],
+      "fields": {},
+      "field_labels": {},
+      "diagram": "Distribución y acumulación",
+      "figure_sections": {
+        "Distribución y acumulación": "Qué representa la variable"
+      },
+      "references": "probability",
+      "blocks": [
+        [
+          "Relación matemática",
+          "mu=nu_2/(nu_2-2)"
+        ],
+        [
+          "Qué representa la variable",
+          "Es el cociente de dos chi-cuadrado independientes normalizados por sus grados de libertad."
+        ]
+      ],
+      "procedure": "Elegí la familia y cargá sus parámetros. Seleccioná Propiedades poblacionales y calculá.",
+      "reading": "Leé la media y la varianza con las unidades de la variable y sus unidades al cuadrado. En familias de cola pesada la existencia depende de los parámetros.",
+      "limits": "Los parámetros deben respetar el soporte indicado para este modelo.",
+      "example": "Grados de libertad del numerador 4 · Grados de libertad del denominador 6. Media 1,5 y varianza 4,5."
+    },
+    {
+      "route": [
+        "random",
+        "generate"
+      ],
+      "id": "laplace-poblacion",
+      "title": "Laplace · media y varianza",
+      "summary": "Consultá las propiedades teóricas de la distribución Laplace.",
+      "when": {
+        "distribution": "laplace",
+        "method": "population"
+      },
+      "field_sets": [
+        "base",
+        "laplace"
+      ],
+      "fields": {},
+      "field_labels": {},
+      "diagram": "Distribución y acumulación",
+      "figure_sections": {
+        "Distribución y acumulación": "Qué representa la variable"
+      },
+      "references": "probability",
+      "blocks": [
+        [
+          "Relación matemática",
+          "mu=a\nvar=2*b^2"
+        ],
+        [
+          "Qué representa la variable",
+          "Tiene soporte real y colas exponenciales simétricas."
+        ]
+      ],
+      "procedure": "Elegí la familia y cargá sus parámetros. Seleccioná Propiedades poblacionales y calculá.",
+      "reading": "Leé la media y la varianza con las unidades de la variable y sus unidades al cuadrado. En familias de cola pesada la existencia depende de los parámetros.",
+      "limits": "Los parámetros deben respetar el soporte indicado para este modelo.",
+      "example": "Ubicación 2 · Escala 3. Media 2 y varianza 18."
+    },
+    {
+      "route": [
+        "random",
+        "generate"
+      ],
+      "id": "cauchy-poblacion",
+      "title": "Cauchy · media y varianza",
+      "summary": "Consultá las propiedades teóricas de la distribución Cauchy.",
+      "when": {
+        "distribution": "cauchy",
+        "method": "population"
+      },
+      "field_sets": [
+        "base",
+        "cauchy"
+      ],
+      "fields": {},
+      "field_labels": {},
+      "diagram": "Distribución y acumulación",
+      "figure_sections": {
+        "Distribución y acumulación": "Qué representa la variable"
+      },
+      "references": "probability",
+      "blocks": [
+        [
+          "Relación matemática",
+          "f_X(x)=1/(pi*b*(1+((x-a)/b)^2))"
+        ],
+        [
+          "Qué representa la variable",
+          "Es simétrica con colas pesadas. La mediana está definida. La media y la varianza poblacionales quedan indefinidas."
+        ]
+      ],
+      "procedure": "Elegí la familia y cargá sus parámetros. Seleccioná Propiedades poblacionales y calculá.",
+      "reading": "Leé la media y la varianza con las unidades de la variable y sus unidades al cuadrado. En familias de cola pesada la existencia depende de los parámetros.",
+      "limits": "Los parámetros deben respetar el soporte indicado para este modelo.",
+      "example": "Ubicación 0 · Escala 1. Media y varianza reportadas como indefinidas."
+    },
+    {
+      "route": [
+        "random",
+        "generate"
+      ],
+      "id": "realizacion",
+      "title": "Generar realizaciones",
+      "summary": "Extraé muestras de una ley de probabilidad con una semilla reproducible.",
+      "when": {
+        "method": "generate"
+      },
+      "field_sets": [
+        "base",
+        "scalar-fields",
+        "sample"
+      ],
+      "fields": {},
+      "field_labels": {},
+      "diagram": "Distribución y acumulación",
+      "figure_sections": {
+        "Distribución y acumulación": "Registros independientes"
+      },
+      "references": "probability",
+      "blocks": [
+        [
+          "Relación matemática",
+          "P(X_i <= x) = F_X(x)"
+        ],
+        [
+          "Registros independientes",
+          "El generador conserva la distribución elegida y publica una señal por realización. Una semilla inicia el muestreo reproducible. El reloj es opcional y permite reutilizar la secuencia en comparaciones físicas."
+        ]
+      ],
+      "procedure": "Elegí los parámetros, el número de muestras y, si corresponde, el reloj, el origen y las réplicas en Opciones avanzadas.",
+      "reading": "En Realizaciones podés pasar de un registro a otro. Verificá el origen y la tasa antes de comparar dos señales.",
+      "limits": "Usá cantidades positivas y una semilla entera. Cambiar la tasa etiqueta el reloj de la secuencia. Cada valor conserva la ley marginal elegida.",
+      "example": "Bernoulli p=1, 8 muestras, desde −3 y Fs=8 Hz, dos réplicas. Dos registros de ocho unos, con los mismos índices y reloj.",
+      "field_groups": {
+        "Operación y parámetros generales": [
+          "distribution",
+          "method"
+        ],
+        "Rejilla y realización": [
+          "count",
+          "advanced",
+          "seed",
+          "fresh_seed",
+          "replicas",
+          "origin",
+          "sample_rate",
+          "sample_choice"
+        ],
+        "Gaussiana y uniforme con media y desviación": [
+          "mean",
+          "std"
+        ],
+        "Bernoulli": [
+          "probability"
+        ],
+        "Binomial": [
+          "binomial.trials",
+          "binomial.p"
+        ],
+        "Binomial negativa": [
+          "negative_binomial.successes",
+          "negative_binomial.p"
+        ],
+        "Poisson": [
+          "poisson.rate"
+        ],
+        "Geométrica": [
+          "geometric.p"
+        ],
+        "Hipergeométrica": [
+          "hypergeometric.population",
+          "hypergeometric.successes",
+          "hypergeometric.draws"
+        ],
+        "Uniforme discreta": [
+          "discrete_uniform.low",
+          "discrete_uniform.high"
+        ],
+        "Categórica": [
+          "categorical.probabilities"
+        ],
+        "Exponencial": [
+          "exponential.scale"
+        ],
+        "Gamma": [
+          "gamma.shape",
+          "gamma.scale"
+        ],
+        "Beta": [
+          "beta.alpha",
+          "beta.beta"
+        ],
+        "Rayleigh": [
+          "rayleigh.scale"
+        ],
+        "Rician": [
+          "rician.ratio",
+          "rician.scale"
+        ],
+        "Nakagami": [
+          "nakagami.shape",
+          "nakagami.scale"
+        ],
+        "Weibull": [
+          "weibull.shape",
+          "weibull.scale"
+        ],
+        "Lognormal": [
+          "lognormal.log_mean",
+          "lognormal.log_std"
+        ],
+        "Chi-cuadrado": [
+          "chi_square.df"
+        ],
+        "Student t": [
+          "student_t.df"
+        ],
+        "F": [
+          "f.df_num",
+          "f.df_den"
+        ],
+        "Laplace": [
+          "laplace.location",
+          "laplace.scale"
+        ],
+        "Cauchy": [
+          "cauchy.location",
+          "cauchy.scale"
+        ]
+      }
+    },
+    {
+      "route": [
+        "random",
+        "generate"
+      ],
+      "id": "masa-densidad",
+      "title": "Masa o densidad en un punto",
+      "summary": "Evaluá la ley de una variable en una amplitud o recuento.",
+      "when": {
+        "method": "density"
+      },
+      "field_sets": [
+        "base",
+        "scalar-fields"
+      ],
+      "fields": {
+        "argument": "Valor x para evaluar la masa discreta o la densidad continua."
+      },
+      "field_labels": {
+        "argument": "Punto o extremo inferior"
+      },
+      "diagram": "Distribución y acumulación",
+      "figure_sections": {
+        "Distribución y acumulación": "Masa y densidad"
+      },
+      "references": "probability",
+      "blocks": [
+        [
+          "Relación matemática",
+          "p_X(k)=P(X=k)"
+        ],
+        [
+          "Masa y densidad",
+          "La masa discreta es la probabilidad de un valor individual. La densidad continua expresa probabilidad por unidad de amplitud y se integra para obtener una probabilidad."
+        ]
+      ],
+      "procedure": "Elegí la ley y completá el punto de evaluación. Para una masa, comprobá que el punto está en el soporte discreto.",
+      "reading": "El informe da una masa adimensional o una densidad en unidades inversas a las de la variable.",
+      "limits": "Una densidad continua puede superar uno en un intervalo angosto. Una singularidad integrable en un borde puede dar densidad infinita.",
+      "example": "Binomial de dos ensayos y p=1/2, en k=1. Masa 1/2.",
+      "field_groups": {
+        "Operación y parámetros generales": [
+          "distribution",
+          "method",
+          "argument"
+        ],
+        "Gaussiana y uniforme con media y desviación": [
+          "mean",
+          "std"
+        ],
+        "Bernoulli": [
+          "probability"
+        ],
+        "Binomial": [
+          "binomial.trials",
+          "binomial.p"
+        ],
+        "Binomial negativa": [
+          "negative_binomial.successes",
+          "negative_binomial.p"
+        ],
+        "Poisson": [
+          "poisson.rate"
+        ],
+        "Geométrica": [
+          "geometric.p"
+        ],
+        "Hipergeométrica": [
+          "hypergeometric.population",
+          "hypergeometric.successes",
+          "hypergeometric.draws"
+        ],
+        "Uniforme discreta": [
+          "discrete_uniform.low",
+          "discrete_uniform.high"
+        ],
+        "Categórica": [
+          "categorical.probabilities"
+        ],
+        "Exponencial": [
+          "exponential.scale"
+        ],
+        "Gamma": [
+          "gamma.shape",
+          "gamma.scale"
+        ],
+        "Beta": [
+          "beta.alpha",
+          "beta.beta"
+        ],
+        "Rayleigh": [
+          "rayleigh.scale"
+        ],
+        "Rician": [
+          "rician.ratio",
+          "rician.scale"
+        ],
+        "Nakagami": [
+          "nakagami.shape",
+          "nakagami.scale"
+        ],
+        "Weibull": [
+          "weibull.shape",
+          "weibull.scale"
+        ],
+        "Lognormal": [
+          "lognormal.log_mean",
+          "lognormal.log_std"
+        ],
+        "Chi-cuadrado": [
+          "chi_square.df"
+        ],
+        "Student t": [
+          "student_t.df"
+        ],
+        "F": [
+          "f.df_num",
+          "f.df_den"
+        ],
+        "Laplace": [
+          "laplace.location",
+          "laplace.scale"
+        ],
+        "Cauchy": [
+          "cauchy.location",
+          "cauchy.scale"
+        ]
+      }
+    },
+    {
+      "route": [
+        "random",
+        "generate"
+      ],
+      "id": "cdf",
+      "title": "Probabilidad acumulada",
+      "summary": "Calculá la probabilidad de un valor menor o igual al umbral.",
+      "when": {
+        "method": "cdf"
+      },
+      "field_sets": [
+        "base",
+        "scalar-fields"
+      ],
+      "fields": {
+        "argument": "Umbral x de la probabilidad inclusiva P(X≤x)."
+      },
+      "field_labels": {
+        "argument": "Punto o extremo inferior"
+      },
+      "diagram": "Distribución y acumulación",
+      "figure_sections": {
+        "Distribución y acumulación": "Umbral inclusivo"
+      },
+      "references": "probability",
+      "blocks": [
+        [
+          "Relación matemática",
+          "F_X(x)=P(X<=x)"
+        ],
+        [
+          "Umbral inclusivo",
+          "La CDF integra o suma todo lo acumulado hasta x. En una ley discreta el salto del punto x queda incluido."
+        ]
+      ],
+      "procedure": "Elegí Probabilidad acumulada e indicá el umbral.",
+      "reading": "El resultado va de cero a uno y es no decreciente al aumentar el umbral.",
+      "limits": "La CDF puede presentar tramos planos fuera del soporte o entre átomos.",
+      "example": "Binomial de dos ensayos y p=1/2. Umbral 1. P(X≤1)=3/4.",
+      "field_groups": {
+        "Operación y parámetros generales": [
+          "distribution",
+          "method",
+          "argument"
+        ],
+        "Gaussiana y uniforme con media y desviación": [
+          "mean",
+          "std"
+        ],
+        "Bernoulli": [
+          "probability"
+        ],
+        "Binomial": [
+          "binomial.trials",
+          "binomial.p"
+        ],
+        "Binomial negativa": [
+          "negative_binomial.successes",
+          "negative_binomial.p"
+        ],
+        "Poisson": [
+          "poisson.rate"
+        ],
+        "Geométrica": [
+          "geometric.p"
+        ],
+        "Hipergeométrica": [
+          "hypergeometric.population",
+          "hypergeometric.successes",
+          "hypergeometric.draws"
+        ],
+        "Uniforme discreta": [
+          "discrete_uniform.low",
+          "discrete_uniform.high"
+        ],
+        "Categórica": [
+          "categorical.probabilities"
+        ],
+        "Exponencial": [
+          "exponential.scale"
+        ],
+        "Gamma": [
+          "gamma.shape",
+          "gamma.scale"
+        ],
+        "Beta": [
+          "beta.alpha",
+          "beta.beta"
+        ],
+        "Rayleigh": [
+          "rayleigh.scale"
+        ],
+        "Rician": [
+          "rician.ratio",
+          "rician.scale"
+        ],
+        "Nakagami": [
+          "nakagami.shape",
+          "nakagami.scale"
+        ],
+        "Weibull": [
+          "weibull.shape",
+          "weibull.scale"
+        ],
+        "Lognormal": [
+          "lognormal.log_mean",
+          "lognormal.log_std"
+        ],
+        "Chi-cuadrado": [
+          "chi_square.df"
+        ],
+        "Student t": [
+          "student_t.df"
+        ],
+        "F": [
+          "f.df_num",
+          "f.df_den"
+        ],
+        "Laplace": [
+          "laplace.location",
+          "laplace.scale"
+        ],
+        "Cauchy": [
+          "cauchy.location",
+          "cauchy.scale"
+        ]
+      }
+    },
+    {
+      "route": [
+        "random",
+        "generate"
+      ],
+      "id": "ccdf",
+      "title": "Probabilidad de excedencia",
+      "summary": "Calculá la probabilidad en la cola estrictamente superior.",
+      "when": {
+        "method": "survival"
+      },
+      "field_sets": [
+        "base",
+        "scalar-fields"
+      ],
+      "fields": {
+        "argument": "Umbral x de la probabilidad estricta P(X>x)."
+      },
+      "field_labels": {
+        "argument": "Punto o extremo inferior"
+      },
+      "diagram": "Distribución y acumulación",
+      "figure_sections": {
+        "Distribución y acumulación": "Cola superior"
+      },
+      "references": "probability",
+      "blocks": [
+        [
+          "Relación matemática",
+          "S_X(x)=1-F_X(x)"
+        ],
+        [
+          "Cola superior",
+          "La CCDF evalúa cuánto queda por encima del umbral. Es útil para cuantificar excedencias pequeñas."
+        ]
+      ],
+      "procedure": "Elegí Probabilidad de excedencia y cargá el umbral en las unidades de la variable.",
+      "reading": "En variables discretas el extremo queda excluido de la cola.",
+      "limits": "En colas extremas, un valor inferior al rango de representación puede redondearse a cero.",
+      "example": "Binomial de dos ensayos y p=1/2. Umbral 1. P(X>1)=1/4.",
+      "field_groups": {
+        "Operación y parámetros generales": [
+          "distribution",
+          "method",
+          "argument"
+        ],
+        "Gaussiana y uniforme con media y desviación": [
+          "mean",
+          "std"
+        ],
+        "Bernoulli": [
+          "probability"
+        ],
+        "Binomial": [
+          "binomial.trials",
+          "binomial.p"
+        ],
+        "Binomial negativa": [
+          "negative_binomial.successes",
+          "negative_binomial.p"
+        ],
+        "Poisson": [
+          "poisson.rate"
+        ],
+        "Geométrica": [
+          "geometric.p"
+        ],
+        "Hipergeométrica": [
+          "hypergeometric.population",
+          "hypergeometric.successes",
+          "hypergeometric.draws"
+        ],
+        "Uniforme discreta": [
+          "discrete_uniform.low",
+          "discrete_uniform.high"
+        ],
+        "Categórica": [
+          "categorical.probabilities"
+        ],
+        "Exponencial": [
+          "exponential.scale"
+        ],
+        "Gamma": [
+          "gamma.shape",
+          "gamma.scale"
+        ],
+        "Beta": [
+          "beta.alpha",
+          "beta.beta"
+        ],
+        "Rayleigh": [
+          "rayleigh.scale"
+        ],
+        "Rician": [
+          "rician.ratio",
+          "rician.scale"
+        ],
+        "Nakagami": [
+          "nakagami.shape",
+          "nakagami.scale"
+        ],
+        "Weibull": [
+          "weibull.shape",
+          "weibull.scale"
+        ],
+        "Lognormal": [
+          "lognormal.log_mean",
+          "lognormal.log_std"
+        ],
+        "Chi-cuadrado": [
+          "chi_square.df"
+        ],
+        "Student t": [
+          "student_t.df"
+        ],
+        "F": [
+          "f.df_num",
+          "f.df_den"
+        ],
+        "Laplace": [
+          "laplace.location",
+          "laplace.scale"
+        ],
+        "Cauchy": [
+          "cauchy.location",
+          "cauchy.scale"
+        ]
+      }
+    },
+    {
+      "route": [
+        "random",
+        "generate"
+      ],
+      "id": "cuantil",
+      "title": "Cuantil",
+      "summary": "Encontrá el umbral de una probabilidad acumulada.",
+      "when": {
+        "method": "quantile"
+      },
+      "field_sets": [
+        "base",
+        "scalar-fields"
+      ],
+      "fields": {
+        "argument": "Probabilidad acumulada q, entre 0 y 1. En este modo el campo recibe una probabilidad."
+      },
+      "field_labels": {
+        "argument": "Punto o extremo inferior"
+      },
+      "diagram": "Distribución y acumulación",
+      "figure_sections": {
+        "Distribución y acumulación": "Probabilidad de entrada"
+      },
+      "references": "probability",
+      "blocks": [
+        [
+          "Relación matemática",
+          "x_q=Q(q)"
+        ],
+        [
+          "Probabilidad de entrada",
+          "En el interior del intervalo, el cuantil es el menor punto del soporte que alcanza la probabilidad solicitada. En los extremos, se informa el borde correspondiente del soporte."
+        ]
+      ],
+      "procedure": "Cargá la probabilidad como fracción entre 0 y 1.",
+      "reading": "En una ley discreta, el valor acumulado en el punto elegido puede superar la probabilidad pedida.",
+      "limits": "Los cuantiles de probabilidad cero o uno pueden quedar sin cota.",
+      "example": "Binomial de dos ensayos y p=1/2. Probabilidad q=0,6. Cuantil 1.",
+      "field_groups": {
+        "Operación y parámetros generales": [
+          "distribution",
+          "method",
+          "argument"
+        ],
+        "Gaussiana y uniforme con media y desviación": [
+          "mean",
+          "std"
+        ],
+        "Bernoulli": [
+          "probability"
+        ],
+        "Binomial": [
+          "binomial.trials",
+          "binomial.p"
+        ],
+        "Binomial negativa": [
+          "negative_binomial.successes",
+          "negative_binomial.p"
+        ],
+        "Poisson": [
+          "poisson.rate"
+        ],
+        "Geométrica": [
+          "geometric.p"
+        ],
+        "Hipergeométrica": [
+          "hypergeometric.population",
+          "hypergeometric.successes",
+          "hypergeometric.draws"
+        ],
+        "Uniforme discreta": [
+          "discrete_uniform.low",
+          "discrete_uniform.high"
+        ],
+        "Categórica": [
+          "categorical.probabilities"
+        ],
+        "Exponencial": [
+          "exponential.scale"
+        ],
+        "Gamma": [
+          "gamma.shape",
+          "gamma.scale"
+        ],
+        "Beta": [
+          "beta.alpha",
+          "beta.beta"
+        ],
+        "Rayleigh": [
+          "rayleigh.scale"
+        ],
+        "Rician": [
+          "rician.ratio",
+          "rician.scale"
+        ],
+        "Nakagami": [
+          "nakagami.shape",
+          "nakagami.scale"
+        ],
+        "Weibull": [
+          "weibull.shape",
+          "weibull.scale"
+        ],
+        "Lognormal": [
+          "lognormal.log_mean",
+          "lognormal.log_std"
+        ],
+        "Chi-cuadrado": [
+          "chi_square.df"
+        ],
+        "Student t": [
+          "student_t.df"
+        ],
+        "F": [
+          "f.df_num",
+          "f.df_den"
+        ],
+        "Laplace": [
+          "laplace.location",
+          "laplace.scale"
+        ],
+        "Cauchy": [
+          "cauchy.location",
+          "cauchy.scale"
+        ]
+      }
+    },
+    {
+      "route": [
+        "random",
+        "generate"
+      ],
+      "id": "intervalo",
+      "title": "Probabilidad en un intervalo",
+      "summary": "Calculá la probabilidad entre dos bordes incluidos.",
+      "when": {
+        "method": "interval"
+      },
+      "field_sets": [
+        "base",
+        "scalar-fields"
+      ],
+      "fields": {
+        "argument": "Límite inferior a incluido.",
+        "upper": "Límite superior b incluido. Debe ser mayor o igual a a."
+      },
+      "field_labels": {
+        "argument": "Punto o extremo inferior",
+        "upper": "Extremo superior"
+      },
+      "diagram": "Distribución y acumulación",
+      "figure_sections": {
+        "Distribución y acumulación": "Bordes incluidos"
+      },
+      "references": "probability",
+      "blocks": [
+        [
+          "Relación matemática",
+          "p_ab=P((X>=a)&(X<=b))"
+        ],
+        [
+          "Bordes incluidos",
+          "En una distribución discreta se incluye la masa de ambos extremos cuando son valores del soporte. En una ley continua la probabilidad de un punto es cero."
+        ]
+      ],
+      "procedure": "Indicá el límite inferior y el superior en orden.",
+      "reading": "Leé la probabilidad y su logaritmo cuando se informa. El logaritmo facilita interpretar colas muy pequeñas.",
+      "limits": "Un intervalo fuera del soporte tiene probabilidad cero.",
+      "example": "Binomial de dos ensayos y p=1/2. Intervalo [0,1]. Probabilidad 3/4.",
+      "field_groups": {
+        "Operación y parámetros generales": [
+          "distribution",
+          "method",
+          "argument",
+          "upper"
+        ],
+        "Gaussiana y uniforme con media y desviación": [
+          "mean",
+          "std"
+        ],
+        "Bernoulli": [
+          "probability"
+        ],
+        "Binomial": [
+          "binomial.trials",
+          "binomial.p"
+        ],
+        "Binomial negativa": [
+          "negative_binomial.successes",
+          "negative_binomial.p"
+        ],
+        "Poisson": [
+          "poisson.rate"
+        ],
+        "Geométrica": [
+          "geometric.p"
+        ],
+        "Hipergeométrica": [
+          "hypergeometric.population",
+          "hypergeometric.successes",
+          "hypergeometric.draws"
+        ],
+        "Uniforme discreta": [
+          "discrete_uniform.low",
+          "discrete_uniform.high"
+        ],
+        "Categórica": [
+          "categorical.probabilities"
+        ],
+        "Exponencial": [
+          "exponential.scale"
+        ],
+        "Gamma": [
+          "gamma.shape",
+          "gamma.scale"
+        ],
+        "Beta": [
+          "beta.alpha",
+          "beta.beta"
+        ],
+        "Rayleigh": [
+          "rayleigh.scale"
+        ],
+        "Rician": [
+          "rician.ratio",
+          "rician.scale"
+        ],
+        "Nakagami": [
+          "nakagami.shape",
+          "nakagami.scale"
+        ],
+        "Weibull": [
+          "weibull.shape",
+          "weibull.scale"
+        ],
+        "Lognormal": [
+          "lognormal.log_mean",
+          "lognormal.log_std"
+        ],
+        "Chi-cuadrado": [
+          "chi_square.df"
+        ],
+        "Student t": [
+          "student_t.df"
+        ],
+        "F": [
+          "f.df_num",
+          "f.df_den"
+        ],
+        "Laplace": [
+          "laplace.location",
+          "laplace.scale"
+        ],
+        "Cauchy": [
+          "cauchy.location",
+          "cauchy.scale"
+        ]
+      }
+    },
+    {
+      "route": [
+        "random",
+        "generate"
+      ],
+      "id": "momento",
+      "title": "Momento no central",
+      "summary": "Calculá la esperanza de una potencia de la variable.",
+      "when": {
+        "method": "moment"
+      },
+      "field_sets": [
+        "base",
+        "scalar-fields"
+      ],
+      "fields": {
+        "order": "Entero k entre cero y cuatro. El orden dos es E[X²]."
+      },
+      "field_labels": {
+        "order": "Orden del momento (0–4)"
+      },
+      "diagram": "Distribución y acumulación",
+      "figure_sections": {
+        "Distribución y acumulación": "Momentos respecto del origen"
+      },
+      "references": "probability",
+      "blocks": [
+        [
+          "Relación matemática",
+          "m_k=E(X^k)"
+        ],
+        [
+          "Momentos respecto del origen",
+          "El primer momento es la media cuando existe. El de segundo orden mide valor cuadrático medio y puede diferir de la varianza si hay media distinta de cero."
+        ]
+      ],
+      "procedure": "Elegí el orden de la potencia y calculá.",
+      "reading": "Compará el segundo momento con la suma de la varianza y el cuadrado de la media, cuando ambos existen.",
+      "limits": "Para algunas colas el momento diverge o no está definido.",
+      "example": "Binomial de dos ensayos y p=1/2. Orden 2. E[X²]=3/2.",
+      "field_groups": {
+        "Operación y parámetros generales": [
+          "distribution",
+          "method",
+          "order"
+        ],
+        "Gaussiana y uniforme con media y desviación": [
+          "mean",
+          "std"
+        ],
+        "Bernoulli": [
+          "probability"
+        ],
+        "Binomial": [
+          "binomial.trials",
+          "binomial.p"
+        ],
+        "Binomial negativa": [
+          "negative_binomial.successes",
+          "negative_binomial.p"
+        ],
+        "Poisson": [
+          "poisson.rate"
+        ],
+        "Geométrica": [
+          "geometric.p"
+        ],
+        "Hipergeométrica": [
+          "hypergeometric.population",
+          "hypergeometric.successes",
+          "hypergeometric.draws"
+        ],
+        "Uniforme discreta": [
+          "discrete_uniform.low",
+          "discrete_uniform.high"
+        ],
+        "Categórica": [
+          "categorical.probabilities"
+        ],
+        "Exponencial": [
+          "exponential.scale"
+        ],
+        "Gamma": [
+          "gamma.shape",
+          "gamma.scale"
+        ],
+        "Beta": [
+          "beta.alpha",
+          "beta.beta"
+        ],
+        "Rayleigh": [
+          "rayleigh.scale"
+        ],
+        "Rician": [
+          "rician.ratio",
+          "rician.scale"
+        ],
+        "Nakagami": [
+          "nakagami.shape",
+          "nakagami.scale"
+        ],
+        "Weibull": [
+          "weibull.shape",
+          "weibull.scale"
+        ],
+        "Lognormal": [
+          "lognormal.log_mean",
+          "lognormal.log_std"
+        ],
+        "Chi-cuadrado": [
+          "chi_square.df"
+        ],
+        "Student t": [
+          "student_t.df"
+        ],
+        "F": [
+          "f.df_num",
+          "f.df_den"
+        ],
+        "Laplace": [
+          "laplace.location",
+          "laplace.scale"
+        ],
+        "Cauchy": [
+          "cauchy.location",
+          "cauchy.scale"
+        ]
+      }
+    },
+    {
+      "route": [
+        "random",
+        "generate"
+      ],
+      "id": "random-walk-trayectoria",
+      "title": "Caminata gaussiana · trayectoria",
+      "summary": "Comportamiento de la trayectoria.",
+      "when": {
+        "distribution": "random_walk",
+        "method": "generate"
+      },
+      "field_sets": [
+        "base",
+        "random_walk",
+        "sample"
+      ],
+      "fields": {},
+      "field_labels": {},
+      "diagram": "Trayectoria y momentos",
+      "figure_sections": {
+        "Trayectoria y momentos": "Comportamiento de la trayectoria"
+      },
+      "references": "process",
+      "blocks": [
+        [
+          "Relación matemática",
+          "X_k=X_0+k*d+Sum(eps_i,(i,1,k))"
+        ],
+        [
+          "Comportamiento de la trayectoria",
+          "La caminata suma incrementos gaussianos independientes. Su dispersión crece con el número de pasos desde el origen."
+        ]
+      ],
+      "procedure": "Cargá los parámetros y la condición inicial. Indicá la cantidad de puntos y el reloj para un modelo en segundos. Opciones avanzadas permite fijar réplicas, semilla y origen.",
+      "reading": "Revisá la trayectoria y el informe de momentos teóricos. Una realización conserva el reloj y los parámetros del proceso.",
+      "limits": "La primera muestra es el estado inicial, aunque el índice elegido sea distinto de cero. La familia determina la distribución de los pasos.",
+      "example": "Inicio 2, deriva 0,5, desviación 0 y cuatro muestras. Muestras [2, 2.5, 3, 3.5]."
+    },
+    {
+      "route": [
+        "random",
+        "generate"
+      ],
+      "id": "random-walk-momentos",
+      "title": "Caminata gaussiana · momentos y transición",
+      "summary": "Momento y transición.",
+      "when": {
+        "distribution": "random_walk",
+        "method": "population"
+      },
+      "field_sets": [
+        "base",
+        "random_walk"
+      ],
+      "fields": {
+        "theory_first": "Offset entero no negativo medido desde el primer punto de la trayectoria.",
+        "theory_second": "Segundo offset no negativo. La separación fija el intervalo de transición."
+      },
+      "field_labels": {
+        "theory_first": "Primera posición desde el inicio",
+        "theory_second": "Segunda posición desde el inicio"
+      },
+      "diagram": "Trayectoria y momentos",
+      "figure_sections": {
+        "Trayectoria y momentos": "Momento y transición"
+      },
+      "references": "process",
+      "blocks": [
+        [
+          "Relación matemática",
+          "X_k=X_0+k*d+Sum(eps_i,(i,1,k))"
+        ],
+        [
+          "Momento y transición",
+          "La caminata suma incrementos gaussianos independientes. Su dispersión crece con el número de pasos desde el origen."
+        ]
+      ],
+      "procedure": "Seleccioná Propiedades poblacionales. Cargá el modelo y las posiciones. Elegí Fs cuando el modelo usa segundos.",
+      "reading": "El informe da una media y una varianza por posición, su covarianza y la transición del modelo entre esos instantes.",
+      "limits": "La estacionariedad es una propiedad del modelo y de su inicio. El resultado teórico usa los offsets y los parámetros indicados.",
+      "example": "Posiciones 2 y 4, inicio 2, deriva 0,5 y desviación 1. Medias 3 y 4, varianzas 2 y 4 y covarianza 2."
+    },
+    {
+      "route": [
+        "random",
+        "generate"
+      ],
+      "id": "wiener-trayectoria",
+      "title": "Wiener con deriva · trayectoria",
+      "summary": "Comportamiento de la trayectoria.",
+      "when": {
+        "distribution": "wiener",
+        "method": "generate"
+      },
+      "field_sets": [
+        "base",
+        "wiener",
+        "sample"
+      ],
+      "fields": {
+        "sample_rate": "Fs positiva. El offset k equivale a k/Fs segundos desde el primer punto."
+      },
+      "field_labels": {
+        "sample_rate": "Frecuencia de muestreo (Hz)"
+      },
+      "diagram": "Trayectoria y momentos",
+      "figure_sections": {
+        "Trayectoria y momentos": "Comportamiento de la trayectoria"
+      },
+      "references": "process",
+      "blocks": [
+        [
+          "Relación matemática",
+          "mu_t=X_0+d*t\nvar_t=sigma^2*t"
+        ],
+        [
+          "Comportamiento de la trayectoria",
+          "En un intervalo Δt, el incremento tiene media d·Δt y varianza σ²·Δt."
+        ]
+      ],
+      "procedure": "Cargá los parámetros y la condición inicial. Indicá la cantidad de puntos y el reloj para un modelo en segundos. Opciones avanzadas permite fijar réplicas, semilla y origen.",
+      "reading": "Revisá la trayectoria y el informe de momentos teóricos. Una realización conserva el reloj y los parámetros del proceso.",
+      "limits": "La primera muestra es el estado inicial, aunque el índice elegido sea distinto de cero. La familia determina la distribución de los pasos.",
+      "example": "Inicio 2, deriva 2 por segundo, difusión 0 y Fs=4 Hz. Muestras [2, 2.5, 3, 3.5]."
+    },
+    {
+      "route": [
+        "random",
+        "generate"
+      ],
+      "id": "wiener-momentos",
+      "title": "Wiener con deriva · momentos y transición",
+      "summary": "Momento y transición.",
+      "when": {
+        "distribution": "wiener",
+        "method": "population"
+      },
+      "field_sets": [
+        "base",
+        "wiener"
+      ],
+      "fields": {
+        "sample_rate": "Fs positiva. El offset k equivale a k/Fs segundos desde el primer punto.",
+        "theory_first": "Offset entero no negativo medido desde el primer punto de la trayectoria.",
+        "theory_second": "Segundo offset no negativo. La separación fija el intervalo de transición."
+      },
+      "field_labels": {
+        "sample_rate": "Frecuencia de muestreo (Hz)",
+        "theory_first": "Primera posición desde el inicio",
+        "theory_second": "Segunda posición desde el inicio"
+      },
+      "diagram": "Trayectoria y momentos",
+      "figure_sections": {
+        "Trayectoria y momentos": "Momento y transición"
+      },
+      "references": "process",
+      "blocks": [
+        [
+          "Relación matemática",
+          "mu_t=X_0+d*t\nvar_t=sigma^2*t"
+        ],
+        [
+          "Momento y transición",
+          "En un intervalo Δt, el incremento tiene media d·Δt y varianza σ²·Δt."
+        ]
+      ],
+      "procedure": "Seleccioná Propiedades poblacionales. Cargá el modelo y las posiciones. Elegí Fs cuando el modelo usa segundos.",
+      "reading": "El informe da una media y una varianza por posición, su covarianza y la transición del modelo entre esos instantes.",
+      "limits": "La estacionariedad es una propiedad del modelo y de su inicio. El resultado teórico usa los offsets y los parámetros indicados.",
+      "example": "Posiciones 2 y 4, inicio 2, deriva 2, difusión 1 y Fs=4 Hz. Medias 3 y 4, varianzas 0,5 y 1 y covarianza 0,5."
+    },
+    {
+      "route": [
+        "random",
+        "generate"
+      ],
+      "id": "poisson-process-trayectoria",
+      "title": "Proceso de Poisson · trayectoria",
+      "summary": "Comportamiento de la trayectoria.",
+      "when": {
+        "distribution": "poisson_process",
+        "method": "generate"
+      },
+      "field_sets": [
+        "base",
+        "poisson_process",
+        "sample"
+      ],
+      "fields": {
+        "sample_rate": "Fs positiva. El offset k equivale a k/Fs segundos desde el primer punto."
+      },
+      "field_labels": {
+        "sample_rate": "Frecuencia de muestreo (Hz)"
+      },
+      "diagram": "Trayectoria y momentos",
+      "figure_sections": {
+        "Trayectoria y momentos": "Comportamiento de la trayectoria"
+      },
+      "references": "process",
+      "blocks": [
+        [
+          "Relación matemática",
+          "mu_t=X_0+lambda_p*t\nvar_t=lambda_p*t"
+        ],
+        [
+          "Comportamiento de la trayectoria",
+          "El resultado acumula eventos. Cada intervalo agrega un recuento Poisson independiente de media λ·Δt."
+        ]
+      ],
+      "procedure": "Cargá los parámetros y la condición inicial. Indicá la cantidad de puntos y el reloj para un modelo en segundos. Opciones avanzadas permite fijar réplicas, semilla y origen.",
+      "reading": "Revisá la trayectoria y el informe de momentos teóricos. Una realización conserva el reloj y los parámetros del proceso.",
+      "limits": "La primera muestra es el estado inicial, aunque el índice elegido sea distinto de cero. La familia determina la distribución de los pasos.",
+      "example": "Recuento inicial 3, tasa cero y Fs=4 Hz. Cuatro muestras con recuento 3."
+    },
+    {
+      "route": [
+        "random",
+        "generate"
+      ],
+      "id": "poisson-process-momentos",
+      "title": "Proceso de Poisson · momentos y transición",
+      "summary": "Momento y transición.",
+      "when": {
+        "distribution": "poisson_process",
+        "method": "population"
+      },
+      "field_sets": [
+        "base",
+        "poisson_process"
+      ],
+      "fields": {
+        "sample_rate": "Fs positiva. El offset k equivale a k/Fs segundos desde el primer punto.",
+        "theory_first": "Offset entero no negativo medido desde el primer punto de la trayectoria.",
+        "theory_second": "Segundo offset no negativo. La separación fija el intervalo de transición."
+      },
+      "field_labels": {
+        "sample_rate": "Frecuencia de muestreo (Hz)",
+        "theory_first": "Primera posición desde el inicio",
+        "theory_second": "Segunda posición desde el inicio"
+      },
+      "diagram": "Trayectoria y momentos",
+      "figure_sections": {
+        "Trayectoria y momentos": "Momento y transición"
+      },
+      "references": "process",
+      "blocks": [
+        [
+          "Relación matemática",
+          "mu_t=X_0+lambda_p*t\nvar_t=lambda_p*t"
+        ],
+        [
+          "Momento y transición",
+          "El resultado acumula eventos. Cada intervalo agrega un recuento Poisson independiente de media λ·Δt."
+        ]
+      ],
+      "procedure": "Seleccioná Propiedades poblacionales. Cargá el modelo y las posiciones. Elegí Fs cuando el modelo usa segundos.",
+      "reading": "El informe da una media y una varianza por posición, su covarianza y la transición del modelo entre esos instantes.",
+      "limits": "La estacionariedad es una propiedad del modelo y de su inicio. El resultado teórico usa los offsets y los parámetros indicados.",
+      "example": "Posiciones 2 y 4, inicio 3, tasa 4/s y Fs=4 Hz. Medias 5 y 7, varianzas 2 y 4 y covarianza 2."
+    },
+    {
+      "route": [
+        "random",
+        "generate"
+      ],
+      "id": "ornstein-uhlenbeck-trayectoria",
+      "title": "Ornstein–Uhlenbeck · trayectoria",
+      "summary": "Comportamiento de la trayectoria.",
+      "when": {
+        "distribution": "ornstein_uhlenbeck",
+        "method": "generate"
+      },
+      "field_sets": [
+        "base",
+        "ornstein_uhlenbeck",
+        "sample"
+      ],
+      "fields": {
+        "sample_rate": "Fs positiva. El offset k equivale a k/Fs segundos desde el primer punto."
+      },
+      "field_labels": {
+        "sample_rate": "Frecuencia de muestreo (Hz)"
+      },
+      "diagram": "Trayectoria y momentos",
+      "figure_sections": {
+        "Trayectoria y momentos": "Comportamiento de la trayectoria"
+      },
+      "references": "process",
+      "blocks": [
+        [
+          "Relación matemática",
+          "mu_t=mu+(X_0-mu)*exp(-theta*t)\nvar_eq=sigma^2/(2*theta)"
+        ],
+        [
+          "Comportamiento de la trayectoria",
+          "La memoria decae de forma exponencial. En equilibrio, la covarianza es la varianza estacionaria por exp(−θ·|Δt|)."
+        ]
+      ],
+      "procedure": "Cargá los parámetros y la condición inicial. Indicá la cantidad de puntos y el reloj para un modelo en segundos. Opciones avanzadas permite fijar réplicas, semilla y origen.",
+      "reading": "Revisá la trayectoria y el informe de momentos teóricos. Una realización conserva el reloj y los parámetros del proceso.",
+      "limits": "La primera muestra es el estado inicial, aunque el índice elegido sea distinto de cero. La familia determina la distribución de los pasos.",
+      "example": "Inicio 3, equilibrio 1, θ=1, difusión cero y Fs=4 Hz. Muestra k igual a 1+2exp(−k/4)."
+    },
+    {
+      "route": [
+        "random",
+        "generate"
+      ],
+      "id": "ornstein-uhlenbeck-momentos",
+      "title": "Ornstein–Uhlenbeck · momentos y transición",
+      "summary": "Momento y transición.",
+      "when": {
+        "distribution": "ornstein_uhlenbeck",
+        "method": "population"
+      },
+      "field_sets": [
+        "base",
+        "ornstein_uhlenbeck"
+      ],
+      "fields": {
+        "sample_rate": "Fs positiva. El offset k equivale a k/Fs segundos desde el primer punto.",
+        "theory_first": "Offset entero no negativo medido desde el primer punto de la trayectoria.",
+        "theory_second": "Segundo offset no negativo. La separación fija el intervalo de transición."
+      },
+      "field_labels": {
+        "sample_rate": "Frecuencia de muestreo (Hz)",
+        "theory_first": "Primera posición desde el inicio",
+        "theory_second": "Segunda posición desde el inicio"
+      },
+      "diagram": "Trayectoria y momentos",
+      "figure_sections": {
+        "Trayectoria y momentos": "Momento y transición"
+      },
+      "references": "process",
+      "blocks": [
+        [
+          "Relación matemática",
+          "mu_t=mu+(X_0-mu)*exp(-theta*t)\nvar_eq=sigma^2/(2*theta)"
+        ],
+        [
+          "Momento y transición",
+          "La memoria decae de forma exponencial. En equilibrio, la covarianza es la varianza estacionaria por exp(−θ·|Δt|)."
+        ]
+      ],
+      "procedure": "Seleccioná Propiedades poblacionales. Cargá el modelo y las posiciones. Elegí Fs cuando el modelo usa segundos.",
+      "reading": "El informe da una media y una varianza por posición, su covarianza y la transición del modelo entre esos instantes.",
+      "limits": "La estacionariedad es una propiedad del modelo y de su inicio. El resultado teórico usa los offsets y los parámetros indicados.",
+      "example": "Equilibrio, media 1, θ=2, difusión 2, posiciones 0 y 2 a Fs=4 Hz. Varianzas 1, medias 1 y covarianza e⁻¹."
+    },
+    {
+      "route": [
+        "random",
+        "generate"
+      ],
+      "id": "telegraph-trayectoria",
+      "title": "Telegráfico · trayectoria",
+      "summary": "Comportamiento de la trayectoria.",
+      "when": {
+        "distribution": "telegraph",
+        "method": "generate"
+      },
+      "field_sets": [
+        "base",
+        "telegraph",
+        "sample"
+      ],
+      "fields": {
+        "sample_rate": "Fs positiva. El offset k equivale a k/Fs segundos desde el primer punto."
+      },
+      "field_labels": {
+        "sample_rate": "Frecuencia de muestreo (Hz)"
+      },
+      "diagram": "Trayectoria y momentos",
+      "figure_sections": {
+        "Trayectoria y momentos": "Comportamiento de la trayectoria"
+      },
+      "references": "process",
+      "blocks": [
+        [
+          "Relación matemática",
+          "p_high=lambda_up/(lambda_up+lambda_down)"
+        ],
+        [
+          "Comportamiento de la trayectoria",
+          "Es un proceso de dos niveles con tiempos de permanencia aleatorios. En equilibrio la probabilidad de alto depende de ambas tasas. Si la tasa ascendente es cero, el nivel bajo es absorbente."
+        ]
+      ],
+      "procedure": "Cargá los parámetros y la condición inicial. Indicá la cantidad de puntos y el reloj para un modelo en segundos. Opciones avanzadas permite fijar réplicas, semilla y origen.",
+      "reading": "Revisá la trayectoria y el informe de momentos teóricos. Una realización conserva el reloj y los parámetros del proceso.",
+      "limits": "La primera muestra es el estado inicial, aunque el índice elegido sea distinto de cero. La familia determina la distribución de los pasos.",
+      "example": "Nivel bajo −1 y alto 2. Inicio bajo, tasa ascendente cero y Fs=4 Hz. Todas las muestras valen −1."
+    },
+    {
+      "route": [
+        "random",
+        "generate"
+      ],
+      "id": "telegraph-momentos",
+      "title": "Telegráfico · momentos y transición",
+      "summary": "Momento y transición.",
+      "when": {
+        "distribution": "telegraph",
+        "method": "population"
+      },
+      "field_sets": [
+        "base",
+        "telegraph"
+      ],
+      "fields": {
+        "sample_rate": "Fs positiva. El offset k equivale a k/Fs segundos desde el primer punto.",
+        "theory_first": "Offset entero no negativo medido desde el primer punto de la trayectoria.",
+        "theory_second": "Segundo offset no negativo. La separación fija el intervalo de transición."
+      },
+      "field_labels": {
+        "sample_rate": "Frecuencia de muestreo (Hz)",
+        "theory_first": "Primera posición desde el inicio",
+        "theory_second": "Segunda posición desde el inicio"
+      },
+      "diagram": "Trayectoria y momentos",
+      "figure_sections": {
+        "Trayectoria y momentos": "Momento y transición"
+      },
+      "references": "process",
+      "blocks": [
+        [
+          "Relación matemática",
+          "p_high=lambda_up/(lambda_up+lambda_down)"
+        ],
+        [
+          "Momento y transición",
+          "Es un proceso de dos niveles con tiempos de permanencia aleatorios. En equilibrio la probabilidad de alto depende de ambas tasas. Si la tasa ascendente es cero, el nivel bajo es absorbente."
+        ]
+      ],
+      "procedure": "Seleccioná Propiedades poblacionales. Cargá el modelo y las posiciones. Elegí Fs cuando el modelo usa segundos.",
+      "reading": "El informe da una media y una varianza por posición, su covarianza y la transición del modelo entre esos instantes.",
+      "limits": "La estacionariedad es una propiedad del modelo y de su inicio. El resultado teórico usa los offsets y los parámetros indicados.",
+      "example": "Equilibrio. Niveles −1 y 2, tasas 1/s, posiciones 0 y 2 a Fs=4 Hz. Medias 0,5, varianzas 2,25 y covarianza 2,25e⁻¹."
+    },
+    {
+      "route": [
+        "random",
+        "generate"
+      ],
+      "id": "markov-trayectoria",
+      "title": "Cadena de Markov · trayectoria",
+      "summary": "Comportamiento de la trayectoria.",
+      "when": {
+        "distribution": "markov",
+        "method": "generate"
+      },
+      "field_sets": [
+        "base",
+        "markov",
+        "sample"
+      ],
+      "fields": {},
+      "field_labels": {},
+      "diagram": "Trayectoria y momentos",
+      "figure_sections": {
+        "Trayectoria y momentos": "Comportamiento de la trayectoria"
+      },
+      "references": "process",
+      "blocks": [
+        [
+          "Relación matemática",
+          "P_k=P^k"
+        ],
+        [
+          "Comportamiento de la trayectoria",
+          "Cada paso usa la fila del estado actual. Los índices de estado empezando en 0 son las amplitudes de la trayectoria. El autovalor 1 caracteriza un equilibrio."
+        ]
+      ],
+      "procedure": "Cargá los parámetros y la condición inicial. Indicá la cantidad de puntos y el reloj para un modelo en segundos. Opciones avanzadas permite fijar réplicas, semilla y origen.",
+      "reading": "Revisá la trayectoria y el informe de momentos teóricos. Una realización conserva el reloj y los parámetros del proceso.",
+      "limits": "La primera muestra es el estado inicial, aunque el índice elegido sea distinto de cero. La familia determina la distribución de los pasos.",
+      "example": "Dos estados con transición determinista al otro estado. Inicio 0, cuatro muestras. La trayectoria es [0,1,0,1]."
+    },
+    {
+      "route": [
+        "random",
+        "generate"
+      ],
+      "id": "markov-momentos",
+      "title": "Cadena de Markov · momentos y transición",
+      "summary": "Momento y transición.",
+      "when": {
+        "distribution": "markov",
+        "method": "population"
+      },
+      "field_sets": [
+        "base",
+        "markov"
+      ],
+      "fields": {
+        "theory_first": "Offset entero no negativo medido desde el primer punto de la trayectoria.",
+        "theory_second": "Segundo offset no negativo. La separación fija el intervalo de transición."
+      },
+      "field_labels": {
+        "theory_first": "Primera posición desde el inicio",
+        "theory_second": "Segunda posición desde el inicio"
+      },
+      "diagram": "Trayectoria y momentos",
+      "figure_sections": {
+        "Trayectoria y momentos": "Momento y transición"
+      },
+      "references": "process",
+      "blocks": [
+        [
+          "Relación matemática",
+          "P_k=P^k\npi_eq*P=pi_eq"
+        ],
+        [
+          "Momento y transición",
+          "Cada paso usa la fila del estado actual. Los índices de estado empezando en 0 son las amplitudes de la trayectoria. El autovalor 1 caracteriza un equilibrio."
+        ]
+      ],
+      "procedure": "Seleccioná Propiedades poblacionales. Cargá el modelo y las posiciones. Elegí Fs cuando el modelo usa segundos.",
+      "reading": "El informe da una media y una varianza por posición, su covarianza y la transición del modelo entre esos instantes.",
+      "limits": "La estacionariedad es una propiedad del modelo y de su inicio. El resultado teórico usa los offsets y los parámetros indicados.",
+      "example": "Equilibrio. Matriz con diagonal 3/4 y fuera de ella 1/4. Posiciones 0 y 2. Medias 0,5, varianzas 0,25 y covarianza 0,0625."
+    },
+    {
+      "route": [
+        "random",
+        "generate"
+      ],
+      "id": "white-noise-realizar",
+      "title": "Ruido blanco gaussiano · realización",
+      "summary": "De la densidad a las muestras.",
+      "when": {
+        "distribution": "white_noise",
+        "method": "generate"
+      },
+      "field_sets": [
+        "base",
+        "white_noise",
+        "sample"
+      ],
+      "fields": {
+        "sample_rate": "Cargá Fs positiva. Se requiere para especificar la banda de un ruido coloreado o una PSD propia."
+      },
+      "field_labels": {
+        "sample_rate": "Frecuencia de muestreo (Hz)"
+      },
+      "diagram": "Frecuencia y potencia",
+      "figure_sections": {
+        "Frecuencia y potencia": "De la densidad a las muestras"
+      },
+      "references": "noise",
+      "blocks": [
+        [
+          "Relación matemática",
+          "S_X(f)=sigma^2/F_s"
+        ],
+        [
+          "De la densidad a las muestras",
+          "Cada muestra es independiente y la PSD bilateral es constante en la rejilla."
+        ]
+      ],
+      "procedure": "Cargá el modelo y elegí la cantidad de muestras. Configurá Fs cuando indique cortes o frecuencias. Usá la misma semilla y parámetros para repetir el registro.",
+      "reading": "Revisá en Realizaciones la señal y en el informe la varianza de su modelo. Usá el resultado en un estimador espectral para comparar una realización con la teoría.",
+      "limits": "La varianza medida de una realización no tiene por qué coincidir exactamente con la del modelo. Los cortes se muestrean en la rejilla espectral elegida.",
+      "example": "Varianza 2 · Salida compleja propia activada. Fs=8 Hz, 8 muestras y semilla 42. Un registro de ocho muestras a 8 Hz. A Fs=8 Hz y varianza 2, la densidad es 0,25 por Hz."
+    },
+    {
+      "route": [
+        "random",
+        "generate"
+      ],
+      "id": "white-noise-psd",
+      "title": "Ruido blanco gaussiano · PSD teórica",
+      "summary": "Densidad de potencia bilateral.",
+      "when": {
+        "distribution": "white_noise",
+        "method": "population"
+      },
+      "field_sets": [
+        "base",
+        "white_noise"
+      ],
+      "fields": {
+        "count": "N entero positivo. Elegí la misma longitud que en la generación para comparar el mismo conjunto de frecuencias.",
+        "sample_rate": "Fs positiva. Fija el ancho de la rejilla y la separación Δf = Fs/N."
+      },
+      "field_labels": {
+        "count": "Bins de la PSD",
+        "sample_rate": "Frecuencia de muestreo (Hz)"
+      },
+      "diagram": "Frecuencia y potencia",
+      "figure_sections": {
+        "Frecuencia y potencia": "Densidad de potencia bilateral"
+      },
+      "references": "noise",
+      "blocks": [
+        [
+          "Relación matemática",
+          "S_X(f)=sigma^2/F_s"
+        ],
+        [
+          "Densidad de potencia bilateral",
+          "Cada muestra es independiente y la PSD bilateral es constante en la rejilla."
+        ]
+      ],
+      "procedure": "Elegí Propiedades poblacionales, completá el modelo, Fs y la cantidad de bins. Consultá la densidad en frecuencia.",
+      "reading": "La PSD se expresa en amplitud²/Hz. Para comparar potencias, sumá los valores ponderados por el ancho de cada bin.",
+      "limits": "Usá un ancho de rejilla que incluya los cortes y suficiente cantidad de bins para resolver zonas angostas. La salida es la PSD teórica del modelo.",
+      "example": "Varianza 2 · Salida compleja propia activada. Fs=8 Hz y ocho bins. A Fs=8 Hz y varianza 2, la densidad es 0,25 por Hz."
+    },
+    {
+      "route": [
+        "random",
+        "generate"
+      ],
+      "id": "colored-noise-realizar",
+      "title": "Ruido por color espectral · realización",
+      "summary": "De la densidad a las muestras.",
+      "when": {
+        "distribution": "colored_noise",
+        "method": "generate"
+      },
+      "field_sets": [
+        "base",
+        "colored_noise",
+        "sample"
+      ],
+      "fields": {
+        "sample_rate": "Cargá Fs positiva. Se requiere para especificar la banda de un ruido coloreado o una PSD propia."
+      },
+      "field_labels": {
+        "sample_rate": "Frecuencia de muestreo (Hz)"
+      },
+      "diagram": "Frecuencia y potencia",
+      "figure_sections": {
+        "Frecuencia y potencia": "De la densidad a las muestras"
+      },
+      "references": "noise",
+      "blocks": [
+        [
+          "Relación matemática",
+          "S_X(f)=C*Abs(f)^a"
+        ],
+        [
+          "De la densidad a las muestras",
+          "La constante C normaliza el área en los bins activos. En esta familia el bin de continua vale cero y la densidad se anula fuera de la banda."
+        ]
+      ],
+      "procedure": "Cargá el modelo y elegí la cantidad de muestras. Configurá Fs cuando indique cortes o frecuencias. Usá la misma semilla y parámetros para repetir el registro.",
+      "reading": "Revisá en Realizaciones la señal y en el informe la varianza de su modelo. Usá el resultado en un estimador espectral para comparar una realización con la teoría.",
+      "limits": "La varianza medida de una realización no tiene por qué coincidir exactamente con la del modelo. Los cortes se muestrean en la rejilla espectral elegida.",
+      "example": "Color espectral pink · Varianza 4 · Corte inferior (Hz) 1 · Corte superior (Hz) 3 · Salida compleja propia desactivada. Fs=8 Hz, 8 muestras y semilla 42. Un registro de ocho muestras a 8 Hz. PSD rosa a Fs=8 Hz. Los bins f=±1, ±2, ±3 tienen pesos proporcionales a 1, 1/2, 1/3 y el área total es 4."
+    },
+    {
+      "route": [
+        "random",
+        "generate"
+      ],
+      "id": "colored-noise-psd",
+      "title": "Ruido por color espectral · PSD teórica",
+      "summary": "Densidad de potencia bilateral.",
+      "when": {
+        "distribution": "colored_noise",
+        "method": "population"
+      },
+      "field_sets": [
+        "base",
+        "colored_noise"
+      ],
+      "fields": {
+        "count": "N entero positivo. Elegí la misma longitud que en la generación para comparar el mismo conjunto de frecuencias.",
+        "sample_rate": "Fs positiva. Fija el ancho de la rejilla y la separación Δf = Fs/N."
+      },
+      "field_labels": {
+        "count": "Bins de la PSD",
+        "sample_rate": "Frecuencia de muestreo (Hz)"
+      },
+      "diagram": "Frecuencia y potencia",
+      "figure_sections": {
+        "Frecuencia y potencia": "Densidad de potencia bilateral"
+      },
+      "references": "noise",
+      "blocks": [
+        [
+          "Relación matemática",
+          "S_X(f)=C*Abs(f)^a"
+        ],
+        [
+          "Densidad de potencia bilateral",
+          "La constante C normaliza el área en los bins activos. En esta familia el bin de continua vale cero y la densidad se anula fuera de la banda."
+        ]
+      ],
+      "procedure": "Elegí Propiedades poblacionales, completá el modelo, Fs y la cantidad de bins. Consultá la densidad en frecuencia.",
+      "reading": "La PSD se expresa en amplitud²/Hz. Para comparar potencias, sumá los valores ponderados por el ancho de cada bin.",
+      "limits": "Usá un ancho de rejilla que incluya los cortes y suficiente cantidad de bins para resolver zonas angostas. La salida es la PSD teórica del modelo.",
+      "example": "Color espectral pink · Varianza 4 · Corte inferior (Hz) 1 · Corte superior (Hz) 3 · Salida compleja propia desactivada. Fs=8 Hz y ocho bins. PSD rosa a Fs=8 Hz. Los bins f=±1, ±2, ±3 tienen pesos proporcionales a 1, 1/2, 1/3 y el área total es 4."
+    },
+    {
+      "route": [
+        "random",
+        "generate"
+      ],
+      "id": "impulsive-noise-realizar",
+      "title": "Ruido impulsivo · realización",
+      "summary": "De la densidad a las muestras.",
+      "when": {
+        "distribution": "impulsive_noise",
+        "method": "generate"
+      },
+      "field_sets": [
+        "base",
+        "impulsive_noise",
+        "sample"
+      ],
+      "fields": {
+        "sample_rate": "Cargá Fs positiva. Se requiere para especificar la banda de un ruido coloreado o una PSD propia."
+      },
+      "field_labels": {
+        "sample_rate": "Frecuencia de muestreo (Hz)"
+      },
+      "diagram": "Frecuencia y potencia",
+      "figure_sections": {
+        "Frecuencia y potencia": "De la densidad a las muestras"
+      },
+      "references": "noise",
+      "blocks": [
+        [
+          "Relación matemática",
+          "var=(1-q)*sigma_b^2+q*sigma_i^2"
+        ],
+        [
+          "De la densidad a las muestras",
+          "En cada índice se elige un régimen gaussiano centrado. La mezcla cambia la forma de la distribución de amplitudes. El modelo sigue siendo blanco."
+        ]
+      ],
+      "procedure": "Cargá el modelo y elegí la cantidad de muestras. Configurá Fs cuando indique cortes o frecuencias. Usá la misma semilla y parámetros para repetir el registro.",
+      "reading": "Revisá en Realizaciones la señal y en el informe la varianza de su modelo. Usá el resultado en un estimador espectral para comparar una realización con la teoría.",
+      "limits": "La varianza medida de una realización no tiene por qué coincidir exactamente con la del modelo. Los cortes se muestrean en la rejilla espectral elegida.",
+      "example": "Desviación de fondo 1 · Desviación de los impulsos 3 · Probabilidad de impulso .25 · Salida compleja propia desactivada. Fs=8 Hz, 8 muestras y semilla 42. Un registro de ocho muestras a 8 Hz. Varianza 3 y PSD bilateral constante 3/8 por Hz."
+    },
+    {
+      "route": [
+        "random",
+        "generate"
+      ],
+      "id": "impulsive-noise-psd",
+      "title": "Ruido impulsivo · PSD teórica",
+      "summary": "Densidad de potencia bilateral.",
+      "when": {
+        "distribution": "impulsive_noise",
+        "method": "population"
+      },
+      "field_sets": [
+        "base",
+        "impulsive_noise"
+      ],
+      "fields": {
+        "count": "N entero positivo. Elegí la misma longitud que en la generación para comparar el mismo conjunto de frecuencias.",
+        "sample_rate": "Fs positiva. Fija el ancho de la rejilla y la separación Δf = Fs/N."
+      },
+      "field_labels": {
+        "count": "Bins de la PSD",
+        "sample_rate": "Frecuencia de muestreo (Hz)"
+      },
+      "diagram": "Frecuencia y potencia",
+      "figure_sections": {
+        "Frecuencia y potencia": "Densidad de potencia bilateral"
+      },
+      "references": "noise",
+      "blocks": [
+        [
+          "Relación matemática",
+          "var=(1-q)*sigma_b^2+q*sigma_i^2"
+        ],
+        [
+          "Densidad de potencia bilateral",
+          "En cada índice se elige un régimen gaussiano centrado. La mezcla cambia la forma de la distribución de amplitudes. El modelo sigue siendo blanco."
+        ]
+      ],
+      "procedure": "Elegí Propiedades poblacionales, completá el modelo, Fs y la cantidad de bins. Consultá la densidad en frecuencia.",
+      "reading": "La PSD se expresa en amplitud²/Hz. Para comparar potencias, sumá los valores ponderados por el ancho de cada bin.",
+      "limits": "Usá un ancho de rejilla que incluya los cortes y suficiente cantidad de bins para resolver zonas angostas. La salida es la PSD teórica del modelo.",
+      "example": "Desviación de fondo 1 · Desviación de los impulsos 3 · Probabilidad de impulso .25 · Salida compleja propia desactivada. Fs=8 Hz y ocho bins. Varianza 3 y PSD bilateral constante 3/8 por Hz."
+    },
+    {
+      "route": [
+        "random",
+        "generate"
+      ],
+      "id": "specified-noise-realizar",
+      "title": "Ruido con PSD especificada · realización",
+      "summary": "De la densidad a las muestras.",
+      "when": {
+        "distribution": "specified_noise",
+        "method": "generate"
+      },
+      "field_sets": [
+        "base",
+        "specified_noise",
+        "sample"
+      ],
+      "fields": {
+        "sample_rate": "Cargá Fs positiva. Se requiere para especificar la banda de un ruido coloreado o una PSD propia."
+      },
+      "field_labels": {
+        "sample_rate": "Frecuencia de muestreo (Hz)"
+      },
+      "diagram": "Frecuencia y potencia",
+      "figure_sections": {
+        "Frecuencia y potencia": "De la densidad a las muestras"
+      },
+      "references": "noise",
+      "blocks": [
+        [
+          "Relación matemática",
+          "var=Sum(S_k*df,(k,0,N-1))"
+        ],
+        [
+          "De la densidad a las muestras",
+          "La síntesis usa la densidad en una rejilla centrada con Δf = Fs/N. La suma de la densidad por Δf estima la varianza del modelo en esa rejilla."
+        ]
+      ],
+      "procedure": "Cargá el modelo y elegí la cantidad de muestras. Configurá Fs cuando indique cortes o frecuencias. Usá la misma semilla y parámetros para repetir el registro.",
+      "reading": "Revisá en Realizaciones la señal y en el informe la varianza de su modelo. Usá el resultado en un estimador espectral para comparar una realización con la teoría.",
+      "limits": "La varianza medida de una realización no tiene por qué coincidir exactamente con la del modelo. Los cortes se muestrean en la rejilla espectral elegida.",
+      "example": "Frecuencias en Hz 0,4 · PSD bilateral por Hz .25,.25 · Salida compleja propia desactivada. Fs=8 Hz, 8 muestras y semilla 42. Un registro de ocho muestras a 8 Hz. En los ocho bins de una rejilla a Fs=8 Hz, PSD 0,25 por Hz y varianza 2."
+    },
+    {
+      "route": [
+        "random",
+        "generate"
+      ],
+      "id": "specified-noise-psd",
+      "title": "Ruido con PSD especificada · PSD teórica",
+      "summary": "Densidad de potencia bilateral.",
+      "when": {
+        "distribution": "specified_noise",
+        "method": "population"
+      },
+      "field_sets": [
+        "base",
+        "specified_noise"
+      ],
+      "fields": {
+        "count": "N entero positivo. Elegí la misma longitud que en la generación para comparar el mismo conjunto de frecuencias.",
+        "sample_rate": "Fs positiva. Fija el ancho de la rejilla y la separación Δf = Fs/N."
+      },
+      "field_labels": {
+        "count": "Bins de la PSD",
+        "sample_rate": "Frecuencia de muestreo (Hz)"
+      },
+      "diagram": "Frecuencia y potencia",
+      "figure_sections": {
+        "Frecuencia y potencia": "Densidad de potencia bilateral"
+      },
+      "references": "noise",
+      "blocks": [
+        [
+          "Relación matemática",
+          "var=Sum(S_k*df,(k,0,N-1))"
+        ],
+        [
+          "Densidad de potencia bilateral",
+          "La síntesis usa la densidad en una rejilla centrada con Δf = Fs/N. La suma de la densidad por Δf estima la varianza del modelo en esa rejilla."
+        ]
+      ],
+      "procedure": "Elegí Propiedades poblacionales, completá el modelo, Fs y la cantidad de bins. Consultá la densidad en frecuencia.",
+      "reading": "La PSD se expresa en amplitud²/Hz. Para comparar potencias, sumá los valores ponderados por el ancho de cada bin.",
+      "limits": "Usá un ancho de rejilla que incluya los cortes y suficiente cantidad de bins para resolver zonas angostas. La salida es la PSD teórica del modelo.",
+      "example": "Frecuencias en Hz 0,4 · PSD bilateral por Hz .25,.25 · Salida compleja propia desactivada. Fs=8 Hz y ocho bins. En los ocho bins de una rejilla a Fs=8 Hz, PSD 0,25 por Hz y varianza 2."
+    },
+    {
+      "route": [
+        "random",
+        "generate"
+      ],
+      "id": "fir-noise-realizar",
+      "title": "Ruido blanco filtrado por FIR · realización",
+      "summary": "De la densidad a las muestras.",
+      "when": {
+        "distribution": "fir_noise",
+        "method": "generate"
+      },
+      "field_sets": [
+        "base",
+        "fir_noise",
+        "sample"
+      ],
+      "fields": {
+        "sample_rate": "Cargá Fs positiva. Se requiere para especificar la banda de un ruido coloreado o una PSD propia."
+      },
+      "field_labels": {
+        "sample_rate": "Frecuencia de muestreo (Hz)"
+      },
+      "diagram": "Frecuencia y potencia",
+      "figure_sections": {
+        "Frecuencia y potencia": "De la densidad a las muestras"
+      },
+      "references": "noise",
+      "blocks": [
+        [
+          "Relación matemática",
+          "S_Y(f)=Abs(H_f)^2*S_X(f)"
+        ],
+        [
+          "De la densidad a las muestras",
+          "La respuesta en frecuencia del FIR pondera la PSD de entrada. La salida empieza en régimen estacionario gracias a una prehistoria independiente."
+        ]
+      ],
+      "procedure": "Cargá el modelo y elegí la cantidad de muestras. Configurá Fs cuando indique cortes o frecuencias. Usá la misma semilla y parámetros para repetir el registro.",
+      "reading": "Revisá en Realizaciones la señal y en el informe la varianza de su modelo. Usá el resultado en un estimador espectral para comparar una realización con la teoría.",
+      "limits": "La varianza medida de una realización no tiene por qué coincidir exactamente con la del modelo. Los cortes se muestrean en la rejilla espectral elegida.",
+      "example": "Coeficientes h[n] del FIR .5,.5 · Varianza 1 · Salida compleja propia desactivada. Fs=8 Hz, 8 muestras y semilla 42. Un registro de ocho muestras a 8 Hz. Con h=[1/2,1/2] a 8 Hz, la PSD vale 1/8 en continua y cero en Nyquist. La varianza exacta es 1/2."
+    },
+    {
+      "route": [
+        "random",
+        "generate"
+      ],
+      "id": "fir-noise-psd",
+      "title": "Ruido blanco filtrado por FIR · PSD teórica",
+      "summary": "Densidad de potencia bilateral.",
+      "when": {
+        "distribution": "fir_noise",
+        "method": "population"
+      },
+      "field_sets": [
+        "base",
+        "fir_noise"
+      ],
+      "fields": {
+        "count": "N entero positivo. Elegí la misma longitud que en la generación para comparar el mismo conjunto de frecuencias.",
+        "sample_rate": "Fs positiva. Fija el ancho de la rejilla y la separación Δf = Fs/N."
+      },
+      "field_labels": {
+        "count": "Bins de la PSD",
+        "sample_rate": "Frecuencia de muestreo (Hz)"
+      },
+      "diagram": "Frecuencia y potencia",
+      "figure_sections": {
+        "Frecuencia y potencia": "Densidad de potencia bilateral"
+      },
+      "references": "noise",
+      "blocks": [
+        [
+          "Relación matemática",
+          "S_Y(f)=Abs(H_f)^2*S_X(f)"
+        ],
+        [
+          "Densidad de potencia bilateral",
+          "La respuesta en frecuencia del FIR pondera la PSD de entrada. La salida empieza en régimen estacionario gracias a una prehistoria independiente."
+        ]
+      ],
+      "procedure": "Elegí Propiedades poblacionales, completá el modelo, Fs y la cantidad de bins. Consultá la densidad en frecuencia.",
+      "reading": "La PSD se expresa en amplitud²/Hz. Para comparar potencias, sumá los valores ponderados por el ancho de cada bin.",
+      "limits": "Usá un ancho de rejilla que incluya los cortes y suficiente cantidad de bins para resolver zonas angostas. La salida es la PSD teórica del modelo.",
+      "example": "Coeficientes h[n] del FIR .5,.5 · Varianza 1 · Salida compleja propia desactivada. Fs=8 Hz y ocho bins. Con h=[1/2,1/2] a 8 Hz, la PSD vale 1/8 en continua y cero en Nyquist. La varianza exacta es 1/2."
+    },
+    {
+      "route": [
+        "random",
+        "generate"
+      ],
+      "id": "normal-vector-realizar",
+      "title": "Normal multivariada · realización",
+      "summary": "Componentes de una observación.",
+      "when": {
+        "distribution": "normal_vector",
+        "method": "generate"
+      },
+      "field_sets": [
+        "base",
+        "normal_vector",
+        "sample"
+      ],
+      "fields": {},
+      "field_labels": {},
+      "diagram": "Distribución y acumulación",
+      "figure_sections": {
+        "Distribución y acumulación": "Componentes de una observación"
+      },
+      "references": "probability",
+      "blocks": [
+        [
+          "Relación matemática",
+          "C_ij=E((X_i-mu_i)*(X_j-mu_j))"
+        ],
+        [
+          "Componentes de una observación",
+          "Una extracción produce un vector real. Las columnas de cada muestra pertenecen a la misma observación. La covarianza controla la relación entre componentes."
+        ]
+      ],
+      "procedure": "Cargá el modelo, la cantidad de observaciones y, si corresponde, la semilla y el reloj. Calculá y elegí la componente que quieras inspeccionar.",
+      "reading": "Los registros publicados conservan la relación entre sus componentes. Sus muestras con el mismo índice pertenecen a la misma observación.",
+      "limits": "Una covarianza singular permite generar sobre un subespacio. En ese caso la densidad respecto de todas las coordenadas reales se informa como singular.",
+      "example": "Vector de medias 0,1 · Covarianza 1,0;0,4. Seis observaciones con semilla 42. Una realización de seis observaciones por componente, con reloj 8 Hz. Rango real 2, medias [0,1] y varianzas [1,4]."
+    },
+    {
+      "route": [
+        "random",
+        "generate"
+      ],
+      "id": "normal-vector-poblacion",
+      "title": "Normal multivariada · propiedades",
+      "summary": "Componentes de una observación.",
+      "when": {
+        "distribution": "normal_vector",
+        "method": "population"
+      },
+      "field_sets": [
+        "base",
+        "normal_vector"
+      ],
+      "fields": {},
+      "field_labels": {},
+      "diagram": "Distribución y acumulación",
+      "figure_sections": {
+        "Distribución y acumulación": "Componentes de una observación"
+      },
+      "references": "probability",
+      "blocks": [
+        [
+          "Relación matemática",
+          "C_ij=E((X_i-mu_i)*(X_j-mu_j))"
+        ],
+        [
+          "Componentes de una observación",
+          "Una extracción produce un vector real. Las columnas de cada muestra pertenecen a la misma observación. La covarianza controla la relación entre componentes."
+        ]
+      ],
+      "procedure": "Cargá el modelo y pulsá Calcular para consultar sus propiedades poblacionales.",
+      "reading": "Las diagonales de covarianza son varianzas. El rango indica cuántas coordenadas reales pueden variar de forma independiente.",
+      "limits": "Una covarianza singular permite generar sobre un subespacio. En ese caso la densidad respecto de todas las coordenadas reales se informa como singular.",
+      "example": "Vector de medias 0,1 · Covarianza 1,0;0,4. Rango real 2, medias [0,1] y varianzas [1,4]."
+    },
+    {
+      "route": [
+        "random",
+        "generate"
+      ],
+      "id": "normal-vector-punto",
+      "title": "Normal multivariada · punto conjunto",
+      "summary": "Componentes de una observación.",
+      "when": {
+        "distribution": "normal_vector",
+        "method": "density"
+      },
+      "field_sets": [
+        "base",
+        "normal_vector"
+      ],
+      "fields": {
+        "observation": "Un valor por componente del vector. El orden debe coincidir con la media y la covarianza."
+      },
+      "field_labels": {
+        "observation": "Punto conjunto"
+      },
+      "diagram": "Distribución y acumulación",
+      "figure_sections": {
+        "Distribución y acumulación": "Componentes de una observación"
+      },
+      "references": "probability",
+      "blocks": [
+        [
+          "Relación matemática",
+          "C_ij=E((X_i-mu_i)*(X_j-mu_j))"
+        ],
+        [
+          "Componentes de una observación",
+          "Una extracción produce un vector real. Las columnas de cada muestra pertenecen a la misma observación. La covarianza controla la relación entre componentes."
+        ]
+      ],
+      "procedure": "Seleccioná Densidad o masa y cargá el punto conjunto usando el mismo orden que en el modelo.",
+      "reading": "La masa de un vector de recuentos es adimensional. Una densidad gaussiana se expresa respecto de las coordenadas reales de la observación.",
+      "limits": "Una covarianza singular permite generar sobre un subespacio. En ese caso la densidad respecto de todas las coordenadas reales se informa como singular.",
+      "example": "Vector de medias 0,1 · Covarianza 1,0;0,4. Punto 0,1. En el vector medio [0,1] la densidad conjunta es 1/(4π)."
+    },
+    {
+      "route": [
+        "random",
+        "generate"
+      ],
+      "id": "complex-vector-realizar",
+      "title": "Normal compleja · realización",
+      "summary": "Componentes de una observación.",
+      "when": {
+        "distribution": "complex_vector",
+        "method": "generate"
+      },
+      "field_sets": [
+        "base",
+        "complex_vector",
+        "sample"
+      ],
+      "fields": {},
+      "field_labels": {},
+      "diagram": "Distribución y acumulación",
+      "figure_sections": {
+        "Distribución y acumulación": "Componentes de una observación"
+      },
+      "references": "probability",
+      "blocks": [
+        [
+          "Relación matemática",
+          "C_ij=E((X_i-mu_i)*conjugate(X_j-mu_j))"
+        ],
+        [
+          "Componentes de una observación",
+          "Cada componente tiene parte real e imaginaria. La pseudocovarianza indica cómo se relacionan esas partes. En el modelo propio escalar, la potencia se reparte por igual."
+        ]
+      ],
+      "procedure": "Cargá el modelo, la cantidad de observaciones y, si corresponde, la semilla y el reloj. Calculá y elegí la componente que quieras inspeccionar.",
+      "reading": "Los registros publicados conservan la relación entre sus componentes. Sus muestras con el mismo índice pertenecen a la misma observación.",
+      "limits": "Una covarianza singular permite generar sobre un subespacio. En ese caso la densidad respecto de todas las coordenadas reales se informa como singular.",
+      "example": "Vector de medias 0 · Covarianza 2 · Pseudocovarianza opcional vacía. Seis observaciones con semilla 42. Una realización de seis observaciones por componente, con reloj 8 Hz. Rango real 2, media 0 y covarianza 2 con pseudocovarianza nula."
+    },
+    {
+      "route": [
+        "random",
+        "generate"
+      ],
+      "id": "complex-vector-poblacion",
+      "title": "Normal compleja · propiedades",
+      "summary": "Componentes de una observación.",
+      "when": {
+        "distribution": "complex_vector",
+        "method": "population"
+      },
+      "field_sets": [
+        "base",
+        "complex_vector"
+      ],
+      "fields": {},
+      "field_labels": {},
+      "diagram": "Distribución y acumulación",
+      "figure_sections": {
+        "Distribución y acumulación": "Componentes de una observación"
+      },
+      "references": "probability",
+      "blocks": [
+        [
+          "Relación matemática",
+          "C_ij=E((X_i-mu_i)*conjugate(X_j-mu_j))"
+        ],
+        [
+          "Componentes de una observación",
+          "Cada componente tiene parte real e imaginaria. La pseudocovarianza indica cómo se relacionan esas partes. En el modelo propio escalar, la potencia se reparte por igual."
+        ]
+      ],
+      "procedure": "Cargá el modelo y pulsá Calcular para consultar sus propiedades poblacionales.",
+      "reading": "Las diagonales de covarianza son varianzas. El rango indica cuántas coordenadas reales pueden variar de forma independiente.",
+      "limits": "Una covarianza singular permite generar sobre un subespacio. En ese caso la densidad respecto de todas las coordenadas reales se informa como singular.",
+      "example": "Vector de medias 0 · Covarianza 2 · Pseudocovarianza opcional vacía. Rango real 2, media 0 y covarianza 2 con pseudocovarianza nula."
+    },
+    {
+      "route": [
+        "random",
+        "generate"
+      ],
+      "id": "complex-vector-punto",
+      "title": "Normal compleja · punto conjunto",
+      "summary": "Componentes de una observación.",
+      "when": {
+        "distribution": "complex_vector",
+        "method": "density"
+      },
+      "field_sets": [
+        "base",
+        "complex_vector"
+      ],
+      "fields": {
+        "observation": "Un valor por componente del vector. El orden debe coincidir con la media y la covarianza."
+      },
+      "field_labels": {
+        "observation": "Punto conjunto"
+      },
+      "diagram": "Distribución y acumulación",
+      "figure_sections": {
+        "Distribución y acumulación": "Componentes de una observación"
+      },
+      "references": "probability",
+      "blocks": [
+        [
+          "Relación matemática",
+          "C_ij=E((X_i-mu_i)*conjugate(X_j-mu_j))"
+        ],
+        [
+          "Componentes de una observación",
+          "Cada componente tiene parte real e imaginaria. La pseudocovarianza indica cómo se relacionan esas partes. En el modelo propio escalar, la potencia se reparte por igual."
+        ]
+      ],
+      "procedure": "Seleccioná Densidad o masa y cargá el punto conjunto usando el mismo orden que en el modelo.",
+      "reading": "La masa de un vector de recuentos es adimensional. Una densidad gaussiana se expresa respecto de las coordenadas reales de la observación.",
+      "limits": "Una covarianza singular permite generar sobre un subespacio. En ese caso la densidad respecto de todas las coordenadas reales se informa como singular.",
+      "example": "Vector de medias 0 · Covarianza 2 · Pseudocovarianza opcional vacía. Punto 0. En cero, la densidad conjunta en coordenadas real e imaginaria es 1/(2π)."
+    },
+    {
+      "route": [
+        "random",
+        "generate"
+      ],
+      "id": "multinomial-realizar",
+      "title": "Multinomial · realización",
+      "summary": "Componentes de una observación.",
+      "when": {
+        "distribution": "multinomial",
+        "method": "generate"
+      },
+      "field_sets": [
+        "base",
+        "multinomial",
+        "sample"
+      ],
+      "fields": {},
+      "field_labels": {},
+      "diagram": "Distribución y acumulación",
+      "figure_sections": {
+        "Distribución y acumulación": "Componentes de una observación"
+      },
+      "references": "probability",
+      "blocks": [
+        [
+          "Relación matemática",
+          "mu_i=n*p_i"
+        ],
+        [
+          "Componentes de una observación",
+          "Cada observación enumera los éxitos en todas las categorías. Los recuentos suman el total de ensayos y están ligados por esa suma."
+        ]
+      ],
+      "procedure": "Cargá el modelo, la cantidad de observaciones y, si corresponde, la semilla y el reloj. Calculá y elegí la componente que quieras inspeccionar.",
+      "reading": "Los registros publicados conservan la relación entre sus componentes. Sus muestras con el mismo índice pertenecen a la misma observación.",
+      "limits": "Los recuentos son enteros no negativos y su suma es la cantidad de ensayos.",
+      "example": "Cantidad de ensayos 2 · Probabilidades por categoría .25,.75. Seis observaciones con semilla 42. Una realización de seis observaciones por componente, con reloj 8 Hz. Medias [0,5; 1,5] y varianzas 3/8. La covarianza entre categorías es −3/8."
+    },
+    {
+      "route": [
+        "random",
+        "generate"
+      ],
+      "id": "multinomial-poblacion",
+      "title": "Multinomial · propiedades",
+      "summary": "Componentes de una observación.",
+      "when": {
+        "distribution": "multinomial",
+        "method": "population"
+      },
+      "field_sets": [
+        "base",
+        "multinomial"
+      ],
+      "fields": {},
+      "field_labels": {},
+      "diagram": "Distribución y acumulación",
+      "figure_sections": {
+        "Distribución y acumulación": "Componentes de una observación"
+      },
+      "references": "probability",
+      "blocks": [
+        [
+          "Relación matemática",
+          "mu_i=n*p_i"
+        ],
+        [
+          "Componentes de una observación",
+          "Cada observación enumera los éxitos en todas las categorías. Los recuentos suman el total de ensayos y están ligados por esa suma."
+        ]
+      ],
+      "procedure": "Cargá el modelo y pulsá Calcular para consultar sus propiedades poblacionales.",
+      "reading": "Las diagonales de covarianza son varianzas. El rango indica cuántas coordenadas reales pueden variar de forma independiente.",
+      "limits": "Los recuentos son enteros no negativos y su suma es la cantidad de ensayos.",
+      "example": "Cantidad de ensayos 2 · Probabilidades por categoría .25,.75. Medias [0,5; 1,5] y varianzas 3/8. La covarianza entre categorías es −3/8."
+    },
+    {
+      "route": [
+        "random",
+        "generate"
+      ],
+      "id": "multinomial-punto",
+      "title": "Multinomial · punto conjunto",
+      "summary": "Componentes de una observación.",
+      "when": {
+        "distribution": "multinomial",
+        "method": "density"
+      },
+      "field_sets": [
+        "base",
+        "multinomial"
+      ],
+      "fields": {
+        "observation": "Un recuento entero por categoría. La suma debe coincidir con los ensayos."
+      },
+      "field_labels": {
+        "observation": "Punto conjunto"
+      },
+      "diagram": "Distribución y acumulación",
+      "figure_sections": {
+        "Distribución y acumulación": "Componentes de una observación"
+      },
+      "references": "probability",
+      "blocks": [
+        [
+          "Relación matemática",
+          "mu_i=n*p_i"
+        ],
+        [
+          "Componentes de una observación",
+          "Cada observación enumera los éxitos en todas las categorías. Los recuentos suman el total de ensayos y están ligados por esa suma."
+        ]
+      ],
+      "procedure": "Seleccioná Densidad o masa y cargá el punto conjunto usando el mismo orden que en el modelo.",
+      "reading": "La masa de un vector de recuentos es adimensional. Una densidad gaussiana se expresa respecto de las coordenadas reales de la observación.",
+      "limits": "Los recuentos son enteros no negativos y su suma es la cantidad de ensayos.",
+      "example": "Cantidad de ensayos 2 · Probabilidades por categoría .25,.75. Punto 1,1. La masa conjunta de [1,1] es 3/8."
+    }
+  ]
+}

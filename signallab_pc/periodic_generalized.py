@@ -63,8 +63,9 @@ def _half_comb(weight, period, direction, frequency):
 
 
 def discrete_spectrum(value, index, frequency, z, lower, upper):
-    if not value.has(sp.Mod) or lower.is_finite and upper.is_finite:
+    if lower.is_finite and upper.is_finite or not value.has(sp.Mod,sp.Piecewise,sp.Heaviside):
         return None
+    from .series_algebra import tone_dtft
     from .z_direct_pairs import interval,pieces
 
     parts=pieces(value,lower,upper)
@@ -80,6 +81,12 @@ def discrete_spectrum(value, index, frequency, z, lower, upper):
             terms.append(finite[0].subs(z,sp.exp(sp.I*frequency)))
             continue
         if start==-sp.oo and stop==sp.oo:return None
+        tones=tone_dtft(branch,index,frequency,start,stop)
+        if tones is not None:
+            if tones!=0:
+                terms.append(tones)
+                has_tail=True
+            continue
         cycle=discrete_cycle(branch,index)
         if cycle is None and not branch.has(index):cycle=(0,[branch])
         if cycle is None:return None

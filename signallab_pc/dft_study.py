@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass, replace
 from math import pi
+from numbers import Integral
 
 from .course_tools import window_record
 from .dft_application import DFTRequest, DFTResult, calculate_dft, stage_dft, store_dft
@@ -50,12 +51,24 @@ class DFTStudy:
         ])])
 
 
+def observation_dimensions(samples, observed=None, length=None):
+    """Resolve the actual observation length and the DFT grid size."""
+    if observed is not None and (isinstance(observed,bool) or not isinstance(observed,Integral) or not 1<=observed<=samples):
+        raise ValueError('L debe estar entre 1 y la cantidad de muestras del registro.')
+    size=length if length is not None else observed if observed is not None else samples
+    if isinstance(size,bool) or not isinstance(size,Integral) or size<1:
+        raise ValueError('N debe ser un entero positivo.')
+    if observed is not None and observed>size:
+        raise ValueError('N debe ser mayor o igual que las muestras observadas L.')
+    return observed if observed is not None else min(samples,size),size
+
+
 def analyze(source, observed, length, window, beta, phase, points=None):
     execution = ExecutionContext()
+    count,size = observation_dimensions(source.values.size,observed,length)
     prepare = observed is not None or window != 'boxcar' or points is not None
     if prepare:
-        count = observed if observed is not None else min(source.values.size, length or source.values.size)
-        ensure_working_set(count + (length or count) + (points or 0), live_arrays=14)
+        ensure_working_set(count + size + (points or 0), live_arrays=14)
         execution.checkpoint()
         source_digest = content_digest(source, execution.checkpoint)
         samples, weights = window_record(source, count, window, beta)
@@ -63,7 +76,7 @@ def analyze(source, observed, length, window, beta, phase, points=None):
         samples, weights, source_digest = source, None, None
     curve = window_spectrum = None
     with execution.aggregate_progress() as progress:
-        transform = calculate_dft(DFTRequest(samples, length, phase_reference=phase), execution)
+        transform = calculate_dft(DFTRequest(samples, size, phase_reference=phase), execution)
         progress.checkpoint(30)
         if points is not None:
             # Evaluate the same observed samples and phase convention as the bins.

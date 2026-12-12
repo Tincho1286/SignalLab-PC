@@ -1,0 +1,133 @@
+{
+  "candidate": "2d667a5fa64c04ff839dea1e5d8130fe7c2e28e3",
+  "passed": false,
+  "platform": "Windows-11-10.0.26300-SP0",
+  "python": "3.14.10",
+  "tests": {
+    "tests": 2351,
+    "failures": 5,
+    "errors": 1,
+    "skipped": 0,
+    "complete_discovery_coverage": true,
+    "seconds": 4561.936,
+    "preventive": {
+      "passed": true,
+      "completed_cases": 150,
+      "failed_cases": 0,
+      "seeds": [
+        20261103,
+        653068008
+      ]
+    }
+  },
+  "failed_records": [
+    {
+      "id": "test_updates.UpdateContracts.test_offline_signer_binds_both_native_installer_proofs",
+      "passed": false,
+      "seconds": 1.227
+    },
+    {
+      "id": "test_workbench_cas_controls.WorksheetControlContracts.test_cas_dft_reuses_centered_bins_in_desktop_idft",
+      "passed": false,
+      "seconds": 12.481
+    },
+    {
+      "id": "test_workbench_cas_controls.WorksheetControlContracts.test_cas_discrete_series_handoff_keeps_the_synthesis_mode",
+      "passed": false,
+      "seconds": 18.216
+    },
+    {
+      "id": "test_workbench_cas_controls.WorksheetControlContracts.test_state_model_from_cas_reaches_the_state_workbench_with_its_clock",
+      "passed": false,
+      "seconds": 16.918
+    },
+    {
+      "id": "test_workbench_filter_studies.FilterStudyWorkbenchContracts.test_rate_selector_keeps_clock_and_report_for_causal_conversion",
+      "passed": false,
+      "seconds": 9.505
+    },
+    {
+      "id": "test_workbench_transform_reuse.TransformReuseContracts.test_finite_z_roundtrip_keeps_origin_and_both_cas_destinations",
+      "passed": false,
+      "seconds": 25.736
+    }
+  ],
+  "coverage": {
+    "covered_lines": 82467,
+    "num_statements": 90327,
+    "percent_covered": 88.42666274903488,
+    "percent_covered_display": "88.43",
+    "missing_lines": 7860,
+    "excluded_lines": 16,
+    "percent_statements_covered": 91.29828290544356,
+    "percent_statements_covered_display": "91.30",
+    "num_branches": 32196,
+    "num_partial_branches": 4710,
+    "covered_branches": 25876,
+    "missing_branches": 6320,
+    "percent_branches_covered": 80.37023232699714,
+    "percent_branches_covered_display": "80.37"
+  },
+  "phase_11_critical": {
+    "series_algebra.py": {
+      "covered_lines": 247,
+      "num_statements": 265,
+      "percent_covered": 93.66754617414249,
+      "percent_covered_display": "93.67",
+      "missing_lines": 18,
+      "excluded_lines": 0,
+      "percent_statements_covered": 93.20754716981132,
+      "percent_statements_covered_display": "93.21",
+      "num_branches": 114,
+      "num_partial_branches": 4,
+      "covered_branches": 108,
+      "missing_branches": 6,
+      "percent_branches_covered": 94.73684210526316,
+      "percent_branches_covered_display": "94.74"
+    },
+    "spectral_filter_workflow.py": {
+      "covered_lines": 83,
+      "num_statements": 84,
+      "percent_covered": 98.11320754716981,
+      "percent_covered_display": "98.11",
+      "missing_lines": 1,
+      "excluded_lines": 0,
+      "percent_statements_covered": 98.80952380952381,
+      "percent_statements_covered_display": "98.81",
+      "num_branches": 22,
+      "num_partial_branches": 1,
+      "covered_branches": 21,
+      "missing_branches": 1,
+      "percent_branches_covered": 95.45454545454545,
+      "percent_branches_covered_display": "95.45"
+    }
+  },
+  "coverage_parts": {
+    "data_files_before_combine": 386,
+    "data_files_executing_symbolic_worker": 266
+  },
+  "original_evidence_sha256": {
+    "baseline.json": "dda0b7b5db77b1a47a1362ced48cd47f6447defa2b90276ff5cdfb7f3f122164",
+    "integral-checks.json": "052df0131e3665cfc95c42a0c3ffd98c3ef7cb123ab2aabd39fff40fd8b47034",
+    "coverage.json": "ae0f432e9d8540d81d036bb5e65f05b29c49611bebe02a35d31284495bb2f287",
+    "integral.log": "4580b83dc90d66797e401e7843fd632f1b673011db5ec597ad95eec8d09cd3a5"
+  },
+  "repair": {
+    "scope": "Tester-only changes; same production sources, new candidate needed for full official qualification",
+    "command": "coverage run -m unittest -v (listed tests)",
+    "elapsed_seconds": 69.546,
+    "passed": true,
+    "tests": 9,
+    "records": [
+      "test_updates.UpdateContracts.test_offline_signer_binds_both_native_installer_proofs",
+      "test_workbench_cas_controls.WorksheetControlContracts.test_cas_dft_reuses_centered_bins_in_desktop_idft",
+      "test_workbench_cas_controls.WorksheetControlContracts.test_cas_discrete_series_handoff_keeps_the_synthesis_mode",
+      "test_workbench_cas_controls.WorksheetControlContracts.test_state_model_from_cas_reaches_the_state_workbench_with_its_clock",
+      "test_workbench_filter_studies.FilterStudyWorkbenchContracts.test_rate_selector_keeps_clock_and_report_for_causal_conversion",
+      "test_workbench_transform_reuse.TransformReuseContracts.test_finite_z_roundtrip_keeps_origin_and_both_cas_destinations",
+      "test_driver_runtime.DriverRuntimeTests.test_frozen_sdr_runtime_is_discovered_next_to_the_application",
+      "test_driver_runtime.DriverRuntimeTests.test_driver_process_inherits_only_the_selected_managed_runtime",
+      "test_driver_runtime.DriverRuntimeTests.test_driver_interpreter_resolution_and_local_admission"
+    ]
+  }
+}

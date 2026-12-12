@@ -233,6 +233,11 @@ class Project:
         return [deepcopy({key:value for key,value in record.items() if key!='data'})
                 for record in self._select_records(kind,include_archived)]
 
+    def active_count(self):
+        with self._records_lock:
+            return sum(not record.get('organization', {}).get('archived')
+                       for record in self._records.values())
+
     def organize(self,key,*,title=None,group=None,description=None,tags=None,archived=None):
         """Edit catalog metadata without changing scientific values or provenance."""
         from .project_catalog import organization, title_text
@@ -294,6 +299,8 @@ class Project:
             if isinstance(dft_provenance,dict) and isinstance(units:=dft_provenance.get('input_units'),str) and units:
                 details['dft_input_units']=units
             data_kind=signal_kind(data['domain'],data['units'],metadata)
+            if data_kind in ('frequency_response','frequency_values') and 'period_s' in metadata:
+                details['response_period_s']=deepcopy(metadata['period_s'])
             if data_kind == 'temporal' and data['domain'] == 'discrete' and 'sample_rate_hz' in details:
                 from .experimental_comparison import record_reference
                 details['experimental_reference'] = record_reference(metadata)

@@ -37,12 +37,10 @@ class CasWorksheet(QWidget):
         root=QVBoxLayout(self);root.setContentsMargins(10,8,10,8);root.setSpacing(6)
         from .wrapping_row import WrappingRow
         self.command_dialog = None
-        self.root_dialog = None
         button=QPushButton('Operar resultado');menu=QMenu(button);button.setMenu(menu);self.result_tools=button
         self.result_operations=[]
         for title,command in [('Simplificar resultado','simplify'),('Desarrollar resultado','expand'),('Factorizar resultado','factor'),('Fracciones parciales del resultado','apart'),('Aproximar resultado','approx')]:
             self.result_operations.append(menu.addAction(title,lambda checked=False,key=command:self.operate_result(key)))
-        self.root_from_result = menu.addAction('Buscar raíces…', lambda: self.open_root_search(from_result=True))
         precision=QWidgetAction(menu);precision_row=QWidget();precision_layout=QHBoxLayout(precision_row);precision_layout.addWidget(QLabel('Cifras significativas'))
         self.result_digits=QLineEdit('15');self.result_digits.setAccessibleName('Cifras significativas');self.result_digits.setMaximumWidth(100);self.result_digits.setToolTip('Precisión de Aproximar resultado; no es la cantidad de decimales después de la coma.')
         settings=getattr(window,'settings',None)
@@ -55,23 +53,21 @@ class CasWorksheet(QWidget):
         self.variables_dialog=QDialog(self);self.variables_dialog.setWindowTitle('Variables y supuestos · CAS');self.variables_dialog.resize(520,250);self.variables_dialog.setMinimumSize(300,150)
         variable_layout=QVBoxLayout(self.variables_dialog);self.variables=QTreeWidget();self.variables.setColumnCount(2);self.variables.setHeaderLabels(['Nombre','Valor / definición']);self.variables.setRootIsDecorated(False);variable_layout.addWidget(self.variables)
         self.variables.itemDoubleClicked.connect(lambda item,*_:self.input.insertPlainText(item.text(0)))
-        self.report=ReportView();self.report.anchorClicked.connect(self.follow_link)
-        self.selection_note=QLabel();self.selection_note.setObjectName('muted');self.selection_note.setWordWrap(True)
+        self.report=ReportView();self.report.setObjectName('casWorksheetReport');self.report.anchorClicked.connect(self.follow_link)
+        self.selection_note=QLabel();self.selection_note.setObjectName('casWorksheetStatus');self.selection_note.setWordWrap(True)
         self.input=CasInput();self.input.setObjectName('casInput');self.input.setPlaceholderText('Expresión o comando matemático');self.input.setAccessibleName('Expresión o comando CAS');self.input.setMinimumHeight(120);self.input.setMaximumHeight(220)
         self.input.evaluateRequested.connect(self.calculate);self.input.historyRequested.connect(self.recall)
         hint=QLabel('Enter evalúa · Mayús+Enter agrega una línea · Ctrl+↑/↓ recorre entradas');hint.setObjectName('muted');hint.setWordWrap(True)
         load=QPushButton('Cargar resultado…');load.clicked.connect(self.choose_source)
         self.command_button=QPushButton('Comandos…');self.command_button.clicked.connect(self.open_commands)
-        self.root_button = QPushButton('Raíces…')
-        self.root_button.clicked.connect(self.open_root_search)
         self.variables_button=QPushButton('Variables y supuestos…');self.variables_button.clicked.connect(self.variables_dialog.show)
         self.calculate_button=QPushButton('Evaluar');self.calculate_button.setObjectName('primary');self.calculate_button.clicked.connect(self.calculate)
-        controls=QWidget();left=QVBoxLayout(controls);left.setContentsMargins(0,0,0,0);left.setSpacing(12)
+        controls=QWidget();left=QVBoxLayout(controls);left.setContentsMargins(0,0,0,0);left.setSpacing(6)
         input_actions=WrappingRow()
-        for action in (self.command_button, self.root_button, load, self.variables_button):
+        for action in (self.command_button, load, self.variables_button):
             input_actions.flow.addWidget(action)
         left.addWidget(input_actions);left.addWidget(self.input);left.addWidget(hint);left.addWidget(self.calculate_button);left.addStretch()
-        output=QWidget();right=QVBoxLayout(output);right.setContentsMargins(0,0,0,0);right.setSpacing(10)
+        output=QWidget();right=QVBoxLayout(output);right.setContentsMargins(0,0,0,0);right.setSpacing(6)
         from .result_toolbar import ResultActionBar
         self.result_actions=ResultActionBar();right.addWidget(self.result_actions)
         self.enlarge_result=QPushButton('Ampliar fórmula');self.enlarge_result.setToolTip('Ver el resultado seleccionado en una ventana independiente.');self.enlarge_result.clicked.connect(self.show_result);self.result_actions.add_action(self.enlarge_result,'graph')
@@ -91,51 +87,28 @@ class CasWorksheet(QWidget):
         self.history = QComboBox()
         self.history.setAccessibleName('Ir a un cálculo de la hoja CAS')
         self.history.activated.connect(self.jump_to_cell)
-        right.addWidget(self.history)
-        right.addWidget(self.selection_note);self.report.setMinimumHeight(136);right.addWidget(self.report,1)
+        history_row = QHBoxLayout()
+        history_row.setSpacing(6)
+        history_row.addWidget(self.selection_note, 2)
+        history_row.addWidget(self.history, 1)
+        right.addLayout(history_row)
+        self.report.setMinimumHeight(136);right.addWidget(self.report,1)
         from .tool_workspace import ToolWorkspace
         self.workspace=ToolWorkspace(controls,output,self,titles=('Expresión','Hoja CAS'),captions=('', ''));root.setContentsMargins(0,0,0,0);root.addWidget(self.workspace)
-        self.timer=QTimer(self);self.timer.setInterval(200);self.timer.timeout.connect(self.check_pending);self.timer.start();self.render()
+        self.timer=QTimer(self);self.timer.setInterval(200);self.timer.timeout.connect(self.check_pending);self.render()
 
     def open_commands(self):
         if self.command_dialog is None:
             from .cas_commands import CasCommandDialog
             library = getattr(self.window, 'show_function_help', None)
-            help_callback = (lambda: library('reference:cas-arguments')) if library is not None else None
-            self.command_dialog = CasCommandDialog(self, self.insert_template, help_callback)
+            def help_callback(name):
+                from .cas_reference import ARGUMENTS_ARTICLE, command_argument_locations
+
+                article, syntax = command_argument_locations().get(name, (ARGUMENTS_ARTICLE, None))
+                library(article, formula=syntax)
+
+            self.command_dialog = CasCommandDialog(self, self.insert_template, help_callback if library is not None else None)
         self.command_dialog.open()
-
-    def open_root_search(self, checked=False, *, from_result=False):
-        if not self._ready():
-            return
-        if self.root_dialog is None:
-            from .cas_root_dialog import CasRootDialog
-            self.root_dialog = CasRootDialog(self, self.evaluate_root_search)
-        draft = self.input.textCursor().selectedText().replace('\u2029', '\n') or self.input.toPlainText()
-        equation = '' if from_result else draft.strip()
-        variables = set(re.findall(r'\b[xnstwz]\b', equation)) - self.state['variables'].keys()
-        variable = next(iter(variables)) if len(variables) == 1 else 'x'
-        entry = self.selected_entry()
-        if not equation and self.can_find_roots(entry):
-            equation = f"r{entry['cell']}"
-            symbols = entry['answer'].get('symbols', [])
-            if len(symbols) == 1:
-                variable = symbols[0]
-        self.root_dialog.start(equation, variable)
-
-    @staticmethod
-    def can_find_roots(entry):
-        if entry is None:
-            return False
-        answer = entry['answer']
-        return bool(answer.get('expression') or
-                    (answer.get('symbols') and (answer.get('presentation') or {}).get('kind') == 'scalar'))
-
-    def evaluate_root_search(self, source):
-        if not self._ready():
-            return False
-        self.evaluate_source(source)
-        return True
 
     def choose_source(self):
         if not self._ready():return
@@ -255,6 +228,8 @@ class CasWorksheet(QWidget):
         self._submit({'operation':'cas_import','payload':payload},'Desde Resultados: '+title,[parent] if parent else [],imported=True,on_loaded=on_loaded)
     def _submit(self,request,source,parents,imported=False,on_loaded=None):
         self._serial+=1;cell=self._serial;entry={'cell':cell,'source':source,'status':'pending','imported':imported};self.entries.append(entry);self.pending=entry
+        self.new_button.setEnabled(False)
+        self.timer.start()
         self.render();self._submitting=True;request.update(state=self.state,cell=cell)
         def compute():
             try:return run_request(request)
@@ -262,6 +237,8 @@ class CasWorksheet(QWidget):
             except Exception as exc:return {'error':str(exc)}
         def accept(answer):
             self.pending=None
+            self.timer.stop()
+            self.new_button.setEnabled(True)
             if 'error' in answer:entry.update(status='error',error=answer['error'])
             else:
                 new_state=answer.pop('state')
@@ -296,9 +273,11 @@ class CasWorksheet(QWidget):
         finally:self._submitting=False
 
     def check_pending(self):
-        busy=self.pending is not None;self.new_button.setEnabled(not busy)
-        if busy and not self._submitting and not getattr(self.window,'_workers',[]):
+        if self.pending is not None and not self._submitting and not getattr(self.window,'_workers',[]):
             self.pending.update(status='error',error='Cálculo detenido. Se conservan las variables y el último resultado válido.');self.pending=None;self.render()
+        if self.pending is None:
+            self.timer.stop()
+            self.new_button.setEnabled(True)
 
     def recall(self,direction):
         if not self.commands:return
@@ -307,11 +286,12 @@ class CasWorksheet(QWidget):
         self.input.setPlainText(self.draft if self.command_position==len(self.commands) else self.commands[self.command_position]);self.input.moveCursor(QTextCursor.MoveOperation.End)
 
     def follow_link(self,url):
-        if url.scheme() not in ('cas-input','cas-result','cas-view') or not url.path().isdigit():return
+        if url.scheme() not in ('cas-input','cas-result','cas-view','cas-exact') or not url.path().isdigit():return
         cell=int(url.path());entry=next((item for item in self.entries if item['cell']==cell),None)
         if entry is None:return
         if url.scheme()=='cas-input':self.input.setPlainText('r'+str(cell) if entry.get('imported') and entry['status']=='done' else entry['source']);self.focus_input()
-        elif url.scheme()=='cas-view':self.selected=cell;self.update_selection();self.show_result()
+        elif url.scheme() in ('cas-view','cas-exact'):
+            self.selected=cell;self.update_selection();self.show_result(exact=url.scheme()=='cas-exact')
         elif url.scheme()=='cas-result':self.selected=cell;self.update_selection();self.insert_reference()
 
     def jump_to_cell(self, index):
@@ -327,14 +307,15 @@ class CasWorksheet(QWidget):
 
     def update_selection(self):
         for action in self.result_operations:action.setEnabled(self.selected_entry() is not None and self.pending is None)
-        self.root_from_result.setEnabled(self.pending is None and self.can_find_roots(self.selected_entry()))
         if hasattr(self,'result_actions'):
             entry=self.selected_entry();ready=entry is not None and self.pending is None
             answer=entry['answer'] if ready else {}
+            from .cas_result_status import reusable_expression
             from .result_expressions import numerical_cas_destinations
             destinations=numerical_cas_destinations(answer)
-            self.enlarge_result.setEnabled(ready);self.copy_result_button.setEnabled(ready);self.result_tools.setEnabled(ready);self.reuse_result.setEnabled(bool(answer.get('expression') or destinations));self.export_sheet.setEnabled(bool(self.entries))
-            self.reuse_result.setText('Usar expresión en…' if answer.get('expression') else 'Usar resultado en…')
+            expression=reusable_expression(answer)
+            self.enlarge_result.setEnabled(ready);self.copy_result_button.setEnabled(ready);self.result_tools.setEnabled(ready);self.reuse_result.setEnabled(bool(expression or destinations));self.export_sheet.setEnabled(bool(self.entries))
+            self.reuse_result.setText('Usar expresión en…' if expression else 'Usar resultado en…')
         entry=self.selected_entry()
         status=RESULT_LABELS.get(entry['answer'].get('result_status'),'CAS') if entry else 'CAS'
         self.selection_note.setText(status+' · radianes · '+(str(len(self.state.get('assumptions',{})))+' símbolos con supuestos' if self.state.get('assumptions') else 'sin supuestos declarados')+(' · Seleccionado r'+str(self.selected) if entry is not None else ''))
@@ -345,6 +326,7 @@ class CasWorksheet(QWidget):
         return next((item for item in self.entries if item['cell']==self.selected and item['status']=='done'),None)
 
     def update_numeric_actions(self):
+        from .cas_result_status import reusable_expression
         from .result_expressions import numerical_cas_destinations
         for action in self.numeric_actions:
             self.numeric_menu.removeAction(action)
@@ -352,10 +334,11 @@ class CasWorksheet(QWidget):
         self.numeric_actions=[]
         entry=self.selected_entry()
         answer=entry['answer'] if entry else {}
+        expression=reusable_expression(answer)
         for action in self.expression_actions:
-            action.setVisible(bool(answer.get('expression')))
+            action.setVisible(bool(expression))
         choices=numerical_cas_destinations(answer)
-        self.numeric_separator.setVisible(bool(answer.get('expression') and choices))
+        self.numeric_separator.setVisible(bool(expression and choices))
         for title,destination in choices:
             self.numeric_actions.append(self.numeric_menu.addAction(title,lambda checked=False,target=destination:self.send_result(target)))
 
@@ -375,10 +358,18 @@ class CasWorksheet(QWidget):
         if not self.entries:parts=['<p>Las expresiones que evalúes y sus resultados aparecerán en esta hoja.</p>']
         for entry in self.entries:
             cell=entry['cell'];source=entry['source'];raw.append(f'Entrada {cell}: '+source)
-            parts.append(f'<table width="100%" cellspacing="0" cellpadding="5"><tr><td width="55" valign="top"><a name="cas-cell-{cell}"></a><a href="cas-input:{cell}" title="Editar entrada">[{cell}]</a></td><td style="font-family:Consolas">'+self.wrapped(source)+'</td></tr>')
+            parts.append(f'<table width="100%" cellspacing="0" cellpadding="6"><tr>'
+                         f'<td width="64" valign="top" style="background-color:{C["chrome"]}"><a name="cas-cell-{cell}"></a>'
+                         f'<a href="cas-input:{cell}" title="Editar entrada">In [{cell}]</a></td>'
+                         f'<td style="background-color:{C["chrome"]};font-family:Consolas">'+self.wrapped(source)+'</td></tr>')
             if entry['status']=='pending':parts.append('<tr><td></td><td style="color:'+C['muted']+'">Calculando…</td></tr></table>');continue
-            if entry['status']=='error':parts.append('<tr><td></td><td style="color:'+C['amber']+'">'+html.escape(entry['error'])+'</td></tr></table>');raw.append('No aplicado: '+entry['error']);continue
-            answer=entry['answer'];parts.append(f'<tr><td valign="top"><a href="cas-result:{cell}" title="Reutilizar resultado">r{cell}</a></td><td>'+self.present_entry(entry,width-65)+f'<p><a href="cas-view:{cell}">Ampliar resultado</a></p></td></tr>')
+            if entry['status']=='error':parts.append('<tr><td></td><td style="color:'+C['red']+'">'+html.escape(entry['error'])+'</td></tr></table>');raw.append('No aplicado: '+entry['error']);continue
+            answer=entry['answer']
+            numeric_set=answer.get('presentation',{}).get('kind')=='numeric-set'
+            link='cas-exact' if numeric_set else 'cas-view'
+            label='Ver forma exacta' if numeric_set else 'Ampliar resultado'
+            parts.append(f'<tr><td valign="top"><a href="cas-result:{cell}" title="Reutilizar resultado">r{cell}</a></td><td>'
+                         +self.present_entry(entry,width-65)+f'<p><a href="{link}:{cell}">{label}</a></p></td></tr>')
             labels=[RESULT_LABELS[status] for status in (answer.get('result_status'),*answer.get('result_qualifiers',())) if isinstance(status,str) and status in RESULT_LABELS]
             if labels:
                 annotation=' · '.join(labels)
@@ -386,7 +377,7 @@ class CasWorksheet(QWidget):
                 raw.append(annotation)
             for notice in answer['notices']:
                 if not notice.startswith('Definición guardada:'):parts.append('<tr><td></td><td style="color:'+C['muted']+'">'+html.escape(notice)+'</td></tr>')
-            parts.append('</table><p style="margin:0;color:'+C['rule']+'">────────────────────────</p>')
+            parts.append('</table><hr style="color:'+C['rule']+'">')
             raw.append('r'+str(cell)+' = '+answer['text']);raw.extend(answer['notices'])
         self.report.setHtml('<html><head><style>p {margin-top:2px;margin-bottom:2px;line-height:120%;}</style></head><body style="margin:10px">'+''.join(parts)+'</body></html>');self.report._raw='\n\n'.join(raw)
         self.history.clear()
@@ -423,17 +414,27 @@ class CasWorksheet(QWidget):
     def change_math_size(self,delta):
         self.math_size=max(13,min(31,self.math_size+delta));self.render(scroll=False)
 
-    def show_result(self):
+    def show_result(self,*,exact=False):
         entry=self.selected_entry()
         if entry is None:return
-        dialog=QDialog(self);dialog.setWindowTitle('Resultado r'+str(entry['cell'])+' · CAS');dialog.resize(900,500)
-        root=QVBoxLayout(dialog);view=ReportView();root.addWidget(view)
-        # present() registers mathematical images on the owning document.
-        original=self.report;self.report=view
-        try:view.setHtml(self.present_entry(entry,800).replace('Fórmula extensa · desplazamiento horizontal disponible; Ampliar resultado abre una vista aparte.','Fórmula extensa · usá la barra horizontal para recorrerla.'));view._raw=entry['answer']['text']
-        finally:self.report=original
-        from PySide6.QtWidgets import QPushButton
-        copy=QPushButton('Copiar resultado completo');copy.clicked.connect(lambda:QApplication.clipboard().setText(entry['answer']['text']));root.addWidget(copy)
+        answer=entry['answer']
+        dialog=QDialog(self);dialog.setWindowTitle(('Forma exacta de r' if exact else 'Resultado r')+str(entry['cell'])+' · CAS');dialog.resize(900,500)
+        dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        root=QVBoxLayout(dialog)
+        if exact:
+            view=QPlainTextEdit(answer['text'])
+            view.setAccessibleName('Expresión exacta')
+            view.setReadOnly(True)
+        else:
+            view=ReportView()
+            # present() registers mathematical images on the owning document.
+            original=self.report;self.report=view
+            try:
+                view.setHtml(self.present_entry(entry,800).replace('Fórmula extensa · desplazamiento horizontal disponible; Ampliar resultado abre una vista aparte.','Fórmula extensa · usá la barra horizontal para recorrerla.'))
+                view._raw=answer['text']
+            finally:self.report=original
+        root.addWidget(view)
+        copy=QPushButton('Copiar resultado completo');copy.clicked.connect(lambda:QApplication.clipboard().setText(answer['text']));root.addWidget(copy)
         self.formula_dialogs.append(dialog);dialog.finished.connect(lambda *_:self.formula_dialogs.remove(dialog) if dialog in self.formula_dialogs else None);dialog.show()
 
     def resizeEvent(self,event):
@@ -452,12 +453,19 @@ class CasWorksheet(QWidget):
         entry=self.selected_entry()
         if entry is None:return
         answer=entry['answer'];expression=answer.get('expression')
+        if destination in ('dft_samples','idft_samples','dfs_samples','cfs_samples'):
+            return self.send_sample_record(entry,destination)
+        if destination in ('state_analysis','state_simulation'):
+            return self.send_state_model(entry,destination)
         if destination in ('matrix_a','matrix_b','differentiate','integrate','root'):
             from .cas_numerical_desktop import open_numeric_source
             return open_numeric_source(self.window,entry['result_id'],destination)
         origin=self.window.capture_handoff() if hasattr(self.window,'capture_handoff') else None
         try:
             if not expression:raise ValueError('Seleccioná un resultado que sea una expresión escalar. Las listas, matrices y ecuaciones pueden copiarse desde Resultado.')
+            from .cas_result_status import result_can_be_reused
+            if not result_can_be_reused(answer):
+                raise ValueError('Este destino requiere una fórmula evaluada y finita. Revisá las condiciones del resultado en la hoja.')
             symbols=sorted(set(answer.get('symbols',[])) | set(answer.get('domain_symbols',[])))
             if len(symbols)>1:raise ValueError('Asigná valores a los parámetros antes de enviar una expresión de una sola variable.')
             if destination=='frequency':
@@ -475,7 +483,7 @@ class CasWorksheet(QWidget):
                 key=entry.get('result_id');panel.load_expression(ExpressionResult(expression,'w',tuple(answer.get('notices',())),units),key,self.window.project.get(key) if key else None)
                 self.finish_send(origin,entry,panel.transfer_formula);return
             from .result_expressions import check_cas_destination
-            check_cas_destination(answer,destination)
+            bound=check_cas_destination(answer,destination)
             target=('t' if destination=='continuous' else 'n') if destination in ('continuous','discrete') else ('s' if destination=='analog' else 'z')
             if destination in ('analog','digital') and symbols and symbols[0] not in (target,'x'):
                 raise ValueError('Para esta transferencia usá '+target+' como variable de la fórmula en CAS.')
@@ -499,6 +507,7 @@ class CasWorksheet(QWidget):
                 self.window.open_tool(ROUTES['basic','generate']);page=self.window.pages[self.window.current_operation];page.source_domain.setCurrentIndex(0 if destination=='discrete' else 1)
                 source=page.first;source.mode.setCurrentIndex(0);source.expression.setText(expression)
                 source._expression_origin=(source.expression.text(),entry['result_id'])
+                if bound is not None:source.origin.setText(str(bound))
             else:
                 from .result_expressions import ExpressionResult
                 self.window.open_tool(ROUTES['system_analysis',0]);panel=self.window.pages[self.window.current_operation].panel
@@ -506,6 +515,48 @@ class CasWorksheet(QWidget):
                 source=panel.transfer_formula
             self.finish_send(origin,entry,source)
         except Exception as exc:QMessageBox.information(self,'Usar resultado CAS',str(exc))
+
+    def send_sample_record(self,entry,destination):
+        from .project import decode
+        from .workspaces import ROUTES
+        answer=entry['answer']
+        record=answer['sample_record']
+        request={'operation':'cas_sample_record','encoded_value':answer['encoded_value'],'sample_record':record}
+        window=self.window
+        origin=window.capture_handoff()
+        project=window.project
+        route=ROUTES[{'dft_samples':('basic','dft'),'idft_samples':('basic','idft'),
+                      'dfs_samples':('fourier',5),'cfs_samples':('fourier',4)}[destination]]
+
+        def load(result):
+            if window.project is not project:
+                return
+            signal=decode(result['type'],result['data'])
+            key=window.publish(signal,title=signal.name,operation='Registro recuperado de CAS',parents=(entry['result_id'],))
+            field=window._load_signal(signal,key,route)
+            window.finish_handoff(origin,f'Registro r{entry["cell"]} cargado desde CAS',key,field)
+
+        window._run_view_operation(f'Cargando datos en {route[0]}…',lambda:run_request(request),load)
+
+    def send_state_model(self,entry,destination):
+        from .project import decode
+        from .workspaces import ROUTES
+
+        answer=entry['answer']
+        request={'operation':'cas_state_record','encoded_value':answer['encoded_value'],
+                 'state_record':answer['state_record'],'domain_condition':answer.get('domain_condition')}
+        window=self.window
+        project=window.project
+        route=ROUTES['state_space','analysis' if destination=='state_analysis' else 'simulation']
+
+        def load(result):
+            if window.project is not project:
+                return
+            model=decode(result['type'],result['data'])
+            key=window.publish(model,operation='Modelo de estados recuperado de CAS',parents=(entry['result_id'],))
+            window.send_model(model,key,route)
+
+        window._run_view_operation('Verificando las matrices del modelo…',lambda:run_request(request),load)
 
     def finish_send(self,origin,entry,field):
         if hasattr(self.window,'finish_handoff'):

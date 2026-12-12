@@ -20,7 +20,7 @@ from .result_summary import Formula,Section,Summary
 from .result_toolbar import ResultActionBar,attach
 from .signal_plot import plot_samples
 from .tool_workspace import ToolWorkspace
-from .validation import show_input_error
+from .validation import invalid,show_input_error
 
 
 class InterpolationPanel(QWidget):
@@ -107,9 +107,10 @@ class InterpolationPanel(QWidget):
     def calculate(self):
         try:
             from .state_space_panel import matrix
-            data=matrix(self.data.text())
+            try:data=matrix(self.data.text())
+            except ValueError as error:invalid(self.data,str(error),'Completá ambos valores de cada fila: nodo x y valor y.')
             if data.ndim!=2 or data.shape[1]!=2 or np.any(data[:,0].imag):
-                raise ValueError('Cargá dos columnas con los nodos reales y sus valores.')
+                invalid(self.data,'Cargá dos columnas con los nodos reales y sus valores.')
             method=self.method.currentData()
             options={'nodes':data[:,0].real.tolist(),'samples':[[v.real,v.imag] for v in data[:,1].tolist()],
                      'extrapolate':self.extrapolate.isChecked()}

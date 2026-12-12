@@ -2,6 +2,7 @@
 import sympy as sp
 from .symbolic import N,Z
 from .jobs import checkpoint
+from .algebraic_carriers import exponential_expansion
 
 
 def intervals(region):
@@ -92,12 +93,13 @@ def half(term,start):
     # Expand numeric phases to Cartesian constants rather than principal
     # fractional powers of -1, which obscure real sinusoidal pairs.
     constant,dependent=ratio.as_independent(Z,as_Add=False)
+    magnitude=sp.simplify(sp.Abs(constant))*sp.Abs(dependent)
     if constant.is_number:ratio=sp.expand_complex(constant)*dependent
-    interior=sp.Abs(ratio)<1
+    interior=magnitude<1
     # Ordinary boundary convergence is certified separately from an open Z
     # annulus. Dirichlet applies to reciprocal powers off resonance; powers
     # below -1 converge absolutely even at resonance. A step is excluded.
-    boundary=sp.Or(interior,sp.And(sp.Eq(sp.Abs(ratio),1),sp.Ne(ratio,1) if power==-1 else sp.true)) if power<0 else interior
+    boundary=sp.Or(interior,sp.And(sp.Eq(magnitude,1),sp.Ne(ratio,1) if power==-1 else sp.true)) if power<0 else interior
     lo=start-shift
     if not isinstance(shift,sp.Integer):
         # A noninteger centre is not a missing integer sample. Sum from the
@@ -147,9 +149,24 @@ def interval(value,lower,upper):
     if lower==-sp.oo and upper==sp.oo:
         left=interval(value,-sp.oo,sp.S.NegativeOne);right=interval(value,sp.S.Zero,sp.oo)
         return None if left is None or right is None else (left[0]+right[0],sp.And(left[1],right[1]),sp.And(left[2],right[2]))
+    if value.has(sp.sin,sp.cos,sp.exp):
+        from .harmonic_measures import discrete_tones
+
+        tones=discrete_tones(value,N)
+        if tones is not None:
+            if not tones:return sp.S.Zero,sp.true,sp.true
+            right=upper==sp.oo
+            edge=lower if right else upper
+            direction=1 if right else -1
+            region=sp.Abs(Z)>1 if right else sp.Abs(Z)<1
+            result=sp.Add(*(weight*Z**(-edge)*sp.exp(sp.I*frequency*edge)
+                            /(1-(sp.exp(sp.I*frequency)/Z)**direction) for frequency,weight in tones))
+            return result,region,region
     term=value*Z**(-N)
     if lower==-sp.oo:term=term.subs(N,-N);lower=-upper
-    expanded=sp.expand_mul(term.rewrite(sp.exp));results=[]
+    expanded=exponential_expansion(term,N)
+    if expanded is None:return None
+    results=[]
     for item in sp.Add.make_args(expanded):
         checkpoint()
         if item==0:continue
@@ -189,5 +206,8 @@ def direct_pairs(expression,lower,upper):
     boundary={'segments':segments,'boundary_result':closed,'boundary_condition':boundary_condition,'periodic_tail':periodic_tail}
     if condition is sp.false:
         return {'result':sp.Sum(expression*Z**(-N),(N,lower,upper)),'condition':condition,'empty':True,**boundary}
-    finite_support=all(value==0 or (lo.is_finite and hi.is_finite) for value,lo,hi in parts)
-    return {'result':closed,'condition':condition,'empty':False,'finite_support':bool(finite_support),**boundary}
+    left_tail=any(value!=0 and lo==-sp.oo for value,lo,hi in parts)
+    right_tail=any(value!=0 and hi==sp.oo for value,lo,hi in parts)
+    support_hint=None if left_tail and right_tail else 'left' if left_tail else 'right'
+    return {'result':closed,'condition':condition,'empty':False,'finite_support':not (left_tail or right_tail),
+            'inverse_roc_hint':support_hint,**boundary}

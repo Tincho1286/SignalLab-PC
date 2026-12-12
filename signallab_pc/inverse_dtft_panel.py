@@ -13,6 +13,11 @@ class InverseDtftPanel(QWidget):
         from .toolbox import LocalInput,ResultView
         root=QHBoxLayout(self);root.setContentsMargins(6,6,6,6);controls=QWidget();form=QFormLayout(controls);form.setContentsMargins(4,4,4,4);form.setProperty('stackFields',True)
         self.source=LocalInput('X(ω): un período de la DTFT','frequency');self.source.bind_project(window)
+        self.help_fields = {**self.source.guide_controls(), 'frequency_count': self.source.count,
+                            'frequency_step': self.source.step}
+        # The count of output samples and the count of frequency points have
+        # different units and roles in this form.
+        del self.help_fields['count']
         self.source.frequency_units.setCurrentIndex(1);self.source.expression.setText('1/(1-0.5*exp(-i*w))')
         self.source.origin.setText('-pi');self.source.count.setText('1025');self.source.step.setText('2*pi/1024');form.addRow(self.source)
         self.source.layout().setContentsMargins(4,6,4,4)

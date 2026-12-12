@@ -8,7 +8,7 @@ from scipy.integrate import quad
 import sympy as sp
 
 from signallab_pc.cas_engine import calculate, empty_state, restore
-from signallab_pc.symbolic import S, execute, parse
+from signallab_pc.symbolic import S, T, execute, parse
 
 
 def integrate_oracle(function, frequency, lower=0, upper=math.inf):
@@ -101,6 +101,62 @@ class WorksheetScopeContracts(unittest.TestCase):
         self.assertEqual(float(result[1]),-2.)
         self.assertIs(result[2],sp.true)
         self.assertAlmostEqual(float(result[0].subs(S,1)),1/3)
+
+    def test_bilateral_worksheet_pair_preserves_the_open_strip_and_support(self):
+        source = 'exp(-t)*Step(t)+exp(2*t)*Step(-t)'
+        transform = self.evaluate(f'laplace({source},t,s,bilateral)')
+        frequency = .4+.8j
+        expected = (integrate_oracle(lambda t:1,frequency-2,-math.inf,0)
+                    + integrate_oracle(lambda t:1,frequency+1))
+        self.assertAlmostEqual(complex(transform.subs(S,frequency)),expected,places=11)
+        self.assertEqual(self.result['system_context']['roc'],{'mode':'line','sigma':0.5})
+        signal = self.evaluate('inverse_laplace(r1,s,t)')
+        self.assertEqual(signal,sp.exp(-T)*sp.Heaviside(T)+sp.exp(2*T)*sp.Heaviside(-T))
+        for command, message in (
+            ('inverse_laplace(r1,s,t,right)','no coincide'),
+            ('inverse_laplace(r1,s,t,unilateral)','señal bilateral|Laplace bilateral'),
+            ('inverse_laplace(r1,s,t,-1)','polo'),
+            ('subst(r1,s,2)','fuera del dominio'),
+        ):
+            with self.subTest(command=command), self.assertRaisesRegex(ValueError,message):
+                self.evaluate(command)
+
+    def test_unilateral_impulse_and_integrable_endpoint_use_the_same_exact_engine(self):
+        self.assertEqual(self.evaluate('laplace(2*Dirac(t)+Dirac(t+1),t,s)'),2)
+        self.assertNotIn('domain_condition',self.result)
+        self.assertEqual(self.evaluate('inverse_laplace(r1,s,t)'),2*sp.DiracDelta(T))
+        self.assertEqual(self.evaluate('laplace(1/sqrt(t),t,s)'),sp.sqrt(sp.pi)/sp.sqrt(S))
+        expected = sp.Heaviside(T)/sp.sqrt(T)
+        self.assertEqual(self.evaluate('inverse_laplace(r3,s,t)'),expected)
+        self.assertEqual(self.evaluate('inverse_laplace(s^(-1/2),s,t)'),expected/sp.sqrt(sp.pi))
+        with self.assertRaisesRegex(ValueError,'integral unilateral no converge'):
+            self.evaluate('laplace(1/t,t,s)')
+
+    def test_causal_and_anticausal_inverses_of_delay_keep_distinct_support(self):
+        right = self.evaluate('inverse_laplace(exp(-2*s)/(s+1),s,t)')
+        left = self.evaluate('inverse_laplace(exp(-2*s)/(s+1),s,t,left)')
+        self.assertEqual(right,sp.exp(2-T)*sp.Heaviside(T-2))
+        self.assertEqual(left,-sp.exp(2-T)*sp.Heaviside(2-T))
+        self.assertEqual(self.evaluate('inverse_laplace(1/s,s,t,right)'),sp.Heaviside(T))
+
+    def test_parametric_time_pole_is_decided_by_the_shared_laplace_engine(self):
+        self.evaluate('laplace(1/(t+a),t,s)')
+        self.assertEqual(self.result['result_status'],'conditioned')
+        with self.assertRaisesRegex(ValueError,'fuera del dominio'):
+            self.evaluate('subst(r1,{s:1,a:-2})')
+        numerical = self.evaluate('subst(r1,{s:1,a:2})')
+        self.assertAlmostEqual(float(numerical.evalf()),integrate_oracle(lambda t:1/(t+2),1).real,places=12)
+
+    def test_repeated_pole_and_unresolved_formula_preserve_their_status(self):
+        self.evaluate('inverse_laplace(1/((s+1)*(s+a)),s,t,right)')
+        self.assertEqual(self.result['result_status'],'conditioned')
+        with self.assertRaisesRegex(ValueError,'fuera del dominio'):
+            self.evaluate('subst(r1,a,1)')
+        self.assertEqual(self.evaluate('inverse_laplace(1/(s+1)^2,s,t,right)'),
+                         T*sp.exp(-T)*sp.Heaviside(T))
+        unresolved = self.evaluate('laplace(f(t),t,s)')
+        self.assertIsInstance(unresolved,sp.LaplaceTransform)
+        self.assertEqual(self.result['result_status'],'pending')
 
     def test_resolving_a_conditional_system_replaces_external_parameters_only(self):
         solutions = sp.FiniteSet(sp.Tuple(2,3))

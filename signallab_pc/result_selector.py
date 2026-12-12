@@ -4,6 +4,7 @@ from PySide6.QtWidgets import (
     QApplication, QBoxLayout, QSizePolicy, QToolButton, QWidget,
 )
 from .wrapping_row import WrappingRow
+from .result_presentation import result_view_rank
 
 
 class ResultSelector(QObject):
@@ -48,7 +49,8 @@ class ResultSelector(QObject):
                 item=flow.takeAt(0)
                 if item.widget() is not None:item.widget().hide();item.widget().deleteLater()
             self.buttons={}
-            for index,(title,shown,_,_) in enumerate(snapshot):
+            ordered = sorted(enumerate(snapshot), key=lambda item: result_view_rank(item[1][0]))
+            for index,(title,shown,_,_) in ordered:
                 if not shown:continue
                 button=QToolButton();button.setText(title);button.setProperty('segment',True);button.setCheckable(True);button.setFocusPolicy(Qt.FocusPolicy.StrongFocus);button.setAccessibleName(title);button.clicked.connect(lambda checked=False,i=index:self.select(i));flow.addWidget(button);self.buttons[index]=button
             sequence=list(self.buttons.values())

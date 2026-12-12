@@ -17,6 +17,37 @@ def roc_text(lower, upper):
     return str(lower) + ' < Re(s) < ' + str(upper)
 
 
+def roc_fields(lower, upper):
+    from .cas_engine import encode
+
+    return {'roc':roc_text(lower,upper), 'roc_lower':str(lower), 'roc_upper':str(upper),
+            'roc_bounds_encoded':encode(sp.Tuple(lower,upper))}
+
+
+def convergence_condition(lower, upper):
+    limits = []
+    if lower != -sp.oo:
+        limits.append(lower < sp.re(S))
+    if upper != sp.oo:
+        limits.append(sp.re(S) < upper)
+    return sp.And(*limits)
+
+
+def require_source_roc(expression, result, region):
+    from .cas_domains import bare
+    from .cas_engine import restore
+
+    lower, upper = restore(result['roc_bounds_encoded'])
+    if upper is sp.oo:
+        sigma = sp.S.Zero if lower is -sp.oo else lower + 1
+    else:
+        sigma = upper - 1 if lower is -sp.oo else (lower + upper)/2
+    typed = {bare(symbol):symbol for symbol in expression.free_symbols}
+    check = bare(region).xreplace({sp.re(S):sigma, **typed})
+    if sp.simplify(check) is not sp.true:
+        raise ValueError('La ROC elegida no coincide con la de origen. Usá la ROC guardada o revisá la línea de inversión.')
+
+
 def direct(request):
     from .expression_definition import prepare,attach
     definition=prepare(request['expression'],T,'continuous',(-sp.oo,sp.oo),request.get('input_conditions',()),'integration_interval')
@@ -35,7 +66,7 @@ def direct(request):
             'result':str(sp.Integral(value*sp.exp(-S*T),(T,-sp.oo,sp.oo))),'condition':'False',
             'convergence_empty':True,'roc':'Vacía por persistencia en ambos semiejes',
             'roc_lower':'0','roc_upper':'0','boundary_fourier':str(spectrum),'boundary_distribution':True,
-            'periodic_fourier_source':request['expression'] if periodic is not None else None,
+            'periodic_fourier_source':definition.source if periodic is not None else None,
             'scope':'La cola derecha requiere Re(s) > 0 y la izquierda requiere Re(s) < 0. En el eje imaginario la transformada de Fourier está definida como espectro de líneas.'},definition)
     # Distributions at t=0 belong to the full transform once, not to both
     # unilateral halves. Integrate singular additive terms separately.
@@ -130,19 +161,31 @@ def direct(request):
         'roc_lower': str(lower), 'roc_upper': str(upper), 'inverse_laplace_hint': hint,
         'scope': ('No existe una ROC abierta común. No se presenta la cancelación formal de las dos mitades como una transformada válida.' if condition == sp.false else
                   'Se integra sobre toda la recta temporal. La ROC es la intersección de las convergencias de t≥0 y t≤0; sus bordes están excluidos. Los impulsos se integran una sola vez. Las condiciones adicionales también deben cumplirse.')}
-    if condition is sp.false and (split is not None or trains):
+    if condition is sp.false:
         from .periodic_fourier import windowed_periodic_fourier
         from .periodic_generalized import continuous_spectrum
-        spectrum=windowed_periodic_fourier(value,T,W)
-        if spectrum is None:spectrum=continuous_spectrum(value,T,W)
+        spectrum=continuous_spectrum(value,T,W) if split is not None or trains else None
+        if spectrum is None and split is not None:spectrum=windowed_periodic_fourier(value,T,W)
+        if spectrum is None and not value.has(sp.Mod,ImpulseTrain):
+            lines, remainder=fourier_pairs(value,T,W)
+            if remainder==0 and lines.has(sp.DiracDelta):spectrum=lines
         if spectrum is not None:
             answer.update(boundary_fourier=str(spectrum),boundary_distribution=True,
-                          periodic_fourier_source=request['expression'])
+                          periodic_fourier_source=definition.source)
 
     records.append(step('Franja común','Intersección de las convergencias',after=roc_text(lower,upper) if condition is not sp.false else 'ROC vacía',conditions=condition,source='laplace_algebra.direct'))
     records.append(step('Resultado','Suma de los aportes compatibles' if condition is not sp.false else 'La definición queda sin evaluar por convergencia vacía',value,result,conditions=condition,source='laplace_algebra.direct'))
     answer['procedure']=records
-    return attach(answer,definition)
+    from .cas_engine import encode
+
+    region = convergence_condition(lower,upper)
+    if answer['evaluated']:
+        answer.update(roc_fields(lower,upper),roc_condition_encoded=encode(region))
+    return attach(answer,definition,exact=result,condition=sp.And(condition,region))
+
+
+class PoleOnInversionLine(ValueError):
+    """A vertical line cannot be certified within the convergence strip."""
 
 
 def _right_of(pole, sigma, values):
@@ -150,7 +193,7 @@ def _right_of(pole, sigma, values):
     approximation = values.value(pole)
     sigma_numeric = values.value(sigma).real
     if abs(sigma_numeric-approximation.real) <= values.context.mpf('1e-65')*max(1, abs(approximation), abs(sigma_numeric)):
-        raise ValueError('La línea coincide con la parte real de un polo o queda demasiado cerca para distinguirla con precisión. Elegí otro σ dentro de la ROC.')
+        raise PoleOnInversionLine('La línea coincide con la parte real de un polo o queda demasiado cerca para distinguirla con precisión. Elegí otro σ dentro de la ROC.')
     if isinstance(pole, sp.CRootOf):
         interval = pole._get_interval()
         for _ in range(256):
@@ -166,7 +209,7 @@ def _right_of(pole, sigma, values):
             return True
         if distance.is_negative is True:
             return False
-    raise ValueError('La línea coincide con la parte real de un polo o no puede separarse de ella. Elegí otro valor de σ dentro de la ROC.')
+    raise PoleOnInversionLine('La línea coincide con la parte real de un polo o no puede separarse de ella. Elegí otro valor de σ dentro de la ROC.')
 
 
 def rational_shift(expression):
@@ -226,26 +269,32 @@ def inverse_shifted_sum(expression, request, mode, sigma, values):
         sigma += sp.Min(*distances)/2 if distances else 1
     from .cas_engine import encode, restore
     components = []
+    conditions = []
     for delay,term in groups.items():
         checkpoint()
-        piece = inverse(dict(request,expression=str(sp.exp(-delay*S)*term),sigma=str(sigma)),split_shifts=False)
+        piece = inverse(dict(request,expression=sp.exp(-delay*S)*term,sigma=sigma),split_shifts=False)
         components.append(restore(piece['cas_encoded']))
+        if piece.get('cas_domain_condition'):
+            conditions.append(restore(piece['cas_domain_condition']))
     exact = sp.Add(*components)
     return {'operation':'Laplace inversa bilateral','result':str(exact),'cas_encoded':encode(exact),
+            'cas_domain_condition':encode(sp.And(*conditions)),
             'output_variable':'t','evaluated':True,'method':'shifted_rational_sum',
-            'roc':roc_text(lower,upper),'roc_lower':str(lower),'roc_upper':str(upper),
+            **roc_fields(lower,upper),
             'scope':'Se invierte cada componente racional con su desplazamiento. La región de convergencia corresponde a los polos que permanecen al sumar las componentes.'}
 
 
 def inverse(request, *, split_shifts=True):
     from .numeric_modes import PoleValues, modal_expression, expression_source
-    expression = sp.powsimp(parse(request['expression']))
+    source_expression = request['expression']
+    expression = sp.powsimp(source_expression if isinstance(source_expression,sp.Expr) else parse(source_expression))
     if expression.has(T, N, Z, W, sp.zoo, sp.nan, sp.oo):
         raise ValueError('Laplace inversa: ingresá X(s) usando s, con constantes finitas.')
     mode = request.get('laplace_roc', 'right')
     if mode not in ('right', 'left', 'line'):
         raise ValueError('Elegí una ROC derecha, izquierda o una línea interior.')
-    sigma = sp.simplify(parse(request.get('sigma', '0'))) if mode == 'line' else sp.S.Zero
+    line = request.get('sigma','0')
+    sigma = sp.simplify(line if isinstance(line,sp.Expr) else parse(line)) if mode == 'line' else sp.S.Zero
     if mode == 'line' and (sigma.free_symbols or sigma.is_real is not True or sigma.is_finite is not True):
         raise ValueError('σ debe ser una constante real finita; admite pi, fracciones y notación científica.')
     from .laplace_impulse_inverse import inverse_impulse_laplace
@@ -257,7 +306,7 @@ def inverse(request, *, split_shifts=True):
         waveform,lower,upper=train
         return {'operation':'Laplace inversa bilateral','result':str(waveform),'cas_encoded':encode(waveform),
                 'output_variable':'t','evaluated':True,'method':'impulse_geometric_series',
-                'roc':roc_text(lower,upper),'roc_lower':str(lower),'roc_upper':str(upper),
+                **roc_fields(lower,upper),
                 'scope':'La serie geométrica de desplazamientos se desarrolla hacia el semieje que permite la ROC elegida. Cada término aporta un impulso con su área exacta.'}
     pair = rational_shift(expression)
     if pair is None:
@@ -348,11 +397,15 @@ def inverse(request, *, split_shifts=True):
     decomposition='+'.join(decomposition) or '0'
     if delay:decomposition='exp(-('+str(delay)+')*s)*('+decomposition+')'
     from .cas_engine import encode
+    from .partial_fractions import coefficient_condition
+
+    valid = coefficient_condition((term[2] for term in terms),den.LC())
     return {'decomposition':decomposition,'time_shift':('Se desplaza la señal completa en d='+str(delay)+'. La ROC se conserva.' if delay else ''),
         'cas_encoded': encode(exact), 'operation': 'Laplace inversa bilateral', 'result': str(exact), 'display_result': text,
+        'cas_domain_condition': encode(valid),
         'display_terms': display_terms, 'display_numeric': approximate, 'display_precision': 17 if approximate else None,
         'output_variable': 't', 'evaluated': True, 'parameters': parameters,
-        'roc': display_roc, 'roc_lower': str(lower), 'roc_upper': str(upper),
+        **roc_fields(lower,upper), 'roc':display_roc,
         'scope': 'La ROC determina el soporte de cada término: los polos a su izquierda generan términos derechos y los polos a su derecha generan términos izquierdos. Los polos repetidos añaden potencias del tiempo a las exponenciales. Los términos polinómicos generan impulsos o sus derivadas.'
                  + (' El factor exp(−d·s) desplaza toda la señal en d='+str(delay)+', sin cambiar la ROC.' if delay else '')
                  + (' La fórmula visible evalúa polos y coeficientes con al menos 17 cifras; la descomposición algebraica exacta se conserva en el resultado.' if approximate else '')}

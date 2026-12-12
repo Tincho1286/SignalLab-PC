@@ -15,16 +15,418 @@ class CasWorksheetTests(unittest.TestCase):
         self.run_cas('a:=3');self.run_cas('f(x):=a*x^2');self.assertEqual(self.run_cas('f(2)'),12)
         self.assertEqual(self.run_cas('ans+r1'),15);self.run_cas('purge(a)');self.assertEqual(self.run_cas('a'),sp.Symbol('a'))
         self.run_cas('n:=5');self.assertEqual(self.run_cas('n+1'),6)
+
+    def test_quartic_preview_keeps_exact_roots_and_shows_accurate_decimals(self):
+        import numpy as np
+
+        source='solve(x^4+444.3*x^3+2467000*x^2+526200000*x+1.403e12,x)'
+        answer=calculate({'source':source,'cell':1})
+        state=answer['state']
+        exact=restore(state['results']['1'])
+        self.assertIsInstance(exact,sp.FiniteSet)
+        self.assertEqual(len(exact),4)
+        self.assertFalse(exact.has(sp.Float))
+        self.assertEqual(answer['result_status'],'exact')
+        self.assertEqual(answer['text'],str(exact))
+        preview=answer['presentation']
+        self.assertEqual((preview['kind'],preview['total'],preview['digits']),('numeric-set',4,12))
+        approximate=[complex(row.replace('−','-').replace(' ','').replace('i','j')) for row in preview['rows']]
+        coefficients=np.array([1,444.3,2467000,526200000,1.403e12])
+        np.testing.assert_allclose(sorted(approximate,key=lambda z:(z.real,z.imag)),
+                                   np.sort_complex(np.roots(coefficients)),rtol=5e-12)
+        for root in approximate:
+            self.assertLess(abs(np.polyval(coefficients,root))/np.polyval(abs(coefficients),abs(root)),5e-12)
+        followup=calculate({'source':'approx(r1, 16)','state':state,'cell':2})
+        self.assertEqual(followup['state']['results']['1'],state['results']['1'])
+        self.assertEqual(len(restore(followup['state']['results']['2'])),4)
+        simple=calculate({'source':'solve(x^2=2,x)','cell':1})
+        self.assertEqual(simple['presentation']['kind'],'scalar')
+    def test_angular_fourier_round_trip_preserves_units_and_support(self):
+        from signallab_pc.symbolic import T,W
+        self.assertEqual(self.run_cas('fourier_transform(3*exp(-2*t)*Step(t),t,w)'), 3/(2+sp.I*W))
+        self.assertEqual(self.state['result_contexts']['1']['frequency_units'], 'rad/s')
+        self.assertEqual(self.run_cas('inverse_fourier_transform(r1,w,t)'), 3*sp.exp(-2*T)*sp.Heaviside(T))
+        self.assertEqual(self.run_cas('inverse_fourier_transform(3/(2-i*w),w,t)'), 3*sp.exp(2*T)*sp.Heaviside(-T))
+        self.assertEqual(self.state['result_contexts']['2']['coordinate_variable'], 't')
+        self.assertNotIn('frequency_units', self.state['result_contexts']['2'])
+
+    def test_fourier_periodic_reference_recovers_the_signal_and_its_edges(self):
+        from signallab_pc.symbolic import T
+        self.run_cas('fourier_transform(PulseTrain(t,2,1),t,w)')
+        signal = self.run_cas('inverse_fourier_transform(r1,w,t)')
+        self.assertEqual([signal.subs(T, t) for t in (0, sp.Rational(1,2), 1, sp.Rational(3,2), 2)],
+                         [sp.Rational(1,2), 1, sp.Rational(1,2), 0, sp.Rational(1,2)])
+        self.run_cas('2*r1')
+        self.assertNotIn('periodic_fourier_pair', self.state['result_contexts']['3'])
+
+    def test_fourier_periodic_provenance_survives_a_stored_result(self):
+        from signallab_pc.cas_import import import_result
+        from signallab_pc.cas_transfer import payload,saved_answer
+        from signallab_pc.symbolic import T
+        answer = calculate({'source':'fourier_transform(PulseTrain(t,2,1),t,w)','cell':1})
+        record = {'cas_answer':saved_answer(answer,answer['state'],1)}
+        self.state = import_result({'cell':1,'payload':payload(record)})['state']
+        self.cell = 1
+        result = self.run_cas('inverse_fourier_transform(r1,w,t)')
+        self.assertEqual(result.subs(T,1),sp.Rational(1,2))
+        self.assertEqual(result.subs(T,sp.Rational(5,2)),1)
+
+    def test_dtft_preserves_removable_samples_before_integer_simplification(self):
+        from signallab_pc.symbolic import W
+        for support in ('', ',1,5'):
+            with self.subTest(support=support):
+                result = self.run_cas(f'dtft(sin(pi*(n-4))/(pi*(n-4)),n,w{support})')
+                self.assertEqual(result, sp.exp(-4*sp.I*W))
+        ideal = self.run_cas('dtft(sin(0.3*pi*(n-4))/(pi*(n-4)),n,w)')
+        self.assertEqual(ideal.subs(W, sp.pi/2), 0)
+        self.assertEqual(ideal.subs(W, 0), 1)
+        edge = 3*sp.pi/10
+        self.assertEqual(sp.simplify(ideal.subs(W,edge)-sp.exp(-4*sp.I*edge)/2), 0)
+
+    def test_dtft_round_trip_keeps_the_axis_and_impulse_shift(self):
+        from signallab_pc.symbolic import N,W
+        self.assertEqual(self.run_cas('dtft(1,n,w,-1,1)'), 1+2*sp.cos(W))
+        self.assertEqual(self.state['result_contexts']['1']['frequency_units'], 'rad/muestra')
+        self.assertEqual(self.run_cas('inverse_dtft(dtft(Dirac(n-3),n,w),w,n)'), sp.KroneckerDelta(N,3))
+        self.assertEqual(self.state['result_contexts']['2']['coordinate_variable'], 'n')
+        with self.assertRaisesRegex(ValueError, 'rad/s'):
+            self.run_cas('inverse_fourier_transform(r1,w,t)')
+
+    def test_fourier_rejects_partial_domains_invalid_support_and_poles(self):
+        for expression, error in (
+            ('inverse_fourier_transform(Piecewise((1,w>0)),w,t)', 'intervalo de la inversa'),
+            ('dtft(1,n,w,3,2)', 'límites enteros ordenados'),
+            ('dtft(1/(n-1),n,w,-1,1)', 'polo'),
+            ('dtft(Piecewise((1,n<0),(2,n>0)),n,w)', 'extensión finita'),
+            ('fourier_transform(1/t,t,w)', 'polo'),
+            ('inverse_fourier_transform(1/w,w,t)', 'eje imaginario'),
+        ):
+            with self.subTest(expression=expression), self.assertRaisesRegex(ValueError, error):
+                self.run_cas(expression)
+        self.assertIsNone(self.state['ans'])
+        self.run_cas('assume(t>0)')
+        with self.assertRaisesRegex(ValueError, 'restringe la coordenada'):
+            self.run_cas('fourier_transform(exp(-t),t,w)')
+
+    def test_fourier_special_function_result_survives_sheet_serialization(self):
+        import math
+        from scipy.integrate import quad
+        from signallab_pc.symbolic import W
+        spectrum = self.run_cas('fourier_transform(exp(-t^4),t,w)')
+        self.assertTrue(spectrum.has(sp.meijerg))
+        self.assertEqual(self.run_cas('r1'), spectrum)
+        expected = 2*quad(lambda t: math.exp(-t**4)*math.cos(t), 0, math.inf)[0]
+        self.assertAlmostEqual(complex(spectrum.subs(W,1).evalf(17)).real, expected, places=12)
+
+    def test_continuous_fourier_series_keeps_the_exact_coefficient_and_phase(self):
+        from signallab_pc.series_algebra import K
+        from signallab_pc.symbolic import T
+        coeff=self.run_cas('fourier_coefficient(PulseTrain(t,2,1)+1,t,k)')
+        self.assertEqual([sp.simplify(coeff.subs(K,k)) for k in (-1,0,1,2)],
+                         [sp.I/sp.pi,sp.Rational(3,2),-sp.I/sp.pi,0])
+        self.assertEqual(self.run_cas('subst(r1,k,0)'),sp.Rational(3,2))
+        with self.assertRaisesRegex(ValueError,'fuera del dominio'):
+            self.run_cas('subst(r1,k,1/2)')
+        signal=self.run_cas('fourier_series(PulseTrain(t,2,1)+1,t,1)')
+        self.assertEqual(signal,sp.Rational(3,2)+2*sp.sin(sp.pi*T)/sp.pi)
+
+    def test_continuous_series_counts_the_left_boundary_impulse_once(self):
+        result=self.run_cas('fourier_coefficient(ImpulseTrain(t,2),t,k)')
+        self.assertEqual(result,sp.Rational(1,2))
+        phase=self.run_cas('fourier_coefficient(Dirac(t-1/2)+Dirac(t-5/2),t,1,2,1/2)')
+        self.assertEqual(phase,-sp.I/2)
+        for expression,error in (
+            ('fourier_coefficient(exp(-t),t,k)','Indicá T'),
+            ('fourier_coefficient(i/t,t,k,2,-1)','polo no integrable'),
+            ('fourier_coefficient(1/sin(pi*t),t,k,1)','polo no integrable'),
+            ('fourier_coefficient(Piecewise((1,t<1)),t,k,2)','período completo'),
+        ):
+            with self.subTest(expression=expression),self.assertRaisesRegex(ValueError,error):
+                self.run_cas(expression)
+
+    def test_integrable_singularity_recovers_the_missing_dc_coefficient(self):
+        import math
+        from scipy.integrate import quad
+        from signallab_pc.series_algebra import K
+        coefficient=self.run_cas('fourier_coefficient(t^(-1/2),t,k,1)')
+        self.assertEqual(coefficient.subs(K,0),2)
+        numeric=complex(coefficient.subs(K,1).evalf(17))
+        expected=complex(quad(lambda u:2*math.cos(math.tau*u*u),0,1)[0],
+                         quad(lambda u:-2*math.sin(math.tau*u*u),0,1)[0])
+        self.assertLess(abs(expected-numeric),1e-12)
+
+    def test_discrete_series_has_distinct_normalization_and_recovers_one_period(self):
+        from cmath import exp
+        from math import tau
+        from numpy.testing import assert_allclose
+        start=-2**60+3
+        values=[1+1j,2,-3]
+        result=self.run_cas(f'dfs([1+i,2,-3],{start})')
+        expected=[sum(v*exp(-1j*tau*((k*(start+i))%3)/3) for i,v in enumerate(values))/3
+                  for k in range(3)]
+        assert_allclose([complex(v) for v in result[:,1]],expected,atol=2e-14)
+        self.assertEqual(list(result[:,0]),[0,1,2])
+        result=self.run_cas('idfs(r1)')
+        self.assertEqual(list(result[:,0]),list(range(start,start+3)))
+        assert_allclose([complex(v) for v in result[:,1]],values,atol=2e-14)
+        with self.assertRaisesRegex(ValueError,'bins de una DFT'):
+            self.run_cas('idft(r1)')
+
+    def test_cancelled_dtft_keeps_the_previous_result(self):
+        from threading import Event
+        from signallab_pc.jobs import OperationCancelled,bind,clear,observe
+        self.run_cas('7')
+        stop = Event()
+        bind(stop,None)
+        try:
+            with observe(lambda _:stop.set()),self.assertRaises(OperationCancelled):
+                self.run_cas('dtft(n,n,w,-80,80)')
+        finally:
+            clear()
+        self.assertEqual(self.state['ans'],1)
+        self.assertEqual(self.run_cas('ans+1'),8)
+
+    def test_z_of_finite_support_has_the_exact_laurent_expression(self):
+        from signallab_pc.symbolic import N,Z
+        self.assertEqual(self.run_cas('z_transform(Dirac(n-3)+2*Dirac(n+1),n,z,-1,2)'),2*Z)
+        result=self.run_cas('z_transform(sin(pi*(n-4))/(pi*(n-4)),n,z)')
+        self.assertEqual(result,Z**(-4))
+        self.assertEqual(self.run_cas('inverse_z_transform(r2,z,n)'),sp.KroneckerDelta(N,4))
+        self.assertEqual(self.run_cas('inverse_z_transform(1-18/z,z,n)'),sp.KroneckerDelta(N,0)-18*sp.KroneckerDelta(N,1))
+
+    def test_rational_z_inverse_requires_a_roc_and_chooses_the_correct_tail(self):
+        from signallab_pc.symbolic import N
+        with self.assertRaisesRegex(ValueError,'cuarto argumento'):
+            self.run_cas('inverse_z_transform(-18/(z+1),z,n)')
+        right=self.run_cas('inverse_z_transform(-18/(z+1),z,n,right)')
+        left=self.run_cas('inverse_z_transform(-18/(z+1),z,n,left)')
+        self.assertEqual([right.subs(N,k) for k in (-2,-1,0,1,2)],[0,0,0,-18,18])
+        self.assertEqual([left.subs(N,k) for k in (-2,-1,0,1,2)],[-18,18,-18,0,0])
+        with self.assertRaisesRegex(ValueError,'radio coincide'):
+            self.run_cas('inverse_z_transform(-18/(z+1),z,n,1)')
+
+    def test_bilateral_z_preserves_both_roc_edges_and_the_inverse_after_reimport(self):
+        from signallab_pc.cas_import import import_result
+        from signallab_pc.cas_transfer import payload,saved_answer
+        from signallab_pc.result_expressions import check_cas_destination
+        from signallab_pc.symbolic import N,Z
+        answer=calculate({'source':'z_transform((1/2)^n*Step(n)-2^n*Step(-n-1),n,z)','cell':1})
+        value=restore(answer['state']['results']['1'])
+        self.assertEqual(sp.cancel(value-(Z/(Z-sp.Rational(1,2))+Z/(Z-2))),0)
+        condition=restore(answer['domain_condition'])
+        self.assertEqual([condition.subs(Z,k) for k in (sp.Rational(1,2),sp.I,2)], [sp.false,sp.true,sp.false])
+        self.assertEqual(answer['system_context']['roc'],{'mode':'radius','radius':1.25})
+        check_cas_destination(answer,'inverse')
+        record={'cas_answer':saved_answer(answer,answer['state'],1)}
+        self.state=import_result({'cell':1,'payload':payload(record)})['state']
+        self.cell=1
+        self.run_cas('factor(r1)')
+        result=self.run_cas('inverse_z_transform(r2,z,n)')
+        self.assertEqual([result.subs(N,k) for k in (-2,-1,0,1,2)],[-sp.Rational(1,4),-sp.Rational(1,2),1,sp.Rational(1,2),sp.Rational(1,4)])
+        with self.assertRaisesRegex(ValueError,'ROC elegida'):
+            self.run_cas('inverse_z_transform(r2,z,n,3)')
+
+    def test_z_boundary_spectrum_is_available_without_an_open_roc(self):
+        with self.assertRaisesRegex(ValueError,'Podés consultar el espectro con dtft'):
+            self.run_cas('z_transform(sin(0.3*pi*(n-4))/(pi*(n-4)),n,z)')
+        self.assertIsNone(self.state['ans'])
+        conditioned=self.run_cas('z_transform((1/2)^n*Step(n),n,z)')
+        self.assertTrue(conditioned.is_rational_function())
+        with self.assertRaisesRegex(ValueError,'fuera del dominio'):
+            self.run_cas('subst(r2,z,1/4)')
+
+    def test_z_inverse_retains_parameter_assumptions_and_degenerate_coefficients(self):
+        from signallab_pc.symbolic import N
+        self.run_cas('assume(a>0)')
+        self.run_cas('z_transform(a^n*Step(n),n,z)')
+        result=self.run_cas('inverse_z_transform(r2,z,n)')
+        a=sp.Symbol('a',positive=True)
+        self.assertEqual(result.subs(N,2),a**2)
+        self.assertEqual(result.subs(N,-2),0)
+        with self.assertRaisesRegex(ValueError,'fuera del dominio'):
+            self.run_cas('subst(r3,a,-1)')
+        self.run_cas('inverse_z_transform(1/(z^2+(a+1)*z+a),z,n,right)')
+        with self.assertRaisesRegex(ValueError,'fuera del dominio'):
+            self.run_cas('subst(r5,a,1)')
+        repeated=self.run_cas('inverse_z_transform(1/(z+1)^2,z,n,right)')
+        self.assertEqual([repeated.subs(N,k) for k in (1,2,3)],[0,1,-2])
+
+    def test_finite_fourier_commands_preserve_grid_and_phase(self):
+        from cmath import exp
+        from math import tau
+        from numpy.testing import assert_allclose
+        origin=-2**60+3
+        source=[1+1j,2,-3]
+        for length in (2,5,6):
+            with self.subTest(length=length):
+                spectrum=self.run_cas(f'dft([1+i,2,-3],{length},{origin})')
+                bins=list(range(-(length//2),length-length//2))
+                self.assertEqual(list(spectrum[:,0]),bins)
+                expected=[sum(x*exp(-1j*tau*(k*(origin+offset)%length)/length)
+                              for offset,x in enumerate(source[:length])) for k in bins]
+                assert_allclose([complex(x) for x in spectrum[:,1]],expected,atol=2e-14)
+                recovered=self.run_cas('idft(ans)')
+                self.assertEqual(list(recovered[:,0]),list(range(origin,origin+length)))
+                assert_allclose([complex(x) for x in recovered[:,1]],(source+[0]*length)[:length],atol=2e-14)
+
+    def test_sample_record_handoff_preserves_clock_through_save_and_reimport(self):
+        from numpy.testing import assert_allclose
+        from signallab_pc.cas_dft import export_record
+        from signallab_pc.cas_import import import_result
+        from signallab_pc.cas_transfer import payload,saved_answer
+        from signallab_pc.model import Signal
+        from signallab_pc.project import decode
+        source=Signal([2-1j,3,-1],-4,units='índice',metadata={
+            'sample_rate_hz':16.,'time_start_s':-.25,'amplitude_units':'V',
+        })
+        imported=import_result({'cell':1,'payload':payload(source)})
+        transformed=calculate({'cell':2,'source':'dft(r1)','state':imported['state']})
+        self.assertEqual(transformed['result_status'],'approximate')
+        saved=saved_answer(transformed,transformed['state'],2)
+        imported=import_result({'cell':1,'payload':payload({'cas_answer':saved})})
+        recovered=calculate({'cell':2,'source':'idft(r1)','state':imported['state']})
+        model=export_record(saved_answer(recovered,recovered['state'],2))
+        result=decode(model['type'],model['data'])
+        assert_allclose(result.values,source.values,atol=2e-14)
+        self.assertEqual((result.origin,result.units),(source.origin,source.units))
+        for name in ('sample_rate_hz','time_start_s','amplitude_units'):
+            self.assertEqual(result.metadata[name],source.metadata[name])
+
+    def test_finite_fourier_rejects_wrong_signal_roles_and_edited_axes(self):
+        from signallab_pc.cas_import import import_result
+        from signallab_pc.cas_transfer import payload
+        from signallab_pc.model import Signal
+        self.run_cas('dft([4])')
+        with self.assertRaisesRegex(ValueError,'secuencia temporal'):
+            self.run_cas('dft(r1)')
+        with self.assertRaisesRegex(ValueError,'tabla cambió'):
+            self.run_cas('idft(2*r1)')
+        with self.assertRaisesRegex(ValueError,'entero positivo'):
+            self.run_cas('dft([1],0)')
+        with self.assertRaisesRegex(ValueError,'64 bits'):
+            self.run_cas('dft([1],1,10^25)')
+        imported=import_result({'cell':6,'state':self.state,'payload':payload(Signal([1,2,3],-2))})
+        self.state,self.cell=imported['state'],6
+        with self.assertRaisesRegex(ValueError,'bins de una DFT'):
+            self.run_cas('idft(r6)')
+        result=self.run_cas('idft([1,1,1,1])')
+        self.assertEqual([complex(x) for x in result[:,1]],[1,0,0,0])
+
     def test_calculus_and_serialized_pending_result(self):
         x=sp.Symbol('x');self.assertEqual(self.run_cas('diff(sin(x),x)'),sp.cos(x))
         self.assertEqual(self.run_cas('integrate(x^2,x,0,1)'),sp.Rational(1,3));self.assertEqual(self.run_cas('limit(sin(x)/x,x,0)'),1)
         self.assertEqual(self.run_cas('sum(n,n,1,10)'),55)
         pending=self.run_cas('integrate(f(x),x)');self.assertTrue(pending.has(sp.Integral));self.assertEqual(self.run_cas('ans'),pending)
+
+    def test_products_and_series_distinguish_complete_values_from_truncated_expansions(self):
+        from signallab_pc.cas_result_status import reusable_expression
+
+        x=sp.Symbol('x')
+        self.assertEqual(self.run_cas('prod(n+1,n,0,4)'),120)
+        result=calculate({'source':'series(exp(x),x,0,5)','state':self.state,'cell':self.cell+1})
+        series=restore(result['state']['results'][str(self.cell+1)])
+        self.assertEqual(series.removeO(),1+x+x**2/2+x**3/6+x**4/24)
+        self.assertEqual(series.getO(),sp.O(x**5))
+        self.assertEqual(result['result_status'],'asymptotic')
+        self.assertIsNone(reusable_expression(result))
+        historical={**result,'result_status':'exact','encoded_value':result['state']['results'][str(self.cell+1)]}
+        self.assertIsNone(reusable_expression(historical))
+        exact=calculate({'source':'series(x^2,x,0,5)','state':self.state,'cell':self.cell+1})
+        self.assertEqual(exact['result_status'],'exact')
     def test_equations_sets_and_systems(self):
         self.assertEqual(self.run_cas('solve(x^2=1,x)'),sp.FiniteSet(-1,1));self.assertEqual(self.run_cas('solve_real(x^2+1,x)'),sp.EmptySet)
         self.assertEqual(self.run_cas('solve([x+y=3,x-y=1],[x,y])'),sp.FiniteSet((2,1)))
         interval=self.run_cas('solve_real(x>1,x)');self.assertEqual(self.run_cas('ans'),interval)
         self.assertEqual(self.run_cas('solve(sin(x)=0,x)'),self.run_cas('ans'))
+
+    def test_exact_interval_search_checks_closed_endpoints_and_the_original_domain(self):
+        self.assertEqual(self.run_cas('solve_in(sin(x),x,0,2*pi)'), sp.FiniteSet(0, sp.pi, 2*sp.pi))
+        self.assertEqual(self.run_cas('solve_in((x-1)^2/(x-1),x,0,2)'), sp.EmptySet)
+        self.run_cas('assume(x>1)')
+        self.assertEqual(self.run_cas('solve_in(x^2=1,x,0,2)'), sp.EmptySet)
+        self.assertIsInstance(self.run_cas('solve_in(cos(t)=t,t,0,1)'), sp.ConditionSet)
+        with self.assertRaisesRegex(ValueError, 'extremos reales finitos'):
+            self.run_cas('solve_in(t,t,2,0)')
+
+    def test_polynomial_root_multiplicities_reconstruct_the_monic_polynomial(self):
+        z = sp.Symbol('z')
+        roots = self.run_cas('poly_roots((z^2+1)^2*(z-sqrt(2))^3,z)')
+        self.assertEqual(roots, {sp.I: 2, -sp.I: 2, sp.sqrt(2): 3})
+        reconstructed = sp.expand(sp.prod((z-root)**power for root, power in roots.items()))
+        self.assertEqual(reconstructed, sp.expand((z*z+1)**2*(z-sp.sqrt(2))**3))
+        self.assertEqual(self.run_cas('poly_roots((pi*z-1)^2,z)'), {1/sp.pi: 2})
+        self.assertEqual(self.run_cas('poly_roots((z-1)^2/(z-1),z)'), {})
+        with self.assertRaisesRegex(ValueError, 'infinitas raíces'):
+            self.run_cas('poly_roots(0,z)')
+        with self.assertRaisesRegex(ValueError, 'debe ser un polinomio'):
+            self.run_cas('poly_roots(sin(z),z)')
+    def test_polynomial_coefficients_preserve_positions_and_symbolic_division_domain(self):
+        x,a,b=sp.symbols('x a b')
+        self.assertEqual(self.run_cas('coeffs((x-1)^4,x)'),[1,-4,6,-4,1])
+        self.assertEqual(self.run_cas('coeffs(x^3+2*x-3,x)'),[1,0,2,-3])
+        self.assertEqual(self.run_cas('coeffs(0,x)'),[0])
+        self.assertEqual(self.run_cas('coeff(x^2,x,3)'),0)
+        self.assertEqual(self.run_cas('coeff((x+1)*(a*x+b),x,1)'),a+b)
+        self.assertEqual(self.run_cas('collect((x+1)*(a*x+b),x)'),a*x**2+(a+b)*x+b)
+        quotient,remainder=self.run_cas('poly_div(x^2,a*x+1,x)')
+        cell=self.cell
+        self.assertEqual(sp.cancel((a*x+1)*quotient+remainder-x**2),0)
+        self.assertEqual(restore(self.state['result_contexts'][str(cell)]['domain_condition']),sp.Ne(a,0))
+        self.assertEqual(self.run_cas(f'subst(r{cell}[1],a,2)'),sp.Rational(1,4))
+        for invalid in (f'subst(r{cell}[0],a,0)','coeff(sin(x),x,1)','coeff(x^2,x,-1)',
+                        'poly_div(x,0,x)','coeffs(x^1000000000000,x)'):
+            with self.subTest(source=invalid),self.assertRaises((ValueError,MemoryError)):
+                self.run_cas(invalid)
+        self.assertEqual(self.run_cas('div(x^2,a*x+1,x)'),(quotient,remainder))
+        self.assertEqual(restore(self.state['result_contexts'][str(self.cell)]['domain_condition']),sp.Ne(a,0))
+        self.assertEqual(self.run_cas('rem(x^2,a*x+1,x)'),remainder)
+        self.assertEqual(restore(self.state['result_contexts'][str(self.cell)]['domain_condition']),sp.Ne(a,0))
+        self.assertEqual(self.run_cas('div(x^2,x+1)'),(x-1,sp.S.One))
+        self.assertEqual(self.run_cas('div(x^2,a*x+1)'),(0,x**2))
+
+    def test_complex_forms_reconstruct_with_principal_phase_and_preserve_zero_definition(self):
+        self.assertEqual(self.run_cas('rectangular(exp(i*pi/4))'),sp.sqrt(2)/2+sp.I*sp.sqrt(2)/2)
+        for source,expected in (('-1-i',-3*sp.pi/4),('-1+i',3*sp.pi/4),('-2',sp.pi),('2*i',sp.pi/2)):
+            with self.subTest(value=source):
+                modulus,phase=self.run_cas('polar('+source+')')
+                cell=self.cell
+                self.assertEqual(phase,expected)
+                self.assertEqual(self.run_cas(f'simplify(from_polar(r{cell}[0],r{cell}[1])-({source}))'),0)
+                self.assertEqual(modulus,sp.Abs(self.run_cas(source)))
+        self.assertEqual(self.run_cas('from_polar(2,pi/6)'),sp.sqrt(3)+sp.I)
+        self.assertEqual(self.run_cas('polar(0)'),[0,sp.nan])
+        cell=self.cell
+        self.assertEqual(self.run_cas(f'from_polar(r{cell}[0],r{cell}[1])'),0)
+        self.assertEqual(self.run_cas('exponential(0)'),0)
+        for invalid in ('from_polar(-2,0)','from_polar(2,i)','polar(oo)','rectangular([1,2])'):
+            with self.subTest(source=invalid),self.assertRaises(ValueError):
+                self.run_cas(invalid)
+        value=self.run_cas('from_polar(a,b)')
+        cell=self.cell
+        self.assertEqual(sp.simplify(value.subs({sp.Symbol('a'):2,sp.Symbol('b'):sp.pi/6})),sp.sqrt(3)+sp.I)
+        with self.assertRaises(ValueError):self.run_cas(f'subst(r{cell},{{a:-2,b:0}})')
+        result=calculate({'source':'exponential(1+i)','state':self.state,'cell':self.cell+1})
+        self.assertIn('exp(',result['text'])
+        self.assertIn('e^{',result['presentation']['latex'])
+        self.assertEqual(restore(result['state']['results'][str(self.cell+1)]),1+sp.I)
+
+    def test_basic_algebra_and_complex_commands_leave_the_original_domain_intact(self):
+        x=sp.Symbol('x')
+        self.assertEqual(self.run_cas('expand((x+2)*(x-3))'),x*x-x-6)
+        self.assertEqual(self.run_cas('factor(x^2-x-6)'),(x+2)*(x-3))
+        self.assertEqual(self.run_cas('together(1/x+2/x^2)'),(x+2)/x**2)
+        self.assertEqual(self.run_cas('apart(1/(x*(x+1)),x)'),1/x-1/(x+1))
+        for command in ('cancel','simplify'):
+            self.assertEqual(self.run_cas(f'{command}((x^2-1)/(x-1))'),x+1)
+            cell=self.cell
+            self.assertEqual(restore(self.state['result_contexts'][str(cell)]['domain_condition']),sp.Ne(x-1,0))
+            with self.assertRaises(ValueError):self.run_cas(f'subst(r{cell},x,1)')
+        for source,expected in (('abs(3-4*i)',5),('re(3-4*i)',3),('im(3-4*i)',-4),
+                                ('conj(3-4*i)',3+4*sp.I),('arg(-1-i)',-3*sp.pi/4)):
+            self.assertEqual(self.run_cas(source),expected)
+        self.assertEqual(self.run_cas('simplify(exp2trig(2*exp(i*x))-(2*cos(x)+2*i*sin(x)))'),0)
+        self.assertEqual(self.run_cas('simplify(trig2exp(sin(x))-(exp(i*x)-exp(-i*x))/(2*i))'),0)
+
     def test_matrices_and_nested_outputs(self):
         matrix=self.run_cas('A:=matrix([[1,2],[3,4]])');self.assertEqual(matrix,sp.Matrix([[1,2],[3,4]]))
         self.assertEqual(self.run_cas('det(A)'),-2);self.assertEqual(self.run_cas('A[0,1]'),2)

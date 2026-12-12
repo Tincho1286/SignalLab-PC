@@ -166,7 +166,14 @@ class AcquisitionTests(unittest.TestCase):
 
     def test_live_monitor_processes_continuous_blocks_without_recording(self):
         stop = Event()
-        mailbox = DisplayMailbox()
+        publications = []
+
+        class ObservedMailbox(DisplayMailbox):
+            def publish(self, frame):
+                publications.append(frame.block_index)
+                super().publish(frame)
+
+        mailbox = ObservedMailbox()
         # The DDC must preserve phase across both SDR blocks and regenerated
         # tone chunks. A block size other than a multiple of eight matters.
         config = SdrConfiguration(433e6, 8192., buffer_samples=67)
@@ -198,6 +205,7 @@ class AcquisitionTests(unittest.TestCase):
         frame = mailbox.take()
         np.testing.assert_allclose(frame.values, .5, atol=2e-13)
         self.assertEqual(frame.waterfall.shape, (3, 32))
+        self.assertEqual(publications[-1], frame.block_index)
 
     def test_monitor_distinguishes_end_of_source_and_no_recording(self):
         result = acquire(VirtualSdr(self.plan), self.config, AcquisitionOptions(maximum_wall_s=None),
@@ -264,6 +272,73 @@ class AcquisitionTests(unittest.TestCase):
                 self.assertAlmostEqual(result.measurements['digital_power'],.25)
                 self.assertGreaterEqual(result.measurements['average_windows'],4)
                 self.assertLessEqual(result.measurements['average_windows'],4*(1+18*65_536/(rate/15)))
+
+    def test_live_history_keeps_all_fft_windows_and_marks_a_gap_without_erasing_them(self):
+        from signallab_pc.sdr_acquisition import _LiveAnalyzer
+        fs = 8192.
+        context = ExperimentalContext(ExperimentalClock(fs),center_hz=100e6,full_scale=1.)
+        mailbox = DisplayMailbox()
+        plan = StreamingSpectrumPlan(64,0,64,'boxcar')
+        analyzer = _LiveAnalyzer(DisplayOptions(plan,waterfall_rows=8),mailbox,ExecutionContext(),
+                                 paced_history=True)
+        n = np.arange(64)
+        def data(amplitudes):
+            return np.concatenate([a*np.exp(2j*np.pi*n/8)+.01*np.exp(2j*np.pi*n*10/64)
+                                   for a in amplitudes])
+        analyzer.analyze(SampleBlock(data([.2,.3,.4,.5]),0,context))
+        first = mailbox.take()
+        self.assertEqual(first.waterfall.shape,(1,64))
+        self.assertEqual(first.measurements['trace_windows'],4)
+        enbw = fs/64
+        self.assertAlmostEqual(first.waterfall[0,40]*enbw,np.mean(np.square([.2,.3,.4,.5])))
+        self.assertAlmostEqual(first.trace_peak[40]*enbw,.5**2)
+        analyzer.analyze(SampleBlock(data([.1,.2,.3,.4]),272,context,'gap',16))
+        analyzer.publish(final=True)
+        frame = mailbox.take()
+        self.assertEqual(frame.waterfall.shape,(3,64))
+        np.testing.assert_array_equal(frame.waterfall[0],first.waterfall[0])
+        self.assertTrue(np.isnan(frame.waterfall[1]).all())
+        self.assertEqual(frame.measurements['trace_windows'],8)
+        self.assertAlmostEqual(frame.trace_average[40]*enbw,np.mean(np.square([.2,.3,.4,.5,.1,.2,.3,.4])))
+        self.assertAlmostEqual(frame.trace_average[42]*enbw,.01**2)
+        self.assertAlmostEqual(frame.trace_peak[40]*enbw,.5**2)
+        self.assertEqual(frame.measurements['average_windows'],4)
+        analyzer.publish(final=True)
+        self.assertEqual(mailbox.take().waterfall.shape,(3,64))
+        analyzer.analyze(SampleBlock(data([.25]),600,replace(context,center_hz=101e6),'restart',0))
+        analyzer.publish(final=True)
+        self.assertEqual(mailbox.take().waterfall.shape,(1,64))
+
+    def test_automatic_fft_separates_nearby_carriers_without_changing_noise_density(self):
+        from scipy.signal import find_peaks
+        from signallab_pc.sdr_acquisition import _LiveAnalyzer
+
+        fs = 10e6
+        n = np.arange(131072)
+        rng = np.random.default_rng(571)
+        strong, weak = np.array([1200, 1209])*fs/16384
+        values = (.25*np.exp(2j*np.pi*strong*n/fs) + .035*np.exp(2j*np.pi*weak*n/fs)
+                  + .12*(rng.standard_normal(n.size)+1j*rng.standard_normal(n.size)))
+        context = ExperimentalContext(ExperimentalClock(fs), center_hz=100e6, full_scale=1.)
+        frames = []
+        for automatic in (False, True):
+            mailbox = DisplayMailbox()
+            display = DisplayOptions(StreamingSpectrumPlan(1024,512,1024), automatic_fft=automatic)
+            analyzer = _LiveAnalyzer(display, mailbox, ExecutionContext(), snapshot_monitor=True)
+            analyzer.analyze(SampleBlock(values,0,context))
+            analyzer.publish(final=True)
+            frames.append(mailbox.take())
+        coarse, fine = frames
+        self.assertEqual(fine.measurements['fft_length'], 16384)
+        self.assertEqual(fine.measurements['fft_bin_spacing_hz'], fs/16384)
+        for frame, carriers in ((coarse,[strong]),(fine,[strong,weak])):
+            peaks, _ = find_peaks(np.abs(frame.fft), height=.025)
+            np.testing.assert_allclose(frame.frequencies_hz[peaks], carriers, atol=fs/16384, rtol=0)
+        self.assertAlmostEqual(np.abs(fine.fft).max(), .25, delta=.004)
+        self.assertAlmostEqual(coarse.measurements['median_density_dbfs_hz'],
+                               fine.measurements['median_density_dbfs_hz'], delta=1.0)
+        self.assertAlmostEqual(coarse.measurements['median_bin_dbfs']-fine.measurements['median_bin_dbfs'],
+                               10*np.log10(16), delta=1.0)
 
     def test_capture_duration_and_mailbox_conserve_rate_and_detect_baseband_peak(self):
         device = VirtualSdr(self.plan)

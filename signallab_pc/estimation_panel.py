@@ -100,6 +100,9 @@ class EstimationPanel(QWidget):
             for field in signals:
                 field.bind_project(window)
                 self.form.addRow(field)
+            self.help_fields = {f'{prefix}_{name}': control
+                                for prefix, source in (('observed', self.observed), ('desired', self.desired))
+                                for name, control in source.guide_controls().items()}
         advanced = (self.truth,) if task == 'gaussian' else (self.reserve, self.offset)
         self.advanced_options = AdvancedOptions(self.form, advanced)
         self.form.addRow(self.button)
@@ -142,7 +145,9 @@ class EstimationPanel(QWidget):
         self.prior = self._field('Media a priori (opcional)', 'Una entrada por parámetro')
         self.truth = self._field('Parámetro fijo para comparar (opcional)')
         matrices = QTabWidget()
-        self.design, self.noise, self.prior_covariance = (MatrixEditor() for _ in range(3))
+        self.design = MatrixEditor(accessible_name='Matriz de diseño A')
+        self.noise = MatrixEditor(accessible_name='Covarianza del ruido')
+        self.prior_covariance = MatrixEditor(accessible_name='Covarianza a priori')
         for label, field in [('Diseño A', self.design), ('Ruido R', self.noise), ('Previa P', self.prior_covariance)]:
             matrices.addTab(field, label)
         self.form.addRow(matrices)

@@ -131,16 +131,19 @@ def attach_temporal_formula(signal,result,scope=None):
 def add_excitation_formula(signal,system,kind):
     """Use existing inverse engines for compact rational step and impulse responses."""
     if system.sos is not None or max(len(system.a),len(system.b))>5:return signal
+    import sympy as sp
+    from .symbolic import S,Z
+    from .system_algebra import excitation_transform,polynomial
     from .transfer_plane import effective_plane_system
     model=effective_plane_system(system)
     digital=model.domain=='digital'
-    variable='z' if digital else 's'
-    def polynomial(coefficients):
-        order=len(coefficients)-1
-        return '+'.join('('+_literal(value)+')*'+variable+'^('+str(-i if digital else order-i)+')'
-                        for i,value in enumerate(coefficients) if value) or '0'
-    expression='('+polynomial(model.b)+')/('+polynomial(model.a)+')'
-    if kind=='step':expression+='*z/(z-1)' if digital else '/s'
+    variable=Z if digital else S
+    def exact(value):
+        return sp.Rational(repr(float(value.real)))+sp.I*sp.Rational(repr(float(value.imag)))
+    numerator=polynomial(list(map(exact,model.b)),variable)
+    denominator=polynomial(list(map(exact,model.a)),variable)
+    value=variable**model.advance*numerator/denominator
+    expression=str(excitation_transform(value,variable,kind))
     from .symbolic_process import run_request
     request={'operation':'z_inverse_expression' if digital else 'inverse_laplace','expression':expression,
              'roc':'right','laplace_roc':'right','include_samples':False}

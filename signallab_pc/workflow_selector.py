@@ -1,8 +1,10 @@
 """Navigate a calculation by its choices and carry compatible drafts forward."""
 
 from PySide6.QtCore import QPoint, QSignalBlocker, Qt
-from PySide6.QtWidgets import QComboBox, QLabel, QMenu, QSizePolicy, QToolButton, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QComboBox, QHBoxLayout, QLabel, QMenu, QSizePolicy, QToolButton, QVBoxLayout, QWidget
 
+from .calculation_mode import METHOD_GUIDANCE
+from .calculation_mode_input import mount_in_header
 from .tool_catalog import normalized_key
 from .validation import passive_fields
 from .workflow_choices import public_variants, values_for, variant_title
@@ -53,19 +55,21 @@ class WorkflowSelector(QWidget):
         self.current_key = None
         self.memory = {}
         self.selectors = []
+        self.models = (None,None)
+        self.header_groups = []
         self.copy_source = None
         self.compact = False
         self.setObjectName('workflowSelector')
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         outer = QVBoxLayout(self)
-        outer.setContentsMargins(16, 0, 16, 10)
+        outer.setContentsMargins(16, 0, 16, 6)
         self.tray = WrappingRow(self)
         self.tray.setObjectName('workflowTray')
         self.tray.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
         outer.addWidget(self.tray)
         self.flow = self.tray.flow
-        self.flow.setContentsMargins(12, 8, 12, 8)
-        self.flow.setSpacing(10)
+        self.flow.setContentsMargins(8, 4, 8, 4)
+        self.flow.setSpacing(12)
 
         self.copy_button = QToolButton()
         self.copy_button.setObjectName('variantCopyButton')
@@ -74,9 +78,8 @@ class WorkflowSelector(QWidget):
         self.copy_button.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.copy_button.clicked.connect(self.copy_previous_input)
         self.copy_group = QWidget()
-        copy_layout = QVBoxLayout(self.copy_group)
+        copy_layout = QHBoxLayout(self.copy_group)
         copy_layout.setContentsMargins(0, 0, 0, 0)
-        copy_layout.addStretch()
         copy_layout.addWidget(self.copy_button)
         self.short_choice = QToolButton()
         self.short_choice.setObjectName('workflowCompactChoice')
@@ -98,6 +101,7 @@ class WorkflowSelector(QWidget):
             self.entry = entry
             self.build_selectors()
         self.current_key = key
+        self.bind_models()
         self.refresh_choices()
 
     def build_selectors(self):
@@ -107,11 +111,12 @@ class WorkflowSelector(QWidget):
                 widget.hide()
                 widget.deleteLater()
         self.selectors.clear()
+        self.header_groups = [self.header_group(label,index) for index,label in enumerate(('Dirección','Método'))]
         for index, dimension in enumerate(self.entry['dimensions']):
             group = QWidget()
-            layout = QVBoxLayout(group)
+            layout = QHBoxLayout(group)
             layout.setContentsMargins(0, 0, 0, 0)
-            layout.setSpacing(3)
+            layout.setSpacing(5)
             label = QLabel(dimension)
             label.setObjectName('variantCaption')
             combo = WorkflowChoice()
@@ -126,10 +131,86 @@ class WorkflowSelector(QWidget):
             layout.addWidget(combo, 1)
             layout.addWidget(fixed, 1)
             combo.activated.connect(lambda _selection, column=index: self.choose_value(column))
+            if self.entry['title']=='Transformada de Fourier' and index==2:
+                self.flow.addWidget(self.header_groups[1][0])
             self.flow.addWidget(group)
             self.selectors.append((group, combo, fixed))
+        self.flow.addWidget(self.header_groups[0][0])
+        if self.entry['title']!='Transformada de Fourier':
+            self.flow.addWidget(self.header_groups[1][0])
         self.flow.addWidget(self.short_choice)
         self.flow.addWidget(self.copy_group)
+
+    def header_group(self, label, index):
+        group=QWidget()
+        layout=QHBoxLayout(group)
+        layout.setContentsMargins(0,0,0,0)
+        layout.setSpacing(5)
+        title=QLabel(label)
+        title.setObjectName('variantCaption')
+        choice=WorkflowChoice()
+        choice.setObjectName('workflowChoice')
+        choice.setAccessibleName(label)
+        choice.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToContents)
+        if index==1:
+            choice.setToolTip('\n'.join(f'{name}. {text}' for name,text in METHOD_GUIDANCE))
+        title.setBuddy(choice)
+        choice.activated.connect(lambda row: self.choose_header(index, choice.itemText(row)))
+        layout.addWidget(title)
+        layout.addWidget(choice)
+        return group,choice
+
+    def bind_models(self):
+        page=self.window.pages.get(self.window.current_operation)
+        panel=getattr(page,'panel',None)
+        direction,method=None,getattr(panel,'method',None)
+        if not isinstance(method,QComboBox) or not method.property('calculationMethodSelector'):
+            method=None
+        if self.current_key[0]=='transform_lab':
+            direction=panel.mode
+            mount_in_header(direction,row=panel.direction_row)
+        if self.current_key in (('fourier',4),('fourier',5)):
+            direction=page.series_operation
+            method=panel.series_method
+            mount_in_header(direction)
+        if method is not None:
+            mount_in_header(method)
+        models=(direction,method)
+        for before,after in zip(self.models,models,strict=True):
+            if before is not after:
+                if before is not None:before.currentIndexChanged.disconnect(self.refresh_choices)
+                if after is not None:after.currentIndexChanged.connect(self.refresh_choices)
+        self.models=models
+
+    def method_destination(self):
+        title=self.entry['title']
+        values=values_for(self.entry,self.current_key)
+        if title=='Transformada de Fourier':
+            target=(*values[:2],'Fórmula')
+        elif title in ('Convolución','Correlación y autocorrelación') and values[0]=='Continua':
+            target=('Continua','Fórmulas')
+        else:
+            return None
+        return next((key for key,row in self.variants() if row==target),None)
+
+    def header_values(self, index):
+        model=self.models[index]
+        if model is not None and (index==0 or model.property('calculationInput') is not False):
+            return [model.itemText(row) for row in range(model.count())],model.currentText()
+        if index==1:
+            if self.method_destination():
+                return [value for value,_ in METHOD_GUIDANCE],'Numérico'
+            if self.entry['title']=='Transformada de Fourier':
+                return ['Numérico'],'Numérico'
+        return [],''
+
+    def choose_header(self, index, selection):
+        model=self.models[index]
+        if model is not None:
+            model.setCurrentText(selection)
+        elif index==1 and selection!='Numérico' and (target:=self.method_destination()):
+            self.select(target)
+            self.models[1].setCurrentText(selection)
 
     def variants(self):
         public = public_variants(self.entry)
@@ -138,8 +219,8 @@ class WorkflowSelector(QWidget):
         # Historical sessions can still show the study that was saved with them.
         return self.entry['variants']
 
-    def refresh_choices(self):
-        if not self.selectors:
+    def refresh_choices(self, *_):
+        if not self.selectors and not any(self.models):
             self.hide()
             return
         values = values_for(self.entry, self.current_key)
@@ -155,13 +236,28 @@ class WorkflowSelector(QWidget):
             combo.setVisible(adjustable)
             fixed.setText(values[index])
             fixed.setVisible(not adjustable)
-            group.setVisible(not self.compact)
+            # Laplace and Z use the live direction and method on their main page.
+            show_route_choice=self.current_key[0]!='transform_lab'
+            group.setVisible(show_route_choice and not self.compact)
+        for index,(group,choice) in enumerate(self.header_groups):
+            labels,selected=self.header_values(index)
+            with QSignalBlocker(choice):
+                choice.clear()
+                choice.addItems(labels)
+                choice.setCurrentText(selected)
+            choice.setEnabled(len(labels)>1)
+            if index==1:
+                fixed_dft=len(labels)==1 and values and values[0]=='DFT / FFT'
+                choice.setToolTip('DFT/FFT se calcula numéricamente a partir del registro.' if fixed_dft else
+                                   '\n'.join(f'{name}. {text}' for name,text in METHOD_GUIDANCE))
+            group.setVisible(bool(labels) and not self.compact)
         title = variant_title(self.entry, self.current_key)
-        self.short_choice.setText(title)
+        selection=[selected for index in range(2) if (selected:=self.header_values(index)[1])]
+        self.short_choice.setText(' · '.join([title,*selection]))
         self.short_choice.setToolTip('Cambiar operación o método · ' + title)
         self.short_choice.setVisible(self.compact)
         self.update_copy_visibility()
-        self.setVisible(len(available) > 1)
+        self.setVisible(len(available) > 1 or any(self.header_values(i)[0] for i in range(2)))
         self.flow.invalidate()
         self.tray.reserve_rows()
 
@@ -179,12 +275,24 @@ class WorkflowSelector(QWidget):
     def prepare_short_menu(self):
         menu = self.short_choice.menu()
         menu.clear()
-        for key, _ in self.variants():
+        variants=self.variants()
+        for key, _ in variants if len(variants)>1 else ():
             action = menu.addAction(variant_title(self.entry,key))
             action.setData(key)
             action.setCheckable(True)
             action.setChecked(key == self.current_key)
             action.triggered.connect(lambda _checked=False, target=key: self.select(target))
+        for index,label in enumerate(('Dirección','Método')):
+            choices,selected=self.header_values(index)
+            if index==1 and choices==['Numérico']:
+                menu.addAction('Método · Numérico').setEnabled(False)
+            elif len(choices)>1:
+                submenu=menu.addMenu(label)
+                for value in choices:
+                    action=submenu.addAction(value)
+                    action.setCheckable(True)
+                    action.setChecked(value==selected)
+                    action.triggered.connect(lambda _checked=False,i=index,v=value: self.choose_header(i,v))
         if self.copy_source is not None:
             menu.addSeparator()
             menu.addAction('Usar entrada anterior', self.copy_previous_input)
@@ -205,8 +313,8 @@ class WorkflowSelector(QWidget):
         if self.short_choice.isVisible():
             self.short_choice.showMenu()
             return
-        for _, combo, _ in self.selectors:
-            if combo.isVisible():
+        for combo in [*(row[1] for row in self.selectors),*(row[1] for row in self.header_groups)]:
+            if combo.isVisible() and combo.isEnabled():
                 combo.setFocus()
                 combo.showPopup()
                 break
@@ -217,7 +325,7 @@ class WorkflowSelector(QWidget):
         previous = variant_title(self.entry, self.current_key)
         source = self.window.pages.get(self.window.current_operation)
         route = self.window.route_for_key(key)
-        existed = route in self.window.pages
+        existed = self.window.has_tool_draft(route)
         self.window.open_tool(route)
         target = self.window.pages.get(route)
         if source is None or target is None or source is target:
@@ -263,5 +371,8 @@ class WorkflowSelector(QWidget):
     def reset(self):
         self.clear_copy()
         self.memory.clear()
+        for model in self.models:
+            if model is not None:model.currentIndexChanged.disconnect(self.refresh_choices)
+        self.models = (None,None)
         self.entry = self.current_key = None
         self.hide()

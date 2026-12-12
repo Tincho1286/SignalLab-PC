@@ -253,12 +253,15 @@ def sequence_formula(signal, *, circular=False, correlation=False, name='y'):
 def stored(signal):
     operation=signal.metadata.get('operation')
     if signal.domain=='discrete' and signal.step==1:
+        if signal.full_definition and operation in ('time_shift','time_reversal','scale','even_odd_decomposition'):return None
         if operation in ('correlation','linear_cross_correlation'):
             return sequence_formula(signal,circular=bool(signal.metadata.get('circular')),correlation=True)
         if operation in ('linear_convolution','circular_convolution','block_convolution','sum','signal_product','signal_taper','scale',
+                         'time_shift','time_reversal','even_odd_decomposition',
                          'hilbert_fft','resample_rational'):
-            return sequence_formula(signal,circular=operation in ('circular_convolution','hilbert_fft'),
-                                    name=signal.metadata.get('hilbert_symbol','y') if operation=='hilbert_fft' else 'y')
+            name=signal.metadata.get('hilbert_symbol','y') if operation=='hilbert_fft' else 'y'
+            if operation=='even_odd_decomposition':name='q' if signal.metadata.get('component','impar' if signal.name.endswith('impar') else 'par')=='impar' else 'p'
+            return sequence_formula(signal,circular=operation in ('circular_convolution','hilbert_fft'),name=name)
         if operation in ('windowed_impulse','fir_window'):
             return sequence_formula(signal,name='h' if operation=='windowed_impulse' else 'w')
     if operation in ('DTFT','CTFT_rectangle','energy_density','spectral_density','continuous_series_synthesis',

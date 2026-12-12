@@ -66,6 +66,17 @@ class SdrBurstDialog(QDialog):
         for button in (self.run,cancel):
             button.setAutoDefault(False);actions.flow.addWidget(button)
         self.mode.currentIndexChanged.connect(self.refresh)
+        self.help_fields = {
+            'tx_destination': self.mode, 'tx_hardware': self.hardware, 'tx_network_type': self.network_type,
+            'tx_host': self.network_host, 'tx_port': self.network_port, 'tx_driver': self.network_driver,
+            'tx_source': self.pick, 'tx_center': self.center, 'tx_max': self.maximum, 'tx_gain': self.gain,
+            'tx_bandwidth': self.bandwidth, 'tx_antenna': self.antenna, 'tx_channel': self.channel,
+            'tx_channel_choice': self.channel_choices,
+        }
+        from .operation_guides import operation_guides
+
+        guide, = operation_guides()['sdr_capture', 0]
+        guide.describe_controls(self.help_fields)
         self.refresh()
 
     def field(self,label,text):

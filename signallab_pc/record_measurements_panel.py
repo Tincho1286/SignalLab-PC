@@ -17,7 +17,7 @@ class RecordMeasurePanel(QWidget):
         from .choice_buttons import ChoiceButtons
         root=QVBoxLayout(self);root.setContentsMargins(0,0,0,0);split=QSplitter(Qt.Orientation.Horizontal);split.setChildrenCollapsible(False);root.addWidget(split,1)
         controls=QWidget();left=QVBoxLayout(controls);self.calculate_button=QPushButton('Medir registro');self.calculate_button.setObjectName('primary');self.calculate_button.clicked.connect(self.calculate);left.addWidget(self.calculate_button)
-        self.domain=QComboBox();self.domain.addItems(['Discreta','Continua']);left.addWidget(ChoiceButtons(self.domain))
+        self.domain=QComboBox();self.domain.addItems(['Discreta','Continua']);self.domains=ChoiceButtons(self.domain);left.addWidget(self.domains)
         self.discrete_source=LocalInput('Entrada x[n]','discrete');self.continuous_source=LocalInput('Entrada x(t)','continuous')
         for source in (self.discrete_source,self.continuous_source):
             source.bind_project(window);left.addWidget(source)
@@ -53,6 +53,8 @@ class RecordMeasurePanel(QWidget):
         self.low.setText(self._limits[index][0]);self.high.setText(self._limits[index][1]);self.discrete_source.setVisible(index==0);self.continuous_source.setVisible(index==1)
         for field,label in [(self.low,'Desde'),(self.high,'Hasta')]:form.labelForField(field).setText(label+(' · índice n' if index==0 else ' · tiempo en la unidad de entrada'))
         self.note.setText('Ambos índices son inclusivos. Los cruces se informan en la muestra donde cambia el nivel.' if index==0 else 'El intervalo debe incluir al menos dos puntos del registro. Se integra la interpolación lineal entre ellos.')
+        self.help_fields = {**self.source.guide_controls(), 'source': self.source,
+                            'discrete_domain': self.domains.buttons[0], 'continuous_domain': self.domains.buttons[1]}
 
     def calculate(self):
         try:

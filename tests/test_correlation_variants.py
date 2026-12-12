@@ -7,11 +7,32 @@ from signallab_pc.engine import ExpressionError, evaluate_expression
 from signallab_pc.model import Signal
 from signallab_pc.operations import correlation
 from signallab_pc.continuous import periodic_correlation
-from signallab_pc.symbolic import execute,parse,TAU
+from signallab_pc.symbolic import execute,parse,T,TAU
 
 def temporal(values,origin=0,step=.25):return Signal(values,origin,step,'s','x','continuous')
 
 class CorrelationVariantsTests(unittest.TestCase):
+    def test_periodic_algebraic_correlations_use_only_matching_harmonics(self):
+        from signallab_pc.cas_engine import restore
+        cases=(
+            ('cos(2*pi*t)','cos(2*pi*t)', '1',sp.cos(2*sp.pi*TAU)/2),
+            ('2+3*exp(i*2*pi*t)+exp(-i*2*pi*t)',
+             '1+i*exp(i*2*pi*t)+2*exp(i*4*pi*t)','1',2-3*sp.I*sp.exp(2*sp.pi*sp.I*TAU)),
+            ('cos(2*pi*t)','cos(4*pi*t)','1',sp.S.Zero),
+            ('exp(i*pi*t)','2*exp(i*pi*t)','4',8*sp.exp(sp.I*sp.pi*TAU)),
+        )
+        for left,right,period,expected in cases:
+            with self.subTest(left=left,right=right,period=period):
+                result=execute(dict(operation='continuous_correlation',left=left,right=right,period=period))
+                self.assertTrue(result['evaluated'])
+                self.assertIn('ortogonalidad',result['scope'])
+                self.assertEqual(sp.simplify(restore(result['cas_encoded'])-expected),0)
+        pending=execute(dict(operation='continuous_correlation',left='ImpulseTrain(t,1)',
+                             right='cos(2*pi*t)',period='1'))
+        self.assertFalse(pending['evaluated'])
+        self.assertIn('Integral(',pending['result'])
+        self.assertNotIn('ortogonalidad',pending['scope'])
+
     def test_discrete_circular_origins_against_definition(self):
         x=Signal([1+2j,3,-1,2j],-3);h=Signal([2,-1j,1,4],2)
         result=correlation(x,h,circular=True)
@@ -56,12 +77,53 @@ class CorrelationVariantsTests(unittest.TestCase):
         self.assertTrue(result['evaluated']);self.assertEqual(sp.simplify(parse(result['result'])+sp.I*sp.pi*sp.cos(TAU)),0)
 
     def test_exported_overlap_bounds_sample_the_triangle(self):
+        from signallab_pc.cas_engine import restore
+        from signallab_pc.cas_import import import_result
+        from signallab_pc.cas_transfer import payload
+        from signallab_pc.result_expressions import expression_result
+
         pulse = 'Heaviside(t)-Heaviside(t-1)'
-        result = execute(dict(operation='continuous_correlation', left=pulse, right=pulse))
+        result = execute(dict(operation='continuous_correlation', left=pulse, right=pulse, plot_window=[]))
         for name in ('Min(', 'Max('):
             self.assertIn(name, result['result'])
-        sampled = sample_continuous(result['result'].replace('tau', 't'), -2, .25, 17)
+            self.assertNotIn(name, result['display_result'])
+        record = {'result': result}
+        expression = expression_result(record)
+        self.assertEqual(expression.source, result['display_result'])
+        plotted = parse(result['plot']['expression']).subs(T, TAU)
+        self.assertEqual(sp.simplify(sp.piecewise_fold(plotted - parse(expression.source))), 0)
+        sampled = sample_continuous(expression.source.replace('tau', 't'), -2, .25, 17)
         np.testing.assert_allclose(sampled.values, np.maximum(0, 1-abs(sampled.axis)))
+        imported = restore(import_result({'payload': payload(record), 'cell': 1})['encoded_value'])
+        tau = next(iter(imported.free_symbols))
+        expected = sp.Piecewise((1 + tau, (-1 < tau) & (tau <= 0)),
+                                (1 - tau, (0 < tau) & (tau < 1)), (0, True))
+        difference = sp.piecewise_fold(imported - expected)
+        pieces = difference.as_expr_set_pairs(domain=sp.S.Reals)
+        self.assertEqual(sp.Union(*(domain for _, domain in pieces)), sp.S.Reals)
+        for branch, domain in pieces:
+            if isinstance(domain, sp.FiniteSet):
+                for point in domain:
+                    self.assertEqual(branch.subs(tau, point), 0)
+            else:
+                self.assertEqual(sp.simplify(branch), 0)
+
+    def test_shifted_unequal_rectangles_keep_conjugation_and_exact_overlap(self):
+        spec = dict(left='Step(t-3)-Step(t-6)', right='2*i*(Step(t+1)-Step(t))', causal=False)
+        # [3,6] intersects [t,t+1] for convolution and [tau-1,tau]
+        # for correlation. The complex amplitude is conjugated only in the latter.
+        for operation, variable, edges, weights in (
+            ('continuous_convolution', T, (2,3,5,6), (T-2, 1, 6-T)),
+            ('continuous_correlation', TAU, (3,4,6,7), (3-TAU, -1, TAU-7)),
+        ):
+            with self.subTest(operation=operation):
+                result = execute(dict(spec, operation=operation))
+                intervals = [(2*sp.I*weight, (lo < variable) & (variable <= hi))
+                             for weight, lo, hi in zip(weights, edges, edges[1:])]
+                exact = sp.Piecewise(*intervals, (0, True))
+                shown = parse(result['display_result'])
+                self.assertFalse(shown.has(sp.Min, sp.Max))
+                self.assertEqual(sp.simplify(sp.piecewise_fold(shown - exact)), 0)
 
     def test_ordered_extrema_with_scalars_three_arguments_and_real_powers(self):
         n = np.arange(-2, 3)

@@ -134,11 +134,15 @@ class TheoryPanel(QWidget):
     @staticmethod
     def search_entry(section):
         title = normalize(section['title'])
-        aliases = tuple(normalize(alias) for alias in section.get('search_aliases', []))
-        keywords = normalize(' '.join((section.get('original_title', ''), section['topic'], section['category'], *aliases)))
+        original = section.get('original_title','').removeprefix('Ejemplo: ')
+        aliases = tuple(normalize(alias) for alias in (original,*section.get('search_aliases', ())) if alias)
+        keywords = normalize(' '.join((section['topic'], section['category'], *aliases)))
         body = [name + ' ' + value for name, value in section['blocks']]
         body.extend(form['syntax'] for form in section.get('forms', []))
-        body.extend(guide.title + ' ' + guide.summary for guide in section.get('operations', ()))
+        body.extend(name + ' ' + meaning for name, meaning in section.get('workflow_settings', {}).values())
+        for guide in section.get('operations', ()):
+            body.append(guide.title + ' ' + guide.summary)
+            body.extend(name + ' ' + value for name, value in guide.field_rows())
         return section, title, aliases, keywords, normalize(' '.join(body))
 
     def select_topic(self, item, *_):
@@ -374,6 +378,8 @@ class TheoryPanel(QWidget):
         featured = (operation.diagram if operation is not None else '') or (context.diagram if context is not None else '')
         if featured:
             illustrations = sorted(illustrations, key=lambda diagram: diagram[0] != featured)
+        figure_sections = operation.figure_sections if operation is not None else {}
+        illustrated = set()
         self.diagram_descriptions = [(title, caption) for title, _, caption in illustrations]
         is_guide = section.get('field_reference', False)
         forms = section.get('forms',[])
@@ -382,7 +388,7 @@ class TheoryPanel(QWidget):
         def append_forms():
             for form in forms:
                 title, syntax = form['title'], form['syntax']
-                add_heading(title)
+                add_heading(title, 'form:'+syntax)
                 body.append(f'<p><code>{html.escape(syntax)}</code></p>')
                 lines = [syntax]
                 for name, meaning in form['arguments']:
@@ -398,39 +404,47 @@ class TheoryPanel(QWidget):
         def append_illustrations(indices):
             for index in indices:
                 title,picture,caption=illustrations[index]
+                illustrated.add(index)
                 url=QUrl(f'help-diagram-{index}');self.text.document().addResource(QTextDocument.ResourceType.ImageResource,url,picture)
                 width=min(680,max(120,self.text.viewport().width()-50));height=round(picture.height()*width/picture.width())
-                add_heading(title, 'diagrams' if is_guide and index == 0 else None)
+                add_heading(title, 'diagrams' if is_guide and 'diagrams' not in self.guide_anchors else None)
                 body.append(f'<img src="{url.toString()}" width="{width}" height="{height}">'
                             f'<p>{html.escape(caption)} <a href="library:diagram/{index}">Ampliar esquema</a></p>')
 
-        def append_fields(fields):
+        field_count = 0
+        def append_fields(fields, title='Qué cargar en cada campo', *, keys=()):
+            nonlocal field_count
             if not fields:
                 return
-            title = 'Qué cargar en cada campo'
-            add_heading(title, 'fields')
+            add_heading(title, 'fields' if 'fields' not in self.guide_anchors else None)
             body.append('<table width="100%" cellspacing="0" cellpadding="5">')
             for index, (name, meaning) in enumerate(fields):
-                anchor = f'article-field-{index}'
+                anchor = f'article-field-{field_count}'
+                field_count += 1
                 self.guide_anchors.setdefault('field:'+normalize(name), anchor)
+                if keys:
+                    self.guide_anchors['workflow-field:'+keys[index]] = anchor
                 body.append(f'<tr><td width="30%" valign="top"><a name="{anchor}"></a><b>{html.escape(name)}</b></td>'
-                            f'<td valign="top">{html.escape(meaning)}</td></tr>')
+                            f'<td valign="top">{html.escape(meaning).replace(chr(10), "<br>")}</td></tr>')
             body.append('</table>')
             form_blocks.append((title,'\n\n'.join(name+'\n'+meaning for name,meaning in fields)))
 
-        def append_block(title,content):
-            chapter = {'Cómo interpretar la salida': 'results', 'Resultados': 'results',
-                       'Parámetros de entrada': 'fields'}.get(title) if is_guide else None
-            add_heading(title, chapter)
+        def append_content(title, content):
             if title=='Relación matemática':
                 for line in content.splitlines():
                     if line.strip():body.append(self.text._render_formula(line) or '<p>'+html.escape(line)+'</p>')
             else:
                 for paragraph in re.split(r'\n\s*\n', content.strip()):
                     if paragraph:body.append('<p>'+html.escape(paragraph).replace('\n','<br>')+'</p>')
+
+        def append_block(title,content):
+            chapter = {'Cómo interpretar la salida': 'results', 'Resultados': 'results',
+                       'Parámetros de entrada': 'fields'}.get(title) if is_guide else None
+            add_heading(title, chapter)
+            append_content(title,content)
         if is_guide:
             from .library_articles import article_chapters
-            from .library_fields import field_rows
+            from .library_fields import calculation_method_rows, field_rows
             general, details = article_chapters(section['blocks'])
             heading = 'Qué calcula'
             purpose = general.get('purpose', '')
@@ -445,25 +459,25 @@ class TheoryPanel(QWidget):
             if purpose:
                 append_block(heading,purpose)
             notes = operation.input_notes if operation is not None else ''
-            fields = operation.field_rows() if operation is not None else []
+            groups = operation.grouped_field_rows() if operation is not None else []
+            if method_rows:=calculation_method_rows(self.selected_route):
+                append_fields(method_rows,'Método en el encabezado')
             if notes:
                 append_block('Parámetros de entrada', notes)
-            if fields or not notes:
-                append_fields(fields or field_rows(self.selected_route))
+            if groups:
+                for title, rows in groups:
+                    append_fields(rows, title)
+            elif not notes:
+                append_fields(field_rows(self.selected_route))
             if usage:
                 append_block('Cómo preparar el cálculo',usage)
             details = [(title,content) for title,content in details
                        if content not in (purpose,usage,reading,limits)]
-            if details:
-                add_heading('Método y convenciones')
-                for title,content in details:
-                    body.append('<h3>'+html.escape(title)+'</h3>')
-                    if title=='Relación matemática':
-                        for line in content.splitlines():
-                            if line.strip():body.append(self.text._render_formula(line) or '<p>'+html.escape(line)+'</p>')
-                    else:
-                        body.append('<p>'+html.escape(content).replace('\n','<br>')+'</p>')
-            append_illustrations(range(len(illustrations)))
+            for title,content in details:
+                append_block(title,content)
+                append_illustrations(index for index, (name, _, _) in enumerate(illustrations)
+                                     if figure_sections.get(name) == title and index not in illustrated)
+            append_illustrations(index for index in range(len(illustrations)) if index not in illustrated)
             if reading:
                 append_block('Cómo interpretar la salida',reading)
             if limits:
@@ -483,6 +497,8 @@ class TheoryPanel(QWidget):
         else:
             for index,(title,content) in enumerate(blocks):
                 append_block(title,content)
+                if title == 'Parámetros de entrada' and (settings := section.get('workflow_settings')):
+                    append_fields(list(settings.values()), keys=tuple(settings))
                 if index==0:
                     append_forms()
                     append_illustrations(range(len(illustrations)))
@@ -505,10 +521,15 @@ class TheoryPanel(QWidget):
             add_heading('Temas relacionados')
             blocks.append(('Temas relacionados','\n'.join(title for _,title in section['related'])))
             for identifier,title in section['related']:body.append('<p><a href="library:article/'+identifier+'">'+html.escape(title)+'</a></p>')
-        if section.get('examples'):
+        examples = section.get('examples', ())
+        if operation is not None:
+            linked = section.get('examples_by_operation', {}).get(operation.key)
+            if linked:
+                examples = [item for item in examples if item[0] in linked]
+        if examples:
             add_heading('Ejemplos resueltos')
-            blocks.append(('Ejemplos resueltos','\n'.join(title for _,title in section['examples'])))
-            for example_id,title in section['examples']:body.append('<p><a href="library:example/'+example_id+'">'+html.escape(title)+'</a></p>')
+            blocks.append(('Ejemplos resueltos','\n'.join(title for _,title in examples)))
+            for example_id,title in examples:body.append('<p><a href="library:example/'+example_id+'">'+html.escape(title)+'</a></p>')
         if section.get('route') is not None or section.get('reference'):
             body.append('<p><a href="library:glossary">Consultar el glosario de siglas y términos</a></p>')
         exported = [section['title']]

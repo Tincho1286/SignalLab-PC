@@ -1,0 +1,76 @@
+{
+  "schema": 1,
+  "commit": "5fdef389d2b7857b34d0337531828247b29949c5",
+  "version": "2.9.7",
+  "channel": "preview",
+  "workflow_run_id": 48921642778,
+  "workflow_url": "https://github.com/Tincho1286/SignalLab-PC/actions/runs/48921642778",
+  "workflow_attempt": 1,
+  "tests": {
+    "Windows": 2463,
+    "Linux": 2463
+  },
+  "platforms": {
+    "windows-2022": {
+      "schema": 1,
+      "commit": "5fdef389d2b7857b34d0337531828247b29949c5",
+      "version": "2.9.7",
+      "channel": "preview",
+      "source_fingerprint": "d1b2d604a67670aa4612422c32beceb0bb7ef76b55e00cfaec57c7faf6b64180",
+      "platform": "windows",
+      "files": {
+        "SignalLab-PC-2.9.7.exe": {
+          "sha256": "a383932d2a7b9555e954e37898087cc1ac253e117b192d630d61098fa4b5e13b",
+          "size": 117048438
+        },
+        "SignalLab-PC-2.9.7-setup.exe": {
+          "sha256": "403f1a347a04c3652107553ce2e434c5bd8f6cdb0eeedb376945d978dafa7fb6",
+          "size": 144340407
+        },
+        "installer-windows.json": {
+          "sha256": "a233cefd3fb28e0b2c4e1207a7ee374a04876e086efcbcd52b3570d804f4739b",
+          "size": 13545
+        },
+        "SignalLab-PC-2.9.7-source.zip": {
+          "sha256": "c42ab60190fbc4f3b37482c5beef5d52a0e026f3b99243a592b6aadb3ecde8b2",
+          "size": 16142062
+        }
+      },
+      "installer_sha256": "403f1a347a04c3652107553ce2e434c5bd8f6cdb0eeedb376945d978dafa7fb6",
+      "portable_sha256": "a383932d2a7b9555e954e37898087cc1ac253e117b192d630d61098fa4b5e13b"
+    },
+    "ubuntu-22.04": {
+      "schema": 1,
+      "commit": "5fdef389d2b7857b34d0337531828247b29949c5",
+      "version": "2.9.7",
+      "channel": "preview",
+      "source_fingerprint": "d1b2d604a67670aa4612422c32beceb0bb7ef76b55e00cfaec57c7faf6b64180",
+      "platform": "linux",
+      "files": {
+        "SignalLab-PC-2.9.7-linux-x86_64.tar.gz": {
+          "sha256": "bdcdd31b1528e5ddb6683c4a1c16e97d6b5a99d8dd532f38bc7806195951e605",
+          "size": 164517976
+        },
+        "SignalLab-PC-2.9.7-linux-x86_64.run": {
+          "sha256": "2cebe0fcb296bd60da7053f90cf7a1036fe83cc6d7b97bd82c36427edddf89b6",
+          "size": 389658044
+        },
+        "installer-linux.json": {
+          "sha256": "9cafb722b036ae83736bc26dd348ba25ba1a7702aac965052ba6c3bdd3be7bca",
+          "size": 15506
+        }
+      },
+      "installer_sha256": "2cebe0fcb296bd60da7053f90cf7a1036fe83cc6d7b97bd82c36427edddf89b6",
+      "portable_sha256": "bdcdd31b1528e5ddb6683c4a1c16e97d6b5a99d8dd532f38bc7806195951e605"
+    }
+  },
+  "workflow_jobs": {
+    "engineering-distribution (windows-2022)": "https://github.com/Tincho1286/SignalLab-PC/actions/runs/48921642778/job/150462087774",
+    "engineering-baseline (windows-2022)": "https://github.com/Tincho1286/SignalLab-PC/actions/runs/48921642778/job/150462087778",
+    "engineering-distribution (ubuntu-22.04)": "https://github.com/Tincho1286/SignalLab-PC/actions/runs/48921642778/job/150462087791",
+    "engineering-baseline (ubuntu-22.04)": "https://github.com/Tincho1286/SignalLab-PC/actions/runs/48921642778/job/150462087849",
+    "engineering-quality-gate": "https://github.com/Tincho1286/SignalLab-PC/actions/runs/48921642778/job/150471832424"
+  },
+  "quality_gate_sha256": "01412f2c8c4c692bdeb46fb99a67f7c0c39d950fe4b4b70e6d647b0719c8d126",
+  "physical_hardware": "pending"
+}

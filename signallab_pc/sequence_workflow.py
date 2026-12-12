@@ -18,6 +18,7 @@ NAMES = {
     'signal_correlation': 'Correlacionar secuencias',
     'signal_window': 'Generar una ventana',
     'signal_taper': 'Aplicar una ventana',
+    'spectral_filter': 'Filtrar en frecuencia por ventanas',
 }
 ARITIES = {**dict.fromkeys(NAMES, (2,)), 'signal_gain': (1,), 'signal_window': (0,)}
 _WINDOW_KEYS = frozenset(key for _, key in WINDOWS)
@@ -51,6 +52,10 @@ def _pair(value, label):
 
 
 def parameters(operation, options):
+    if operation=='spectral_filter':
+        if options.keys()-{'window_length'}:raise ValueError('Indicá solamente la longitud de la ventana FFT.')
+        from .experimental_signal import MAX_BLOCK_SAMPLES
+        return {'window_length':integer(options.get('window_length',1024),'Longitud FFT',minimum=2,maximum=MAX_BLOCK_SAMPLES//2)}
     if operation == 'signal_window':
         return _window_settings(options)
     if operation == 'signal_taper':
@@ -85,6 +90,9 @@ def window_units(units):
 
 def accepts_source(operation, info, position, options=None):
     temporal = info['kind'] == 'signal' and info.get('domain') == 'discrete' and info.get('data_kind') == 'temporal'
+    if operation=='spectral_filter' and position==1:
+        return (info['kind']=='signal' and info.get('domain')=='frequency' and info.get('units')=='rad/muestra'
+                and info.get('data_kind') in ('frequency_response','frequency_values'))
     if not temporal or operation != 'signal_taper' or position != 1:
         return temporal
     return info.get('units') == 'n' and window_units(info.get('comparison_traits', (None,))[0])
@@ -131,11 +139,20 @@ def plan_step(operation, options, inputs):
                       comparison_traits=(None, WINDOW_NORMALIZATION, None, None, None))
         return output, 8192+64*count, 0
     if not all(accepts_source(operation, entry, index) for index, entry in enumerate(inputs)):
+        if operation=='spectral_filter':raise ValueError('Conectá muestras temporales discretas y H en rad/muestra.')
         if operation == 'signal_taper':
             raise ValueError('Conectá una secuencia temporal discreta y una ventana de coeficientes adimensionales.')
         raise ValueError('Conectá secuencias temporales discretas. Los coeficientes espectrales necesitan una inversa.')
     output = dict(inputs[0])
     output.pop('experimental_reference', None)
+    if operation=='spectral_filter':
+        from .spectral_filter_workflow import response_grid
+        from .system_clock import input_period_clock,validate_period
+        response=inputs[1];response_grid(response['count'],response['step'])
+        clock=input_period_clock(validate_period(response.get('response_period_s')),output.get('physical_clock') or {},output['count'])
+        output['physical_clock']={key:clock[key] for key in ('sample_rate_hz','time_start_s') if key in clock}
+        output['comparison_traits']=(output['comparison_traits'][0],None,None,None,None)
+        return output,4096+64*output['count'],sum(4096+16*entry['count'] for entry in inputs)
     if len(inputs) == 1:
         output['comparison_traits'] = (output['comparison_traits'][0], None, None, None, None)
     else:
@@ -157,6 +174,7 @@ def plan_step(operation, options, inputs):
 
 
 def work_bytes(operation, options, inputs, output):
+    if operation=='spectral_filter':return 160*(sum(entry['count'] for entry in inputs)+output['count']+options['window_length'])
     arrays = 14 if operation == 'signal_window' else 10
     return 16*arrays*(output['count']+sum(entry['count'] for entry in inputs))
 
@@ -172,6 +190,9 @@ def _gain(source, options):
 
 
 def _pair_result(operation, options, left, right):
+    if operation=='spectral_filter':
+        from .spectral_filter_workflow import finite
+        return finite(left,right,options['window_length'])
     if operation == 'signal_sum':
         return ops.add_sequences(left, right)
     if operation == 'signal_product':

@@ -1,0 +1,204 @@
+{
+  "source": {
+    "commit": "3ccac13dadb8e0c9dc2dbeb170b6aeac6918abb6",
+    "patch_sha256": "394d9f765884dfc10136f2fdf23cb289f199d2cec382dbbbc093dba6d0219495",
+    "untracked_source": {}
+  },
+  "backend": "offscreen",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "python": "3.14.10",
+  "scope": "Desktop execution and publication smoke audit; individual mathematical oracles remain required.",
+  "counts": {
+    "records-delivered": 3
+  },
+  "cases": [
+    {
+      "route": [
+        "multirate_cascade",
+        0
+      ],
+      "case": "cascada-retardo-retencion",
+      "open_ms": 202.32,
+      "calculate_ms": 83.24,
+      "largest_gap_ms": 49.52,
+      "records": [
+        {
+          "kind": "state_space",
+          "title": "Retardo de una muestra",
+          "operation": "Etapa de la cascada",
+          "parents": 0,
+          "states": 1,
+          "inputs": 1,
+          "outputs": 1
+        },
+        {
+          "kind": "state_space",
+          "title": "Ganancia 2",
+          "operation": "Etapa de la cascada",
+          "parents": 0,
+          "states": 1,
+          "inputs": 1,
+          "outputs": 1
+        },
+        {
+          "kind": "signal",
+          "title": "Entrada de demostración",
+          "operation": "Entrada de la cascada",
+          "parents": 0,
+          "samples": 3,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": 10
+        },
+        {
+          "kind": "signal",
+          "title": "u1 · etapa 1",
+          "operation": "Simulación multitasa",
+          "parents": 2,
+          "samples": 3,
+          "origin": 0,
+          "step": 1,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": 10.0
+        },
+        {
+          "kind": "signal",
+          "title": "x1 · etapa 1",
+          "operation": "Simulación multitasa",
+          "parents": 2,
+          "samples": 3,
+          "origin": 0,
+          "step": 1,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": 10.0
+        },
+        {
+          "kind": "signal",
+          "title": "y1 · etapa 1",
+          "operation": "Simulación multitasa",
+          "parents": 2,
+          "samples": 3,
+          "origin": 0,
+          "step": 1,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": 10.0
+        },
+        {
+          "kind": "signal",
+          "title": "u1 · etapa 2",
+          "operation": "Simulación multitasa",
+          "parents": 2,
+          "samples": 5,
+          "origin": 0,
+          "step": 1,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": 20.0
+        },
+        {
+          "kind": "signal",
+          "title": "x1 · etapa 2",
+          "operation": "Simulación multitasa",
+          "parents": 2,
+          "samples": 5,
+          "origin": 0,
+          "step": 1,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": 20.0
+        },
+        {
+          "kind": "signal",
+          "title": "y1 · etapa 2",
+          "operation": "Simulación multitasa",
+          "parents": 2,
+          "samples": 5,
+          "origin": 0,
+          "step": 1,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": 20.0
+        },
+        {
+          "kind": "calculation",
+          "title": "Cascada multitasa",
+          "operation": "Simulación multitasa",
+          "parents": 6
+        }
+      ],
+      "outcome": "records-delivered",
+      "figure_before_open": {
+        "axes": 1,
+        "window": false
+      },
+      "figure_open_ms": 201.96,
+      "figure_axes": 1,
+      "alerts": []
+    },
+    {
+      "route": [
+        "statistical_experiment",
+        "campaign"
+      ],
+      "case": "monte-carlo-bernoulli-extremos",
+      "open_ms": 175.22,
+      "destination": "isolated temporary campaign directory",
+      "calculate_ms": 63.39,
+      "largest_gap_ms": 18.56,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Campaña de Monte Carlo",
+          "operation": "Medir incertidumbre por simulación",
+          "parents": 0
+        },
+        {
+          "kind": "calculation",
+          "title": "Monte Carlo",
+          "operation": "Monte Carlo",
+          "parents": 1
+        }
+      ],
+      "outcome": "records-delivered",
+      "figure_before_open": {
+        "axes": 1,
+        "window": false
+      },
+      "figure_open_ms": 162.43,
+      "figure_axes": 1,
+      "alerts": []
+    },
+    {
+      "route": [
+        "communications",
+        "sweep"
+      ],
+      "case": "barrido-qpsk-sin-ruido",
+      "open_ms": 269.02,
+      "destination": "isolated temporary campaign directory",
+      "calculate_ms": 373.94,
+      "largest_gap_ms": 260.47,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Barrido de comunicaciones",
+          "operation": "Barrido paramétrico",
+          "parents": 0
+        }
+      ],
+      "outcome": "records-delivered",
+      "figure_before_open": {
+        "axes": 0,
+        "window": false
+      },
+      "figure_open_ms": 458.94,
+      "figure_axes": 3,
+      "alerts": []
+    }
+  ]
+}

@@ -174,6 +174,16 @@ class SamplingReferences(unittest.TestCase):
         assert_allclose(result.signal.values.real/1e308, [-1, -1/3, 1/3, 1/3, 1], atol=5e-16)
         self.assertTrue(math.isfinite(result.snr_db))
 
+    def test_quantizer_report_keeps_distinct_effective_levels_in_a_narrow_range(self):
+        from signallab_pc.result_summary import quantization_summary
+
+        low=1.0
+        high=1.0+2.0**-42
+        result=sampling.quantize(Signal([low,high]),2,low,high)
+        rows=dict(quantization_summary(result).sections[0].rows)
+        self.assertEqual(tuple(map(float,rows['Rango efectivo'].split(' a '))),(low,high))
+        self.assertEqual(float(rows['Paso Δ']),(high-low)/3)
+
     def test_signed_fixed_point_rounding_and_saturation_with_exact_errors(self):
         cases = (('0.375', 'round', '1/2', '0010', '-1/8', '0'),
                  ('-0.375', 'round', '-1/2', '1110', '1/8', '0'),
@@ -218,6 +228,23 @@ class FourierReferences(unittest.TestCase):
         expected = [.5*exp(-1j*math.pi*k*.5) for k in range(-3, 4)]
         assert_allclose(coefficients.values, expected, rtol=0, atol=2e-15)
         self.assertEqual(coefficients.metadata['input_dirac_terms'], [[.5, [1.0, 0.0]]])
+
+    def test_discrete_series_requires_a_complete_period_and_uses_explicit_harmonics(self):
+        coefficient=Signal([1j,2,3],-1,units='k',metadata={
+            'operation':'discrete_fourier_series','period_samples':3,'input_origin':-2,
+            'amplitude_units':'V',
+        })
+        output=fourier.synthesize_discrete(coefficient)
+        reference=[sum(v*exp(2j*math.pi*int(k)*int(n)/3) for k,v in zip(coefficient.axis,coefficient.values))
+                   for n in output.axis]
+        assert_allclose(output.values,reference,atol=2e-14)
+        self.assertEqual(output.metadata['amplitude_units'],'V')
+        with self.assertRaisesRegex(ValueError,'coeficientes completos'):
+            fourier.synthesize_discrete(coefficient.copy_with(values=coefficient.values[:-1]))
+        with self.assertRaisesRegex(ValueError,'serie discreta'):
+            fourier.check_series_kind(coefficient,'continuous')
+        with self.assertRaisesRegex(ValueError,'serie continua'):
+            fourier.check_series_kind(coefficient.copy_with(metadata={'operation':'continuous_fourier_series'}),'discrete')
 
     def test_ctft_preserves_dirac_phase_and_complex_weight(self):
         origin, weight = .375, 2-3j

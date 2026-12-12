@@ -90,6 +90,20 @@ def _check_experimental_support(directory):
                     AcquisitionOptions(samples=64),path=path,encoding=IQEncoding('cf64_le'))
     reopened=open_sigmf(path)
     assert receipt.reference==reopened.reference() and receipt.continuity.received_samples==64
+    # Verify that the exact frozen executable can own and release the local
+    # RX mapping, including the multiprocessing resource tracker on POSIX.
+    from multiprocessing.shared_memory import SharedMemory
+    owner=SharedMemory(create=True,size=64)
+    try:
+        attached=SharedMemory(name=owner.name,create=False,track=False)
+        try:
+            owner.buf[:4]=b'IQRX'
+            assert bytes(attached.buf[:4])==b'IQRX'
+        finally:
+            attached.close()
+    finally:
+        owner.close()
+        owner.unlink()
     np.testing.assert_array_equal(reopened.read_signal().values,source.values)
     scope=read_scope(ScopeRequest())
     assert scope.simulated
@@ -185,6 +199,16 @@ def _run(destination, profile):
         report["checks"]["bilinear"] = True
         t = sympy.Symbol("t")
         assert sympy.integrate(t, (t, 0, 1)) == sympy.Rational(1, 2)
+        # CPython imports this stdlib helper from native big-integer code;
+        # the explicit import is also visible to PyInstaller's dependency scan.
+        if sys.version_info >= (3,12):
+            import _pylong
+            assert _pylong is not None
+            assert int(str(10**2000+123)) == 10**2000+123
+        from .symbolic_process import run_request
+        tones=run_request(dict(operation='dtft_expression',expression='sin(pi*n/16+pi/6)+cos(16*pi*n/3+pi/3)+cos(32*pi*n/3+pi/4)',lower='-oo',upper='oo'))
+        assert tones['evaluated'] and tones['method']=='periodic_spectrum'
+        report['checks']['exact_fourier_runtime'] = True
         report["checks"]["symbolic_runtime"] = True
         from .update_manifest import public_key
         from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
@@ -367,7 +391,7 @@ def _run(destination, profile):
         example = next(record for record in guided_example_records() if record['id']=='adc-dac-escalones')
         apply_example(window, example)
         window.show_tool_help(converter_item)
-        assert window.pages['menu','Biblioteca'].guide_context.operation.key=='adquisicion-adc'
+        assert window.pages['menu','Biblioteca'].guide_context.operation.key=='adc-registro'
         report['checks']['packaged_converter_help']=True
         numeric_item=ROUTES['transform_numeric','z']
         example=next(record for record in guided_example_records() if record['id']=='z-inversa-roc-interior-numero')

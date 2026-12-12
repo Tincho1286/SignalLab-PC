@@ -66,6 +66,16 @@ class RawIqDialog(QDialog):
         import_button.clicked.connect(self.confirm);cancel=QPushButton('Cancelar');cancel.clicked.connect(self.reject)
         for button in (import_button,cancel):
             button.setAutoDefault(False);actions.flow.addWidget(button)
+        self.help_fields = {
+            'raw_input': self.input, 'raw_output': self.output, 'raw_representation': self.representation,
+            'raw_code': self.code, 'raw_endian': self.endian, 'raw_rate': self.rate,
+            'raw_center': self.center, 'raw_scale': self.scale, 'raw_offset': self.offset,
+            'raw_units': self.units, 'raw_first': self.first, 'raw_time': self.time,
+        }
+        from .operation_guides import operation_guides
+
+        guide, = operation_guides()['sdr_capture', 0]
+        guide.describe_controls(self.help_fields)
         self.refresh()
 
     def field(self,label,value,*,placeholder=''):

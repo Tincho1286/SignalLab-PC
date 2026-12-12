@@ -15,9 +15,9 @@ PARAMETERS={
 ('systems',9):[('Sistema','Transferencia del sistema continuo o discreto. Puede cargarse desde un diseño anterior.'),('Entrada','Impulso, escalón o una señal definida por vos.'),('Duración / muestras','Intervalo mostrado. Si la respuesta continúa después, aumentá el intervalo.'),('Valores anteriores','Entradas y salidas previas al inicio del registro. No equivalen a agregar muestras a la señal de entrada.')],
 ('sampling',0):[('x(t)','Fórmula de la señal continua, con t en segundos.'),('Fs','Cantidad de muestras por segundo. La separación temporal es T=1/Fs.'),('Inicio y cantidad','Instante de la primera muestra y cuántas muestras tomar.')],
 ('sampling',1):[('Frecuencia del tono','Frecuencia de la sinusoidal analizada, en la unidad indicada.'),('Fs','Tasa de muestreo. Distintas sinusoides pueden producir las mismas muestras cuando aparece aliasing.')],
-('sampling',2):[('Factor','Entero que indica cuántas muestras se descartan o se insertan.'),('Método','Diezmar toma una de cada M; expandir inserta ceros; interpolar estima valores. Para evitar aliasing al reducir tasa hace falta filtrado.')],
+('sampling',2):[('Factor M o L','Ingresá un entero positivo. Diezmar por M divide Fs por M. Expandir o interpolar por L multiplica Fs por L.'),('Método','Diezmar conserva una de cada M muestras sin aplicar un filtro. Expandir inserta L−1 ceros entre muestras consecutivas. Interpolar estima esos valores intermedios.'),('Fase local','En Opciones avanzadas del diezmado, elegí la fila de la primera muestra que se conserva. Se cuenta desde 0 y debe ser menor que M y que la longitud del registro. La fase usual es 0.')],
 ('sampling',3):[('Muestras','Valores discretos a partir de los que se estima una curva continua.'),('Tasa e intervalo','La tasa define dónde estaban las muestras; el intervalo define qué parte de la reconstrucción se dibuja.')],
-('sampling',4):[('Bits y rango','Determinan los niveles de amplitud disponibles. Más bits permiten niveles más próximos.'),('Saturación','Los valores que exceden el rango se limitan a sus extremos.'),('SNR','Relación entre la potencia de la señal y la del error de cuantización; no es una medida de frecuencia.')],
+('sampling',4):[('Bits, mínimo y máximo','Entre 1 y 52 bits. El cuantizador uniforme crea 2^bits niveles, con separación Δ igual al ancho del rango dividido por 2^bits−1. Los valores fuera del rango efectivo se saturan.'),('Redondeo o nivel inferior','Redondeo elige el nivel más cercano. Si hay empate, elige el superior. Nivel inferior elige el mayor nivel que no supera el dato, dentro del rango efectivo.'),('Alinear un nivel con cero','En Opciones avanzadas, ajusta el rango efectivo para que un nivel sea cero y conserva el paso Δ. El rango solicitado debe incluir cero.'),('Filas incluidas en SNR','Los extremos son inclusivos y se cuentan desde la primera fila, con número 0. Si se dejan vacíos, usa todo el registro. SNR compara la energía de la señal y la del error firmado e[n]=xq[n]−x[n]. El gráfico y las acciones de resultado incluyen ambas salidas.')],
 ('fourier',0):[('ω inicial / final','Intervalo angular del espectro que se dibuja, en rad/muestra. Un período habitual es de −π a π.'),('Puntos de frecuencia','Cantidad de evaluaciones de la DTFT. Es independiente de la cantidad de muestras de la entrada.'),('Superponer DFT','Añade las muestras de DFT como tallos a la misma curva DTFT; no conecta sus muestras para sustituirla.')],
 ('fourier',7):[('Segmento','Cantidad de muestras por tramo analizado. Tramos más largos separan mejor frecuencias próximas, pero permiten menos promedios.'),('Solapamiento','Cantidad de muestras compartidas entre segmentos consecutivos; debe ser menor que el segmento.'),('Ventana','Ponderación aplicada a cada segmento antes de calcular su espectro.'),('Quitar media','Resta el promedio de cada segmento. Cambia la componente de frecuencia cero y la potencia analizada.')],
 ('frequency_filter',0):[('Valor','Ganancia H dentro de un tramo; puede ser compleja para modificar módulo y fase.'),('Cuando','Condición sobre w, la frecuencia angular. Por ejemplo abs(w) <= pi/4.'),('En los demás casos','Valor fuera de los tramos definidos; cero bloquea esas frecuencias.'),('Inicio, paso y puntos de h','Intervalo temporal de la respuesta al impulso que se aproxima. No son los bordes de la banda de paso.')],
@@ -109,6 +109,27 @@ def _field_rows(route):
     return GUIDES[key]['parameters']
 
 
+def calculation_method_rows(route):
+    if route is None:return []
+    from .calculation_mode import METHOD_GUIDANCE
+    key=tuple(route[1:3])
+    paired=key[0] in ('fourier_symbolic','dtft_symbolic','convolution_algebra','correlation_algebra',
+                      'difference_equation','transform_lab') or key in (
+        ('fourier',4),('fourier',5),('symbolic',4),('expression_measures','interval'),
+        ('expression_measures','periodic'),('fourier',0),('fourier',1),('fourier',3),('inverse_dtft',0),
+        ('basic','continuous_convolve'),('correlation',1))
+    if not paired:
+        return []
+    rows=list(METHOD_GUIDANCE)
+    if key==('transform_lab','laplace'):
+        rows.append(('Directa e inversa','En Directa, indicá la parte real σ de la línea de evaluación dentro de la ROC. En Inversa, cargá una X(s) racional y elegí el intervalo temporal de la rama indicada.'))
+    elif key==('transform_lab','z'):
+        rows.append(('Directa e inversa','En Directa, indicá el radio y el soporte finito de x[n], o cargá una secuencia. En Inversa, cargá una X(z) racional, elegí la ROC y los índices que querés evaluar.'))
+    elif key[0] in ('fourier_symbolic','dtft_symbolic','inverse_dtft') or key in (('fourier',0),('fourier',1),('fourier',3)):
+        rows.append(('Entrada','Fórmula usa una definición matemática. Muestras usa un registro y calcula numéricamente. Para evaluar una fórmula con Numérico, conservá Entrada en Fórmula. La suma numérica de DTFT desde fórmula requiere límites de soporte finitos.'))
+    return rows
+
+
 def field_rows(route):
     rows=_field_rows(route);key=tuple(route[1:3])
     systems=key in {('system_analysis',0),('systems',9),('systems',6),('interconnection',0),('course_tools','gain'),('course_tools','phase'),('sampling',5)} or key[0]=='state_space'
@@ -128,7 +149,7 @@ def field_rows(route):
     if key[0] in ('basic','time_transform','correlation','signal_product','fourier','systems'):
         rows=rows+[('Impulso discreto o continuo','En discreto, impulse(n-a) es la muestra unitaria en n=a. En una entrada temporal continua, DiracDelta(t-a), dirac(t-a) e impulse(t-a) guardan posición y peso, separados de la parte ordinaria; no se fija una altura de muestra. Las operaciones que no admiten distribuciones explican el límite. La página DiracDelta de Funciones de las fórmulas muestra la diferencia con un dibujo de colores.')]
     if key in {('fourier',0),('fourier',1),('fourier',3),('fourier_symbolic',0),('fourier_symbolic',1),('dtft_symbolic',0),('dtft_symbolic',1),('inverse_dtft',0),('basic','dft'),('basic','idft'),('course_tools','fft')}:
-        rows=rows+[('Qué transformada elegir','DFT / FFT calcula N coeficientes de un registro finito. La DTFT usa frecuencia angular continua y se repite cada 2π rad/muestra. Para registros finitos, el espectro de la DTFT es continuo. Fourier continua usa x(t) y Ω en rad/s.'),('Transformada, dirección y cálculo','Elegí estos tres controles debajo del título. Directa recibe una señal e Inversa recibe su espectro o sus coeficientes. Cada cálculo conserva su borrador. En DFT directa, Observación y resolución reúne la ventana, el tramo observado y los puntos de la transformada.')]
+        rows=rows+[('Qué transformada elegir','DFT / FFT calcula N coeficientes de un registro finito. La DTFT usa frecuencia angular continua y se repite cada 2π rad/muestra. Para registros finitos, el espectro de la DTFT es continuo. Fourier continua usa x(t) y Ω en rad/s.'),('Transformada, dirección y método','Elegí estos tres controles debajo del título. Directa recibe una señal e Inversa recibe su espectro o sus coeficientes. Cada cálculo conserva su borrador. La DFT / FFT fija el método en Numérico. En DFT directa, Observación y resolución reúne la ventana, el tramo observado y los puntos de la transformada.')]
     if key==('basic','dft'):
         rows=rows+[('Muestras observadas L','Elegí cuántas muestras iniciales de la señal reciben la ventana. L automático usa todo el registro, limitado a N si elegís un N menor.'),
                    ('Longitud de la DFT N (puntos)','Vacío usa L puntos. Un N mayor que L agrega ceros y acerca los bins. La separación es 2π/N rad/muestra, o Fs/N Hz si se conoce Fs.'),

@@ -38,7 +38,7 @@ class DriverRuntimeTests(TestCase):
                 app = installed/'SignalLab-PC'
                 system = installed/'Windows'
                 with (patch.object(sys,'platform',platform), patch.object(sys,'frozen',True,create=True),
-                      patch.object(sys,'executable',str(app)), patch.dict(os.environ,{'SystemRoot':str(system)})):
+                      patch.object(sys,'executable',str(app)), patch.object(os,'environ',{**os.environ,'SystemRoot':str(system)})):
                     interpreter = root/executable
                     self.assertEqual(sdr_runtime_python(root),interpreter)
                     self.assertIsNone(managed_sdr_root())
@@ -76,7 +76,7 @@ while True:
             executable = Path(sys.executable)
             from signallab_pc.driver_runtime import sdr_runtime_python
             for bundled, candidate in ((False,sdr_runtime_python(root)),(True,executable)):
-                with self.subTest(bundled=bundled), patch.dict(os.environ,{
+                with self.subTest(bundled=bundled), patch.object(os,'environ',{**os.environ,
                     'SIGNALLAB_MANAGED_SDR_RUNTIME':'','SOAPY_SDR_PLUGIN_PATH':'external-plugins',
                 }), patch('signallab_pc.driver_runtime.managed_sdr_root',return_value=root), patch(
                     'signallab_pc.driver_runtime.sdr_runtime_python',return_value=candidate,
@@ -122,7 +122,10 @@ while True:
 
     def test_driver_interpreter_resolution_and_local_admission(self):
         from signallab_pc.driver_runtime import driver_python
-        with patch.dict('os.environ',{},clear=True):
+        # Windows can lose inherited empty environment values when patch.dict
+        # clears and restores the native environment, even after the test ends.
+        # This unit only reads the environment; replace its Python mapping.
+        with patch.object(os,'environ',{}):
             self.assertEqual(driver_python(),str(Path(sys.executable)))
             with patch.object(sys,'frozen',True,create=True):
                 with self.assertRaises(DriverError) as missing:driver_python()
@@ -130,7 +133,7 @@ while True:
                 with self.assertRaises(DriverError):driver_python(sys.executable)
             for name in ('python.exe','missing-relative.exe'):
                 with self.assertRaises(DriverError):driver_python(name)
-        with patch.dict('os.environ',{'SIGNALLAB_DRIVER_PYTHON':sys.executable}):
+        with patch.object(os,'environ',{**os.environ,'SIGNALLAB_DRIVER_PYTHON':sys.executable}):
             self.assertEqual(driver_python(),str(Path(sys.executable)))
         with patch('signallab_pc.driver_runtime.launch_independent',side_effect=OSError('cannot launch')):
             with self.assertRaises(DriverError) as missing:DriverClient(sys.executable)

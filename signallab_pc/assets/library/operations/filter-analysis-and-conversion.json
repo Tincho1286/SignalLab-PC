@@ -1,0 +1,1707 @@
+{
+  "version": 1,
+  "reference_sets": {
+    "filters": [
+      [
+        "MIT 6.341 · Diseño de filtros FIR",
+        "https://ocw.mit.edu/courses/6-341-discrete-time-signal-processing-fall-2005/e3fd3fd602bd9a2c91b063ce4dc8607b_lec09.pdf"
+      ],
+      [
+        "A. V. Oppenheim · Señales y sistemas",
+        "https://ocw.mit.edu/courses/res-6-007-signals-and-systems-spring-2011/"
+      ]
+    ],
+    "iir": [
+      [
+        "MIT 6.341 · Diseño IIR",
+        "https://ocw.mit.edu/courses/6-341-discrete-time-signal-processing-fall-2005/51e3beff8c8ce2289ba292fcdb0040f4_lec08.pdf"
+      ],
+      [
+        "A. V. Oppenheim · Señales y sistemas",
+        "https://ocw.mit.edu/courses/res-6-007-signals-and-systems-spring-2011/"
+      ]
+    ]
+  },
+  "guides": [
+    {
+      "route": [
+        "course_tools",
+        "gain"
+      ],
+      "id": "ganancia-s",
+      "title": "Normalizar ganancia analógica",
+      "summary": "Escalá el numerador para fijar el módulo en una frecuencia de referencia.",
+      "when": {
+        "domain": 0
+      },
+      "fields": {
+        "system_coefficients": "Carga numerador y denominador en el orden del dominio. Conservá los ceros intermedios.",
+        "system_formula": "Permite definir una función racional en s o z. Se obtiene su representación en coeficientes.",
+        "system_formula_input": "Expresión racional con la variable del dominio seleccionado. Los parámetros deben tener valores constantes evaluables.",
+        "b": "Lista de constantes separadas por comas. En continuo, grados descendentes de s; en discreto, potencias ascendentes de z⁻¹ desde la constante.",
+        "a": "Lista de constantes en el mismo orden que b. No uses un denominador nulo. Admite fracciones, pi, notación científica y complejos.",
+        "domain": "Continuo H(s) usa rad/s y polinomios de s. Discreto H(z) usa rad/muestra y coeficientes de z⁻¹.",
+        "omega": "Frecuencia de referencia en rad/s. 0 corresponde a continua.",
+        "target": "Amplitud lineal positiva y finita. Para un objetivo en dB convertí mediante 10^(dB/20)."
+      },
+      "field_labels": {
+        "system_coefficients": "Coeficientes",
+        "system_formula": "Fórmula H",
+        "system_formula_input": "H(s) o H(z)",
+        "b": "Numerador",
+        "a": "Denominador",
+        "domain": "Dominio",
+        "omega": "Frecuencia angular (rad/s o rad/muestra)",
+        "target": "Módulo objetivo"
+      },
+      "field_details": {},
+      "diagram": "Escalar el módulo",
+      "figure_sections": {
+        "Escalar el módulo": "Calcular el factor"
+      },
+      "references": "iir",
+      "blocks": [
+        [
+          "Relación matemática",
+          "G = K*H\nK = M_target/abs(H_ref)"
+        ],
+        [
+          "Calcular el factor",
+          "La operación evalúa la transferencia en el punto de referencia, calcula su módulo actual y obtiene el cociente positivo entre el objetivo y ese módulo. Todos los coeficientes del numerador se multiplican por el mismo factor."
+        ],
+        [
+          "Qué se conserva",
+          "La normalización de ganancia preserva la fase, el denominador, las raíces y la ROC de la transferencia. El módulo completo queda multiplicado por el factor."
+        ]
+      ],
+      "procedure": "Cargá H y elegí la frecuencia de referencia y el módulo positivo. Calculá y verificá el punto en la respuesta.",
+      "reading": "El informe muestra el módulo previo, objetivo y multiplicador. La transferencia resultante se puede reutilizar.",
+      "limits": "La referencia debe ser finita y de módulo distinto de cero. Un cero en esa frecuencia no puede llevarse a una magnitud positiva multiplicando por una constante finita.",
+      "example": "H(s)=1/(s+1), objetivo 2 en Ω=0. |H(0)|=1 y G(s)=2/(s+1)."
+    },
+    {
+      "route": [
+        "course_tools",
+        "gain"
+      ],
+      "id": "ganancia-z",
+      "title": "Normalizar ganancia digital",
+      "summary": "Escalá el numerador para fijar el módulo en una frecuencia de referencia.",
+      "when": {
+        "domain": 1
+      },
+      "fields": {
+        "system_coefficients": "Carga numerador y denominador en el orden del dominio. Conservá los ceros intermedios.",
+        "system_formula": "Permite definir una función racional en s o z. Se obtiene su representación en coeficientes.",
+        "system_formula_input": "Expresión racional con la variable del dominio seleccionado. Los parámetros deben tener valores constantes evaluables.",
+        "b": "Lista de constantes separadas por comas. En continuo, grados descendentes de s; en discreto, potencias ascendentes de z⁻¹ desde la constante.",
+        "a": "Lista de constantes en el mismo orden que b. No uses un denominador nulo. Admite fracciones, pi, notación científica y complejos.",
+        "domain": "Continuo H(s) usa rad/s y polinomios de s. Discreto H(z) usa rad/muestra y coeficientes de z⁻¹.",
+        "omega": "Frecuencia de referencia en rad/muestra. 0 corresponde a continua.",
+        "target": "Amplitud lineal positiva y finita. Para un objetivo en dB convertí mediante 10^(dB/20)."
+      },
+      "field_labels": {
+        "system_coefficients": "Coeficientes",
+        "system_formula": "Fórmula H",
+        "system_formula_input": "H(s) o H(z)",
+        "b": "Numerador",
+        "a": "Denominador",
+        "domain": "Dominio",
+        "omega": "Frecuencia angular (rad/s o rad/muestra)",
+        "target": "Módulo objetivo"
+      },
+      "field_details": {},
+      "diagram": "Escalar el módulo",
+      "figure_sections": {
+        "Escalar el módulo": "Calcular el factor"
+      },
+      "references": "iir",
+      "blocks": [
+        [
+          "Relación matemática",
+          "G = K*H\nK = M_target/abs(H_ref)"
+        ],
+        [
+          "Calcular el factor",
+          "La operación evalúa la transferencia en el punto de referencia, calcula su módulo actual y obtiene el cociente positivo entre el objetivo y ese módulo. Todos los coeficientes del numerador se multiplican por el mismo factor."
+        ],
+        [
+          "Qué se conserva",
+          "La normalización de ganancia preserva la fase, el denominador, las raíces y la ROC de la transferencia. El módulo completo queda multiplicado por el factor."
+        ]
+      ],
+      "procedure": "Cargá H y elegí la frecuencia de referencia y el módulo positivo. Calculá y verificá el punto en la respuesta.",
+      "reading": "El informe muestra el módulo previo, objetivo y multiplicador. La transferencia resultante se puede reutilizar.",
+      "limits": "La referencia debe ser finita y de módulo distinto de cero. Un cero en esa frecuencia no puede llevarse a una magnitud positiva multiplicando por una constante finita.",
+      "example": "H(z)=1/(1-0.5*z^(-1)), objetivo 1 en ω=0. |H(0)|=2 y G(z)=0.5/(1-0.5*z^(-1))."
+    },
+    {
+      "route": [
+        "course_tools",
+        "mapping"
+      ],
+      "id": "bilinear-to-analog",
+      "title": "Mapeo bilineal · Ω continua",
+      "summary": "Relacioná una frecuencia continua, una discreta y el período.",
+      "when": {
+        "method": "bilinear",
+        "direction": "to_analog"
+      },
+      "fields": {
+        "method": "Bilineal transforma todo Ω real a −π<ω<π mediante un arco tangente. Muestreo / invarianza usa ω≡ΩT módulo 2π.",
+        "direction": "Frecuencia continua Ω calcula una preimagen. Frecuencia discreta ω calcula la frecuencia principal. Período T despeja el período que relaciona ambos valores.",
+        "omega": "Ángulo digital entre −π y π, sin incluir los extremos al invertir.",
+        "period": "Período de muestreo real, positivo y finito."
+      },
+      "field_labels": {
+        "method": "Mapeo",
+        "direction": "Obtener",
+        "omega": "ω (rad/muestra)",
+        "period": "T (s)"
+      },
+      "field_details": {},
+      "diagram": "Mapeo y corte efectivo",
+      "figure_sections": {
+        "Mapeo y corte efectivo": "Interpretación del mapeo"
+      },
+      "references": "iir",
+      "blocks": [
+        [
+          "Relación matemática",
+          "Omega = 2*tan(w/2)/T"
+        ],
+        [
+          "Interpretación del mapeo",
+          "La relación no es lineal y los extremos ±π corresponden a frecuencias analógicas infinitas. Para una frecuencia digital dada el período debe ser positivo."
+        ],
+        [
+          "Unidades y orientación",
+          "Ω tiene dimensiones de rad/s, T de segundos y ΩT de radianes por muestra. Una frecuencia discretizada con signo negativo corresponde al otro sentido de rotación del exponencial complejo."
+        ]
+      ],
+      "procedure": "Seleccioná el mapeo y la magnitud a obtener. Completá las dos magnitudes conocidas y la rama cuando corresponda. Calculá.",
+      "reading": "El informe indica el valor obtenido, unidades y rama. Para convertir una transferencia completa usá Conversión analógica / digital.",
+      "limits": "Para despejar T, Ω debe ser distinta de cero y el resultado positivo. En bilineal la inversa requiere −π<ω<π. En muestreo las ramas no determinan una frecuencia original única.",
+      "example": "ω=π/2 y T=1 s → Ω=2 rad/s."
+    },
+    {
+      "route": [
+        "course_tools",
+        "mapping"
+      ],
+      "id": "bilinear-to-digital",
+      "title": "Mapeo bilineal · ω discreta",
+      "summary": "Relacioná una frecuencia continua, una discreta y el período.",
+      "when": {
+        "method": "bilinear",
+        "direction": "to_digital"
+      },
+      "fields": {
+        "method": "Bilineal transforma todo Ω real a −π<ω<π mediante un arco tangente. Muestreo / invarianza usa ω≡ΩT módulo 2π.",
+        "direction": "Frecuencia continua Ω calcula una preimagen. Frecuencia discreta ω calcula la frecuencia principal. Período T despeja el período que relaciona ambos valores.",
+        "analog": "Frecuencia analógica con signo en rad/s.",
+        "period": "Período de muestreo real, positivo y finito."
+      },
+      "field_labels": {
+        "method": "Mapeo",
+        "direction": "Obtener",
+        "analog": "Ω (rad/s)",
+        "period": "T (s)"
+      },
+      "field_details": {},
+      "diagram": "Mapeo y corte efectivo",
+      "figure_sections": {
+        "Mapeo y corte efectivo": "Interpretación del mapeo"
+      },
+      "references": "iir",
+      "blocks": [
+        [
+          "Relación matemática",
+          "w = 2*atan(Omega*T/2)"
+        ],
+        [
+          "Interpretación del mapeo",
+          "La relación no es lineal y los extremos ±π corresponden a frecuencias analógicas infinitas. Para una frecuencia digital dada el período debe ser positivo."
+        ],
+        [
+          "Unidades y orientación",
+          "Ω tiene dimensiones de rad/s, T de segundos y ΩT de radianes por muestra. Una frecuencia discretizada con signo negativo corresponde al otro sentido de rotación del exponencial complejo."
+        ]
+      ],
+      "procedure": "Seleccioná el mapeo y la magnitud a obtener. Completá las dos magnitudes conocidas y la rama cuando corresponda. Calculá.",
+      "reading": "El informe indica el valor obtenido, unidades y rama. Para convertir una transferencia completa usá Conversión analógica / digital.",
+      "limits": "Para despejar T, Ω debe ser distinta de cero y el resultado positivo. En bilineal la inversa requiere −π<ω<π. En muestreo las ramas no determinan una frecuencia original única.",
+      "example": "Ω=2 rad/s y T=1 s → ω=π/2."
+    },
+    {
+      "route": [
+        "course_tools",
+        "mapping"
+      ],
+      "id": "bilinear-period",
+      "title": "Mapeo bilineal · período T",
+      "summary": "Relacioná una frecuencia continua, una discreta y el período.",
+      "when": {
+        "method": "bilinear",
+        "direction": "period"
+      },
+      "fields": {
+        "method": "Bilineal transforma todo Ω real a −π<ω<π mediante un arco tangente. Muestreo / invarianza usa ω≡ΩT módulo 2π.",
+        "direction": "Frecuencia continua Ω calcula una preimagen. Frecuencia discreta ω calcula la frecuencia principal. Período T despeja el período que relaciona ambos valores.",
+        "omega": "Ángulo digital entre −π y π, sin incluir los extremos al invertir.",
+        "analog": "Frecuencia analógica con signo en rad/s."
+      },
+      "field_labels": {
+        "method": "Mapeo",
+        "direction": "Obtener",
+        "omega": "ω (rad/muestra)",
+        "analog": "Ω (rad/s)"
+      },
+      "field_details": {},
+      "diagram": "Mapeo y corte efectivo",
+      "figure_sections": {
+        "Mapeo y corte efectivo": "Interpretación del mapeo"
+      },
+      "references": "iir",
+      "blocks": [
+        [
+          "Relación matemática",
+          "T = 2*tan(w/2)/Omega"
+        ],
+        [
+          "Interpretación del mapeo",
+          "La relación no es lineal y los extremos ±π corresponden a frecuencias analógicas infinitas. Para una frecuencia digital dada el período debe ser positivo."
+        ],
+        [
+          "Unidades y orientación",
+          "Ω tiene dimensiones de rad/s, T de segundos y ΩT de radianes por muestra. Una frecuencia discretizada con signo negativo corresponde al otro sentido de rotación del exponencial complejo."
+        ]
+      ],
+      "procedure": "Seleccioná el mapeo y la magnitud a obtener. Completá las dos magnitudes conocidas y la rama cuando corresponda. Calculá.",
+      "reading": "El informe indica el valor obtenido, unidades y rama. Para convertir una transferencia completa usá Conversión analógica / digital.",
+      "limits": "Para despejar T, Ω debe ser distinta de cero y el resultado positivo. En bilineal la inversa requiere −π<ω<π. En muestreo las ramas no determinan una frecuencia original única.",
+      "example": "ω=π/2 y Ω=2 rad/s → T=1 s."
+    },
+    {
+      "route": [
+        "course_tools",
+        "mapping"
+      ],
+      "id": "impulse-to-analog",
+      "title": "Mapeo por muestreo · Ω continua",
+      "summary": "Relacioná una frecuencia continua, una discreta y el período.",
+      "when": {
+        "method": "impulse",
+        "direction": "to_analog"
+      },
+      "fields": {
+        "method": "Bilineal transforma todo Ω real a −π<ω<π mediante un arco tangente. Muestreo / invarianza usa ω≡ΩT módulo 2π.",
+        "direction": "Frecuencia continua Ω calcula una preimagen. Frecuencia discreta ω calcula la frecuencia principal. Período T despeja el período que relaciona ambos valores.",
+        "omega": "Ángulo digital en rad/muestra.",
+        "period": "Período de muestreo real, positivo y finito.",
+        "branch": "Entero que selecciona Ω=(ω+2πk)/T. k=0 es la rama principal para un ω principal."
+      },
+      "field_labels": {
+        "method": "Mapeo",
+        "direction": "Obtener",
+        "omega": "ω (rad/muestra)",
+        "period": "T (s)",
+        "branch": "Rama entera k"
+      },
+      "field_details": {},
+      "diagram": "Mapeo y corte efectivo",
+      "figure_sections": {
+        "Mapeo y corte efectivo": "Interpretación del mapeo"
+      },
+      "references": "iir",
+      "blocks": [
+        [
+          "Relación matemática",
+          "Omega = (w+2*pi*k)/T"
+        ],
+        [
+          "Interpretación del mapeo",
+          "El mapeo por muestreo repite las frecuencias separadas por 2π/T. Al escoger una rama de la inversa se recupera una de las frecuencias compatibles."
+        ],
+        [
+          "Unidades y orientación",
+          "Ω tiene dimensiones de rad/s, T de segundos y ΩT de radianes por muestra. Una frecuencia discretizada con signo negativo corresponde al otro sentido de rotación del exponencial complejo."
+        ]
+      ],
+      "procedure": "Seleccioná el mapeo y la magnitud a obtener. Completá las dos magnitudes conocidas y la rama cuando corresponda. Calculá.",
+      "reading": "El informe indica el valor obtenido, unidades y rama. Para convertir una transferencia completa usá Conversión analógica / digital.",
+      "limits": "Para despejar T, Ω debe ser distinta de cero y el resultado positivo. En bilineal la inversa requiere −π<ω<π. En muestreo las ramas no determinan una frecuencia original única.",
+      "example": "ω=−π/2, T=1 s, k=1 → Ω=3π/2 rad/s."
+    },
+    {
+      "route": [
+        "course_tools",
+        "mapping"
+      ],
+      "id": "impulse-to-digital",
+      "title": "Mapeo por muestreo · ω discreta",
+      "summary": "Relacioná una frecuencia continua, una discreta y el período.",
+      "when": {
+        "method": "impulse",
+        "direction": "to_digital"
+      },
+      "fields": {
+        "method": "Bilineal transforma todo Ω real a −π<ω<π mediante un arco tangente. Muestreo / invarianza usa ω≡ΩT módulo 2π.",
+        "direction": "Frecuencia continua Ω calcula una preimagen. Frecuencia discreta ω calcula la frecuencia principal. Período T despeja el período que relaciona ambos valores.",
+        "analog": "Frecuencia analógica con signo en rad/s.",
+        "period": "Período de muestreo real, positivo y finito."
+      },
+      "field_labels": {
+        "method": "Mapeo",
+        "direction": "Obtener",
+        "analog": "Ω (rad/s)",
+        "period": "T (s)"
+      },
+      "field_details": {},
+      "diagram": "Mapeo y corte efectivo",
+      "figure_sections": {
+        "Mapeo y corte efectivo": "Interpretación del mapeo"
+      },
+      "references": "iir",
+      "blocks": [
+        [
+          "Relación matemática",
+          "w = Mod(Omega*T+pi,2*pi)-pi"
+        ],
+        [
+          "Interpretación del mapeo",
+          "El mapeo por muestreo repite las frecuencias separadas por 2π/T. Al escoger una rama de la inversa se recupera una de las frecuencias compatibles."
+        ],
+        [
+          "Unidades y orientación",
+          "Ω tiene dimensiones de rad/s, T de segundos y ΩT de radianes por muestra. Una frecuencia discretizada con signo negativo corresponde al otro sentido de rotación del exponencial complejo."
+        ]
+      ],
+      "procedure": "Seleccioná el mapeo y la magnitud a obtener. Completá las dos magnitudes conocidas y la rama cuando corresponda. Calculá.",
+      "reading": "El informe indica el valor obtenido, unidades y rama. Para convertir una transferencia completa usá Conversión analógica / digital.",
+      "limits": "Para despejar T, Ω debe ser distinta de cero y el resultado positivo. En bilineal la inversa requiere −π<ω<π. En muestreo las ramas no determinan una frecuencia original única.",
+      "example": "Ω=3π/2 rad/s y T=1 s → ω=−π/2."
+    },
+    {
+      "route": [
+        "course_tools",
+        "mapping"
+      ],
+      "id": "impulse-period",
+      "title": "Mapeo por muestreo · período T",
+      "summary": "Relacioná una frecuencia continua, una discreta y el período.",
+      "when": {
+        "method": "impulse",
+        "direction": "period"
+      },
+      "fields": {
+        "method": "Bilineal transforma todo Ω real a −π<ω<π mediante un arco tangente. Muestreo / invarianza usa ω≡ΩT módulo 2π.",
+        "direction": "Frecuencia continua Ω calcula una preimagen. Frecuencia discreta ω calcula la frecuencia principal. Período T despeja el período que relaciona ambos valores.",
+        "omega": "Ángulo digital en rad/muestra.",
+        "analog": "Frecuencia analógica con signo en rad/s.",
+        "branch": "Entero que selecciona Ω=(ω+2πk)/T. k=0 es la rama principal para un ω principal."
+      },
+      "field_labels": {
+        "method": "Mapeo",
+        "direction": "Obtener",
+        "omega": "ω (rad/muestra)",
+        "analog": "Ω (rad/s)",
+        "branch": "Rama entera k"
+      },
+      "field_details": {},
+      "diagram": "Mapeo y corte efectivo",
+      "figure_sections": {
+        "Mapeo y corte efectivo": "Interpretación del mapeo"
+      },
+      "references": "iir",
+      "blocks": [
+        [
+          "Relación matemática",
+          "T = (w+2*pi*k)/Omega"
+        ],
+        [
+          "Interpretación del mapeo",
+          "El mapeo por muestreo repite las frecuencias separadas por 2π/T. Al escoger una rama de la inversa se recupera una de las frecuencias compatibles."
+        ],
+        [
+          "Unidades y orientación",
+          "Ω tiene dimensiones de rad/s, T de segundos y ΩT de radianes por muestra. Una frecuencia discretizada con signo negativo corresponde al otro sentido de rotación del exponencial complejo."
+        ]
+      ],
+      "procedure": "Seleccioná el mapeo y la magnitud a obtener. Completá las dos magnitudes conocidas y la rama cuando corresponda. Calculá.",
+      "reading": "El informe indica el valor obtenido, unidades y rama. Para convertir una transferencia completa usá Conversión analógica / digital.",
+      "limits": "Para despejar T, Ω debe ser distinta de cero y el resultado positivo. En bilineal la inversa requiere −π<ω<π. En muestreo las ramas no determinan una frecuencia original única.",
+      "example": "ω=−π/2, Ω=3π/2 rad/s, k=1 → T=1 s."
+    },
+    {
+      "route": [
+        "course_tools",
+        "bandpass_sampling"
+      ],
+      "id": "tasas-pasabanda",
+      "title": "Tasas de muestreo pasabanda",
+      "summary": "Encontrá intervalos de tasas que permiten muestrear una banda real sin plegados superpuestos.",
+      "fields": {
+        "low": "Extremo positivo de frecuencia de la banda, mayor que cero.",
+        "high": "Extremo positivo superior, mayor que ΩL.",
+        "candidate": "Frecuencia angular de muestreo positiva que querés comprobar. Ωs=2πFs. Vacío lista sólo las tasas posibles."
+      },
+      "field_labels": {
+        "low": "Borde inferior ΩL (rad/s)",
+        "high": "Borde superior ΩH (rad/s)",
+        "candidate": "Ωs a consultar (rad/s; opcional)"
+      },
+      "field_details": {},
+      "diagram": "Banda de la señal y frecuencia de muestreo",
+      "figure_sections": {
+        "Banda de la señal y frecuencia de muestreo": "Regiones admisibles"
+      },
+      "references": "iir",
+      "blocks": [
+        [
+          "Relación matemática",
+          "Omega_min = 2*Omega_H/m\nOmega_max = 2*Omega_L/(m-1)"
+        ],
+        [
+          "Regiones admisibles",
+          "Considerá m entero desde 1 hasta floor(ΩH/(ΩH−ΩL)). Cada intervalo es [2ΩH/m,2ΩL/(m−1)]; m=1 no tiene cota superior. La banda real incluye un reflejo de frecuencia negativa. Los extremos de intervalos son contacto teórico."
+        ],
+        [
+          "Elegir tasa con margen",
+          "Una tasa mayor que 2B con B=ΩH−ΩL no es suficiente por sí sola. Debe pertenecer a un intervalo permitido. Los m pares invierten la orientación del espectro plegado en la banda positiva y los m impares la conservan."
+        ]
+      ],
+      "procedure": "Ingresá los bordes de la banda positiva y opcionalmente una tasa candidata. Calculá y leé los intervalos y la zona.",
+      "reading": "El informe muestra las tasas en rad/s, la equivalencia en muestras/s y T. Si la candidata cae estrictamente en un intervalo admisible, la podés cargar en Muestrear una expresión.",
+      "limits": "Se presupone soporte espectral estrictamente limitado, señal real y muestreo uniforme. Los extremos no garantizan margen ni reconstrucción de impulsos en los bordes. Un ADC también debe admitir la banda analógica original.",
+      "example": "ΩL=60 y ΩH=80 rad/s. m=3 admite [160/3,60]; Ωs=56 rad/s tiene margen. Ωs=50 es inválida y Ωs=40 toca un intervalo degenerado."
+    },
+    {
+      "route": [
+        "course_tools",
+        "convert"
+      ],
+      "id": "convertir-impulse",
+      "title": "Invarianza al impulso",
+      "summary": "Convertí una transferencia racional conservando la convención del método elegido.",
+      "when": {
+        "definition": "rational",
+        "method": "impulse"
+      },
+      "fields": {
+        "system_coefficients": "Cargá b y a según el dominio. El orden se indica en la vista de transferencia.",
+        "system_formula": "Permite ingresar una expresión racional en la variable s o z.",
+        "system_formula_input": "Usá la variable correspondiente al dominio de entrada. Las constantes pueden ser fracciones o expresiones con pi.",
+        "b": "Coeficientes en potencias descendentes de s o ascendentes de z⁻¹, según dominio.",
+        "a": "Coeficientes del denominador en el mismo orden; no puede ser nulo.",
+        "domain": "El método de transformación determina el dominio de entrada, H(s) para directa y H(z) para inversa.",
+        "definition": "Transferencia usa un modelo racional en s o z. Respuesta analógica ideal permite cargar una función de Ω y obtener una aproximación FIR.",
+        "method": "Invarianza al impulso toma muestras del impulso continuo; Bilineal sustituye s por una función racional de z; Bilineal inversa invierte esa sustitución; Inversa de invarianza muestra candidatos no únicos.",
+        "period": "Separación temporal positiva entre muestras, en segundos. Fs=1/T.",
+        "analog_cutoffs": "Lista de cortes analógicos separados por coma. Se mapean para comparar frecuencias; no modifican el filtro. Vacío busca cruces de media potencia evaluados numéricamente.",
+        "system_view": "Elegí módulo, fase y retardo, Sólo módulo o Retardo de grupo.",
+        "magnitude_scale": "Lineal representa |H|; dB representa 20 log10(|H|)."
+      },
+      "field_labels": {
+        "system_coefficients": "Coeficientes",
+        "system_formula": "Fórmula H",
+        "system_formula_input": "H(s) o H(z)",
+        "b": "Numerador",
+        "a": "Denominador",
+        "domain": "Dominio",
+        "definition": "Definir filtro como",
+        "method": "Transformación",
+        "period": "Período T (s)",
+        "analog_cutoffs": "Cortes de referencia Ωc (rad/s; opcional)",
+        "system_view": "Vista de la respuesta del sistema",
+        "magnitude_scale": "Escala del módulo"
+      },
+      "field_details": {},
+      "diagram": "Mapeo y corte efectivo",
+      "figure_sections": {
+        "Mapeo y corte efectivo": "Qué hace la transformación"
+      },
+      "references": "iir",
+      "blocks": [
+        [
+          "Relación matemática",
+          "h[n] = T*h_c(n*T)\nz = exp(s*T)"
+        ],
+        [
+          "Qué hace la transformación",
+          "Se toma el valor derecho en n=0 y se conservan los modos exponenciales de la respuesta. El polo p continuo se convierte en exp(pT). La respuesta discreta suma las réplicas del espectro analógico."
+        ],
+        [
+          "Ganancia y ejes",
+          "El informe presenta la transferencia resultante, T y las relaciones entre s y z. Las frecuencias de referencia se convierten por el mapeo; la frecuencia medida de media potencia se obtiene de la respuesta y puede diferir."
+        ]
+      ],
+      "procedure": "Elegí Transferencia y el método. Completá H en el dominio indicado y el período T. Calculá, seleccioná el sistema resultante y consultá su módulo, fase y retardo.",
+      "reading": "Además de los coeficientes, leé las relaciones de frecuencia y la comparación de respuestas. En la inversa de invarianza se ofrecen candidatos y se puede reutilizar cada uno por separado.",
+      "limits": "La entrada debe ser estrictamente propia y tener coeficientes reales. Un término de paso directo Dirac requiere otro tratamiento. Puede haber aliasing; la inversa no es única.",
+      "example": "H(s)=1/(s+1), T=1 s → H(z)=1/(1−exp(−1)z⁻¹)."
+    },
+    {
+      "route": [
+        "course_tools",
+        "convert"
+      ],
+      "id": "convertir-bilinear",
+      "title": "Transformación bilineal",
+      "summary": "Convertí una transferencia racional conservando la convención del método elegido.",
+      "when": {
+        "definition": "rational",
+        "method": "bilinear"
+      },
+      "fields": {
+        "system_coefficients": "Cargá b y a según el dominio. El orden se indica en la vista de transferencia.",
+        "system_formula": "Permite ingresar una expresión racional en la variable s o z.",
+        "system_formula_input": "Usá la variable correspondiente al dominio de entrada. Las constantes pueden ser fracciones o expresiones con pi.",
+        "b": "Coeficientes en potencias descendentes de s o ascendentes de z⁻¹, según dominio.",
+        "a": "Coeficientes del denominador en el mismo orden; no puede ser nulo.",
+        "domain": "El método de transformación determina el dominio de entrada, H(s) para directa y H(z) para inversa.",
+        "definition": "Transferencia usa un modelo racional en s o z. Respuesta analógica ideal permite cargar una función de Ω y obtener una aproximación FIR.",
+        "method": "Invarianza al impulso toma muestras del impulso continuo; Bilineal sustituye s por una función racional de z; Bilineal inversa invierte esa sustitución; Inversa de invarianza muestra candidatos no únicos.",
+        "period": "Separación temporal positiva entre muestras, en segundos. Fs=1/T.",
+        "analog_cutoffs": "Lista de cortes analógicos separados por coma. Se mapean para comparar frecuencias; no modifican el filtro. Vacío busca cruces de media potencia evaluados numéricamente.",
+        "system_view": "Elegí módulo, fase y retardo, Sólo módulo o Retardo de grupo.",
+        "magnitude_scale": "Lineal representa |H|; dB representa 20 log10(|H|)."
+      },
+      "field_labels": {
+        "system_coefficients": "Coeficientes",
+        "system_formula": "Fórmula H",
+        "system_formula_input": "H(s) o H(z)",
+        "b": "Numerador",
+        "a": "Denominador",
+        "domain": "Dominio",
+        "definition": "Definir filtro como",
+        "method": "Transformación",
+        "period": "Período T (s)",
+        "analog_cutoffs": "Cortes de referencia Ωc (rad/s; opcional)",
+        "system_view": "Vista de la respuesta del sistema",
+        "magnitude_scale": "Escala del módulo"
+      },
+      "field_details": {},
+      "diagram": "Mapeo y corte efectivo",
+      "figure_sections": {
+        "Mapeo y corte efectivo": "Qué hace la transformación"
+      },
+      "references": "iir",
+      "blocks": [
+        [
+          "Relación matemática",
+          "s = (2/T)*(z-1)/(z+1)\nw = 2*atan(Omega*T/2)"
+        ],
+        [
+          "Qué hace la transformación",
+          "La sustitución lleva el eje imaginario al círculo unidad. La respuesta es una composición sin sumar réplicas. La correspondencia de frecuencia es no lineal: para conservar un corte digital deseado se puede predeformar la frecuencia analógica."
+        ],
+        [
+          "Ganancia y ejes",
+          "El informe presenta la transferencia resultante, T y las relaciones entre s y z. Las frecuencias de referencia se convierten por el mapeo; la frecuencia medida de media potencia se obtiene de la respuesta y puede diferir."
+        ]
+      ],
+      "procedure": "Elegí Transferencia y el método. Completá H en el dominio indicado y el período T. Calculá, seleccioná el sistema resultante y consultá su módulo, fase y retardo.",
+      "reading": "Además de los coeficientes, leé las relaciones de frecuencia y la comparación de respuestas. En la inversa de invarianza se ofrecen candidatos y se puede reutilizar cada uno por separado.",
+      "limits": "La conversión numérica requiere coeficientes reales. Las frecuencias digitales llegan a ±π sólo como límite de |Ω| creciente.",
+      "example": "H(s)=1/(s+1), T=1 s → H(z)=(1+z⁻¹)/(3−z⁻¹)."
+    },
+    {
+      "route": [
+        "course_tools",
+        "convert"
+      ],
+      "id": "convertir-inverse",
+      "title": "Bilineal inversa",
+      "summary": "Convertí una transferencia racional conservando la convención del método elegido.",
+      "when": {
+        "definition": "rational",
+        "method": "inverse"
+      },
+      "fields": {
+        "system_coefficients": "Cargá b y a según el dominio. El orden se indica en la vista de transferencia.",
+        "system_formula": "Permite ingresar una expresión racional en la variable s o z.",
+        "system_formula_input": "Usá la variable correspondiente al dominio de entrada. Las constantes pueden ser fracciones o expresiones con pi.",
+        "b": "Coeficientes en potencias descendentes de s o ascendentes de z⁻¹, según dominio.",
+        "a": "Coeficientes del denominador en el mismo orden; no puede ser nulo.",
+        "domain": "El método de transformación determina el dominio de entrada, H(s) para directa y H(z) para inversa.",
+        "definition": "Transferencia usa un modelo racional en s o z. Respuesta analógica ideal permite cargar una función de Ω y obtener una aproximación FIR.",
+        "method": "Invarianza al impulso toma muestras del impulso continuo; Bilineal sustituye s por una función racional de z; Bilineal inversa invierte esa sustitución; Inversa de invarianza muestra candidatos no únicos.",
+        "period": "Separación temporal positiva entre muestras, en segundos. Fs=1/T.",
+        "system_view": "Elegí módulo, fase y retardo, Sólo módulo o Retardo de grupo.",
+        "magnitude_scale": "Lineal representa |H|; dB representa 20 log10(|H|)."
+      },
+      "field_labels": {
+        "system_coefficients": "Coeficientes",
+        "system_formula": "Fórmula H",
+        "system_formula_input": "H(s) o H(z)",
+        "b": "Numerador",
+        "a": "Denominador",
+        "domain": "Dominio",
+        "definition": "Definir filtro como",
+        "method": "Transformación",
+        "period": "Período T (s)",
+        "system_view": "Vista de la respuesta del sistema",
+        "magnitude_scale": "Escala del módulo"
+      },
+      "field_details": {},
+      "diagram": "Mapeo y corte efectivo",
+      "figure_sections": {
+        "Mapeo y corte efectivo": "Qué hace la transformación"
+      },
+      "references": "iir",
+      "blocks": [
+        [
+          "Relación matemática",
+          "z = (1+s*T/2)/(1-s*T/2)\nOmega = (2/T)*tan(w/2)"
+        ],
+        [
+          "Qué hace la transformación",
+          "Se deshace la sustitución bilineal manteniendo el mismo T. Un sistema digital en el círculo unitario se evalúa en la frecuencia analógica que corresponde por el arco tangente inverso."
+        ],
+        [
+          "Ganancia y ejes",
+          "El informe presenta la transferencia resultante, T y las relaciones entre s y z. Las frecuencias de referencia se convierten por el mapeo; la frecuencia medida de media potencia se obtiene de la respuesta y puede diferir."
+        ]
+      ],
+      "procedure": "Elegí Transferencia y el método. Completá H en el dominio indicado y el período T. Calculá, seleccioná el sistema resultante y consultá su módulo, fase y retardo.",
+      "reading": "Además de los coeficientes, leé las relaciones de frecuencia y la comparación de respuestas. En la inversa de invarianza se ofrecen candidatos y se puede reutilizar cada uno por separado.",
+      "limits": "El período debe ser el de la conversión que se desea invertir. Una conversión original distinta de la bilineal puede generar otro sistema analógico compatible con la sustitución.",
+      "example": "H(z)=(1+z⁻¹)/(3−z⁻¹), T=1 s → H(s)=1/(s+1)."
+    },
+    {
+      "route": [
+        "course_tools",
+        "convert"
+      ],
+      "id": "convertir-impulse-inverse",
+      "title": "Inversa de invarianza al impulso",
+      "summary": "Convertí una transferencia racional conservando la convención del método elegido.",
+      "when": {
+        "definition": "rational",
+        "method": "impulse_inverse"
+      },
+      "fields": {
+        "system_coefficients": "Cargá b y a según el dominio. El orden se indica en la vista de transferencia.",
+        "system_formula": "Permite ingresar una expresión racional en la variable s o z.",
+        "system_formula_input": "Usá la variable correspondiente al dominio de entrada. Las constantes pueden ser fracciones o expresiones con pi.",
+        "b": "Coeficientes en potencias descendentes de s o ascendentes de z⁻¹, según dominio.",
+        "a": "Coeficientes del denominador en el mismo orden; no puede ser nulo.",
+        "domain": "El método de transformación determina el dominio de entrada, H(s) para directa y H(z) para inversa.",
+        "definition": "Transferencia usa un modelo racional en s o z. Respuesta analógica ideal permite cargar una función de Ω y obtener una aproximación FIR.",
+        "method": "Invarianza al impulso toma muestras del impulso continuo; Bilineal sustituye s por una función racional de z; Bilineal inversa invierte esa sustitución; Inversa de invarianza muestra candidatos no únicos.",
+        "period": "Separación temporal positiva entre muestras, en segundos. Fs=1/T.",
+        "system_view": "Elegí módulo, fase y retardo, Sólo módulo o Retardo de grupo.",
+        "magnitude_scale": "Lineal representa |H|; dB representa 20 log10(|H|)."
+      },
+      "field_labels": {
+        "system_coefficients": "Coeficientes",
+        "system_formula": "Fórmula H",
+        "system_formula_input": "H(s) o H(z)",
+        "b": "Numerador",
+        "a": "Denominador",
+        "domain": "Dominio",
+        "definition": "Definir filtro como",
+        "method": "Transformación",
+        "period": "Período T (s)",
+        "system_view": "Vista de la respuesta del sistema",
+        "magnitude_scale": "Escala del módulo"
+      },
+      "field_details": {},
+      "diagram": "Mapeo y corte efectivo",
+      "figure_sections": {
+        "Mapeo y corte efectivo": "Qué hace la transformación"
+      },
+      "references": "iir",
+      "blocks": [
+        [
+          "Relación matemática",
+          "p_a = (log(p_d)+i*2*pi*k)/T\nr_a = r_d/T"
+        ],
+        [
+          "Qué hace la transformación",
+          "Para cada polo simple p_d y residuo r_d hay infinitas ramas del logaritmo. Se construyen dos selecciones compatibles, emparejando polos y residuos conjugados cuando corresponde."
+        ],
+        [
+          "Ganancia y ejes",
+          "El informe presenta la transferencia resultante, T y las relaciones entre s y z. Las frecuencias de referencia se convierten por el mapeo; la frecuencia medida de media potencia se obtiene de la respuesta y puede diferir."
+        ]
+      ],
+      "procedure": "Elegí Transferencia y el método. Completá H en el dominio indicado y el período T. Calculá, seleccioná el sistema resultante y consultá su módulo, fase y retardo.",
+      "reading": "Además de los coeficientes, leé las relaciones de frecuencia y la comparación de respuestas. En la inversa de invarianza se ofrecen candidatos y se puede reutilizar cada uno por separado.",
+      "limits": "El método admite polos simples separados, sin avances ni parte polinómica directa y sin polos nulos. Las fracciones simples se calculan numéricamente. Los candidatos no determinan una única señal continua.",
+      "example": "H(z)=1/(1−0.5z⁻¹), T=1 s. Rama principal: H(s)=1/(s+log(2)); otra rama reproduce las mismas muestras con oscilación entre ellas."
+    },
+    {
+      "route": [
+        "course_tools",
+        "convert"
+      ],
+      "id": "respuesta-bilinear",
+      "title": "Bilineal de una respuesta ideal",
+      "summary": "Mapeá una respuesta analógica no necesariamente racional y diseñá un FIR finito por ventana.",
+      "when": {
+        "definition": "response",
+        "ideal_method": "bilinear"
+      },
+      "fields": {
+        "definition": "Transferencia usa un modelo racional en s o z. Respuesta analógica ideal permite cargar una función de Ω y obtener una aproximación FIR.",
+        "period": "Separación temporal positiva entre muestras, en segundos. Fs=1/T.",
+        "analog_cutoffs": "Lista de cortes analógicos separados por coma. Se mapean para comparar frecuencias; no modifican el filtro. Vacío busca cruces de media potencia evaluados numéricamente.",
+        "ideal_formula": "Expresión ordinaria de w medida en rad/s. Cargá un módulo complejo o una respuesta por tramos.",
+        "ideal_formula_mode": "Usá una expresión de Ω representada por w.",
+        "ideal_pieces_mode": "Definí bandas de frecuencia y sus valores en amplitud.",
+        "ideal_pieces": "Escribí la expresión de la respuesta para cada condición en w. Se evalúa la primera condición verdadera.",
+        "ideal_other": "Valor de respuesta fuera de los tramos. Indicá 0 para un rechazo ideal.",
+        "ideal_preview": "Revisá los tramos y los límites.",
+        "ideal_method": "Bilineal compone Ha con la tangente; Invarianza al impulso suma réplicas de la banda analógica finita.",
+        "ideal_points": "Cantidad de frecuencias del período usadas para aproximar la inversión. Aumentala ante saltos o bandas estrechas. Debe ser como mínimo la longitud del FIR.",
+        "ideal_length": "Cantidad impar L, como mínimo 3. Se retienen n desde −(L−1)/2 hasta +(L−1)/2 y se agrega ese retardo.",
+        "ideal_window": "Hamming, Hann, Blackman, Kaiser o Rectangular. Ajusta el suavizado y compromiso entre transición, fuga y truncación.",
+        "ideal_beta": "Parámetro real no negativo de Kaiser. Por defecto 5.",
+        "system_view": "Elegí módulo, fase y retardo, Sólo módulo o Retardo de grupo.",
+        "magnitude_scale": "Lineal representa |H|; dB representa 20 log10(|H|)."
+      },
+      "field_labels": {
+        "definition": "Definir filtro como",
+        "period": "Período T (s)",
+        "analog_cutoffs": "Cortes de referencia Ωc (rad/s; opcional)",
+        "ideal_formula": "Ha(jΩ): w representa Ω en rad/s · Fórmula",
+        "ideal_formula_mode": "Fórmula",
+        "ideal_pieces_mode": "Por tramos",
+        "ideal_pieces": "Valor y Cuando",
+        "ideal_other": "En los demás casos",
+        "ideal_preview": "Vista previa",
+        "ideal_method": "Conversión de la respuesta",
+        "ideal_points": "Puntos de la respuesta digital",
+        "ideal_length": "Longitud del FIR (impar)",
+        "ideal_window": "Ventana del FIR",
+        "ideal_beta": "β de la ventana Kaiser",
+        "system_view": "Vista de la respuesta del sistema",
+        "magnitude_scale": "Escala del módulo"
+      },
+      "field_details": {},
+      "diagram": "Mapeo y corte efectivo",
+      "figure_sections": {
+        "Mapeo y corte efectivo": "Conversión de la respuesta"
+      },
+      "references": "iir",
+      "blocks": [
+        [
+          "Relación matemática",
+          "H_d(w) = H_a((2/T)*tan(w/2))"
+        ],
+        [
+          "Conversión de la respuesta",
+          "Se evalúa la expresión analógica a la frecuencia transformada. El mapeo no suma réplicas y excluye las frecuencias digitales que representarían Ω infinita."
+        ],
+        [
+          "Realización mediante ventana",
+          "Se aproxima la DTFT inversa de un período, se retienen L coeficientes y se aplica la ventana. Para la implementación causal se agrega (L−1)/2 muestras de retardo. El FIR aproxima la respuesta ideal; la respuesta muestreada de referencia también se guarda."
+        ]
+      ],
+      "procedure": "Seleccioná Respuesta analógica ideal, definí Ha, el método, T y la rejilla. En invarianza ingresá Ωmáx. Elegí L y ventana y calculá.",
+      "reading": "Leé el FIR obtenido y los resultados de referencia por separado. La gráfica de la respuesta ideal permite evaluar el error de la aproximación; el retardo modifica fase y retardo de grupo.",
+      "limits": "L impar de al menos 3, rejilla suficiente y β no negativo. En invarianza, declarar soporte finito cambia un modelo con soporte infinito; no reconstruye su espectro completo.",
+      "example": "Ha=1, T=1 s, L=5 y rectangular. La inversión produce delta[n], trasladada dos muestras: h=[0,0,1,0,0]."
+    },
+    {
+      "route": [
+        "course_tools",
+        "convert"
+      ],
+      "id": "respuesta-impulse",
+      "title": "Invarianza al impulso de una respuesta ideal",
+      "summary": "Mapeá una respuesta analógica no necesariamente racional y diseñá un FIR finito por ventana.",
+      "when": {
+        "definition": "response",
+        "ideal_method": "impulse"
+      },
+      "fields": {
+        "definition": "Transferencia usa un modelo racional en s o z. Respuesta analógica ideal permite cargar una función de Ω y obtener una aproximación FIR.",
+        "period": "Separación temporal positiva entre muestras, en segundos. Fs=1/T.",
+        "analog_cutoffs": "Lista de cortes analógicos separados por coma. Se mapean para comparar frecuencias; no modifican el filtro. Vacío busca cruces de media potencia evaluados numéricamente.",
+        "ideal_formula": "Expresión ordinaria de w medida en rad/s. Cargá un módulo complejo o una respuesta por tramos.",
+        "ideal_formula_mode": "Usá una expresión de Ω representada por w.",
+        "ideal_pieces_mode": "Definí bandas de frecuencia y sus valores en amplitud.",
+        "ideal_pieces": "Escribí la expresión de la respuesta para cada condición en w. Se evalúa la primera condición verdadera.",
+        "ideal_other": "Valor de respuesta fuera de los tramos. Indicá 0 para un rechazo ideal.",
+        "ideal_preview": "Revisá los tramos y los límites.",
+        "ideal_method": "Bilineal compone Ha con la tangente; Invarianza al impulso suma réplicas de la banda analógica finita.",
+        "ideal_points": "Cantidad de frecuencias del período usadas para aproximar la inversión. Aumentala ante saltos o bandas estrechas. Debe ser como mínimo la longitud del FIR.",
+        "ideal_length": "Cantidad impar L, como mínimo 3. Se retienen n desde −(L−1)/2 hasta +(L−1)/2 y se agrega ese retardo.",
+        "ideal_window": "Hamming, Hann, Blackman, Kaiser o Rectangular. Ajusta el suavizado y compromiso entre transición, fuga y truncación.",
+        "ideal_beta": "Parámetro real no negativo de Kaiser. Por defecto 5.",
+        "system_view": "Elegí módulo, fase y retardo, Sólo módulo o Retardo de grupo.",
+        "magnitude_scale": "Lineal representa |H|; dB representa 20 log10(|H|).",
+        "ideal_support": "Límite positivo de soporte de frecuencia. Las réplicas sólo se suman dentro de ±Ωmáx; una función de soporte infinito quedaría recortada."
+      },
+      "field_labels": {
+        "definition": "Definir filtro como",
+        "period": "Período T (s)",
+        "analog_cutoffs": "Cortes de referencia Ωc (rad/s; opcional)",
+        "ideal_formula": "Ha(jΩ): w representa Ω en rad/s · Fórmula",
+        "ideal_formula_mode": "Fórmula",
+        "ideal_pieces_mode": "Por tramos",
+        "ideal_pieces": "Valor y Cuando",
+        "ideal_other": "En los demás casos",
+        "ideal_preview": "Vista previa",
+        "ideal_method": "Conversión de la respuesta",
+        "ideal_points": "Puntos de la respuesta digital",
+        "ideal_length": "Longitud del FIR (impar)",
+        "ideal_window": "Ventana del FIR",
+        "ideal_beta": "β de la ventana Kaiser",
+        "system_view": "Vista de la respuesta del sistema",
+        "magnitude_scale": "Escala del módulo",
+        "ideal_support": "Ωmáx (rad/s); fuera de ±Ωmáx, Ha = 0"
+      },
+      "field_details": {},
+      "diagram": "Mapeo y corte efectivo",
+      "figure_sections": {
+        "Mapeo y corte efectivo": "Conversión de la respuesta"
+      },
+      "references": "iir",
+      "blocks": [
+        [
+          "Relación matemática",
+          "H_d(w) = Sum(H_a((w+2*pi*k)/T),(k,-oo,oo))"
+        ],
+        [
+          "Conversión de la respuesta",
+          "Se suman las réplicas de la respuesta con soporte declarado. Si TΩmáx supera π, pueden solaparse y cambiar la ganancia digital."
+        ],
+        [
+          "Realización mediante ventana",
+          "Se aproxima la DTFT inversa de un período, se retienen L coeficientes y se aplica la ventana. Para la implementación causal se agrega (L−1)/2 muestras de retardo. El FIR aproxima la respuesta ideal; la respuesta muestreada de referencia también se guarda."
+        ]
+      ],
+      "procedure": "Seleccioná Respuesta analógica ideal, definí Ha, el método, T y la rejilla. En invarianza ingresá Ωmáx. Elegí L y ventana y calculá.",
+      "reading": "Leé el FIR obtenido y los resultados de referencia por separado. La gráfica de la respuesta ideal permite evaluar el error de la aproximación; el retardo modifica fase y retardo de grupo.",
+      "limits": "L impar de al menos 3, rejilla suficiente y β no negativo. En invarianza, declarar soporte finito cambia un modelo con soporte infinito; no reconstruye su espectro completo.",
+      "example": "Ha=1 para |Ω|≤π/2, 0 fuera; T=1 s, L=5, rectangular. Los coeficientes se aproximan a [0,1/π,1/2,1/π,0]."
+    },
+    {
+      "route": [
+        "course_tools",
+        "phase"
+      ],
+      "id": "fase-minima",
+      "title": "Factor de fase mínima y pasa todo",
+      "summary": "Descomponé H(z) en un factor de módulo equivalente y un pasa todo.",
+      "when": {
+        "phase_mode": "factor"
+      },
+      "fields": {
+        "phase_mode": "Fase mínima y pasa todo separa factores; Fase lineal construye un complemento; Compensar módulo y fase diseña un FIR aproximado; Reconstruir módulo y fase obtiene una pareja de respuesta temporal y frecuencial.",
+        "system_coefficients": "Definí b y a en potencias ascendentes de z⁻¹.",
+        "system_formula": "Ingresá una transferencia racional en z.",
+        "system_formula_input": "Expresión en z con constantes evaluables; ejemplo 1-2*z^(-1).",
+        "b": "Coeficientes desde el término constante hacia retardos crecientes de z⁻¹.",
+        "a": "Coeficientes en ese mismo orden. El denominador no puede ser cero.",
+        "system_view": "Elegí módulo, fase y retardo, módulo en dB, retardo de grupo o módulo lineal."
+      },
+      "field_labels": {
+        "phase_mode": "Estudio",
+        "system_coefficients": "Coeficientes",
+        "system_formula": "Fórmula H",
+        "system_formula_input": "H(z)",
+        "b": "Numerador",
+        "a": "Denominador",
+        "system_view": "Vista de la respuesta del sistema"
+      },
+      "field_details": {},
+      "diagram": "Qué no determina el módulo",
+      "figure_sections": {
+        "Qué no determina el módulo": "Reflejar los ceros"
+      },
+      "references": "iir",
+      "blocks": [
+        [
+          "Relación matemática",
+          "H(z) = H_min(z)*A(z)\nC_min(z) = 1/A(z)"
+        ],
+        [
+          "Reflejar los ceros",
+          "Los ceros exteriores se reemplazan por sus recíprocos conjugados 1/conj(z₀), se compensa la ganancia y se retira el desplazamiento temporal. Los polos se conservan. El factor A tiene módulo uno donde las respuestas están definidas."
+        ],
+        [
+          "Realizar el ajuste",
+          "La cascada H·Cmin elimina A y da Hmin. El complemento inverso puede ser no causal. La fase mínima estricta requiere polos estables y ceros dentro del círculo unitario según la interpretación causal."
+        ]
+      ],
+      "procedure": "Cargá H(z), elegí Fase mínima y pasa todo y calculá. Seleccioná Hmin, A o Cmin para ver y reutilizar sus transferencias.",
+      "reading": "El informe muestra las tres funciones y la operación de cascada. El módulo de Hmin coincide con el original. Se indica si el criterio estricto de fase mínima quedó satisfecho.",
+      "limits": "La transferencia nula no tiene fase definida. Reflejar ceros no estabiliza polos ni elimina ceros del círculo unitario.",
+      "example": "H(z)=1−2z⁻¹. El cero exterior 2 se refleja a 1/2, el factor mínimo tiene módulo equivalente y el pasa todo conserva |A|=1."
+    },
+    {
+      "route": [
+        "course_tools",
+        "phase"
+      ],
+      "id": "fase-lineal",
+      "title": "Construir fase lineal",
+      "summary": "Calculá un complemento que al conectarlo en cascada da una fase proporcional a la frecuencia.",
+      "when": {
+        "phase_mode": "linear"
+      },
+      "fields": {
+        "phase_mode": "Fase mínima y pasa todo separa factores; Fase lineal construye un complemento; Compensar módulo y fase diseña un FIR aproximado; Reconstruir módulo y fase obtiene una pareja de respuesta temporal y frecuencial.",
+        "system_coefficients": "Definí b y a en potencias ascendentes de z⁻¹.",
+        "system_formula": "Ingresá una transferencia racional en z.",
+        "system_formula_input": "Expresión en z con constantes evaluables; ejemplo 1-2*z^(-1).",
+        "b": "Coeficientes desde el término constante hacia retardos crecientes de z⁻¹.",
+        "a": "Coeficientes en ese mismo orden. El denominador no puede ser cero.",
+        "system_view": "Elegí módulo, fase y retardo, módulo en dB, retardo de grupo o módulo lineal."
+      },
+      "field_labels": {
+        "phase_mode": "Estudio",
+        "system_coefficients": "Coeficientes",
+        "system_formula": "Fórmula H",
+        "system_formula_input": "H(z)",
+        "b": "Numerador",
+        "a": "Denominador",
+        "system_view": "Vista de la respuesta del sistema"
+      },
+      "field_details": {},
+      "diagram": "Qué no determina el módulo",
+      "figure_sections": {
+        "Qué no determina el módulo": "Sistema y complemento"
+      },
+      "references": "iir",
+      "blocks": [
+        [
+          "Relación matemática",
+          "C(z) = z^(-D)*conjugate(H(1/conjugate(z)))\nG(w) = exp(-i*w*D)*abs(H(w))^2"
+        ],
+        [
+          "Sistema y complemento",
+          "La versión conjugada e invertida temporalmente se combina con un retardo D. Sobre el círculo unitario, la cascada tiene módulo |H|² y fase −ωD donde el módulo es distinto de cero."
+        ],
+        [
+          "Causalidad",
+          "Para un FIR, el retardo puede hacer causal el resultado. En un IIR, los polos recíprocos pueden requerir una ROC bilateral que incluye el círculo unitario. Un retardo finito no elimina una cola anticausal infinita."
+        ]
+      ],
+      "procedure": "Cargá H(z), elegí Fase lineal y calculá. Leé G y el complemento C que se debe conectar en cascada.",
+      "reading": "El informe devuelve las transferencias y el retardo de grupo donde está definido. El módulo se eleva al cuadrado.",
+      "limits": "Los polos sobre o muy próximos al círculo unitario impiden construir una respuesta finita. La transferencia nula no se admite.",
+      "example": "H(z)=1+2z⁻¹. C(z)=2+z⁻¹ y G(z)=2+5z⁻¹+2z⁻², D=1."
+    },
+    {
+      "route": [
+        "course_tools",
+        "phase"
+      ],
+      "id": "fase-compensar",
+      "title": "Compensar módulo y fase con FIR",
+      "summary": "Aproximá una respuesta objetivo compleja en una banda usando un FIR en cascada.",
+      "when": {
+        "phase_mode": "compensate"
+      },
+      "fields": {
+        "phase_mode": "Fase mínima y pasa todo separa factores; Fase lineal construye un complemento; Compensar módulo y fase diseña un FIR aproximado; Reconstruir módulo y fase obtiene una pareja de respuesta temporal y frecuencial.",
+        "system_coefficients": "Definí b y a en potencias ascendentes de z⁻¹.",
+        "system_formula": "Ingresá una transferencia racional en z.",
+        "system_formula_input": "Expresión en z con constantes evaluables; ejemplo 1-2*z^(-1).",
+        "b": "Coeficientes desde el término constante hacia retardos crecientes de z⁻¹.",
+        "a": "Coeficientes en ese mismo orden. El denominador no puede ser cero.",
+        "system_view": "Elegí módulo, fase y retardo, módulo en dB, retardo de grupo o módulo lineal.",
+        "eq_low": "Borde inicial de la banda de ajuste, desde 0 hasta π.",
+        "eq_high": "Borde final mayor que el inicial y hasta π.",
+        "eq_taps": "Número entero de coeficientes L de C(z). Aumentarlo puede mejorar el ajuste a costa de operaciones y memoria.",
+        "eq_delay": "Retardo entero del modelo deseado. El ajuste intenta aproximar la fase −ωD.",
+        "eq_gain": "Amplitud objetivo positiva de la cascada dentro de la banda.",
+        "eq_reg": "Número real no negativo. Penaliza coeficientes grandes y puede mejorar el condicionamiento, a costa de error residual.",
+        "show_all_systems": "Superpone las curvas en la respuesta. La exportación selecciona uno de los sistemas del selector."
+      },
+      "field_labels": {
+        "phase_mode": "Estudio",
+        "system_coefficients": "Coeficientes",
+        "system_formula": "Fórmula H",
+        "system_formula_input": "H(z)",
+        "b": "Numerador",
+        "a": "Denominador",
+        "system_view": "Vista de la respuesta del sistema",
+        "eq_low": "Banda · desde (rad/muestra)",
+        "eq_high": "Banda · hasta (rad/muestra)",
+        "eq_taps": "Coeficientes del compensador FIR",
+        "eq_delay": "Retardo objetivo (muestras)",
+        "eq_gain": "Ganancia objetivo de H·C",
+        "eq_reg": "Regularización λ (0 = sin penalización)",
+        "show_all_systems": "Comparar original, compensado y objetivo"
+      },
+      "field_details": {},
+      "diagram": "Diseñar un compensador FIR",
+      "figure_sections": {
+        "Diseñar un compensador FIR": "Mínimos cuadrados regularizados"
+      },
+      "references": "iir",
+      "blocks": [
+        [
+          "Relación matemática",
+          "G(w) = H(w)*C(w)\nG_obj(w) = K*exp(-i*w*D)"
+        ],
+        [
+          "Mínimos cuadrados regularizados",
+          "Se ajustan los coeficientes de C sobre una rejilla de la banda. El objetivo complejo incluye módulo y fase; añadir λ penaliza la norma de los coeficientes de C."
+        ],
+        [
+          "Evaluación del ajuste",
+          "Se compara el resultado en una rejilla de validación. Los errores máximos y RMS se expresan como fracción de la ganancia objetivo. El ancho de banda y un cero de H dentro de ella pueden limitar la exactitud."
+        ]
+      ],
+      "procedure": "Cargá H(z), elegí la banda, L, D, K y λ. Calculá y compará los errores. Usá C en cascada, o el sistema conjunto cuando esté disponible.",
+      "reading": "El informe muestra los coeficientes de C, respuesta conjunta, errores y máximo módulo del compensador. Si la expansión polinómica pierde precisión, se conserva el compensador y se compara el producto de respuestas.",
+      "limits": "El ajuste es aproximado y los extremos se miden numéricamente. Un objetivo positivo en un cero exacto de la planta no se puede alcanzar por una cascada finita.",
+      "example": "H(z)=2, banda 0…π, L=3, D=1, K=1, λ=0. C≈0.5 z⁻¹, la cascada se aproxima a z⁻¹."
+    },
+    {
+      "route": [
+        "course_tools",
+        "phase"
+      ],
+      "id": "reconstruir-magnitude",
+      "title": "Módulo lineal a fase mínima",
+      "summary": "Reconstruí una respuesta compleja compatible con las hipótesis de fase mínima.",
+      "when": {
+        "phase_mode": "reconstruct",
+        "reconstruction_kind": "magnitude"
+      },
+      "fields": {
+        "phase_mode": "Fase mínima y pasa todo separa factores; Fase lineal construye un complemento; Compensar módulo y fase diseña un FIR aproximado; Reconstruir módulo y fase obtiene una pareja de respuesta temporal y frecuencial.",
+        "reconstruction_kind": "Módulo lineal o en dB reconstruye la fase mínima. Fase desenrollada reconstruye el módulo con referencia conocida.",
+        "reconstruction_source_formula": "Cargá la función del dato conocido en w, rad/muestra.",
+        "reconstruction_source_samples": "Cargá valores reales desde −π hasta π, incluyendo ambos extremos.",
+        "reconstruction_source_file": "Cargá una respuesta de frecuencia uniforme en rad/muestra. Se comprueba el período.",
+        "reconstruction_source_results": "Elegí un registro de módulo o fase ya calculado, compatible con el eje de frecuencia.",
+        "reconstruction_formula_mode": "Escribí el dato conocido en función de w.",
+        "reconstruction_pieces_mode": "Define una expresión y condición para cada tramo del período.",
+        "reconstruction_pieces": "Los tramos definen el valor real de módulo, dB o fase en cada frecuencia.",
+        "reconstruction_other": "Cargá el valor del dato fuera de los tramos explícitos.",
+        "reconstruction_preview": "Revisá la expresión y límites.",
+        "reconstruction_formula": "Módulo real, positivo. Para ceros, el piso opcional puede regularizar el dato.",
+        "reconstruction_samples": "Una lista de valores reales para el período completo.",
+        "reconstruction_count": "Cantidad de frecuencias de la rejilla cerrada. Al menos 3 y extremos consistentes; el motor usa el período sin duplicarlos.",
+        "reconstruction_recent": "Seleccioná una respuesta de frecuencia compatible del proyecto.",
+        "reconstruction_real_half": "Para un registro unilateral de sistema real, completa el módulo par o la fase impar después de retirar el desplazamiento.",
+        "reconstruction_delay": "Entero en muestras. Un retardo agrega −ωd; si la fase conocida incluye el desplazamiento, se retira para reconstruir.",
+        "system_view": "Elegí módulo, fase y retardo, módulo en dB, retardo de grupo o módulo lineal.",
+        "reconstruction_phase": "Constante de fase que se agrega al modelo mínimo; el dato de magnitud no la determina.",
+        "reconstruction_floor": "Límite de amplitud lineal no negativo. Si eleva datos cercanos a cero, el informe declara el cambio."
+      },
+      "field_labels": {
+        "phase_mode": "Estudio",
+        "reconstruction_kind": "Dato conocido",
+        "reconstruction_source_formula": "Expresión",
+        "reconstruction_source_samples": "Muestras",
+        "reconstruction_source_file": "Archivo",
+        "reconstruction_source_results": "Resultados",
+        "reconstruction_formula_mode": "Fórmula",
+        "reconstruction_pieces_mode": "Por tramos",
+        "reconstruction_pieces": "Valor y Cuando",
+        "reconstruction_other": "En los demás casos",
+        "reconstruction_preview": "Vista previa",
+        "reconstruction_formula": "M(ω) · amplitud lineal",
+        "reconstruction_samples": "Valores separados por coma",
+        "reconstruction_count": "Puntos, incluidos −π y π",
+        "reconstruction_recent": "Reutilizar señal",
+        "reconstruction_real_half": "Completar 0…π por simetría real",
+        "reconstruction_delay": "Desplazamiento d · positivo retrasa, negativo adelanta",
+        "system_view": "Vista de la respuesta del sistema",
+        "reconstruction_phase": "Fase constante elegida (rad)",
+        "reconstruction_floor": "Piso del módulo lineal (0 = sin modificar)"
+      },
+      "field_details": {},
+      "diagram": "Qué no determina el módulo",
+      "figure_sections": {
+        "Qué no determina el módulo": "Modelo compatible"
+      },
+      "references": "iir",
+      "blocks": [
+        [
+          "Relación matemática",
+          "log_H(w) = log(M(w))+i*Phi(w)"
+        ],
+        [
+          "Modelo compatible",
+          "La relación entre el logaritmo del módulo y la fase mínima se evalúa mediante la representación cepstral / relación de Hilbert en un período. La magnitud por sí sola no determina factores pasa todo, desplazamientos o fase constante."
+        ],
+        [
+          "Escala y rejilla",
+          "Se construye un modelo base de fase mínima y se agregan el desplazamiento y la fase elegidos. La elección de piso cambia el dato si se aplica."
+        ]
+      ],
+      "procedure": "Elegí Reconstruir módulo y fase, el tipo de dato y la rejilla. Cargá el dato, el desplazamiento y las referencias necesarias. Calculá y compará la respuesta compleja y temporal.",
+      "reading": "Se guardan una respuesta de frecuencia muestreada y una secuencia de impulso obtenida numéricamente. No se garantiza una transferencia racional finita idéntica al modelo original.",
+      "limits": "Se necesita período completo uniforme y valores reales del dato. Los extremos deben coincidir según la convención. Para módulo cercano a cero, una regularización altera la respuesta; se informa el efecto.",
+      "example": "Módulo lineal 2. Con d=0 y fase constante 0, la respuesta reconstruida es H≈2, impulso 2δ[n]."
+    },
+    {
+      "route": [
+        "course_tools",
+        "phase"
+      ],
+      "id": "reconstruir-db",
+      "title": "Módulo en dB a fase mínima",
+      "summary": "Reconstruí una respuesta compleja compatible con las hipótesis de fase mínima.",
+      "when": {
+        "phase_mode": "reconstruct",
+        "reconstruction_kind": "db"
+      },
+      "fields": {
+        "phase_mode": "Fase mínima y pasa todo separa factores; Fase lineal construye un complemento; Compensar módulo y fase diseña un FIR aproximado; Reconstruir módulo y fase obtiene una pareja de respuesta temporal y frecuencial.",
+        "reconstruction_kind": "Módulo lineal o en dB reconstruye la fase mínima. Fase desenrollada reconstruye el módulo con referencia conocida.",
+        "reconstruction_source_formula": "Cargá la función del dato conocido en w, rad/muestra.",
+        "reconstruction_source_samples": "Cargá valores reales desde −π hasta π, incluyendo ambos extremos.",
+        "reconstruction_source_file": "Cargá una respuesta de frecuencia uniforme en rad/muestra. Se comprueba el período.",
+        "reconstruction_source_results": "Elegí un registro de módulo o fase ya calculado, compatible con el eje de frecuencia.",
+        "reconstruction_formula_mode": "Escribí el dato conocido en función de w.",
+        "reconstruction_pieces_mode": "Define una expresión y condición para cada tramo del período.",
+        "reconstruction_pieces": "Los tramos definen el valor real de módulo, dB o fase en cada frecuencia.",
+        "reconstruction_other": "Cargá el valor del dato fuera de los tramos explícitos.",
+        "reconstruction_preview": "Revisá la expresión y límites.",
+        "reconstruction_formula": "Magnitud real en dB. El motor convierte a logaritmo del módulo lineal.",
+        "reconstruction_samples": "Una lista de valores reales para el período completo.",
+        "reconstruction_count": "Cantidad de frecuencias de la rejilla cerrada. Al menos 3 y extremos consistentes; el motor usa el período sin duplicarlos.",
+        "reconstruction_recent": "Seleccioná una respuesta de frecuencia compatible del proyecto.",
+        "reconstruction_real_half": "Para un registro unilateral de sistema real, completa el módulo par o la fase impar después de retirar el desplazamiento.",
+        "reconstruction_delay": "Entero en muestras. Un retardo agrega −ωd; si la fase conocida incluye el desplazamiento, se retira para reconstruir.",
+        "system_view": "Elegí módulo, fase y retardo, módulo en dB, retardo de grupo o módulo lineal.",
+        "reconstruction_phase": "Constante de fase que se agrega al modelo mínimo; el dato de magnitud no la determina.",
+        "reconstruction_floor": "Límite de amplitud lineal no negativo. Si eleva datos cercanos a cero, el informe declara el cambio."
+      },
+      "field_labels": {
+        "phase_mode": "Estudio",
+        "reconstruction_kind": "Dato conocido",
+        "reconstruction_source_formula": "Expresión",
+        "reconstruction_source_samples": "Muestras",
+        "reconstruction_source_file": "Archivo",
+        "reconstruction_source_results": "Resultados",
+        "reconstruction_formula_mode": "Fórmula",
+        "reconstruction_pieces_mode": "Por tramos",
+        "reconstruction_pieces": "Valor y Cuando",
+        "reconstruction_other": "En los demás casos",
+        "reconstruction_preview": "Vista previa",
+        "reconstruction_formula": "20·log10 M(ω)",
+        "reconstruction_samples": "Valores separados por coma",
+        "reconstruction_count": "Puntos, incluidos −π y π",
+        "reconstruction_recent": "Reutilizar señal",
+        "reconstruction_real_half": "Completar 0…π por simetría real",
+        "reconstruction_delay": "Desplazamiento d · positivo retrasa, negativo adelanta",
+        "system_view": "Vista de la respuesta del sistema",
+        "reconstruction_phase": "Fase constante elegida (rad)",
+        "reconstruction_floor": "Piso del módulo lineal (0 = sin modificar)"
+      },
+      "field_details": {},
+      "diagram": "Qué no determina el módulo",
+      "figure_sections": {
+        "Qué no determina el módulo": "Modelo compatible"
+      },
+      "references": "iir",
+      "blocks": [
+        [
+          "Relación matemática",
+          "log_H(w) = log(M(w))+i*Phi(w)"
+        ],
+        [
+          "Modelo compatible",
+          "La relación entre el logaritmo del módulo y la fase mínima se evalúa mediante la representación cepstral / relación de Hilbert en un período. La magnitud por sí sola no determina factores pasa todo, desplazamientos o fase constante."
+        ],
+        [
+          "Escala y rejilla",
+          "Se construye un modelo base de fase mínima y se agregan el desplazamiento y la fase elegidos. La elección de piso cambia el dato si se aplica."
+        ]
+      ],
+      "procedure": "Elegí Reconstruir módulo y fase, el tipo de dato y la rejilla. Cargá el dato, el desplazamiento y las referencias necesarias. Calculá y compará la respuesta compleja y temporal.",
+      "reading": "Se guardan una respuesta de frecuencia muestreada y una secuencia de impulso obtenida numéricamente. No se garantiza una transferencia racional finita idéntica al modelo original.",
+      "limits": "Se necesita período completo uniforme y valores reales del dato. Los extremos deben coincidir según la convención. Para módulo cercano a cero, una regularización altera la respuesta; se informa el efecto.",
+      "example": "Módulo 20log10(2) dB. Con d=0 y fase constante 0, la respuesta reconstruida es H≈2, impulso 2δ[n]."
+    },
+    {
+      "route": [
+        "course_tools",
+        "phase"
+      ],
+      "id": "reconstruir-phase",
+      "title": "Fase conocida a módulo",
+      "summary": "Reconstruí una respuesta compleja compatible con las hipótesis de fase mínima.",
+      "when": {
+        "phase_mode": "reconstruct",
+        "reconstruction_kind": "phase"
+      },
+      "fields": {
+        "phase_mode": "Fase mínima y pasa todo separa factores; Fase lineal construye un complemento; Compensar módulo y fase diseña un FIR aproximado; Reconstruir módulo y fase obtiene una pareja de respuesta temporal y frecuencial.",
+        "reconstruction_kind": "Módulo lineal o en dB reconstruye la fase mínima. Fase desenrollada reconstruye el módulo con referencia conocida.",
+        "reconstruction_source_formula": "Cargá la función del dato conocido en w, rad/muestra.",
+        "reconstruction_source_samples": "Cargá valores reales desde −π hasta π, incluyendo ambos extremos.",
+        "reconstruction_source_file": "Cargá una respuesta de frecuencia uniforme en rad/muestra. Se comprueba el período.",
+        "reconstruction_source_results": "Elegí un registro de módulo o fase ya calculado, compatible con el eje de frecuencia.",
+        "reconstruction_formula_mode": "Escribí el dato conocido en función de w.",
+        "reconstruction_pieces_mode": "Define una expresión y condición para cada tramo del período.",
+        "reconstruction_pieces": "Los tramos definen el valor real de módulo, dB o fase en cada frecuencia.",
+        "reconstruction_other": "Cargá el valor del dato fuera de los tramos explícitos.",
+        "reconstruction_preview": "Revisá la expresión y límites.",
+        "reconstruction_formula": "Fase continua y desenrollada en radianes. Quitá saltos de 2π que no correspondan al modelo.",
+        "reconstruction_samples": "Una lista de valores reales para el período completo.",
+        "reconstruction_count": "Cantidad de frecuencias de la rejilla cerrada. Al menos 3 y extremos consistentes; el motor usa el período sin duplicarlos.",
+        "reconstruction_recent": "Seleccioná una respuesta de frecuencia compatible del proyecto.",
+        "reconstruction_real_half": "Para un registro unilateral de sistema real, completa el módulo par o la fase impar después de retirar el desplazamiento.",
+        "reconstruction_delay": "Entero en muestras. Un retardo agrega −ωd; si la fase conocida incluye el desplazamiento, se retira para reconstruir.",
+        "system_view": "Elegí módulo, fase y retardo, módulo en dB, retardo de grupo o módulo lineal.",
+        "reconstruction_gain": "Referencia positiva del módulo que fija la escala multiplicativa ausente en el dato de fase."
+      },
+      "field_labels": {
+        "phase_mode": "Estudio",
+        "reconstruction_kind": "Dato conocido",
+        "reconstruction_source_formula": "Expresión",
+        "reconstruction_source_samples": "Muestras",
+        "reconstruction_source_file": "Archivo",
+        "reconstruction_source_results": "Resultados",
+        "reconstruction_formula_mode": "Fórmula",
+        "reconstruction_pieces_mode": "Por tramos",
+        "reconstruction_pieces": "Valor y Cuando",
+        "reconstruction_other": "En los demás casos",
+        "reconstruction_preview": "Vista previa",
+        "reconstruction_formula": "Φ(ω) desenrollada · rad",
+        "reconstruction_samples": "Valores separados por coma",
+        "reconstruction_count": "Puntos, incluidos −π y π",
+        "reconstruction_recent": "Reutilizar señal",
+        "reconstruction_real_half": "Completar 0…π por simetría real",
+        "reconstruction_delay": "Desplazamiento d · positivo retrasa, negativo adelanta",
+        "system_view": "Vista de la respuesta del sistema",
+        "reconstruction_gain": "Módulo conocido en ω=0"
+      },
+      "field_details": {},
+      "diagram": "Qué no determina el módulo",
+      "figure_sections": {
+        "Qué no determina el módulo": "Modelo compatible"
+      },
+      "references": "iir",
+      "blocks": [
+        [
+          "Relación matemática",
+          "log_H(w) = log(M(w))+i*Phi(w)"
+        ],
+        [
+          "Modelo compatible",
+          "La relación entre el logaritmo del módulo y la fase mínima se evalúa mediante la representación cepstral / relación de Hilbert en un período. La magnitud por sí sola no determina factores pasa todo, desplazamientos o fase constante."
+        ],
+        [
+          "Escala y rejilla",
+          "Al conocer fase desenrollada se requiere una amplitud de referencia positiva para fijar la constante del logaritmo. El desplazamiento debe retirarse antes de reconstruir."
+        ]
+      ],
+      "procedure": "Elegí Reconstruir módulo y fase, el tipo de dato y la rejilla. Cargá el dato, el desplazamiento y las referencias necesarias. Calculá y compará la respuesta compleja y temporal.",
+      "reading": "Se guardan una respuesta de frecuencia muestreada y una secuencia de impulso obtenida numéricamente. No se garantiza una transferencia racional finita idéntica al modelo original.",
+      "limits": "Se necesita período completo uniforme y valores reales del dato. Los extremos deben coincidir según la convención. Para módulo cercano a cero, una regularización altera la respuesta; se informa el efecto.",
+      "example": "Fase 0, módulo conocido en ω=0 igual a 2. Con d=0 y fase constante 0, la respuesta reconstruida es H≈2, impulso 2δ[n]."
+    },
+    {
+      "route": [
+        "fir_window",
+        0
+      ],
+      "id": "desde-impulso-estandar",
+      "title": "FIR desde h[n] · ventana simétrica",
+      "summary": "Diseñá un FIR finito con longitud y origen de ventana elegidos.",
+      "when": {
+        "definition": "impulse"
+      },
+      "fields": {
+        "definition": "Respuesta al impulso h[n] aplica la ventana directamente a una secuencia. Respuesta en frecuencia H(ω) obtiene primero h[n] por inversión.",
+        "impulse_source_formula": "h[n] como fórmula de n; elegí la rejilla de su evaluación.",
+        "impulse_source_samples": "Lista de valores de la secuencia en orden de índice.",
+        "impulse_source_file": "Importá un registro compatible con el dominio y el eje requeridos.",
+        "impulse_source_results": "Elegí una definición o registro compatible del proyecto.",
+        "impulse_formula_mode": "Ingresá una expresión en la variable del dominio.",
+        "impulse_pieces_mode": "Ingresá valores y condiciones sobre la variable del dominio.",
+        "impulse_pieces": "Primera condición verdadera determina el valor; revisá bordes y soporte.",
+        "impulse_other": "Indicá un valor de extensión, por ejemplo 0 para soporte finito.",
+        "impulse_preview": "Verificá la expresión y sus tramos.",
+        "impulse_formula": "Expresión en el índice entero n.",
+        "impulse_samples": "Una lista de números reales o complejos, separados por coma.",
+        "impulse_origin": "Primer índice entero de la secuencia.",
+        "impulse_count": "Cantidad de índices a evaluar si ingresaste fórmula.",
+        "impulse_recent": "Seleccioná una señal compatible y conservá sus coordenadas.",
+        "window_type": "Rectangular tiene peso uno. Hann, Hamming, Bartlett y Blackman ponderan simétricamente; Kaiser permite ajustar β. Señal de ventana propia usa el registro proporcionado.",
+        "retard": "Si el primer índice del producto es negativo, agrega D=−n₀ muestras. Desactivado conserva el origen incluso si es no causal.",
+        "frequency_start": "Frecuencia angular inicial del gráfico del FIR en rad/muestra.",
+        "frequency_stop": "Frecuencia angular final del gráfico, mayor que la inicial.",
+        "frequency_count": "Cantidad de frecuencias de evaluación de la respuesta, independiente del L de la ventana.",
+        "frequency_magnitude": "Selecciona la escala vertical del módulo mostrado. dB=20 log10(|H|).",
+        "length": "Cantidad entera positiva de coeficientes de la ventana. Orden nominal M=L−1. La longitud es independiente de la longitud de h[n].",
+        "beta": "Número real no negativo para el perfil Kaiser. Por defecto 8.6.",
+        "position": "Centrada sitúa el intervalo alrededor de 0 si h proviene de fórmula o frecuencia, o alrededor del centro del registro cargado. Desde un índice elegido permite fijar n_w.",
+        "start": "Índice entero de la primera muestra de la ventana. Puede ser negativo."
+      },
+      "field_labels": {
+        "definition": "Definición del filtro",
+        "impulse_source_formula": "Expresión",
+        "impulse_source_samples": "Muestras",
+        "impulse_source_file": "Archivo",
+        "impulse_source_results": "Resultados",
+        "impulse_formula_mode": "Fórmula",
+        "impulse_pieces_mode": "Por tramos",
+        "impulse_pieces": "Valor y Cuando",
+        "impulse_other": "En los demás casos",
+        "impulse_preview": "Vista previa",
+        "impulse_formula": "h[n] · Fórmula",
+        "impulse_samples": "Valores separados por coma",
+        "impulse_origin": "Índice inicial n₀",
+        "impulse_count": "Muestras N",
+        "impulse_recent": "Reutilizar señal",
+        "window_type": "Ventana",
+        "retard": "Retardar si empieza antes de n=0",
+        "frequency_start": "Desde",
+        "frequency_stop": "Hasta",
+        "frequency_count": "Puntos",
+        "frequency_magnitude": "Módulo lineal / Módulo en dB",
+        "length": "Longitud L de la ventana (muestras)",
+        "beta": "β de Kaiser",
+        "position": "Ubicación de la ventana",
+        "start": "Primer índice n_w"
+      },
+      "field_details": {},
+      "diagram": "Enventanado punto a punto",
+      "figure_sections": {
+        "Enventanado punto a punto": "Longitud y posición"
+      },
+      "references": "filters",
+      "blocks": [
+        [
+          "Relación matemática",
+          "h_w[n] = h[n]*w[n]\nh_F[n] = h_w[n-D]"
+        ],
+        [
+          "Longitud y posición",
+          "L fija la cantidad de pesos y n_w el comienzo. Una fórmula de h se evalúa en ese intervalo; un registro de h se extiende con ceros fuera de sus muestras."
+        ],
+        [
+          "Obtener el impulso y el FIR",
+          "La entrada h[n] y los pesos se alinean por sus índices. Si se agrega un retardo cuando n₀<0, se desplaza todo el producto al origen cero sin modificar sus valores."
+        ]
+      ],
+      "procedure": "Elegí la definición, cargá h o H, definí la ventana y su posición o su registro, y elegí si querés hacer causal el FIR. Calculá y consultá las vistas de h[n], ventana y producto.",
+      "reading": "El informe muestra la L de la ventana, el orden nominal M=L−1, los índices de partida y el retardo agregado. La respuesta en frecuencia depende de los coeficientes y de su origen. Podés reutilizar H en simulaciones y Flujos.",
+      "limits": "La ventana fija el soporte del producto. Si h no está definida en todo el intervalo, verificá su extensión. Si desactivás el retardo, la salida puede ser no causal.",
+      "example": "h[n]=1, L=3 Rectangular centrada, con retardo: FIR [1,1,1]."
+    },
+    {
+      "route": [
+        "fir_window",
+        0
+      ],
+      "id": "desde-impulso-propia",
+      "title": "FIR desde h[n] · ventana propia",
+      "summary": "Diseñá un FIR finito con longitud y origen de ventana elegidos.",
+      "when": {
+        "definition": "impulse",
+        "window_type": "custom"
+      },
+      "fields": {
+        "definition": "Respuesta al impulso h[n] aplica la ventana directamente a una secuencia. Respuesta en frecuencia H(ω) obtiene primero h[n] por inversión.",
+        "impulse_source_formula": "h[n] como fórmula de n; elegí la rejilla de su evaluación.",
+        "impulse_source_samples": "Lista de valores de la secuencia en orden de índice.",
+        "impulse_source_file": "Importá un registro compatible con el dominio y el eje requeridos.",
+        "impulse_source_results": "Elegí una definición o registro compatible del proyecto.",
+        "impulse_formula_mode": "Ingresá una expresión en la variable del dominio.",
+        "impulse_pieces_mode": "Ingresá valores y condiciones sobre la variable del dominio.",
+        "impulse_pieces": "Primera condición verdadera determina el valor; revisá bordes y soporte.",
+        "impulse_other": "Indicá un valor de extensión, por ejemplo 0 para soporte finito.",
+        "impulse_preview": "Verificá la expresión y sus tramos.",
+        "impulse_formula": "Expresión en el índice entero n.",
+        "impulse_samples": "Una lista de números reales o complejos, separados por coma.",
+        "impulse_origin": "Primer índice entero de la secuencia.",
+        "impulse_count": "Cantidad de índices a evaluar si ingresaste fórmula.",
+        "impulse_recent": "Seleccioná una señal compatible y conservá sus coordenadas.",
+        "window_type": "Rectangular tiene peso uno. Hann, Hamming, Bartlett y Blackman ponderan simétricamente; Kaiser permite ajustar β. Señal de ventana propia usa el registro proporcionado.",
+        "retard": "Si el primer índice del producto es negativo, agrega D=−n₀ muestras. Desactivado conserva el origen incluso si es no causal.",
+        "frequency_start": "Frecuencia angular inicial del gráfico del FIR en rad/muestra.",
+        "frequency_stop": "Frecuencia angular final del gráfico, mayor que la inicial.",
+        "frequency_count": "Cantidad de frecuencias de evaluación de la respuesta, independiente del L de la ventana.",
+        "frequency_magnitude": "Selecciona la escala vertical del módulo mostrado. dB=20 log10(|H|).",
+        "window_source_formula": "w[n] como fórmula de n; elegí la rejilla de su evaluación.",
+        "window_source_samples": "Lista de valores de la secuencia en orden de índice.",
+        "window_source_file": "Importá un registro compatible con el dominio y el eje requeridos.",
+        "window_source_results": "Elegí una definición o registro compatible del proyecto.",
+        "window_formula_mode": "Ingresá una expresión en la variable del dominio.",
+        "window_pieces_mode": "Ingresá valores y condiciones sobre la variable del dominio.",
+        "window_pieces": "Primera condición verdadera determina el valor; revisá bordes y soporte.",
+        "window_other": "Indicá un valor de extensión, por ejemplo 0 para soporte finito.",
+        "window_preview": "Verificá la expresión y sus tramos.",
+        "window_formula": "Expresión en el índice entero n.",
+        "window_samples": "Una lista de números reales o complejos, separados por coma.",
+        "window_origin": "Primer índice entero de la secuencia.",
+        "window_count": "Cantidad de índices a evaluar si ingresaste fórmula.",
+        "window_recent": "Seleccioná una señal compatible y conservá sus coordenadas."
+      },
+      "field_labels": {
+        "definition": "Definición del filtro",
+        "impulse_source_formula": "Expresión",
+        "impulse_source_samples": "Muestras",
+        "impulse_source_file": "Archivo",
+        "impulse_source_results": "Resultados",
+        "impulse_formula_mode": "Fórmula",
+        "impulse_pieces_mode": "Por tramos",
+        "impulse_pieces": "Valor y Cuando",
+        "impulse_other": "En los demás casos",
+        "impulse_preview": "Vista previa",
+        "impulse_formula": "h[n] · Fórmula",
+        "impulse_samples": "Valores separados por coma",
+        "impulse_origin": "Índice inicial n₀",
+        "impulse_count": "Muestras N",
+        "impulse_recent": "Reutilizar señal",
+        "window_type": "Ventana",
+        "retard": "Retardar si empieza antes de n=0",
+        "frequency_start": "Desde",
+        "frequency_stop": "Hasta",
+        "frequency_count": "Puntos",
+        "frequency_magnitude": "Módulo lineal / Módulo en dB",
+        "window_source_formula": "Expresión",
+        "window_source_samples": "Muestras",
+        "window_source_file": "Archivo",
+        "window_source_results": "Resultados",
+        "window_formula_mode": "Fórmula",
+        "window_pieces_mode": "Por tramos",
+        "window_pieces": "Valor y Cuando",
+        "window_other": "En los demás casos",
+        "window_preview": "Vista previa",
+        "window_formula": "w[n] · Fórmula",
+        "window_samples": "Valores separados por coma",
+        "window_origin": "Índice inicial n₀",
+        "window_count": "Muestras N",
+        "window_recent": "Reutilizar señal"
+      },
+      "field_details": {},
+      "diagram": "Enventanado punto a punto",
+      "figure_sections": {
+        "Enventanado punto a punto": "Longitud y posición"
+      },
+      "references": "filters",
+      "blocks": [
+        [
+          "Relación matemática",
+          "h_w[n] = h[n]*w[n]\nh_F[n] = h_w[n-D]"
+        ],
+        [
+          "Longitud y posición",
+          "La ventana cargada fija su propio soporte y sus pesos. El producto se calcula en ese eje. Una h de fórmula se evalúa directamente sobre el intervalo de la ventana."
+        ],
+        [
+          "Obtener el impulso y el FIR",
+          "La entrada h[n] y los pesos se alinean por sus índices. Si se agrega un retardo cuando n₀<0, se desplaza todo el producto al origen cero sin modificar sus valores."
+        ]
+      ],
+      "procedure": "Elegí la definición, cargá h o H, definí la ventana y su posición o su registro, y elegí si querés hacer causal el FIR. Calculá y consultá las vistas de h[n], ventana y producto.",
+      "reading": "El informe muestra la L de la ventana, el orden nominal M=L−1, los índices de partida y el retardo agregado. La respuesta en frecuencia depende de los coeficientes y de su origen. Podés reutilizar H en simulaciones y Flujos.",
+      "limits": "La ventana fija el soporte del producto. Si h no está definida en todo el intervalo, verificá su extensión. Si desactivás el retardo, la salida puede ser no causal.",
+      "example": "h[n]=1, w=[0.5,1,0.5] desde n=−1: con retardo, FIR [0.5,1,0.5]."
+    },
+    {
+      "route": [
+        "fir_window",
+        0
+      ],
+      "id": "desde-frecuencia-estandar",
+      "title": "FIR desde H(ω) · ventana simétrica",
+      "summary": "Diseñá un FIR finito con longitud y origen de ventana elegidos.",
+      "when": {
+        "definition": "frequency"
+      },
+      "fields": {
+        "definition": "Respuesta al impulso h[n] aplica la ventana directamente a una secuencia. Respuesta en frecuencia H(ω) obtiene primero h[n] por inversión.",
+        "spectrum_source_formula": "Definí H(w) en rad/muestra en un período.",
+        "spectrum_source_samples": "Lista ordenada de valores de respuesta compleja.",
+        "spectrum_source_file": "Importá un registro compatible con el dominio y el eje requeridos.",
+        "spectrum_source_results": "Elegí una definición o registro compatible del proyecto.",
+        "spectrum_formula_mode": "Ingresá una expresión en la variable del dominio.",
+        "spectrum_pieces_mode": "Ingresá valores y condiciones sobre la variable del dominio.",
+        "spectrum_pieces": "Primera condición verdadera determina el valor; revisá bordes y soporte.",
+        "spectrum_other": "Indicá un valor de extensión, por ejemplo 0 para soporte finito.",
+        "spectrum_preview": "Verificá la expresión y sus tramos.",
+        "spectrum_formula": "Expresión compleja en w, en rad/muestra, con período 2π.",
+        "spectrum_samples": "Una lista de números reales o complejos, separados por coma.",
+        "spectrum_origin": "Frecuencia inicial de la rejilla; normalmente −π.",
+        "spectrum_count": "Número de frecuencias evaluadas. Para un período cerrado incluye ambos extremos.",
+        "spectrum_recent": "Seleccioná una señal compatible y conservá sus coordenadas.",
+        "spectrum_step": "Separación uniforme de frecuencia en rad/muestra. La rejilla debe cubrir un período de 2π.",
+        "window_type": "Rectangular tiene peso uno. Hann, Hamming, Bartlett y Blackman ponderan simétricamente; Kaiser permite ajustar β. Señal de ventana propia usa el registro proporcionado.",
+        "retard": "Si el primer índice del producto es negativo, agrega D=−n₀ muestras. Desactivado conserva el origen incluso si es no causal.",
+        "frequency_start": "Frecuencia angular inicial del gráfico del FIR en rad/muestra.",
+        "frequency_stop": "Frecuencia angular final del gráfico, mayor que la inicial.",
+        "frequency_count": "Cantidad de frecuencias de evaluación de la respuesta, independiente del L de la ventana.",
+        "frequency_magnitude": "Selecciona la escala vertical del módulo mostrado. dB=20 log10(|H|).",
+        "length": "Cantidad entera positiva de coeficientes de la ventana. Orden nominal M=L−1. La longitud es independiente de la longitud de h[n].",
+        "beta": "Número real no negativo para el perfil Kaiser. Por defecto 8.6.",
+        "position": "Centrada sitúa el intervalo alrededor de 0 si h proviene de fórmula o frecuencia, o alrededor del centro del registro cargado. Desde un índice elegido permite fijar n_w.",
+        "start": "Índice entero de la primera muestra de la ventana. Puede ser negativo."
+      },
+      "field_labels": {
+        "definition": "Definición del filtro",
+        "spectrum_source_formula": "Expresión",
+        "spectrum_source_samples": "Muestras",
+        "spectrum_source_file": "Archivo",
+        "spectrum_source_results": "Resultados",
+        "spectrum_formula_mode": "Fórmula",
+        "spectrum_pieces_mode": "Por tramos",
+        "spectrum_pieces": "Valor y Cuando",
+        "spectrum_other": "En los demás casos",
+        "spectrum_preview": "Vista previa",
+        "spectrum_formula": "H(ω) · Fórmula",
+        "spectrum_samples": "Valores separados por coma",
+        "spectrum_origin": "Frecuencia inicial ω₀",
+        "spectrum_count": "Puntos N",
+        "spectrum_recent": "Reutilizar señal",
+        "spectrum_step": "Paso Δω",
+        "window_type": "Ventana",
+        "retard": "Retardar si empieza antes de n=0",
+        "frequency_start": "Desde",
+        "frequency_stop": "Hasta",
+        "frequency_count": "Puntos",
+        "frequency_magnitude": "Módulo lineal / Módulo en dB",
+        "length": "Longitud L de la ventana (muestras)",
+        "beta": "β de Kaiser",
+        "position": "Ubicación de la ventana",
+        "start": "Primer índice n_w"
+      },
+      "field_details": {},
+      "diagram": "Enventanado punto a punto",
+      "figure_sections": {
+        "Enventanado punto a punto": "Longitud y posición"
+      },
+      "references": "filters",
+      "blocks": [
+        [
+          "Relación matemática",
+          "h_w[n] = h[n]*w[n]\nh_F[n] = h_w[n-D]"
+        ],
+        [
+          "Longitud y posición",
+          "L fija la cantidad de pesos y n_w el comienzo. Una fórmula de h se evalúa en ese intervalo; un registro de h se extiende con ceros fuera de sus muestras."
+        ],
+        [
+          "Obtener el impulso y el FIR",
+          "Primero se aproxima la inversa de H(ω) sobre un período uniforme; L no puede superar la cantidad de frecuencias independientes. Se aplica la ventana en el intervalo elegido y se agrega el retardo solicitado."
+        ]
+      ],
+      "procedure": "Elegí la definición, cargá h o H, definí la ventana y su posición o su registro, y elegí si querés hacer causal el FIR. Calculá y consultá las vistas de h[n], ventana y producto.",
+      "reading": "El informe muestra la L de la ventana, el orden nominal M=L−1, los índices de partida y el retardo agregado. La respuesta en frecuencia depende de los coeficientes y de su origen. Podés reutilizar H en simulaciones y Flujos.",
+      "limits": "La resolución de H(ω) debe alcanzar L y cubrir un período completo. Las discontinuidades de un filtro ideal requieren refinar la rejilla. La ventana aproxima una respuesta no finita.",
+      "example": "H=1, L=5 Rectangular centrada, con retardo: FIR [0,0,1,0,0]."
+    },
+    {
+      "route": [
+        "fir_window",
+        0
+      ],
+      "id": "desde-frecuencia-propia",
+      "title": "FIR desde H(ω) · ventana propia",
+      "summary": "Diseñá un FIR finito con longitud y origen de ventana elegidos.",
+      "when": {
+        "definition": "frequency",
+        "window_type": "custom"
+      },
+      "fields": {
+        "definition": "Respuesta al impulso h[n] aplica la ventana directamente a una secuencia. Respuesta en frecuencia H(ω) obtiene primero h[n] por inversión.",
+        "spectrum_source_formula": "Definí H(w) en rad/muestra en un período.",
+        "spectrum_source_samples": "Lista ordenada de valores de respuesta compleja.",
+        "spectrum_source_file": "Importá un registro compatible con el dominio y el eje requeridos.",
+        "spectrum_source_results": "Elegí una definición o registro compatible del proyecto.",
+        "spectrum_formula_mode": "Ingresá una expresión en la variable del dominio.",
+        "spectrum_pieces_mode": "Ingresá valores y condiciones sobre la variable del dominio.",
+        "spectrum_pieces": "Primera condición verdadera determina el valor; revisá bordes y soporte.",
+        "spectrum_other": "Indicá un valor de extensión, por ejemplo 0 para soporte finito.",
+        "spectrum_preview": "Verificá la expresión y sus tramos.",
+        "spectrum_formula": "Expresión compleja en w, en rad/muestra, con período 2π.",
+        "spectrum_samples": "Una lista de números reales o complejos, separados por coma.",
+        "spectrum_origin": "Frecuencia inicial de la rejilla; normalmente −π.",
+        "spectrum_count": "Número de frecuencias evaluadas. Para un período cerrado incluye ambos extremos.",
+        "spectrum_recent": "Seleccioná una señal compatible y conservá sus coordenadas.",
+        "spectrum_step": "Separación uniforme de frecuencia en rad/muestra. La rejilla debe cubrir un período de 2π.",
+        "window_type": "Rectangular tiene peso uno. Hann, Hamming, Bartlett y Blackman ponderan simétricamente; Kaiser permite ajustar β. Señal de ventana propia usa el registro proporcionado.",
+        "retard": "Si el primer índice del producto es negativo, agrega D=−n₀ muestras. Desactivado conserva el origen incluso si es no causal.",
+        "frequency_start": "Frecuencia angular inicial del gráfico del FIR en rad/muestra.",
+        "frequency_stop": "Frecuencia angular final del gráfico, mayor que la inicial.",
+        "frequency_count": "Cantidad de frecuencias de evaluación de la respuesta, independiente del L de la ventana.",
+        "frequency_magnitude": "Selecciona la escala vertical del módulo mostrado. dB=20 log10(|H|).",
+        "window_source_formula": "w[n] como fórmula de n; elegí la rejilla de su evaluación.",
+        "window_source_samples": "Lista de valores de la secuencia en orden de índice.",
+        "window_source_file": "Importá un registro compatible con el dominio y el eje requeridos.",
+        "window_source_results": "Elegí una definición o registro compatible del proyecto.",
+        "window_formula_mode": "Ingresá una expresión en la variable del dominio.",
+        "window_pieces_mode": "Ingresá valores y condiciones sobre la variable del dominio.",
+        "window_pieces": "Primera condición verdadera determina el valor; revisá bordes y soporte.",
+        "window_other": "Indicá un valor de extensión, por ejemplo 0 para soporte finito.",
+        "window_preview": "Verificá la expresión y sus tramos.",
+        "window_formula": "Expresión en el índice entero n.",
+        "window_samples": "Una lista de números reales o complejos, separados por coma.",
+        "window_origin": "Primer índice entero de la secuencia.",
+        "window_count": "Cantidad de índices a evaluar si ingresaste fórmula.",
+        "window_recent": "Seleccioná una señal compatible y conservá sus coordenadas."
+      },
+      "field_labels": {
+        "definition": "Definición del filtro",
+        "spectrum_source_formula": "Expresión",
+        "spectrum_source_samples": "Muestras",
+        "spectrum_source_file": "Archivo",
+        "spectrum_source_results": "Resultados",
+        "spectrum_formula_mode": "Fórmula",
+        "spectrum_pieces_mode": "Por tramos",
+        "spectrum_pieces": "Valor y Cuando",
+        "spectrum_other": "En los demás casos",
+        "spectrum_preview": "Vista previa",
+        "spectrum_formula": "H(ω) · Fórmula",
+        "spectrum_samples": "Valores separados por coma",
+        "spectrum_origin": "Frecuencia inicial ω₀",
+        "spectrum_count": "Puntos N",
+        "spectrum_recent": "Reutilizar señal",
+        "spectrum_step": "Paso Δω",
+        "window_type": "Ventana",
+        "retard": "Retardar si empieza antes de n=0",
+        "frequency_start": "Desde",
+        "frequency_stop": "Hasta",
+        "frequency_count": "Puntos",
+        "frequency_magnitude": "Módulo lineal / Módulo en dB",
+        "window_source_formula": "Expresión",
+        "window_source_samples": "Muestras",
+        "window_source_file": "Archivo",
+        "window_source_results": "Resultados",
+        "window_formula_mode": "Fórmula",
+        "window_pieces_mode": "Por tramos",
+        "window_pieces": "Valor y Cuando",
+        "window_other": "En los demás casos",
+        "window_preview": "Vista previa",
+        "window_formula": "w[n] · Fórmula",
+        "window_samples": "Valores separados por coma",
+        "window_origin": "Índice inicial n₀",
+        "window_count": "Muestras N",
+        "window_recent": "Reutilizar señal"
+      },
+      "field_details": {},
+      "diagram": "Enventanado punto a punto",
+      "figure_sections": {
+        "Enventanado punto a punto": "Longitud y posición"
+      },
+      "references": "filters",
+      "blocks": [
+        [
+          "Relación matemática",
+          "h_w[n] = h[n]*w[n]\nh_F[n] = h_w[n-D]"
+        ],
+        [
+          "Longitud y posición",
+          "La ventana cargada fija su propio soporte y sus pesos. El producto se calcula en ese eje. Una h de fórmula se evalúa directamente sobre el intervalo de la ventana."
+        ],
+        [
+          "Obtener el impulso y el FIR",
+          "Primero se aproxima la inversa de H(ω) sobre un período uniforme; L no puede superar la cantidad de frecuencias independientes. Se aplica la ventana en el intervalo elegido y se agrega el retardo solicitado."
+        ]
+      ],
+      "procedure": "Elegí la definición, cargá h o H, definí la ventana y su posición o su registro, y elegí si querés hacer causal el FIR. Calculá y consultá las vistas de h[n], ventana y producto.",
+      "reading": "El informe muestra la L de la ventana, el orden nominal M=L−1, los índices de partida y el retardo agregado. La respuesta en frecuencia depende de los coeficientes y de su origen. Podés reutilizar H en simulaciones y Flujos.",
+      "limits": "La resolución de H(ω) debe alcanzar L y cubrir un período completo. Las discontinuidades de un filtro ideal requieren refinar la rejilla. La ventana aproxima una respuesta no finita.",
+      "example": "H=1, w=[0.5,1,0.5] desde n=−1: con retardo, FIR [0,1,0]."
+    }
+  ]
+}

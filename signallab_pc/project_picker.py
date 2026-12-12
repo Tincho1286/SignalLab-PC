@@ -1,6 +1,6 @@
 """Selector de objetos con búsqueda y vista previa antes de reutilizar."""
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QDialog,QVBoxLayout,QLineEdit,QListWidget,QLabel,QPushButton,QSplitter
+from PySide6.QtWidgets import QDialog,QVBoxLayout,QLineEdit,QListWidget,QListWidgetItem,QLabel,QPushButton,QSplitter
 from .active_stack import ActiveStack
 from .model import Signal
 from .filters import Transfer
@@ -40,7 +40,9 @@ class ProjectPicker(QDialog):
             else:
                 info=self.project.describe(record['id'])
                 accepted=accepts_record(info)
-            if accepted:self.records.append(record);self.descriptions[record['id']]=info
+            if accepted:
+                self.records.append(record)
+                self.descriptions[record['id']] = info if accepts_record is not None else self.project.describe(record['id'])
         self.search.textChanged.connect(self.filter);self.items.currentRowChanged.connect(self.preview);self.items.itemDoubleClicked.connect(lambda _:self.accept_selection());self.filter('')
     def import_file(self):
         from PySide6.QtWidgets import QMessageBox
@@ -51,15 +53,17 @@ class ProjectPicker(QDialog):
             self.selected_id=key;self.accept()
         except Exception as exc:QMessageBox.warning(self,'No se pudo importar',str(exc))
     def filter(self,text):
+        from .results_browser import kind_icon, record_description, record_kind
         query=search_text(text).split();selected=self.selected_id;self.items.blockSignals(True);self.items.clear();self.visible=[]
         for record in self.records:
-            details=self.descriptions[record['id']];label=details.get('label','')
+            info = self.descriptions[record['id']]
+            label, axis = record_description(record, info, compact=True)
             searchable=search_text(' '.join((record['title'],record['operation'],label,metadata_text(record))))
             if not all(word in searchable for word in query):continue
             # Evitar copiar vectores al filtrar: los dominios se consultan en los metadatos de la instantánea.
             self.visible.append(record)
-            suffix=f" · {details['count']:,} valores" if 'count' in details else ''
-            self.items.addItem(record['title']+suffix+'\n'+(label+' · ' if label else '')+record['operation'])
+            detail = ' · '.join(part for part in (label, axis) if part)
+            self.items.addItem(QListWidgetItem(kind_icon(record_kind(record, info)), record['title']+'\n'+detail))
         self.items.blockSignals(False)
         count=len(self.visible)
         self.note.setText('1 resultado disponible' if count==1 else f'{count} resultados disponibles')

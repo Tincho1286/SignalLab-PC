@@ -42,6 +42,9 @@ class AdaptivePanel(QWidget):
         for source in (self.drive,self.target):
             source.bind_project(window)
             self.form.addRow(source)
+        self.help_fields = {f'{prefix}_{name}': editor
+                            for prefix, source in (('drive', self.drive), ('target', self.target))
+                            for name, editor in source.guide_controls().items()}
         self.length = self._field('Cantidad de coeficientes', '4')
         self.delay = self._field('Retardo de entrada (muestras)', 'Automático')
         self.reserve = self._field('Muestras reservadas al final', '0')

@@ -1,0 +1,146 @@
+{
+  "profile": "DFT e IDFT consecutivas sobre un registro complejo",
+  "cmd": "python -B -X utf8 tools/measure_cas_dft.py",
+  "conditions": "Windows local con un hilo BLAS y OMP, proceso sin Qt, misma entrada en ambas implementaciones. Se descarta el primer cálculo por tamaño. El reloj de CAS incluye serialización, texto y vista matemática. El cálculo DSP incluye el registro de procedencia.",
+  "base_commit": "d03e44f9164b655d7ce06764ad154de8bf75a322",
+  "initial_bridge": {
+    "system": "Windows-11-10.0.26300-SP0",
+    "cpu": "AMD64 Family 23 Model 96 Stepping 1, AuthenticAMD",
+    "python": "3.14.10",
+    "numpy": "2.5.5",
+    "sympy": "1.14.0",
+    "peak_rss_bytes": 162463744,
+    "sizes": {
+      "16": {
+        "trials": [
+          {
+            "base": 0.0009385000012116507,
+            "worksheet": 0.06662250000226777
+          },
+          {
+            "base": 0.0009457999985897914,
+            "worksheet": 0.06514269999752287
+          },
+          {
+            "base": 0.0009323999984189868,
+            "worksheet": 0.06402510000043549
+          }
+        ],
+        "median": {
+          "base": 0.0009385000012116507,
+          "worksheet": 0.06514269999752287
+        }
+      },
+      "128": {
+        "trials": [
+          {
+            "base": 0.0009770000033313408,
+            "worksheet": 0.49923229998967145
+          },
+          {
+            "base": 0.0009572999988449737,
+            "worksheet": 0.5089393999951426
+          },
+          {
+            "base": 0.0009848000045167282,
+            "worksheet": 0.5021795000066049
+          }
+        ],
+        "median": {
+          "base": 0.0009770000033313408,
+          "worksheet": 0.5021795000066049
+        }
+      },
+      "512": {
+        "trials": [
+          {
+            "base": 0.0010513000015635043,
+            "worksheet": 2.2874388999916846
+          },
+          {
+            "base": 0.0010534999892115593,
+            "worksheet": 2.268261600009282
+          },
+          {
+            "base": 0.0010323000024072826,
+            "worksheet": 2.255182499997318
+          }
+        ],
+        "median": {
+          "base": 0.0010513000015635043,
+          "worksheet": 2.268261600009282
+        }
+      }
+    }
+  },
+  "optimized_bridge": {
+    "system": "Windows-11-10.0.26300-SP0",
+    "cpu": "AMD64 Family 23 Model 96 Stepping 1, AuthenticAMD",
+    "python": "3.14.10",
+    "numpy": "2.5.5",
+    "sympy": "1.14.0",
+    "peak_rss_bytes": 160821248,
+    "sizes": {
+      "16": {
+        "trials": [
+          {
+            "base": 0.0009529999952064827,
+            "worksheet": 0.05390859999170061
+          },
+          {
+            "base": 0.0009533999982522801,
+            "worksheet": 0.0543731000070693
+          },
+          {
+            "base": 0.0010502000077394769,
+            "worksheet": 0.056741199994576164
+          }
+        ],
+        "median": {
+          "base": 0.0009533999982522801,
+          "worksheet": 0.0543731000070693
+        }
+      },
+      "128": {
+        "trials": [
+          {
+            "base": 0.001033099993946962,
+            "worksheet": 0.3340498000034131
+          },
+          {
+            "base": 0.0009981999901356176,
+            "worksheet": 0.3312426000047708
+          },
+          {
+            "base": 0.000986300001386553,
+            "worksheet": 0.3254844999901252
+          }
+        ],
+        "median": {
+          "base": 0.0009981999901356176,
+          "worksheet": 0.3312426000047708
+        }
+      },
+      "512": {
+        "trials": [
+          {
+            "base": 0.0011375000030966476,
+            "worksheet": 1.3931501000042772
+          },
+          {
+            "base": 0.0011515999940456823,
+            "worksheet": 1.396949300004053
+          },
+          {
+            "base": 0.0010789000079967082,
+            "worksheet": 1.3929696999985026
+          }
+        ],
+        "median": {
+          "base": 0.0011375000030966476,
+          "worksheet": 1.3931501000042772
+        }
+      }
+    }
+  }
+}

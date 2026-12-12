@@ -1,0 +1,1408 @@
+{
+  "source": {
+    "commit": "ef760a95d30da3891367957db294e288806ed773",
+    "patch_sha256": "6d7488616bb90baf250910b44d9f41f886d220cabc1019a6ee2acab154aab603",
+    "untracked_source": {}
+  },
+  "backend": "offscreen",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "python": "3.14.10",
+  "scope": "Desktop execution and publication smoke audit; individual mathematical oracles remain required.",
+  "counts": {
+    "records-delivered": 47
+  },
+  "cases": [
+    {
+      "route": [
+        "numerical_matrix",
+        0
+      ],
+      "case": "diagnostics",
+      "conditions": {
+        "operation": "diagnostics"
+      },
+      "open_ms": 185.37,
+      "fixture": "Ejemplo del método seleccionado",
+      "calculate_ms": 51.57,
+      "largest_gap_ms": 39.3,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Álgebra lineal numérica",
+          "operation": "diagnostics",
+          "parents": 0
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "numerical_matrix",
+        0
+      ],
+      "case": "solve",
+      "conditions": {
+        "operation": "solve"
+      },
+      "open_ms": 80.14,
+      "fixture": "Ejemplo del método seleccionado",
+      "calculate_ms": 14.02,
+      "largest_gap_ms": 13.78,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Álgebra lineal numérica",
+          "operation": "solve",
+          "parents": 0
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "numerical_matrix",
+        0
+      ],
+      "case": "least-squares",
+      "conditions": {
+        "operation": "least_squares"
+      },
+      "open_ms": 78.17,
+      "fixture": "Ejemplo del método seleccionado",
+      "calculate_ms": 14.65,
+      "largest_gap_ms": 12.62,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Álgebra lineal numérica",
+          "operation": "least_squares",
+          "parents": 0
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "numerical_matrix",
+        0
+      ],
+      "case": "lu",
+      "conditions": {
+        "operation": "lu"
+      },
+      "open_ms": 78.99,
+      "fixture": "Ejemplo del método seleccionado",
+      "calculate_ms": 15.37,
+      "largest_gap_ms": 13.6,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Álgebra lineal numérica",
+          "operation": "lu",
+          "parents": 0
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "numerical_matrix",
+        0
+      ],
+      "case": "qr",
+      "conditions": {
+        "operation": "qr"
+      },
+      "open_ms": 80.69,
+      "fixture": "Ejemplo del método seleccionado",
+      "calculate_ms": 14.32,
+      "largest_gap_ms": 12.64,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Álgebra lineal numérica",
+          "operation": "qr",
+          "parents": 0
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "numerical_matrix",
+        0
+      ],
+      "case": "cholesky",
+      "conditions": {
+        "operation": "cholesky"
+      },
+      "open_ms": 80.32,
+      "fixture": "Ejemplo del método seleccionado",
+      "calculate_ms": 281.29,
+      "largest_gap_ms": 245.62,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Álgebra lineal numérica",
+          "operation": "cholesky",
+          "parents": 0
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "numerical_matrix",
+        0
+      ],
+      "case": "svd",
+      "conditions": {
+        "operation": "svd"
+      },
+      "open_ms": 79.57,
+      "fixture": "Ejemplo del método seleccionado",
+      "calculate_ms": 15.31,
+      "largest_gap_ms": 13.49,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Álgebra lineal numérica",
+          "operation": "svd",
+          "parents": 0
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "numerical_matrix",
+        0
+      ],
+      "case": "eigen",
+      "conditions": {
+        "operation": "eigen"
+      },
+      "open_ms": 87.37,
+      "fixture": "Ejemplo del método seleccionado",
+      "calculate_ms": 21.38,
+      "largest_gap_ms": 12.43,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Álgebra lineal numérica",
+          "operation": "eigen",
+          "parents": 0
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "numerical_matrix",
+        0
+      ],
+      "case": "pseudoinverse",
+      "conditions": {
+        "operation": "pseudoinverse"
+      },
+      "open_ms": 84.44,
+      "fixture": "Ejemplo del método seleccionado",
+      "calculate_ms": 16.02,
+      "largest_gap_ms": 9.03,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Álgebra lineal numérica",
+          "operation": "pseudoinverse",
+          "parents": 0
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "numerical_matrix",
+        0
+      ],
+      "case": "nullspace",
+      "conditions": {
+        "operation": "nullspace"
+      },
+      "open_ms": 112.75,
+      "fixture": "Ejemplo del método seleccionado",
+      "calculate_ms": 12.74,
+      "largest_gap_ms": 12.64,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Álgebra lineal numérica",
+          "operation": "nullspace",
+          "parents": 0
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "numerical_ode",
+        0
+      ],
+      "case": "rk45",
+      "conditions": {
+        "method": "rk45"
+      },
+      "open_ms": 158.13,
+      "fixture": "Ejemplo del método seleccionado",
+      "calculate_ms": 307.7,
+      "largest_gap_ms": 282.32,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Integración numérica de EDO",
+          "operation": "EDO rk45",
+          "parents": 0
+        }
+      ],
+      "outcome": "records-delivered",
+      "figure_before_open": {
+        "axes": 1,
+        "window": false
+      },
+      "figure_open_ms": 216.11,
+      "figure_axes": 1,
+      "alerts": []
+    },
+    {
+      "route": [
+        "numerical_ode",
+        0
+      ],
+      "case": "radau",
+      "conditions": {
+        "method": "radau"
+      },
+      "open_ms": 138.26,
+      "fixture": "Ejemplo del método seleccionado",
+      "calculate_ms": 244.6,
+      "largest_gap_ms": 176.27,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Integración numérica de EDO",
+          "operation": "EDO radau",
+          "parents": 0
+        }
+      ],
+      "outcome": "records-delivered",
+      "figure_before_open": {
+        "axes": 1,
+        "window": false
+      },
+      "figure_open_ms": 169.3,
+      "figure_axes": 1,
+      "alerts": []
+    },
+    {
+      "route": [
+        "numerical_ode",
+        0
+      ],
+      "case": "bdf",
+      "conditions": {
+        "method": "bdf"
+      },
+      "open_ms": 111.72,
+      "fixture": "Ejemplo del método seleccionado",
+      "calculate_ms": 221.7,
+      "largest_gap_ms": 171.19,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Integración numérica de EDO",
+          "operation": "EDO bdf",
+          "parents": 0
+        }
+      ],
+      "outcome": "records-delivered",
+      "figure_before_open": {
+        "axes": 1,
+        "window": false
+      },
+      "figure_open_ms": 173.27,
+      "figure_axes": 1,
+      "alerts": []
+    },
+    {
+      "route": [
+        "numerical_ode",
+        0
+      ],
+      "case": "euler",
+      "conditions": {
+        "method": "euler"
+      },
+      "open_ms": 138.1,
+      "fixture": "Ejemplo del método seleccionado",
+      "calculate_ms": 273.47,
+      "largest_gap_ms": 146.05,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Integración numérica de EDO",
+          "operation": "EDO euler",
+          "parents": 0
+        },
+        {
+          "kind": "signal",
+          "title": "y1(t)",
+          "operation": "Estado de la integración",
+          "parents": 1,
+          "samples": 101,
+          "origin": 0.0,
+          "step": 0.06283185307179587,
+          "domain": "continuous",
+          "units": "s",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "y2(t)",
+          "operation": "Estado de la integración",
+          "parents": 1,
+          "samples": 101,
+          "origin": 0.0,
+          "step": 0.06283185307179587,
+          "domain": "continuous",
+          "units": "s",
+          "sample_rate": null
+        }
+      ],
+      "outcome": "records-delivered",
+      "figure_before_open": {
+        "axes": 1,
+        "window": false
+      },
+      "figure_open_ms": 149.21,
+      "figure_axes": 1,
+      "alerts": []
+    },
+    {
+      "route": [
+        "numerical_ode",
+        0
+      ],
+      "case": "heun",
+      "conditions": {
+        "method": "heun"
+      },
+      "open_ms": 116.93,
+      "fixture": "Ejemplo del método seleccionado",
+      "calculate_ms": 178.29,
+      "largest_gap_ms": 154.27,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Integración numérica de EDO",
+          "operation": "EDO heun",
+          "parents": 0
+        },
+        {
+          "kind": "signal",
+          "title": "y1(t)",
+          "operation": "Estado de la integración",
+          "parents": 1,
+          "samples": 101,
+          "origin": 0.0,
+          "step": 0.06283185307179587,
+          "domain": "continuous",
+          "units": "s",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "y2(t)",
+          "operation": "Estado de la integración",
+          "parents": 1,
+          "samples": 101,
+          "origin": 0.0,
+          "step": 0.06283185307179587,
+          "domain": "continuous",
+          "units": "s",
+          "sample_rate": null
+        }
+      ],
+      "outcome": "records-delivered",
+      "figure_before_open": {
+        "axes": 1,
+        "window": false
+      },
+      "figure_open_ms": 170.97,
+      "figure_axes": 1,
+      "alerts": []
+    },
+    {
+      "route": [
+        "numerical_ode",
+        0
+      ],
+      "case": "rk4",
+      "conditions": {
+        "method": "rk4"
+      },
+      "open_ms": 146.3,
+      "fixture": "Ejemplo del método seleccionado",
+      "calculate_ms": 182.92,
+      "largest_gap_ms": 161.57,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Integración numérica de EDO",
+          "operation": "EDO rk4",
+          "parents": 0
+        },
+        {
+          "kind": "signal",
+          "title": "y1(t)",
+          "operation": "Estado de la integración",
+          "parents": 1,
+          "samples": 101,
+          "origin": 0.0,
+          "step": 0.06283185307179587,
+          "domain": "continuous",
+          "units": "s",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "y2(t)",
+          "operation": "Estado de la integración",
+          "parents": 1,
+          "samples": 101,
+          "origin": 0.0,
+          "step": 0.06283185307179587,
+          "domain": "continuous",
+          "units": "s",
+          "sample_rate": null
+        }
+      ],
+      "outcome": "records-delivered",
+      "figure_before_open": {
+        "axes": 1,
+        "window": false
+      },
+      "figure_open_ms": 174.89,
+      "figure_axes": 1,
+      "alerts": []
+    },
+    {
+      "route": [
+        "numerical_methods",
+        "calculus"
+      ],
+      "case": "gradient",
+      "conditions": {
+        "operation": "gradient"
+      },
+      "open_ms": 150.31,
+      "fixture": "Ejemplo del método seleccionado",
+      "calculate_ms": 16.19,
+      "largest_gap_ms": 12.4,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Método numérico",
+          "operation": "differentiate",
+          "parents": 0
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "numerical_methods",
+        "calculus"
+      ],
+      "case": "jacobian",
+      "conditions": {
+        "operation": "jacobian"
+      },
+      "open_ms": 115.1,
+      "fixture": "Ejemplo del método seleccionado",
+      "calculate_ms": 15.32,
+      "largest_gap_ms": 12.34,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Método numérico",
+          "operation": "differentiate",
+          "parents": 0
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "numerical_methods",
+        "calculus"
+      ],
+      "case": "hessian",
+      "conditions": {
+        "operation": "hessian"
+      },
+      "open_ms": 86.36,
+      "fixture": "Ejemplo del método seleccionado",
+      "calculate_ms": 15.78,
+      "largest_gap_ms": 12.83,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Método numérico",
+          "operation": "differentiate",
+          "parents": 0
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "numerical_methods",
+        "calculus"
+      ],
+      "case": "directional",
+      "conditions": {
+        "operation": "directional"
+      },
+      "open_ms": 83.77,
+      "fixture": "Ejemplo del método seleccionado",
+      "calculate_ms": 14.05,
+      "largest_gap_ms": 11.52,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Método numérico",
+          "operation": "differentiate",
+          "parents": 0
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "numerical_methods",
+        "calculus"
+      ],
+      "case": "adaptive",
+      "conditions": {
+        "operation": "adaptive"
+      },
+      "open_ms": 124.63,
+      "fixture": "Ejemplo del método seleccionado",
+      "calculate_ms": 14.16,
+      "largest_gap_ms": 12.13,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Método numérico",
+          "operation": "integrate",
+          "parents": 0
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "numerical_methods",
+        "calculus"
+      ],
+      "case": "trapezoid",
+      "conditions": {
+        "operation": "trapezoid"
+      },
+      "open_ms": 123.01,
+      "fixture": "Ejemplo del método seleccionado",
+      "calculate_ms": 54.05,
+      "largest_gap_ms": 49.99,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Método numérico",
+          "operation": "integrate",
+          "parents": 0
+        }
+      ],
+      "outcome": "records-delivered",
+      "figure_before_open": {
+        "axes": 1,
+        "window": false
+      },
+      "figure_open_ms": 171.03,
+      "figure_axes": 1,
+      "alerts": []
+    },
+    {
+      "route": [
+        "numerical_methods",
+        "calculus"
+      ],
+      "case": "simpson",
+      "conditions": {
+        "operation": "simpson"
+      },
+      "open_ms": 101.4,
+      "fixture": "Ejemplo del método seleccionado",
+      "calculate_ms": 54.33,
+      "largest_gap_ms": 50.37,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Método numérico",
+          "operation": "integrate",
+          "parents": 0
+        }
+      ],
+      "outcome": "records-delivered",
+      "figure_before_open": {
+        "axes": 1,
+        "window": false
+      },
+      "figure_open_ms": 234.3,
+      "figure_axes": 1,
+      "alerts": []
+    },
+    {
+      "route": [
+        "numerical_methods",
+        "calculus"
+      ],
+      "case": "gauss",
+      "conditions": {
+        "operation": "gauss"
+      },
+      "open_ms": 112.16,
+      "fixture": "Ejemplo del método seleccionado",
+      "calculate_ms": 54.93,
+      "largest_gap_ms": 50.97,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Método numérico",
+          "operation": "integrate",
+          "parents": 0
+        }
+      ],
+      "outcome": "records-delivered",
+      "figure_before_open": {
+        "axes": 1,
+        "window": false
+      },
+      "figure_open_ms": 230.21,
+      "figure_axes": 1,
+      "alerts": []
+    },
+    {
+      "route": [
+        "numerical_methods",
+        "roots"
+      ],
+      "case": "brent",
+      "conditions": {
+        "operation": "brent"
+      },
+      "open_ms": 87.37,
+      "fixture": "Ejemplo del método seleccionado",
+      "calculate_ms": 53.67,
+      "largest_gap_ms": 49.4,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Método numérico",
+          "operation": "root",
+          "parents": 0
+        }
+      ],
+      "outcome": "records-delivered",
+      "figure_before_open": {
+        "axes": 1,
+        "window": false
+      },
+      "figure_open_ms": 149.87,
+      "figure_axes": 1,
+      "alerts": []
+    },
+    {
+      "route": [
+        "numerical_methods",
+        "roots"
+      ],
+      "case": "bisection",
+      "conditions": {
+        "operation": "bisection"
+      },
+      "open_ms": 121.25,
+      "fixture": "Ejemplo del método seleccionado",
+      "calculate_ms": 55.35,
+      "largest_gap_ms": 51.15,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Método numérico",
+          "operation": "root",
+          "parents": 0
+        }
+      ],
+      "outcome": "records-delivered",
+      "figure_before_open": {
+        "axes": 1,
+        "window": false
+      },
+      "figure_open_ms": 158.81,
+      "figure_axes": 1,
+      "alerts": []
+    },
+    {
+      "route": [
+        "numerical_methods",
+        "roots"
+      ],
+      "case": "secant",
+      "conditions": {
+        "operation": "secant"
+      },
+      "open_ms": 125.32,
+      "fixture": "Ejemplo del método seleccionado",
+      "calculate_ms": 52.69,
+      "largest_gap_ms": 48.54,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Método numérico",
+          "operation": "root",
+          "parents": 0
+        }
+      ],
+      "outcome": "records-delivered",
+      "figure_before_open": {
+        "axes": 1,
+        "window": false
+      },
+      "figure_open_ms": 152.81,
+      "figure_axes": 1,
+      "alerts": []
+    },
+    {
+      "route": [
+        "numerical_methods",
+        "roots"
+      ],
+      "case": "newton",
+      "conditions": {
+        "operation": "newton"
+      },
+      "open_ms": 113.84,
+      "fixture": "Ejemplo del método seleccionado",
+      "calculate_ms": 53.64,
+      "largest_gap_ms": 49.45,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Método numérico",
+          "operation": "root",
+          "parents": 0
+        }
+      ],
+      "outcome": "records-delivered",
+      "figure_before_open": {
+        "axes": 1,
+        "window": false
+      },
+      "figure_open_ms": 135.0,
+      "figure_axes": 1,
+      "alerts": []
+    },
+    {
+      "route": [
+        "numerical_methods",
+        "roots"
+      ],
+      "case": "fixedpoint",
+      "conditions": {
+        "operation": "fixedpoint"
+      },
+      "open_ms": 126.49,
+      "fixture": "Ejemplo del método seleccionado",
+      "calculate_ms": 50.61,
+      "largest_gap_ms": 46.13,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Método numérico",
+          "operation": "root",
+          "parents": 0
+        }
+      ],
+      "outcome": "records-delivered",
+      "figure_before_open": {
+        "axes": 1,
+        "window": false
+      },
+      "figure_open_ms": 132.46,
+      "figure_axes": 1,
+      "alerts": []
+    },
+    {
+      "route": [
+        "numerical_methods",
+        "roots"
+      ],
+      "case": "hybrid",
+      "conditions": {
+        "operation": "hybrid"
+      },
+      "open_ms": 87.35,
+      "fixture": "Ejemplo del método seleccionado",
+      "calculate_ms": 51.56,
+      "largest_gap_ms": 47.15,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Método numérico",
+          "operation": "system",
+          "parents": 0
+        }
+      ],
+      "outcome": "records-delivered",
+      "figure_before_open": {
+        "axes": 1,
+        "window": false
+      },
+      "figure_open_ms": 140.95,
+      "figure_axes": 1,
+      "alerts": []
+    },
+    {
+      "route": [
+        "numerical_field",
+        0
+      ],
+      "case": "heat",
+      "conditions": {
+        "equation": "heat"
+      },
+      "open_ms": 121.01,
+      "fixture": "Ejemplo del método seleccionado",
+      "calculate_ms": 180.39,
+      "largest_gap_ms": 159.17,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Método numérico",
+          "operation": "field",
+          "parents": 0
+        }
+      ],
+      "outcome": "records-delivered",
+      "figure_before_open": {
+        "axes": 1,
+        "window": false
+      },
+      "figure_open_ms": 130.18,
+      "figure_axes": 1,
+      "alerts": []
+    },
+    {
+      "route": [
+        "numerical_field",
+        0
+      ],
+      "case": "wave",
+      "conditions": {
+        "equation": "wave"
+      },
+      "open_ms": 118.19,
+      "fixture": "Ejemplo del método seleccionado",
+      "calculate_ms": 333.05,
+      "largest_gap_ms": 304.23,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Método numérico",
+          "operation": "field",
+          "parents": 0
+        }
+      ],
+      "outcome": "records-delivered",
+      "figure_before_open": {
+        "axes": 1,
+        "window": false
+      },
+      "figure_open_ms": 148.16,
+      "figure_axes": 1,
+      "alerts": []
+    },
+    {
+      "route": [
+        "numerical_field",
+        0
+      ],
+      "case": "poisson",
+      "conditions": {
+        "equation": "poisson"
+      },
+      "open_ms": 94.77,
+      "fixture": "Ejemplo del método seleccionado",
+      "calculate_ms": 204.29,
+      "largest_gap_ms": 148.29,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Método numérico",
+          "operation": "field",
+          "parents": 0
+        }
+      ],
+      "outcome": "records-delivered",
+      "figure_before_open": {
+        "axes": 2,
+        "window": false
+      },
+      "figure_open_ms": 200.72,
+      "figure_axes": 2,
+      "alerts": []
+    },
+    {
+      "route": [
+        "numerical_field",
+        0
+      ],
+      "case": "laplace",
+      "conditions": {
+        "equation": "laplace"
+      },
+      "open_ms": 125.33,
+      "fixture": "Ejemplo del método seleccionado",
+      "calculate_ms": 133.54,
+      "largest_gap_ms": 110.37,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Método numérico",
+          "operation": "field",
+          "parents": 0
+        }
+      ],
+      "outcome": "records-delivered",
+      "figure_before_open": {
+        "axes": 2,
+        "window": false
+      },
+      "figure_open_ms": 204.08,
+      "figure_axes": 2,
+      "alerts": []
+    },
+    {
+      "route": [
+        "numerical_interpolation",
+        0
+      ],
+      "case": "linear",
+      "conditions": {
+        "method": "linear"
+      },
+      "open_ms": 106.07,
+      "fixture": "Ejemplo del método seleccionado",
+      "calculate_ms": 222.11,
+      "largest_gap_ms": 198.98,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Interpolación y ajuste",
+          "operation": "interpolate",
+          "parents": 0
+        }
+      ],
+      "outcome": "records-delivered",
+      "figure_before_open": {
+        "axes": 1,
+        "window": false
+      },
+      "figure_open_ms": 192.64,
+      "figure_axes": 1,
+      "alerts": []
+    },
+    {
+      "route": [
+        "numerical_interpolation",
+        0
+      ],
+      "case": "barycentric",
+      "conditions": {
+        "method": "barycentric"
+      },
+      "open_ms": 123.64,
+      "fixture": "Ejemplo del método seleccionado",
+      "calculate_ms": 194.04,
+      "largest_gap_ms": 171.94,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Interpolación y ajuste",
+          "operation": "interpolate",
+          "parents": 0
+        }
+      ],
+      "outcome": "records-delivered",
+      "figure_before_open": {
+        "axes": 1,
+        "window": false
+      },
+      "figure_open_ms": 185.99,
+      "figure_axes": 1,
+      "alerts": []
+    },
+    {
+      "route": [
+        "numerical_interpolation",
+        0
+      ],
+      "case": "newton",
+      "conditions": {
+        "method": "newton"
+      },
+      "open_ms": 125.2,
+      "fixture": "Ejemplo del método seleccionado",
+      "calculate_ms": 109.95,
+      "largest_gap_ms": 88.86,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Interpolación y ajuste",
+          "operation": "interpolate",
+          "parents": 0
+        }
+      ],
+      "outcome": "records-delivered",
+      "figure_before_open": {
+        "axes": 1,
+        "window": false
+      },
+      "figure_open_ms": 182.56,
+      "figure_axes": 1,
+      "alerts": []
+    },
+    {
+      "route": [
+        "numerical_interpolation",
+        0
+      ],
+      "case": "cubic",
+      "conditions": {
+        "method": "cubic"
+      },
+      "open_ms": 135.42,
+      "fixture": "Ejemplo del método seleccionado",
+      "calculate_ms": 185.77,
+      "largest_gap_ms": 159.47,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Interpolación y ajuste",
+          "operation": "interpolate",
+          "parents": 0
+        }
+      ],
+      "outcome": "records-delivered",
+      "figure_before_open": {
+        "axes": 1,
+        "window": false
+      },
+      "figure_open_ms": 184.71,
+      "figure_axes": 1,
+      "alerts": []
+    },
+    {
+      "route": [
+        "numerical_interpolation",
+        0
+      ],
+      "case": "pchip",
+      "conditions": {
+        "method": "pchip"
+      },
+      "open_ms": 137.19,
+      "fixture": "Ejemplo del método seleccionado",
+      "calculate_ms": 212.95,
+      "largest_gap_ms": 191.45,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Interpolación y ajuste",
+          "operation": "interpolate",
+          "parents": 0
+        }
+      ],
+      "outcome": "records-delivered",
+      "figure_before_open": {
+        "axes": 1,
+        "window": false
+      },
+      "figure_open_ms": 184.55,
+      "figure_axes": 1,
+      "alerts": []
+    },
+    {
+      "route": [
+        "numerical_interpolation",
+        0
+      ],
+      "case": "polynomial",
+      "conditions": {
+        "method": "polynomial"
+      },
+      "open_ms": 141.69,
+      "fixture": "Ejemplo del método seleccionado",
+      "calculate_ms": 106.17,
+      "largest_gap_ms": 83.78,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Interpolación y ajuste",
+          "operation": "interpolate",
+          "parents": 0
+        }
+      ],
+      "outcome": "records-delivered",
+      "figure_before_open": {
+        "axes": 1,
+        "window": false
+      },
+      "figure_open_ms": 184.92,
+      "figure_axes": 1,
+      "alerts": []
+    },
+    {
+      "route": [
+        "numerical_optimization",
+        0
+      ],
+      "case": "bounded",
+      "conditions": {
+        "method": "bounded"
+      },
+      "open_ms": 104.18,
+      "fixture": "Ejemplo del método seleccionado",
+      "calculate_ms": 50.17,
+      "largest_gap_ms": 45.99,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Método numérico",
+          "operation": "optimize",
+          "parents": 0
+        }
+      ],
+      "outcome": "records-delivered",
+      "figure_before_open": {
+        "axes": 1,
+        "window": false
+      },
+      "figure_open_ms": 133.7,
+      "figure_axes": 1,
+      "alerts": []
+    },
+    {
+      "route": [
+        "numerical_optimization",
+        0
+      ],
+      "case": "gradient",
+      "conditions": {
+        "method": "gradient"
+      },
+      "open_ms": 147.9,
+      "fixture": "Ejemplo del método seleccionado",
+      "calculate_ms": 241.96,
+      "largest_gap_ms": 237.8,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Método numérico",
+          "operation": "optimize",
+          "parents": 0
+        }
+      ],
+      "outcome": "records-delivered",
+      "figure_before_open": {
+        "axes": 1,
+        "window": false
+      },
+      "figure_open_ms": 134.41,
+      "figure_axes": 1,
+      "alerts": []
+    },
+    {
+      "route": [
+        "numerical_optimization",
+        0
+      ],
+      "case": "newton",
+      "conditions": {
+        "method": "newton"
+      },
+      "open_ms": 147.42,
+      "fixture": "Ejemplo del método seleccionado",
+      "calculate_ms": 57.21,
+      "largest_gap_ms": 41.0,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Método numérico",
+          "operation": "optimize",
+          "parents": 0
+        }
+      ],
+      "outcome": "records-delivered",
+      "figure_before_open": {
+        "axes": 1,
+        "window": false
+      },
+      "figure_open_ms": 144.22,
+      "figure_axes": 1,
+      "alerts": []
+    },
+    {
+      "route": [
+        "numerical_optimization",
+        0
+      ],
+      "case": "bfgs",
+      "conditions": {
+        "method": "bfgs"
+      },
+      "open_ms": 135.61,
+      "fixture": "Ejemplo del método seleccionado",
+      "calculate_ms": 51.95,
+      "largest_gap_ms": 47.77,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Método numérico",
+          "operation": "optimize",
+          "parents": 0
+        }
+      ],
+      "outcome": "records-delivered",
+      "figure_before_open": {
+        "axes": 1,
+        "window": false
+      },
+      "figure_open_ms": 132.43,
+      "figure_axes": 1,
+      "alerts": []
+    },
+    {
+      "route": [
+        "numerical_optimization",
+        0
+      ],
+      "case": "lbfgsb",
+      "conditions": {
+        "method": "lbfgsb"
+      },
+      "open_ms": 100.98,
+      "fixture": "Ejemplo del método seleccionado",
+      "calculate_ms": 54.94,
+      "largest_gap_ms": 41.06,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Método numérico",
+          "operation": "optimize",
+          "parents": 0
+        }
+      ],
+      "outcome": "records-delivered",
+      "figure_before_open": {
+        "axes": 1,
+        "window": false
+      },
+      "figure_open_ms": 143.99,
+      "figure_axes": 1,
+      "alerts": []
+    },
+    {
+      "route": [
+        "numerical_optimization",
+        0
+      ],
+      "case": "slsqp",
+      "conditions": {
+        "method": "slsqp"
+      },
+      "open_ms": 127.22,
+      "fixture": "Ejemplo del método seleccionado",
+      "calculate_ms": 60.47,
+      "largest_gap_ms": 43.91,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Método numérico",
+          "operation": "optimize",
+          "parents": 0
+        }
+      ],
+      "outcome": "records-delivered",
+      "figure_before_open": {
+        "axes": 1,
+        "window": false
+      },
+      "figure_open_ms": 197.01,
+      "figure_axes": 1,
+      "alerts": []
+    },
+    {
+      "route": [
+        "numerical_optimization",
+        0
+      ],
+      "case": "least-squares",
+      "conditions": {
+        "method": "least_squares"
+      },
+      "open_ms": 112.9,
+      "fixture": "Ejemplo del método seleccionado",
+      "calculate_ms": 57.98,
+      "largest_gap_ms": 53.87,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Método numérico",
+          "operation": "optimize",
+          "parents": 0
+        }
+      ],
+      "outcome": "records-delivered",
+      "figure_before_open": {
+        "axes": 1,
+        "window": false
+      },
+      "figure_open_ms": 139.68,
+      "figure_axes": 1,
+      "alerts": []
+    }
+  ]
+}

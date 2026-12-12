@@ -26,7 +26,7 @@ from signallab_pc.workflow_application import MAX_DOCUMENT_BYTES, WorkflowDefini
 from signallab_pc.workflow_builder import WorkflowBuilder, _OperationPicker
 from signallab_pc.workflow_examples import RF_STUDY, definition as example_definition, sections
 from signallab_pc.workflow_draft import definition_text
-from signallab_pc.workflow_fields import FIELDS, initial
+from signallab_pc.workflow_fields import FIELDS, initial, parameter_help_keys, parameter_names
 from signallab_pc.workflow_operation_catalog import CATALOG, GUIDE_ROUTES
 from signallab_pc.workflow_parameter_editor import parameter_editor
 from signallab_pc.library_catalog import sections as library_sections
@@ -76,7 +76,60 @@ class WorkflowBuilderTests(unittest.TestCase):
         position = self.editor.execute.mapTo(scroll.viewport(), self.editor.execute.rect().center())
         self.assertTrue(scroll.viewport().rect().contains(position))
 
+    def test_minimized_constructor_is_restored_with_its_draft(self):
+        from PySide6.QtCore import Qt
+        from signallab_pc.workflow_desktop import open_workflow_builder
+
+        self.editor = open_workflow_builder(self.host)
+        self.assertTrue(self.editor.windowFlags() & Qt.WindowType.WindowMinimizeButtonHint)
+        self.assertTrue(self.editor.windowFlags() & Qt.WindowType.WindowMaximizeButtonHint)
+        self.editor.title.setText('Borrador de prueba')
+        self.editor.add_input()
+        self.editor.showMaximized()
+        self.app.processEvents()
+        self.assertTrue(self.editor.isMaximized())
+        self.editor.showMinimized()
+        self.app.processEvents()
+        self.assertTrue(self.editor.isMinimized())
+        self.assertIs(open_workflow_builder(self.host),self.editor)
+        self.assertFalse(self.editor.isMinimized())
+        self.assertTrue(self.editor.isMaximized())
+        self.assertEqual(self.editor.title.text(),'Borrador de prueba')
+        self.assertEqual(self.editor.selection_name(),'entrada_1')
+
+    def test_both_remove_controls_delete_inputs_and_steps_from_the_diagram(self):
+        self.inputs()
+        for kind in ('input','step'):
+            for location in ('toolbar','inspector'):
+                with self.subTest(kind=kind,location=location):
+                    editor = self.editor = WorkflowBuilder(self.host)
+                    editor.add_project_record(self.record,replay=True)
+                    editor.insert_operation('dft')
+                    editor.connect_blocks('entrada_1','dft_1',0)
+                    editor.insert_operation('idft')
+                    editor.connect_blocks('dft_1','idft_1',0)
+                    selected,caption,dependent = (('entrada_1','Quitar entrada','dft_1') if kind=='input'
+                                                  else ('dft_1','Quitar bloque','idft_1'))
+                    editor.canvas.scene().clearSelection()
+                    editor.canvas.nodes[selected].setSelected(True)
+                    self.assertEqual(editor.selection_name(),selected)
+                    self.assertTrue(editor.remove.isEnabled())
+                    inspector = editor.stage_detail.widget()
+                    secondary = next(button for button in inspector.findChildren(QPushButton) if button.text()==caption)
+                    (editor.remove if location=='toolbar' else secondary).click()
+                    self.assertNotIn(selected,editor.canvas.nodes)
+                    self.assertEqual(editor.draft.steps[editor.stage_index_for(dependent)]['inputs'],[''])
+                    if kind == 'input':
+                        self.assertNotIn(selected,editor.draft.bindings)
+                        self.assertIsNone(editor.live_source)
+                    else:
+                        self.assertNotIn(selected,editor.draft.outputs)
+                    editor.discard()
+                    self.editor = None
+
     def test_catalog_controls_cover_every_operation_and_preserve_existing_documents(self):
+        from signallab_pc.workflow_help import settings_help
+
         self.assertEqual(CATALOG.keys(), _ARITY.keys())
         self.assertEqual(FIELDS.keys(), _ARITY.keys())
         self.assertEqual(GUIDE_ROUTES.keys(), _ARITY.keys())
@@ -85,8 +138,15 @@ class WorkflowBuilderTests(unittest.TestCase):
         for operation, spec in FIELDS.items():
             sources = tuple(f'in_{index}' for index in range(min(_ARITY[operation])))
             with self.subTest(operation=operation):
+                guidance = settings_help()[operation]
+                labels = {}
+                for path, label in parameter_names(spec):
+                    key = next((key for key in parameter_help_keys(path) if key in guidance), None)
+                    self.assertIsNotNone(key, (operation, path))
+                    labels[key] = label
+                self.assertEqual(labels, {key: label for key,(label,_) in guidance.items()})
                 expected = _parameters(operation, sources, initial(spec))
-                widget, read = parameter_editor(spec, expected)
+                widget, read = parameter_editor(spec, expected, guidance=guidance)
                 self.assertEqual(_parameters(operation, sources, read()), expected)
                 widget.deleteLater()
         left = Path(__file__).resolve().parents[1] / 'docs' / 'engineering' / 'phase_09' / 'examples'
@@ -96,17 +156,35 @@ class WorkflowBuilderTests(unittest.TestCase):
         for study in studies:
             for step in study.steps:
                 with self.subTest(study=study.title, stage=step.label):
-                    widget, read = parameter_editor(FIELDS[step.operation], step.options)
+                    widget, read = parameter_editor(FIELDS[step.operation], step.options,
+                                                    guidance=settings_help()[step.operation])
                     self.assertEqual(read(), step.options)
                     widget.deleteLater()
+
+    def test_live_generator_help_follows_the_waveform_without_changing_settings(self):
+        from signallab_pc.workflow_help import settings_help
+
+        spec = FIELDS['stream_generate']
+        widget, read = parameter_editor(spec, initial(spec), guidance=settings_help()['stream_generate'])
+        self.addCleanup(widget.deleteLater)
+        mode = next(combo for combo in widget.findChildren(QComboBox) if combo.property('workflowHelpKey') == 'kind')
+        tone = next(control for control in widget.findChildren(QLineEdit)
+                    if control.property('workflowHelpKey') == 'kind=tone.amplitude')
+        self.assertIn('Pico', tone.toolTip())
+        mode.setCurrentIndex(mode.findData('noise'))
+        noise = next(control for control in widget.findChildren(QLineEdit)
+                     if control.property('workflowHelpKey') == 'kind=noise.amplitude')
+        self.assertIn('Valor eficaz', noise.toolTip())
+        self.assertEqual(read()['kind'], 'noise')
+        self.assertEqual(read()['amplitude'], 1.)
 
     def test_live_sdr_example_opens_a_stream_plan_without_a_project_record(self):
         self.editor = WorkflowBuilder(self.host)
         self.editor.open_live_example()
         self.assertIs(self.editor.tabs.currentWidget(),self.editor.live_page)
-        self.assertEqual(self.editor.live_path.text(),'Tono virtual (sdr) → mezcla → Monitor')
+        self.assertEqual(self.editor.live_path.text(),'SDR virtual · ruido I/Q (sdr) → mezcla → Monitor')
         with patch('signallab_pc.workflow_desktop.open_live_workflow') as opened:
-            self.editor.execute_live.click()
+            self.editor.execute.click()
         opened.assert_called_once()
         _, plan = opened.call_args.args
         self.assertEqual((plan.input,plan.output),('sdr','mezcla'))
@@ -125,7 +203,7 @@ class WorkflowBuilderTests(unittest.TestCase):
         self.assertEqual(self.editor.live_source,('sdr','network'))
         self.assertEqual(self.editor.live_path.text(),'SDR por red (sdr) → mezcla → Monitor')
         with patch('signallab_pc.workflow_desktop.open_live_workflow') as opened:
-            self.editor.execute_live.click()
+            self.editor.execute.click()
         self.assertEqual(opened.call_args.args[1].input,'sdr')
         self.assertFalse(self.project.headers())
 
@@ -450,6 +528,14 @@ class WorkflowBuilderTests(unittest.TestCase):
         definition, bindings = workflow_definition(self.project, record['id'])
         self.assertEqual(bindings, {'entrada_1': self.record})
         receipt = self.project.get(record['id'])
+        self.assertTrue(self.editor.calculation_status.isVisible())
+        self.assertIn('Tiempo de cálculo', self.editor.calculation_status.text())
+        self.assertGreater(self.editor._run_elapsed, 0)
+        self.assertIn('resultados', self.editor.result_count.text())
+        self.editor.set_live_source('entrada_1', 'record')
+        self.assertTrue(self.editor.calculation_status.isHidden())
+        self.editor.set_live_source('entrada_1', None)
+        self.assertTrue(self.editor.calculation_status.isVisible())
         provenance = receipt['calculated_data']['records']
         spectrum = self.project.get(provenance['dft_1']['result_id'])
         expected = [sum(value * cmath.exp(-2j * math.pi * k * n / 5) for n, value in enumerate(self.signal, -3))
@@ -585,7 +671,10 @@ class WorkflowBuilderTests(unittest.TestCase):
         open_workflow_builder(window)
         self.editor = window._workflow_builder
         self.build_roundtrip()
-        self.click('Ejecutar flujo')
+        # Deliver completion before start() returns. A release or cancel
+        # listener connected after starting would miss that result entirely.
+        with patch.object(window, '_thread_pool', SimpleNamespace(start=lambda worker: worker.run())):
+            self.click('Ejecutar flujo')
         self.wait_for_workbench(window)
         previous = self.editor._receipt_key
         self.assertIsNotNone(previous)

@@ -1,0 +1,11 @@
+{
+  "commit": "ba909082df9136fdbacc1d01515ca8299a3331d8",
+  "measure": "Lineas fisicas de Python versionado; incluye comentarios y lineas en blanco.",
+  "counts": {
+    "docs": 181,
+    "application": 118542,
+    "tests": 50894,
+    "tools": 12142
+  },
+  "total": 181759
+}

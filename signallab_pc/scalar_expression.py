@@ -5,10 +5,15 @@ import sympy as sp
 
 def exact_constant(source, *, parameters=False):
     from .symbolic import parse, T, N, S, Z, W, TAU
-    value=parse(str(source))
+    if isinstance(source,sp.Expr):
+        value=source
+    else:
+        if not str(source).strip():raise ValueError('Ingresá un valor; el campo está vacío.')
+        try:value=parse(str(source))
+        except SyntaxError as exc:raise ValueError('Revisá los paréntesis, operadores y la sintaxis de la expresión.') from exc
     if not isinstance(value,sp.Expr):raise ValueError('Ingresá un número o una expresión escalar, no una condición ni una lista.')
-    reserved={T,N,S,Z,W,TAU,sp.Symbol('k')}
-    if value.free_symbols & reserved:raise ValueError('Se requiere una constante, sin variables de tiempo, índice o frecuencia.')
+    reserved={str(axis) for axis in (T,N,S,Z,W,TAU)} | {'k'}
+    if any(axis.name in reserved for axis in value.free_symbols):raise ValueError('Se requiere una constante, sin variables de tiempo, índice o frecuencia.')
     if value.free_symbols and not parameters:raise ValueError('Asigná un número a cada parámetro: '+', '.join(sorted(map(str,value.free_symbols)))+'.')
     value=sp.simplify(value)
     if value.has(sp.nan,sp.zoo,sp.oo,-sp.oo) or value.is_finite is False:raise ValueError('El valor debe ser finito; revisá divisiones por cero y el dominio de las funciones.')
@@ -39,3 +44,21 @@ def integer_value(source):
     value=exact_constant(source)
     if value.is_Integer is not True:raise ValueError('Se requiere un entero exacto, sin parte decimal.')
     return int(value)
+
+
+def scalar_list(source,reader=constant_value,*,allow_empty=False,label='Coeficiente',maximum=None):
+    """Shared finite scalar list grammar for scientific forms and headless APIs."""
+    from .math_source import split_coefficients
+    text=str(source).strip()
+    if not text:
+        if allow_empty:return ()
+        raise ValueError('Ingresá al menos un valor separado por comas.')
+    parts=split_coefficients(text)
+    if maximum is not None and len(parts)>maximum:raise ValueError(f'Ingresá hasta {maximum} valores.')
+    from .resources import ensure_working_set
+    ensure_working_set(len(parts),bytes_per_sample=128,live_arrays=3)
+    values=[]
+    for index,part in enumerate(parts,1):
+        try:values.append(reader(part))
+        except ValueError as exc:raise ValueError(f'{label} {index} ({part or "vacío"}): {exc}') from exc
+    return tuple(values)

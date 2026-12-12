@@ -226,10 +226,11 @@ class RealPanels(unittest.TestCase):
         from signallab_pc.block_inspection import capture
         from signallab_pc.block_inspection_view import BlockInspector
         host=self.host();pool=QThreadPool();host.pool=pool
-        def run(label,function,accept):
+        def run(label,function,accept,*,on_start):
             worker=_OperationWorker(function);host._workers.append(worker)
             def finish(current,result):host._workers.remove(current);accept(result)
             worker.signals.finished.connect(finish);worker.signals.failed.connect(lambda *args:self.fail(str(args)))
+            on_start(worker)
             pool.start(worker)
         host._run_operation=run;view=BlockInspector(host);self.widgets.append(view)
         x=Signal([1,2,3,4,5]);h=Signal([1,-1,2]);result=block_convolution(x,h,2,'ols')

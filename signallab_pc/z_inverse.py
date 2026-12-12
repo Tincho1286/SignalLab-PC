@@ -10,8 +10,9 @@ from .jobs import checkpoint
 
 
 def inverse(request, *, sample_sink=None):
-    from .z_properties import inverse_pairs
-    raw = parse(request['expression'])
+    from .z_properties import inverse_pairs,inverse_parameter_condition
+    source=request['expression']
+    raw = source if isinstance(source,sp.Expr) else parse(source)
     if not raw.has(N, T, S, W, sp.zoo, sp.nan, sp.oo):
         from .z_series_inverse import inverse_tails
         answer = inverse_tails(request, raw)
@@ -24,8 +25,8 @@ def inverse(request, *, sample_sink=None):
     if expression.has(sp.zoo,sp.nan,sp.oo):raise ValueError('La entrada debe definir una función racional finita.')
     mode=request.get('roc','right')
     if mode not in ('right','left','radius'):raise ValueError('Elegí soporte derecho, izquierdo o una ROC por radio.')
-    radius=sp.cancel(parse(request.get('radius','1'))) if mode=='radius' else sp.S.One
-    if mode=='radius' and (radius.free_symbols or radius.is_real is not True or radius.is_positive is not True):raise ValueError('El radio debe ser real, positivo y numérico.')
+    from .radial_conditions import inversion_radius
+    radius=inversion_radius(request)
     try:
         num,den=map(lambda v:sp.Poly(v,Z),sp.fraction(expression))
         degree=max(0,int(den.degree()));ensure_working_set(max(1,degree**2),bytes_per_sample=1024,live_arrays=8)
@@ -100,14 +101,9 @@ def inverse(request, *, sample_sink=None):
                 numeric_coefficient=as_mp(common*coefficient_lambda(point))
             else:numeric_coefficient=None
             terms.append((info,int(order),coefficient,numeric_coefficient))
-    def bound(items,largest):
-        if not items:return sp.S.Zero if largest else sp.oo
-        if numeric:return (max if largest else min)(items,key=lambda item:abs(item['value']))['pole']
-        return (sp.Max if largest else sp.Min)(*[sp.Abs(item['pole']) for item in items])
-    low_pole=bound(inner,True);high_pole=bound(outer,False)
-    low=sp.Abs(low_pole) if numeric else low_pole;high=sp.Abs(high_pole) if numeric else high_pole
+    low=sp.Max(*(sp.Abs(item['pole']) for item in inner),evaluate=not alias_needed) if inner else sp.S.Zero
+    high=sp.Min(*(sp.Abs(item['pole']) for item in outer),evaluate=not alias_needed) if outer else sp.oo
     if not numeric and mode=='radius':raise ValueError('Asigná los parámetros antes de elegir un radio.')
-    if numeric and inner and outer and abs(as_mp(low_pole))>=abs(as_mp(high_pole)):raise ValueError('La región elegida es vacía.')
     impulses=[]
     for (power,),coefficient in polynomial.terms():
         if coefficient:impulses.append((int(-power),common*coefficient))
@@ -185,14 +181,12 @@ def inverse(request, *, sample_sink=None):
     roc=f'{low} '+('≤' if zero_included else '<')+f' |z| < {high}'
     pole_rows=[]
     if alias_needed:
-        def endpoint(p,is_low):
-            if p==0:return '0'
-            if p==sp.oo:return '∞'
-            if numeric:
-                from .numeric_modes import expression_source
-                return expression_source(values.number(abs(as_mp(p))))
-            return sp.sstr(sp.Abs(p),order='none')
-        roc=endpoint(low_pole,True)+(' ≤ ' if zero_included else ' < ')+'|z| < '+endpoint(high_pole,False)
+        if numeric:
+            from .numeric_modes import expression_source
+            lower_display = max((abs(item['value']) for item in inner),default=0)
+            upper_display = min((abs(item['value']) for item in outer),default=None)
+            roc=expression_source(values.number(lower_display))+(' ≤ ' if zero_included else ' < ')+'|z| < '+(
+                '∞' if upper_display is None else expression_source(values.number(upper_display)))
         for info in poles:
             pole_rows.append((f'p[{info["index"]}]','Raíz de '+info['polynomial']+' = 0; aproximación '+(context.nstr(info['value'],16).replace('j','i') if numeric else str(info['pole']))+'; término '+('derecho' if info['right'] else 'izquierdo')))
     decomposition=[str(common*polynomial.as_expr())] if not polynomial.is_zero else []
@@ -201,7 +195,9 @@ def inverse(request, *, sample_sink=None):
         coefficient=str(values.complex_number(numeric_c)) if numeric else str(c)
         decomposition.append('('+coefficient+')/(z-('+pole+'))^'+str(order))
     from .cas_engine import encode
+    condition=inverse_parameter_condition(tuple(item[2] for item in terms)+(common,),tuple(info['pole'] for info in poles),den.LC())
     return {'decomposition':'+'.join(decomposition) or '0','cas_encoded':encode(result),'operation':'Z inversa algebraica','result':sp.sstr(result,order='none'),'display_result':display_text,'display_terms':display_terms,'display_numeric':display_numeric,'display_precision':17 if display_numeric else None,'evaluated':True,'roc':roc,'infinity_included':bool(infinity_included),'roc_bounds_encoded':encode(sp.Tuple(low, high)),'zero_included':bool(zero_included),
+        'condition':str(condition),'cas_domain_condition':encode(condition) if condition is not sp.true else None,
         'scope':'La descomposición es algebraica exacta. La ROC decide qué términos son derechos o izquierdos; los términos polinómicos se representan por impulsos discretos. Las muestras describen sólo el intervalo elegido.'+(' El texto completo de la fórmula evalúa polos y coeficientes con al menos 17 cifras significativas y es una aproximación numérica; el cálculo conserva la definición algebraica. La vista redondeada facilita su lectura.' if display_numeric else ''),
         'origin':start,'numeric_samples':samples or None,'output_variable':'n','parameters':parameters,'pole_definitions':pole_rows,'coefficient_definitions':coefficient_rows if alias_needed else [],
         'root_note':'p[k] identifica una raíz exacta del polinomio indicado. Su decimal sólo ayuda a reconocerla; no reemplaza la definición algebraica. A[k] es el coeficiente exacto del término mostrado.' if alias_needed else ''}

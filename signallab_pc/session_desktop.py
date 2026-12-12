@@ -19,13 +19,26 @@ from .workspaces import ROUTES
 _JSON_SESSION = 'Sesión SignalLab (*.json)'
 _BINARY_SESSION = 'Proyecto científico SignalLab (*.slproj)'
 _SESSION_FILTERS = _JSON_SESSION + ';;' + _BINARY_SESSION
+_RECOVERY_FILES = ('recovery.slproj', 'recovery.signallab.json')
+
+
+def _recovery_directory(directory):
+    if directory is not None:
+        return Path(directory)
+    base = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.GenericDataLocation)
+    return Path(base) / 'SignalLab' / 'PC' if base else None
+
+
+def recovery_pending(directory):
+    folder = _recovery_directory(directory)
+    return folder is not None and any((folder / name).is_file() for name in _RECOVERY_FILES)
 
 
 def capture(window):
     records = {record['id'] for record in window.project.headers()}
     tools = {}
     for page in window.pages.values():
-        if isinstance(page, ToolPage):
+        if isinstance(page, ToolPage) and window.has_tool_draft(page.tool_item):
             route = normalized_key(page.tool_item)
             if route not in tools:
                 tools[route] = snapshot_page(page, records)
@@ -49,7 +62,7 @@ def capture(window):
         tabs.append(tab)
     workspace = dict(tools=[dict(route=list(key), inputs=state) for key,state in tools.items()],
                      tabs=tabs, active=active)
-    if CAS_ROUTE in window.pages:
+    if window.has_tool_draft(CAS_ROUTE):
         workspace['cas'] = window.pages[CAS_ROUTE].session_snapshot()
     return workspace
 
@@ -119,18 +132,21 @@ def restore(window, project, state, pages, worksheet):
     window.documents.blockSignals(False)
     window.variant_strip.reset()
     auxiliary = {key: page for key, page in window.pages.items() if key[0] == 'menu'}
+    previous_pages = window.pages
     for key, view in list(window.views.items()):
-        if key not in auxiliary:
-            window.stack.removeWidget(view)
-            view.deleteLater()
-            del window.views[key]
-    for page in {page for page in window.pages.values() if isinstance(page, ToolPage) and page.parent() is None}:
+        if key in auxiliary:
+            continue
+        window.stack.removeWidget(view)
+        view.deleteLater()
+        del window.views[key]
+    for page in {page for page in previous_pages.values() if isinstance(page, ToolPage) and page.parent() is None}:
         page.deleteLater()
-    window.pages = {('browser',): window.pages[('browser',)], **auxiliary, **pages}
+    window.pages = {('browser',): previous_pages[('browser',)], **auxiliary, **pages}
     window.project = project
     if worksheet is not None:
         window.pages[CAS_ROUTE] = worksheet
         window._add_auxiliary_view(CAS_ROUTE, worksheet, scroll=False)
+        window._configure_readable_layouts(worksheet, window.views[CAS_ROUTE])
     window._published_signals.clear()
     getattr(window, '_published_values', {}).clear()
     for page in pages.values():
@@ -156,10 +172,9 @@ class SessionController(QObject):
     def __init__(self, window, directory=None):
         super().__init__(window)
         self.window = window
-        base = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.GenericDataLocation)
-        self.directory = Path(directory) if directory is not None else (Path(base) / 'SignalLab' / 'PC' if base else None)
-        self.path = self.directory / 'recovery.slproj' if self.directory is not None else None
-        self.legacy_path = self.directory / 'recovery.signallab.json' if self.directory is not None else None
+        self.directory = _recovery_directory(directory)
+        self.path, self.legacy_path = (self.directory / name if self.directory is not None else None
+                                       for name in _RECOVERY_FILES)
         self.lock = QLockFile(str(self.directory / 'recovery.lock')) if self.directory is not None else None
         if self.lock is not None:
             self.lock.setStaleLockTime(0)

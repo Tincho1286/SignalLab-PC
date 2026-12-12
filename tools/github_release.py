@@ -27,7 +27,7 @@ def validate_publication_files(tag, target, channel, paths, gate):
         raise ValueError('Indicá el SHA completo validado.')
     if not isinstance(gate, dict) or gate.get('commit') != target or gate.get('automated_passed') is not True:
         raise ValueError('La evidencia del Quality Gate debe aprobar el SHA de la publicación.')
-    phase_by_family = {(2, 3): '05', (2, 4): '06', (2, 5): '07', (2, 6): '08', (2, 7): '09', (2, 8): '10'}
+    phase_by_family = {(2, 3): '05', (2, 4): '06', (2, 5): '07', (2, 6): '08', (2, 7): '09', (2, 8): '10', (2, 9): '11'}
     required_phase = phase_by_family.get(version_numbers[:2])
     if required_phase is not None and (gate.get('phase') != required_phase or gate.get('version') != version):
         raise ValueError(f'La versión Preview {version} requiere su Quality Gate de Fase {required_phase}.')

@@ -61,7 +61,7 @@ class Port(QGraphicsEllipseItem):
 
 
 class Block(QGraphicsRectItem):
-    def __init__(self, graph, key, title, result, inputs, *, source=False, primary=False):
+    def __init__(self, graph, key, title, result, inputs, *, source=False, primary=False, terminal=False):
         height = 66 + ROW_HEIGHT*len(inputs)
         super().__init__(0,0,NODE_WIDTH,height)
         self.key,self.graph = key,graph
@@ -71,9 +71,13 @@ class Block(QGraphicsRectItem):
                       QGraphicsItem.GraphicsItemFlag.ItemSendsGeometryChanges)
         self.setBrush(QBrush(QColor(COLORS['panel'])))
         self.apply_border()
+        header = QGraphicsRectItem(1, 1, NODE_WIDTH-2, 24, self)
+        header.setAcceptedMouseButtons(Qt.MouseButton.NoButton)
+        header.setPen(QPen(Qt.PenStyle.NoPen))
+        header.setBrush(QBrush(QColor(COLORS['chrome'])))
         self.text(title,13,7,'text',bold=True)
         self.text(result,13,29,'muted')
-        self.output = Port(self,None,result,QPointF(NODE_WIDTH,height/2),self.accent)
+        self.output = None if terminal else Port(self,None,result,QPointF(NODE_WIDTH,height/2),self.accent)
         self.inputs=[]
         for i,label in enumerate(inputs):
             y = 62+i*ROW_HEIGHT
@@ -92,7 +96,7 @@ class Block(QGraphicsRectItem):
         item.setPos(x,y)
 
     def apply_border(self):
-        color = COLORS['amber'] if self.issue else self.accent
+        color = COLORS['amber'] if self.issue else self.accent if self.isSelected() else COLORS['border']
         self.setPen(QPen(QColor(color),2.4 if self.isSelected() else 1.15))
 
     def itemChange(self, change, value):
@@ -109,7 +113,7 @@ class Edge(QGraphicsPathItem):
         super().__init__()
         self.source,self.target = source,target
         self.setZValue(-1)
-        self.setPen(QPen(QColor(COLORS['blue']),2.2))
+        self.setPen(QPen(QColor(COLORS['blue']),1.8))
         self.setToolTip(f'{source.node.key} → {target.node.key} · {target.toolTip()}')
         self.update_path()
 
@@ -131,6 +135,7 @@ class WorkflowCanvas(DiagramView):
 
     def __init__(self):
         super().__init__()
+        self.setObjectName('workflowCanvas')
         self.setScene(QGraphicsScene(self))
         self.setAccessibleName('Diagrama del flujo')
         self.setToolTip('Arrastrá de una salida a una entrada. Ctrl+rueda acerca o aleja. Clic derecho en un cable para quitarlo.')
@@ -160,7 +165,7 @@ class WorkflowCanvas(DiagramView):
                          for x in range(step*floor(rect.left()/step),int(rect.right())+1,step)
                          for y in range(step*floor(rect.top()/step),int(rect.bottom())+1,step)])
         color = QColor(COLORS['muted'])
-        color.setAlpha(90)
+        color.setAlpha(65)
         painter.setPen(QPen(color,1.2))
         painter.drawPoints(dots)
 
@@ -177,6 +182,7 @@ class WorkflowCanvas(DiagramView):
         return {key:node.pos() for key,node in self.nodes.items()}
 
     def rebuild(self, draft, describe_source, *, selection='', positions=None):
+        from .workflow_capabilities import LIVE_MONITORS
         old = self.positions() if positions is None else positions
         self._draft = draft
         self._building = True
@@ -195,11 +201,12 @@ class WorkflowCanvas(DiagramView):
                 if step['id'] in draft.outputs:
                     result = 'Salida · '+result
                 inputs = [doc.input_name(i) for i in range(len(step['inputs']))]
-                self.add_block(Block(self,step['id'],doc.name,result,inputs,primary=step['id'] in draft.outputs))
+                self.add_block(Block(self,step['id'],doc.name,result,inputs,primary=step['id'] in draft.outputs,
+                                     terminal=step['operation'] in LIVE_MONITORS))
             for step in draft.steps:
                 node = self.nodes[step['id']]
                 for i, name in enumerate(step['inputs']):
-                    if name in self.nodes:
+                    if name in self.nodes and self.nodes[name].output is not None:
                         edge = Edge(self.nodes[name].output,node.inputs[i])
                         self.scene().addItem(edge)
                         self.edges[name].append(edge)

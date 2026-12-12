@@ -96,6 +96,15 @@ class MeasurementMath(unittest.TestCase):
         close=visible_indices(x,y,x[43200],x[43220],budget=1000)
         self.assertEqual(close.tolist(),list(range(43199,43222)))
 
+    def test_finite_curve_reduction_keeps_original_extrema_and_ties(self):
+        x = np.arange(33)
+        y = np.array([2, 0, 0, 4, 4, 2, 2, 1, 1, 3, 3] * 3, dtype=float)
+        expected = set()
+        for first in range(0, 33, 9):
+            part = y[first:first+9]
+            expected.update((first, first+len(part)-1, first+part.argmin(), first+part.argmax()))
+        self.assertEqual(visible_indices(x,y,x[0],x[-1],budget=16).tolist(), sorted(expected))
+
     def test_adaptive_curves_start_at_the_source_limits_and_follow_zoom(self):
         figure = Figure()
         axis = figure.add_subplot()

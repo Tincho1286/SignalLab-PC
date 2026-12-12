@@ -24,7 +24,7 @@ class TemporalPanel(QWidget):
         interval=QWidget();interval_layout=QHBoxLayout(interval);interval_layout.setContentsMargins(0,0,0,0)
         self.window_labels={}
         for field in (self.duration,self.count):
-            taken=form.takeRow(field);self.window_labels[field]=taken.labelItem.widget();column=QVBoxLayout();column.addWidget(taken.labelItem.widget());column.addWidget(field);interval_layout.addLayout(column)
+            taken=form.takeRow(field);label=taken.labelItem.widget();self.window_labels[field]=label;label.setBuddy(field);column=QVBoxLayout();column.addWidget(label);column.addWidget(field);interval_layout.addLayout(column)
         form.insertRow(3,interval)
         form.takeRow(self.preview);form.insertRow(4,self.preview)
         from .transfer_input import install_formula_editor
@@ -71,6 +71,11 @@ class TemporalPanel(QWidget):
         self.last_snapshot=None;self.last_ids=None
         self.result_tabs.currentChanged.connect(self.open_response_tab)
         self.domain.currentIndexChanged.connect(self.change_domain);self.change_domain()
+        self.help_fields = {'system_coefficients': self.definition_buttons.buttons[0],
+                            'system_formula': self.definition_buttons.buttons[1],
+                            'system_formula_input': self.transfer_formula.field}
+        for prefix, source in (('discrete_', self.discrete_input), ('continuous_', self.continuous_input)):
+            self.help_fields.update({prefix+name: control for name, control in source.guide_controls().items()})
         from .result_state import ResultState
         editors=[self.domain,self.definition_mode,self.transfer_formula,self.b,self.a,self.stimulus,self.duration,self.count,self.sample_period,self.interpolation,self.extra_count,self.settling_percent,self.initial_conditions,self.previous_inputs,self.previous_outputs]
         self.result_state=ResultState(editors,self.calculate_button,[self.continuous_input,self.discrete_input])
@@ -163,8 +168,9 @@ class TemporalPanel(QWidget):
         outputs=list(snapshot['outputs'])
         if not separate:outputs[0]=outputs[0].copy_with(name=title)
         snapshot['outputs']=tuple(outputs);ids=[]
+        summary=signal_summary(outputs[0]);summary.sections.extend(context_sections(snapshot))
         for output,view in zip(outputs,(self.output,self.zero_state_view,self.zero_input_view)):
-            result_id=self.window.publish(output,operation=output.name,parents=[key,input_key]);view.show_result(output);view.result_ids=[result_id];ids.append(result_id)
+            result_id=self.window.publish(output,operation=output.name,parents=[key,input_key]);view.show_result(output,summary=summary if view is self.output else None);view.result_ids=[result_id];ids.append(result_id)
         if not separate:
             from .plot_view import hide_plot
             for view in (self.zero_state_view,self.zero_input_view):view.clear_result();hide_plot(view.canvas)
@@ -174,10 +180,9 @@ class TemporalPanel(QWidget):
         formula=outputs[0].metadata.get('temporal_formula')
         if formula:
             self.output.expression_key=self.window.publish({'result':{'result':formula['source'],'display_result':formula['expression'],'display_numeric':formula['numeric'],'output_variable':formula['variable'],'evaluated':True,'scope':formula['scope']}},title='Expresión temporal · '+title,operation=title,parents=[ids[0],key])
-        summary=signal_summary(outputs[0]);summary.sections.extend(context_sections(snapshot));self.output.text.set_readable(summary)
         self.last_snapshot=snapshot;self.last_ids=dict(input=input_key,outputs=ids)
         self.compare_parts.setVisible(separate);self.draw_comparison();self.result_tabs.setTabVisible(self.comparison_index,True)
-        metrics=snapshot['metrics'];self.measure_report.set_readable(measurement_summary(metrics));self.result_tabs.setTabVisible(self.measure_index,metrics is not None)
+        metrics=snapshot['metrics'];self.measure_report.set_readable(measurement_summary(metrics),defer=True);self.result_tabs.setTabVisible(self.measure_index,metrics is not None)
         if metrics is not None:self.window.publish({'operation':'temporal_step_measures','data':metrics,'report':self.measure_report.toPlainText()},title='Medidas del escalón',operation='Medidas del escalón',parents=[ids[0],key])
         self.steps.set_snapshot(snapshot if digital else None);self.result_tabs.setTabVisible(self.steps_index,digital)
         self.result_tabs.setCurrentIndex(0);self.result_state.accept(calculated_inputs)

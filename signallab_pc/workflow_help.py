@@ -20,6 +20,26 @@ def _references(entries):
 
 
 @lru_cache(maxsize=1)
+def settings_help():
+    result = {}
+    shared = read_data('workflow-blocks.json', 'settings_sets')
+    all_labels = read_data('workflow-blocks.json', 'setting_labels')
+    for row in read_data('workflow-blocks.json', 'guides'):
+        block = row['block']
+        sources = [shared[name] for name in row.get('settings_sets', ())]
+        sources.append(row.get('settings', {}))
+        if not all(isinstance(source, dict) and all(isinstance(text, str) and text.strip() for text in source.values())
+                   for source in sources):
+            raise ValueError(f'Ayuda de parámetros inválida para {block}.')
+        description = {key: value for source in sources for key, value in source.items()}
+        labels = all_labels[block]
+        if description.keys() != labels.keys():
+            raise ValueError(f'La guía de {block} requiere un rótulo por cada parámetro.')
+        result[block] = {key: (label, description[key]) for key, label in labels.items()}
+    return result
+
+
+@lru_cache(maxsize=1)
 def guides():
     source = 'workflow-blocks.json'
     references = {group: _references(entries) for group, entries in read_data(source, 'references').items()}
@@ -42,7 +62,8 @@ def guides():
                            content_kind='tool', blocks=sections, related=related,
                            references=references[row.get('reference_group', 'dsp')],
                            workflow_diagram=diagram, tools=(route,) if route else (),
-                           search_aliases=[CATALOG[key].name, SEARCH_TERMS.get(key,'')])
+                           search_aliases=[CATALOG[key].name, SEARCH_TERMS.get(key,'')],
+                           workflow_settings=settings_help()[key])
     if result.keys() != CATALOG.keys():
         raise ValueError('Cada bloque del catálogo requiere una guía de Flujos.')
     return result

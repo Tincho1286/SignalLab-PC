@@ -29,6 +29,14 @@ STATS = 'Estadística y estimación'
 EXPERIMENTAL = 'Ingeniería experimental'
 
 CATALOG = {
+    'stream_generate': Operation('Fuentes y visores', 'Generar señal en vivo', (), 'Muestras con reloj',
+                                 'Elegí la forma de onda y Fs. Una fórmula usa t en segundos. El bloque genera muestras hasta detener el flujo.'),
+    'scope_time': Operation('Fuentes y visores', 'Visor temporal', ('Secuencia temporal',), 'Gráfico temporal en vivo',
+                            'Grafica una curva para una señal real o dos curvas, I y Q, para una señal compleja. Usa la tasa del bloque conectado.'),
+    'scope_frequency': Operation('Fuentes y visores', 'Visor de espectro', ('Secuencia temporal',), 'Espectro en vivo',
+                                 'Calcula una FFT de las muestras recientes. Al aumentar la longitud, se reduce la separación entre bins.'),
+    'scope_iq': Operation('Fuentes y visores', 'Visor de constelación I/Q', ('Secuencia temporal',), 'Constelación en vivo',
+                          'Ubica I en el eje horizontal y Q en el vertical. Una señal real tiene Q = 0.'),
     'dft': Operation(FOURIER, 'Transformada discreta de Fourier', ('Secuencia temporal discreta',),
                      'Espectro DFT', 'N puede quedar vacío para usar las L muestras del registro. N menor que L recorta el final y N mayor agrega ceros.'),
     'idft': Operation(FOURIER, 'DFT inversa', ('Espectro DFT con bins registrados',),
@@ -51,6 +59,8 @@ CATALOG = {
                                'Elegí una malla simétrica para FIR o una periódica para análisis espectral. L es la cantidad de coeficientes.'),
     'signal_taper': Operation('Señales', 'Aplicar una ventana', ('Secuencia principal', 'Coeficientes de ventana'),
                               'Secuencia enventanada', 'Conserva el eje de la señal. Podés repetir la ventana cada L muestras, también en vivo.'),
+    'spectral_filter': Operation(FOURIER, 'Filtrar en frecuencia por ventanas', ('Secuencia temporal discreta','Respuesta H en rad/muestra'),
+                                 'Muestras filtradas', 'FFT por ventanas independientes, multiplicación por H compleja e inversa. El largo FFT determina la resolución y el retardo de entrega.'),
     'signal_convolution': Operation('Señales', 'Convolucionar secuencias', ('Secuencia x', 'Secuencia h'),
                                     'Convolución calculada', 'Elegí la convolución lineal o un período circular con relleno al mayor largo.'),
     'signal_correlation': Operation('Señales', 'Correlacionar secuencias', ('Secuencia observada', 'Secuencia de referencia'),
@@ -160,6 +170,7 @@ SEARCH_TERMS = {
     'signal_product': 'multiplicador enventanar ventana producto puntual',
     'signal_window': 'ventana coeficientes hann hamming kaiser apodizacion',
     'signal_taper': 'enventanar ventana repetir periodicamente modulacion amplitud',
+    'spectral_filter': 'filtro ideal respuesta frecuencia máscara FFT multiplicar espectro IFFT ventana SDR',
     'signal_convolution': 'convolucion lineal circular impulso',
     'signal_correlation': 'correlacion retardo conjugacion circular normalizada',
     'exp_generate': 'fuente tono chirp iq pulso prbs mls',
@@ -181,10 +192,13 @@ SEARCH_TERMS = {
 
 
 GUIDE_ROUTES = {
+    'stream_generate': ('experimental_generate', 0), 'scope_time': ('sdr_capture', 0),
+    'scope_frequency': ('sdr_capture', 0), 'scope_iq': ('sdr_capture', 0),
     'dft': ('basic', 'dft'), 'idft': ('basic', 'idft'), 'compare': None,
     'design_fir': ('systems', 0), 'apply_fir': ('systems', 9), 'measure': ('basic', 'measures'),
     'signal_gain': ('basic','scale'), 'signal_sum': ('basic','sum'), 'signal_product': ('signal_product',0),
     'signal_window': ('window_signal',0), 'signal_taper': ('signal_product',0),
+    'spectral_filter': ('frequency_filter',0),
     'signal_convolution': ('basic','convolve'), 'signal_correlation': ('correlation',0),
     'rf_match': ('rf', 'line'), 'rf_cascade': ('rf', 'network'), 'rf_flat_link': ('rf', 'link'),
     'communications_link': ('communications', 'link'), 'communications_from_rf': ('communications', 'link'),

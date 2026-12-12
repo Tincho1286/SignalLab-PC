@@ -67,11 +67,17 @@ class FirWindowPanel(QWidget):
         right=QWidget();out=QVBoxLayout(right);out.setContentsMargins(0,0,0,0);root.addWidget(right,2)
         self.tabs=QTabWidget();out.addWidget(self.tabs,1);self.frequency=DesignFrequency(window);self.tabs.addTab(self.frequency,'Respuesta en frecuencia')
         time=QWidget();time_layout=QVBoxLayout(time);self.selector=QComboBox();self.selector.setProperty('sessionTransient',True);time_layout.addWidget(self.selector);self.series=ResultView();time_layout.addWidget(self.series);self.tabs.addTab(time,'h[n] y ventana')
+        from .figure_representation import register_choices
+        register_choices(self.series.canvas, ('Curva temporal', self.selector))
         self.report=ReportView();self.tabs.addTab(report_panel(self.report),'Informe')
         self.actions=SystemResultActions(window);out.addWidget(self.actions)
-        self.selector.currentIndexChanged.connect(self.show_series);self.tabs.currentChanged.connect(self.show_series)
+        self.help_fields = {prefix+name: control
+                            for prefix, source in (('impulse_', self.h), ('spectrum_', self.frequency_source), ('window_', self.w))
+                            for name, control in source.guide_controls().items()}
+        self.help_fields.update({'frequency_start': self.frequency.start, 'frequency_stop': self.frequency.stop,
+                                 'frequency_count': self.frequency.count, 'frequency_magnitude': self.frequency.magnitude})
+        self.selector.currentIndexChanged.connect(self.show_series)
     def show_series(self,*_):
-        if self.tabs.currentIndex()!=1:return
         index=self.selector.currentIndex()
         if 0<=index<len(self.series_values):
             self.series.show_result(self.series_values[index]);self.series.result_ids=[self.series_keys[index]]

@@ -20,7 +20,7 @@ from .stft_tools import logarithmic_magnitude, window_transform
 
 MAX_FFT_SIZE = 65_536
 MAX_FRAME_CELLS = 2_097_152
-WINDOWS = ('boxcar', 'hann', 'hamming', 'blackman', 'bartlett', 'kaiser')
+WINDOWS = ('boxcar', 'hann', 'hamming', 'blackman', 'bartlett', 'kaiser', 'blackmanharris')
 
 
 @dataclass(frozen=True, slots=True)

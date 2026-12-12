@@ -72,7 +72,7 @@ def _periods(value, variable):
     if argument is not None:
         slope = sp.simplify(sp.diff(argument, variable))
         offset = sp.simplify(argument - slope*variable) if not slope.has(variable) else argument
-        if not offset.has(variable) and slope.is_finite is True and offset.is_finite is True:
+        if not offset.has(variable) and slope.is_finite is True and offset.is_finite is not False:
             frequency = slope / sp.I if operator == sp.exp else slope
             if frequency.is_real is True:
                 if frequency.is_zero is True:
@@ -94,15 +94,28 @@ def _periods(value, variable):
 
 def expression_period(value, variable):
     """Return a proven period, zero for a constant or None when unknown."""
-    if not isinstance(value, sp.Expr) or value.free_symbols - {variable}:
+    if not isinstance(value, sp.Expr):
         return None
     if len(list(islice(sp.preorder_traversal(value), 401))) > 400 or value.has(sp.nan, sp.zoo, sp.oo, -sp.oo):
         return None
     try:
+        if value.has(sp.sin,sp.cos) and value.func not in (sp.sin,sp.cos):
+            from .harmonic_measures import _exponential_terms
+
+            tones = _exponential_terms(value, variable)
+            if tones is not None and all(sp.re(rate).is_zero is True for rate, _ in tones):
+                periods = _periods(sp.Add(*(weight*sp.exp(rate*variable) for rate, weight in tones)), variable)
+                if periods is not None:
+                    period = _common_period(periods) if periods else sp.S.Zero
+                    if period is not None and not period.free_symbols:
+                        return period
         periods = _periods(value, variable)
         if periods is None:
             return None
-        return _common_period(periods) if periods else sp.S.Zero
+        # Free amplitudes and phases independent of the signal axis do not
+        # prevent proving a period. Unknown frequency parameters still do.
+        period=_common_period(periods) if periods else sp.S.Zero
+        return period if period is not None and not period.free_symbols else None
     except (ValueError, ArithmeticError, TypeError, NotImplementedError, RecursionError):
         return None
 
@@ -142,5 +155,26 @@ def formula_period(source, domain, *other_formulas):
             return None
         nonconstant = [period for period in periods if period != 0]
         return _common_period(nonconstant) if nonconstant else None
+    except (ValueError, SyntaxError, TokenError, ArithmeticError, TypeError, NotImplementedError, RecursionError):
+        return None
+
+
+def series_formula_period(value, domain):
+    """Fourier series can choose a unit cycle for a constant signal.
+
+    A constant has no unique positive fundamental period in continuous time.
+    A unit cycle is a convention, not an inferred fundamental frequency.
+    """
+    from .symbolic import N, T, parse
+
+    variable = N if domain == 'discrete' else T
+    try:
+        if isinstance(value, str):
+            period = formula_period(value, domain)
+            if period is not None:
+                return period
+            value = parse(value)
+        period = expression_period(value, variable)
+        return sp.S.One if period == 0 else period
     except (ValueError, SyntaxError, TokenError, ArithmeticError, TypeError, NotImplementedError, RecursionError):
         return None

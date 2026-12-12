@@ -32,6 +32,15 @@ class DSPApplicationTests(unittest.TestCase):
         self.assertEqual((result.origin, result.units, result.metadata['sample_rate_hz']), (-7, 'índice', 16))
         self.assertEqual(result.metadata['amplitude_units'], 'V')
 
+    def test_idft_uses_explicit_bin_indices_and_rejects_missing_registered_bins(self):
+        coeff=Signal([1j,2,-1,3j],-2,units='bin k')
+        expected=[sum(v*exp(1j*tau*int(k)*n/4) for k,v in zip(coeff.axis,coeff.values))/4 for n in range(4)]
+        assert_allclose(calculate_idft(IDFTRequest(coeff)).values,expected,atol=1e-14)
+        published=calculate_dft(DFTRequest(Signal([1,3,2]),centered=False,phase_reference='record_offset')).spectrum
+        cropped=published.copy_with(values=published.values[:-1])
+        with self.assertRaisesRegex(ValueError,'bins completos'):
+            calculate_idft(IDFTRequest(cropped))
+
     def test_fir_design_and_causal_response_against_analytic_vectors(self):
         result = design_fir(FIRDesignRequest('lowpass', 3, .25, window='boxcar', sample_period_s=.125))
         assert_allclose(result.transfer.b, [1/np.pi,.5,1/np.pi], atol=1e-15)

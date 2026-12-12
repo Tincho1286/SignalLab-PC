@@ -26,8 +26,8 @@ add('signals','Transformar',('time_transform',0),'Transformar señal continua','
 for index,title,summary in [(1,'Desplazar señal continua','Cambiar el origen temporal con t₀ en segundos.'),(2,'Invertir señal continua','Reflejar x(t) alrededor de t=0.'),(3,'Ajustar amplitud continua','Escala y desplazamiento vertical de una señal.'),(4,'Partes par e impar continuas','Descomponer x(t) en componentes simétrica y antisimétrica.')]:add('signals','Transformar',('time_transform',index),title,summary,'transformacion tiempo amplitud par impar simetria')
 for key,title,summary in [
  (('basic','measures'),'Medir un registro','Energía, potencia y RMS de las muestras.'),
- (('expression_measures','interval'),'Medir en un intervalo','Energía de una expresión en límites definidos.'),
  (('expression_measures','global'),'Medir en todo el eje','Energía y potencia globales; condiciones de convergencia.'),
+ (('expression_measures','interval'),'Medir en un intervalo','Energía de una expresión en límites definidos.'),
  (('expression_measures','periodic'),'Medir señal periódica','Energía por período y potencia media.')]:add('signals','Energía y potencia',key,title,summary,'energia potencia rms')
 add('systems','Analizar y simular',('system_analysis',0),'Función de transferencia y análisis','Obtené H(s) o H(z) desde coeficientes, una fórmula o un diagrama. Consultá su respuesta, polos y ceros.','bode logaritmico decibelios margenes frecuencia estabilidad grupo numerador denominador coeficientes formula polos ceros realizacion diagrama integradores retardos estados directa cascada')
 add('systems','Analizar y simular',('systems',9),'Respuesta temporal','Impulso, escalón o entrada propia; condiciones iniciales.','filtrar convolucion diferencias simulacion')

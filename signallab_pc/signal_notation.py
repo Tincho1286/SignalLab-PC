@@ -37,6 +37,11 @@ def _step_info(gate,variable):
 def normalize(expression):
     """Keep hypotheses, integer support and step endpoint values intact."""
     if not isinstance(expression,sp.Expr) or expression.has(sp.CRootOf) or sum(1 for _ in sp.preorder_traversal(expression))>500:return expression
+    if expression.has(sp.Piecewise) and expression.has(sp.Min, sp.Max):
+        variables = expression.free_symbols
+        if len(variables) == 1:
+            from .affine_piecewise import explicit_intervals
+            expression = explicit_intervals(expression, next(iter(variables)))
     integers=[symbol for symbol in expression.free_symbols if symbol.is_integer is True]
     def visit(value):
         if not isinstance(value,sp.Basic) or not value.args:return value
@@ -56,7 +61,10 @@ def normalize(expression):
         if value.func==sp.Mul:
             value=sp.Mul(*(visit(arg) for arg in value.args))
             # f(n) delta[n-k] = f(k) delta[n-k], only when f(k) is finite.
-            for impulse in value.atoms(sp.KroneckerDelta):
+            # Only an actual multiplicative factor restricts support. A delta
+            # inside a sum (for example exp(i*n)*(u[n]+delta[n])) must never
+            # restrict the entire product to its single nonzero sample.
+            for impulse in (factor for factor in sp.Mul.make_args(value) if factor.func==sp.KroneckerDelta):
                 a,b=impulse.args[:2]
                 for variable in integers:
                     point=b if a==variable else a if b==variable else None

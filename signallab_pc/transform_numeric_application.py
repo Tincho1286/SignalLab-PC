@@ -13,7 +13,7 @@ from .result_journal import snapshot
 from .result_summary import number
 from .transform_numeric import MAX_LAPLACE_TIMES,MAX_Z_INDICES,evaluate_rational,inverse_laplace_numeric,inverse_z_numeric
 
-_MAX_PLANE_COORDINATES=4096
+MAX_PLANE_COORDINATES=4096
 
 
 @dataclass(frozen=True,slots=True)
@@ -29,7 +29,7 @@ class TransformNumericRequest:
         if self.operation not in ('evaluate','inverse') or type(self.formal) is not bool:
             raise ValueError('Elegí evaluación compleja o inversión.')
         values=tuple(self.coordinates)
-        if not 1<=len(values)<=_MAX_PLANE_COORDINATES:
+        if not 1<=len(values)<=MAX_PLANE_COORDINATES:
             raise ValueError('Ingresá entre 1 y 4.096 puntos de cálculo.')
         if self.operation=='evaluate':
             if self.radius is not None:
@@ -59,7 +59,7 @@ class TransformNumericRequest:
     def from_document(cls,doc):
         if (not isinstance(doc,dict) or set(doc)!={'schema','operation','coordinates','formal','radius','atol','rtol'}
                 or type(doc['schema']) is not int or doc['schema']!=1 or not isinstance(doc['coordinates'],list)
-                or len(doc['coordinates'])>_MAX_PLANE_COORDINATES):
+                or len(doc['coordinates'])>MAX_PLANE_COORDINATES):
             raise ValueError('La solicitud requiere el esquema 1 de transformadas numéricas.')
         values=doc['coordinates']
         if doc['operation']=='evaluate':

@@ -25,11 +25,8 @@ def parse_list(text, allow_empty=False):
     if not str(text).strip():
         if allow_empty:return np.array([],dtype=complex)
         raise ValueError('Ingresá al menos un coeficiente.')
-    values=[]
-    for index,part in enumerate(split_coefficients(str(text)),1):
-        try:values.append(constant_value(part))
-        except ValueError as exc:raise ValueError(f'Coeficiente {index} ({part or "vacío"}): {exc}') from exc
-    return np.array(values,dtype=complex)
+    from .scalar_expression import scalar_list
+    return np.array(scalar_list(text),dtype=complex)
 
 
 def list_text(values):
@@ -451,7 +448,8 @@ class SystemsPanel(QWidget):
             axis.plot(np.cos(theta), np.sin(theta), "--", color="grey")
         axis.axhline(0, color="grey", lw=.5); axis.axvline(0, color="grey", lw=.5)
         from .pole_zero_marks import frame_root_plane
-        frame_root_plane(axis,zeros,poles,digital=domain=='digital');axis.grid(alpha=.25);axis.legend()
+        frame_root_plane(axis,zeros,poles,digital=domain=='digital');axis.grid(alpha=.25)
+        if axis.get_legend_handles_labels()[0]:axis.legend()
         axis.set_xlabel("Parte real"); axis.set_ylabel("Parte imaginaria")
         self.figure.tight_layout(); self.canvas.draw_idle()
 

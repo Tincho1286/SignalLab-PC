@@ -1,0 +1,5848 @@
+{
+  "counts": {
+    "loaded": 649
+  },
+  "examples": [
+    {
+      "id": "edo-primer-orden",
+      "route": [
+        "symbolic",
+        4
+      ],
+      "loaded": true,
+      "active_guide": "edo-coeficientes"
+    },
+    {
+      "id": "edo-impulso-origen",
+      "route": [
+        "symbolic",
+        4
+      ],
+      "loaded": true,
+      "active_guide": "edo-coeficientes"
+    },
+    {
+      "id": "recurrencia-prehistoria",
+      "route": [
+        "difference_equation",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "recurrencia-historial"
+    },
+    {
+      "id": "laplace-anticausal",
+      "route": [
+        "transform_lab",
+        "laplace"
+      ],
+      "loaded": true,
+      "active_guide": "laplace-1-1"
+    },
+    {
+      "id": "z-anticausal",
+      "route": [
+        "transform_lab",
+        "z"
+      ],
+      "loaded": true,
+      "active_guide": "interior"
+    },
+    {
+      "id": "fourier-sinc",
+      "route": [
+        "fourier_symbolic",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "ctft-formula"
+    },
+    {
+      "id": "dtft-inversa-ideal",
+      "route": [
+        "dtft_symbolic",
+        1
+      ],
+      "loaded": true,
+      "active_guide": "idft-angular-formula"
+    },
+    {
+      "id": "sistema-estable-anticausal",
+      "route": [
+        "system_analysis",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "coeficientes-z"
+    },
+    {
+      "id": "ventana-rectangular-dtft",
+      "route": [
+        "dtft_symbolic",
+        1
+      ],
+      "loaded": true,
+      "active_guide": "idft-angular-formula"
+    },
+    {
+      "id": "z-impulso-desplazado",
+      "route": [
+        "transform_lab",
+        "z"
+      ],
+      "loaded": true,
+      "active_guide": "serie"
+    },
+    {
+      "id": "fourier-envolvente-hiperbolica",
+      "route": [
+        "fourier_symbolic",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "ctft-formula"
+    },
+    {
+      "id": "filtro-analogico-butter",
+      "route": [
+        "course_tools",
+        "analog"
+      ],
+      "loaded": true,
+      "active_guide": "analogico-butter"
+    },
+    {
+      "id": "filtro-analogico-cheby1",
+      "route": [
+        "course_tools",
+        "analog"
+      ],
+      "loaded": true,
+      "active_guide": "analogico-cheby1"
+    },
+    {
+      "id": "filtro-analogico-cheby2",
+      "route": [
+        "course_tools",
+        "analog"
+      ],
+      "loaded": true,
+      "active_guide": "analogico-cheby2"
+    },
+    {
+      "id": "filtro-analogico-ellip",
+      "route": [
+        "course_tools",
+        "analog"
+      ],
+      "loaded": true,
+      "active_guide": "analogico-ellip"
+    },
+    {
+      "id": "filtro-analogico-compare",
+      "route": [
+        "course_tools",
+        "analog"
+      ],
+      "loaded": true,
+      "active_guide": "analogico-compare"
+    },
+    {
+      "id": "filtro-analogico-bessel",
+      "route": [
+        "course_tools",
+        "analog"
+      ],
+      "loaded": true,
+      "active_guide": "bessel"
+    },
+    {
+      "id": "filtro-analogico-compare-rf",
+      "route": [
+        "course_tools",
+        "analog"
+      ],
+      "loaded": true,
+      "active_guide": "compare-rf"
+    },
+    {
+      "id": "filtro-analogico-bessel-prototype",
+      "route": [
+        "course_tools",
+        "analog"
+      ],
+      "loaded": true,
+      "active_guide": "bessel-orden"
+    },
+    {
+      "id": "convertidor-adquisicion-adc",
+      "route": [
+        "converter",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "adquisicion-adc"
+    },
+    {
+      "id": "convertidor-adc-instantes",
+      "route": [
+        "converter",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "adc-instantes"
+    },
+    {
+      "id": "convertidor-adc-registro",
+      "route": [
+        "converter",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "adc-registro"
+    },
+    {
+      "id": "convertidor-reconstruccion-dac",
+      "route": [
+        "converter",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "reconstruccion-dac"
+    },
+    {
+      "id": "convertidor-dac-lineal",
+      "route": [
+        "converter",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "dac-lineal"
+    },
+    {
+      "id": "convertidor-dac-sinc",
+      "route": [
+        "converter",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "dac-sinc"
+    },
+    {
+      "id": "convertidor-medidas-espectrales",
+      "route": [
+        "converter",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "medidas-espectrales"
+    },
+    {
+      "id": "convertidor-dither-y-sigma-delta",
+      "route": [
+        "converter",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "dither-y-sigma-delta"
+    },
+    {
+      "id": "convertidor-sigma-delta",
+      "route": [
+        "converter",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "sigma-delta"
+    },
+    {
+      "id": "comunicaciones-qpsk-sin-ruido",
+      "route": [
+        "communications",
+        "link"
+      ],
+      "loaded": true,
+      "active_guide": "trama"
+    },
+    {
+      "id": "comunicaciones-barrido-rejilla",
+      "route": [
+        "communications",
+        "sweep"
+      ],
+      "loaded": true,
+      "active_guide": "barrido"
+    },
+    {
+      "id": "generador-experimental-tone",
+      "route": [
+        "experimental_generate",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "generar-registro"
+    },
+    {
+      "id": "generador-experimental-exponential",
+      "route": [
+        "experimental_generate",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "exponential"
+    },
+    {
+      "id": "generador-experimental-multitone",
+      "route": [
+        "experimental_generate",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "multitone"
+    },
+    {
+      "id": "generador-experimental-chirp-linear",
+      "route": [
+        "experimental_generate",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "chirp-linear"
+    },
+    {
+      "id": "generador-experimental-chirp-exponential",
+      "route": [
+        "experimental_generate",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "chirp-exponential"
+    },
+    {
+      "id": "generador-experimental-chirp-quadratic",
+      "route": [
+        "experimental_generate",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "chirp-quadratic"
+    },
+    {
+      "id": "generador-experimental-gaussian",
+      "route": [
+        "experimental_generate",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "gaussian"
+    },
+    {
+      "id": "generador-experimental-pulse-train",
+      "route": [
+        "experimental_generate",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "pulse-train"
+    },
+    {
+      "id": "generador-experimental-burst",
+      "route": [
+        "experimental_generate",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "burst"
+    },
+    {
+      "id": "generador-experimental-prbs",
+      "route": [
+        "experimental_generate",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "prbs"
+    },
+    {
+      "id": "generador-experimental-mls",
+      "route": [
+        "experimental_generate",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "mls"
+    },
+    {
+      "id": "precision-valor-fixed",
+      "route": [
+        "sampling",
+        5
+      ],
+      "loaded": true,
+      "active_guide": "valor-fixed"
+    },
+    {
+      "id": "precision-valor-float16",
+      "route": [
+        "sampling",
+        5
+      ],
+      "loaded": true,
+      "active_guide": "valor-float16"
+    },
+    {
+      "id": "precision-valor-float32",
+      "route": [
+        "sampling",
+        5
+      ],
+      "loaded": true,
+      "active_guide": "valor-float32"
+    },
+    {
+      "id": "precision-valor-float64",
+      "route": [
+        "sampling",
+        5
+      ],
+      "loaded": true,
+      "active_guide": "valor-float64"
+    },
+    {
+      "id": "precision-coeficientes",
+      "route": [
+        "sampling",
+        5
+      ],
+      "loaded": true,
+      "active_guide": "coeficientes"
+    },
+    {
+      "id": "precision-productos-sumas",
+      "route": [
+        "sampling",
+        5
+      ],
+      "loaded": true,
+      "active_guide": "productos-sumas"
+    },
+    {
+      "id": "precision-salida-y-memorias",
+      "route": [
+        "sampling",
+        5
+      ],
+      "loaded": true,
+      "active_guide": "salida-y-memorias"
+    },
+    {
+      "id": "precision-palabras-q",
+      "route": [
+        "sampling",
+        5
+      ],
+      "loaded": true,
+      "active_guide": "palabras-q"
+    },
+    {
+      "id": "precision-palabras-add",
+      "route": [
+        "sampling",
+        5
+      ],
+      "loaded": true,
+      "active_guide": "palabras-add"
+    },
+    {
+      "id": "precision-palabras-subtract",
+      "route": [
+        "sampling",
+        5
+      ],
+      "loaded": true,
+      "active_guide": "palabras-subtract"
+    },
+    {
+      "id": "precision-palabras-multiply",
+      "route": [
+        "sampling",
+        5
+      ],
+      "loaded": true,
+      "active_guide": "palabras-multiply"
+    },
+    {
+      "id": "precision-palabras-divide",
+      "route": [
+        "sampling",
+        5
+      ],
+      "loaded": true,
+      "active_guide": "palabras-divide"
+    },
+    {
+      "id": "precision-palabras-shift",
+      "route": [
+        "sampling",
+        5
+      ],
+      "loaded": true,
+      "active_guide": "palabras-shift"
+    },
+    {
+      "id": "precision-palabras-mac",
+      "route": [
+        "sampling",
+        5
+      ],
+      "loaded": true,
+      "active_guide": "palabras-mac"
+    },
+    {
+      "id": "precision-realizacion-q",
+      "route": [
+        "sampling",
+        5
+      ],
+      "loaded": true,
+      "active_guide": "realizacion-q"
+    },
+    {
+      "id": "precision-cuantizacion-registro",
+      "route": [
+        "sampling",
+        5
+      ],
+      "loaded": true,
+      "active_guide": "cuantizacion-registro"
+    },
+    {
+      "id": "modelo-bernoulli-poblacion",
+      "route": [
+        "random",
+        "generate"
+      ],
+      "loaded": true,
+      "active_guide": "bernoulli-poblacion"
+    },
+    {
+      "id": "modelo-binomial-poblacion",
+      "route": [
+        "random",
+        "generate"
+      ],
+      "loaded": true,
+      "active_guide": "binomial-poblacion"
+    },
+    {
+      "id": "modelo-negative-binomial-poblacion",
+      "route": [
+        "random",
+        "generate"
+      ],
+      "loaded": true,
+      "active_guide": "negative-binomial-poblacion"
+    },
+    {
+      "id": "modelo-poisson-poblacion",
+      "route": [
+        "random",
+        "generate"
+      ],
+      "loaded": true,
+      "active_guide": "poisson-poblacion"
+    },
+    {
+      "id": "modelo-geometric-poblacion",
+      "route": [
+        "random",
+        "generate"
+      ],
+      "loaded": true,
+      "active_guide": "geometric-poblacion"
+    },
+    {
+      "id": "modelo-hypergeometric-poblacion",
+      "route": [
+        "random",
+        "generate"
+      ],
+      "loaded": true,
+      "active_guide": "hypergeometric-poblacion"
+    },
+    {
+      "id": "modelo-discrete-uniform-poblacion",
+      "route": [
+        "random",
+        "generate"
+      ],
+      "loaded": true,
+      "active_guide": "discrete-uniform-poblacion"
+    },
+    {
+      "id": "modelo-categorical-poblacion",
+      "route": [
+        "random",
+        "generate"
+      ],
+      "loaded": true,
+      "active_guide": "categorical-poblacion"
+    },
+    {
+      "id": "modelo-uniform-poblacion",
+      "route": [
+        "random",
+        "generate"
+      ],
+      "loaded": true,
+      "active_guide": "uniform-poblacion"
+    },
+    {
+      "id": "modelo-gaussian-poblacion",
+      "route": [
+        "random",
+        "generate"
+      ],
+      "loaded": true,
+      "active_guide": "gaussian-poblacion"
+    },
+    {
+      "id": "modelo-exponential-poblacion",
+      "route": [
+        "random",
+        "generate"
+      ],
+      "loaded": true,
+      "active_guide": "exponential-poblacion"
+    },
+    {
+      "id": "modelo-gamma-poblacion",
+      "route": [
+        "random",
+        "generate"
+      ],
+      "loaded": true,
+      "active_guide": "gamma-poblacion"
+    },
+    {
+      "id": "modelo-beta-poblacion",
+      "route": [
+        "random",
+        "generate"
+      ],
+      "loaded": true,
+      "active_guide": "beta-poblacion"
+    },
+    {
+      "id": "modelo-rayleigh-poblacion",
+      "route": [
+        "random",
+        "generate"
+      ],
+      "loaded": true,
+      "active_guide": "rayleigh-poblacion"
+    },
+    {
+      "id": "modelo-rician-poblacion",
+      "route": [
+        "random",
+        "generate"
+      ],
+      "loaded": true,
+      "active_guide": "rician-poblacion"
+    },
+    {
+      "id": "modelo-nakagami-poblacion",
+      "route": [
+        "random",
+        "generate"
+      ],
+      "loaded": true,
+      "active_guide": "nakagami-poblacion"
+    },
+    {
+      "id": "modelo-weibull-poblacion",
+      "route": [
+        "random",
+        "generate"
+      ],
+      "loaded": true,
+      "active_guide": "weibull-poblacion"
+    },
+    {
+      "id": "modelo-lognormal-poblacion",
+      "route": [
+        "random",
+        "generate"
+      ],
+      "loaded": true,
+      "active_guide": "lognormal-poblacion"
+    },
+    {
+      "id": "modelo-chi-square-poblacion",
+      "route": [
+        "random",
+        "generate"
+      ],
+      "loaded": true,
+      "active_guide": "chi-square-poblacion"
+    },
+    {
+      "id": "modelo-student-t-poblacion",
+      "route": [
+        "random",
+        "generate"
+      ],
+      "loaded": true,
+      "active_guide": "student-t-poblacion"
+    },
+    {
+      "id": "modelo-f-poblacion",
+      "route": [
+        "random",
+        "generate"
+      ],
+      "loaded": true,
+      "active_guide": "f-poblacion"
+    },
+    {
+      "id": "modelo-laplace-poblacion",
+      "route": [
+        "random",
+        "generate"
+      ],
+      "loaded": true,
+      "active_guide": "laplace-poblacion"
+    },
+    {
+      "id": "modelo-cauchy-poblacion",
+      "route": [
+        "random",
+        "generate"
+      ],
+      "loaded": true,
+      "active_guide": "cauchy-poblacion"
+    },
+    {
+      "id": "modelo-realizacion",
+      "route": [
+        "random",
+        "generate"
+      ],
+      "loaded": true,
+      "active_guide": "realizacion"
+    },
+    {
+      "id": "modelo-masa-densidad",
+      "route": [
+        "random",
+        "generate"
+      ],
+      "loaded": true,
+      "active_guide": "masa-densidad"
+    },
+    {
+      "id": "modelo-cdf",
+      "route": [
+        "random",
+        "generate"
+      ],
+      "loaded": true,
+      "active_guide": "cdf"
+    },
+    {
+      "id": "modelo-ccdf",
+      "route": [
+        "random",
+        "generate"
+      ],
+      "loaded": true,
+      "active_guide": "ccdf"
+    },
+    {
+      "id": "modelo-cuantil",
+      "route": [
+        "random",
+        "generate"
+      ],
+      "loaded": true,
+      "active_guide": "cuantil"
+    },
+    {
+      "id": "modelo-intervalo",
+      "route": [
+        "random",
+        "generate"
+      ],
+      "loaded": true,
+      "active_guide": "intervalo"
+    },
+    {
+      "id": "modelo-momento",
+      "route": [
+        "random",
+        "generate"
+      ],
+      "loaded": true,
+      "active_guide": "momento"
+    },
+    {
+      "id": "modelo-random-walk-trayectoria",
+      "route": [
+        "random",
+        "generate"
+      ],
+      "loaded": true,
+      "active_guide": "random-walk-trayectoria"
+    },
+    {
+      "id": "modelo-random-walk-momentos",
+      "route": [
+        "random",
+        "generate"
+      ],
+      "loaded": true,
+      "active_guide": "random-walk-momentos"
+    },
+    {
+      "id": "modelo-wiener-trayectoria",
+      "route": [
+        "random",
+        "generate"
+      ],
+      "loaded": true,
+      "active_guide": "wiener-trayectoria"
+    },
+    {
+      "id": "modelo-wiener-momentos",
+      "route": [
+        "random",
+        "generate"
+      ],
+      "loaded": true,
+      "active_guide": "wiener-momentos"
+    },
+    {
+      "id": "modelo-poisson-process-trayectoria",
+      "route": [
+        "random",
+        "generate"
+      ],
+      "loaded": true,
+      "active_guide": "poisson-process-trayectoria"
+    },
+    {
+      "id": "modelo-poisson-process-momentos",
+      "route": [
+        "random",
+        "generate"
+      ],
+      "loaded": true,
+      "active_guide": "poisson-process-momentos"
+    },
+    {
+      "id": "modelo-ornstein-uhlenbeck-trayectoria",
+      "route": [
+        "random",
+        "generate"
+      ],
+      "loaded": true,
+      "active_guide": "ornstein-uhlenbeck-trayectoria"
+    },
+    {
+      "id": "modelo-ornstein-uhlenbeck-momentos",
+      "route": [
+        "random",
+        "generate"
+      ],
+      "loaded": true,
+      "active_guide": "ornstein-uhlenbeck-momentos"
+    },
+    {
+      "id": "modelo-telegraph-trayectoria",
+      "route": [
+        "random",
+        "generate"
+      ],
+      "loaded": true,
+      "active_guide": "telegraph-trayectoria"
+    },
+    {
+      "id": "modelo-telegraph-momentos",
+      "route": [
+        "random",
+        "generate"
+      ],
+      "loaded": true,
+      "active_guide": "telegraph-momentos"
+    },
+    {
+      "id": "modelo-markov-trayectoria",
+      "route": [
+        "random",
+        "generate"
+      ],
+      "loaded": true,
+      "active_guide": "markov-trayectoria"
+    },
+    {
+      "id": "modelo-markov-momentos",
+      "route": [
+        "random",
+        "generate"
+      ],
+      "loaded": true,
+      "active_guide": "markov-momentos"
+    },
+    {
+      "id": "modelo-white-noise-realizar",
+      "route": [
+        "random",
+        "generate"
+      ],
+      "loaded": true,
+      "active_guide": "white-noise-realizar"
+    },
+    {
+      "id": "modelo-white-noise-psd",
+      "route": [
+        "random",
+        "generate"
+      ],
+      "loaded": true,
+      "active_guide": "white-noise-psd"
+    },
+    {
+      "id": "modelo-colored-noise-realizar",
+      "route": [
+        "random",
+        "generate"
+      ],
+      "loaded": true,
+      "active_guide": "colored-noise-realizar"
+    },
+    {
+      "id": "modelo-colored-noise-psd",
+      "route": [
+        "random",
+        "generate"
+      ],
+      "loaded": true,
+      "active_guide": "colored-noise-psd"
+    },
+    {
+      "id": "modelo-impulsive-noise-realizar",
+      "route": [
+        "random",
+        "generate"
+      ],
+      "loaded": true,
+      "active_guide": "impulsive-noise-realizar"
+    },
+    {
+      "id": "modelo-impulsive-noise-psd",
+      "route": [
+        "random",
+        "generate"
+      ],
+      "loaded": true,
+      "active_guide": "impulsive-noise-psd"
+    },
+    {
+      "id": "modelo-specified-noise-realizar",
+      "route": [
+        "random",
+        "generate"
+      ],
+      "loaded": true,
+      "active_guide": "specified-noise-realizar"
+    },
+    {
+      "id": "modelo-specified-noise-psd",
+      "route": [
+        "random",
+        "generate"
+      ],
+      "loaded": true,
+      "active_guide": "specified-noise-psd"
+    },
+    {
+      "id": "modelo-fir-noise-realizar",
+      "route": [
+        "random",
+        "generate"
+      ],
+      "loaded": true,
+      "active_guide": "fir-noise-realizar"
+    },
+    {
+      "id": "modelo-fir-noise-psd",
+      "route": [
+        "random",
+        "generate"
+      ],
+      "loaded": true,
+      "active_guide": "fir-noise-psd"
+    },
+    {
+      "id": "modelo-normal-vector-realizar",
+      "route": [
+        "random",
+        "generate"
+      ],
+      "loaded": true,
+      "active_guide": "normal-vector-realizar"
+    },
+    {
+      "id": "modelo-normal-vector-poblacion",
+      "route": [
+        "random",
+        "generate"
+      ],
+      "loaded": true,
+      "active_guide": "normal-vector-poblacion"
+    },
+    {
+      "id": "modelo-normal-vector-punto",
+      "route": [
+        "random",
+        "generate"
+      ],
+      "loaded": true,
+      "active_guide": "normal-vector-punto"
+    },
+    {
+      "id": "modelo-complex-vector-realizar",
+      "route": [
+        "random",
+        "generate"
+      ],
+      "loaded": true,
+      "active_guide": "complex-vector-realizar"
+    },
+    {
+      "id": "modelo-complex-vector-poblacion",
+      "route": [
+        "random",
+        "generate"
+      ],
+      "loaded": true,
+      "active_guide": "complex-vector-poblacion"
+    },
+    {
+      "id": "modelo-complex-vector-punto",
+      "route": [
+        "random",
+        "generate"
+      ],
+      "loaded": true,
+      "active_guide": "complex-vector-punto"
+    },
+    {
+      "id": "modelo-multinomial-realizar",
+      "route": [
+        "random",
+        "generate"
+      ],
+      "loaded": true,
+      "active_guide": "multinomial-realizar"
+    },
+    {
+      "id": "modelo-multinomial-poblacion",
+      "route": [
+        "random",
+        "generate"
+      ],
+      "loaded": true,
+      "active_guide": "multinomial-poblacion"
+    },
+    {
+      "id": "modelo-multinomial-punto",
+      "route": [
+        "random",
+        "generate"
+      ],
+      "loaded": true,
+      "active_guide": "multinomial-punto"
+    },
+    {
+      "id": "estadistica-describir",
+      "route": [
+        "random",
+        "statistics"
+      ],
+      "loaded": true,
+      "active_guide": "describir"
+    },
+    {
+      "id": "estadistica-referencia",
+      "route": [
+        "random",
+        "statistics"
+      ],
+      "loaded": true,
+      "active_guide": "referencia"
+    },
+    {
+      "id": "estadistica-ajuste-ml",
+      "route": [
+        "random",
+        "statistics"
+      ],
+      "loaded": true,
+      "active_guide": "ajuste-ml"
+    },
+    {
+      "id": "estadistica-ajuste-momentos",
+      "route": [
+        "random",
+        "statistics"
+      ],
+      "loaded": true,
+      "active_guide": "ajuste-momentos"
+    },
+    {
+      "id": "estadistica-z",
+      "route": [
+        "random",
+        "statistics"
+      ],
+      "loaded": true,
+      "active_guide": "z"
+    },
+    {
+      "id": "estadistica-t",
+      "route": [
+        "random",
+        "statistics"
+      ],
+      "loaded": true,
+      "active_guide": "t"
+    },
+    {
+      "id": "estadistica-variance",
+      "route": [
+        "random",
+        "statistics"
+      ],
+      "loaded": true,
+      "active_guide": "variance"
+    },
+    {
+      "id": "estadistica-proportion",
+      "route": [
+        "random",
+        "statistics"
+      ],
+      "loaded": true,
+      "active_guide": "proportion"
+    },
+    {
+      "id": "estadistica-welch",
+      "route": [
+        "random",
+        "statistics"
+      ],
+      "loaded": true,
+      "active_guide": "welch"
+    },
+    {
+      "id": "estadistica-f",
+      "route": [
+        "random",
+        "statistics"
+      ],
+      "loaded": true,
+      "active_guide": "f"
+    },
+    {
+      "id": "estadistica-ks",
+      "route": [
+        "random",
+        "statistics"
+      ],
+      "loaded": true,
+      "active_guide": "ks"
+    },
+    {
+      "id": "estadistica-ad",
+      "route": [
+        "random",
+        "statistics"
+      ],
+      "loaded": true,
+      "active_guide": "ad"
+    },
+    {
+      "id": "estadistica-shapiro",
+      "route": [
+        "random",
+        "statistics"
+      ],
+      "loaded": true,
+      "active_guide": "shapiro"
+    },
+    {
+      "id": "estadistica-ljung-box",
+      "route": [
+        "random",
+        "statistics"
+      ],
+      "loaded": true,
+      "active_guide": "ljung-box"
+    },
+    {
+      "id": "estadistica-mann-whitney",
+      "route": [
+        "random",
+        "statistics"
+      ],
+      "loaded": true,
+      "active_guide": "mann-whitney"
+    },
+    {
+      "id": "covarianza-auto",
+      "route": [
+        "random_correlation",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "auto"
+    },
+    {
+      "id": "covarianza-cruzada",
+      "route": [
+        "random_correlation",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "cross"
+    },
+    {
+      "id": "covarianza-matriz",
+      "route": [
+        "random_correlation",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "matrix"
+    },
+    {
+      "id": "covarianza-conjunto",
+      "route": [
+        "random_correlation",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "ensemble"
+    },
+    {
+      "id": "temporal-escalon-continuo",
+      "route": [
+        "systems",
+        9
+      ],
+      "loaded": true,
+      "active_guide": "escalon-continuo"
+    },
+    {
+      "id": "temporal-impulso-continuo",
+      "route": [
+        "systems",
+        9
+      ],
+      "loaded": true,
+      "active_guide": "impulso-continuo"
+    },
+    {
+      "id": "temporal-entrada-continuo",
+      "route": [
+        "systems",
+        9
+      ],
+      "loaded": true,
+      "active_guide": "entrada-continuo"
+    },
+    {
+      "id": "temporal-escalon-discreto",
+      "route": [
+        "systems",
+        9
+      ],
+      "loaded": true,
+      "active_guide": "escalon-discreto"
+    },
+    {
+      "id": "temporal-impulso-discreto",
+      "route": [
+        "systems",
+        9
+      ],
+      "loaded": true,
+      "active_guide": "impulso-discreto"
+    },
+    {
+      "id": "temporal-entrada-discreto",
+      "route": [
+        "systems",
+        9
+      ],
+      "loaded": true,
+      "active_guide": "entrada-discreto"
+    },
+    {
+      "id": "temporal-historial-discreto",
+      "route": [
+        "systems",
+        9
+      ],
+      "loaded": true,
+      "active_guide": "entrada-discreta-historial"
+    },
+    {
+      "id": "conectar-cascada-continuo",
+      "route": [
+        "interconnection",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "cascada-continuo"
+    },
+    {
+      "id": "conectar-paralelo-continuo",
+      "route": [
+        "interconnection",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "paralelo-continuo"
+    },
+    {
+      "id": "conectar-retorno-negativo-continuo",
+      "route": [
+        "interconnection",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "retorno-negativo-continuo"
+    },
+    {
+      "id": "conectar-retorno-positivo-continuo",
+      "route": [
+        "interconnection",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "retorno-positivo-continuo"
+    },
+    {
+      "id": "conectar-cascada-discreto",
+      "route": [
+        "interconnection",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "cascada-discreto"
+    },
+    {
+      "id": "conectar-paralelo-discreto",
+      "route": [
+        "interconnection",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "paralelo-discreto"
+    },
+    {
+      "id": "conectar-retorno-negativo-discreto",
+      "route": [
+        "interconnection",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "retorno-negativo-discreto"
+    },
+    {
+      "id": "conectar-retorno-positivo-discreto",
+      "route": [
+        "interconnection",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "retorno-positivo-discreto"
+    },
+    {
+      "id": "recurrencia-reposo",
+      "route": [
+        "difference_equation",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "recurrencia-reposo"
+    },
+    {
+      "id": "estados-analizar-continuo",
+      "route": [
+        "state_space",
+        "analysis"
+      ],
+      "loaded": true,
+      "active_guide": "analizar-continuo"
+    },
+    {
+      "id": "estados-simular-continuo",
+      "route": [
+        "state_space",
+        "simulation"
+      ],
+      "loaded": true,
+      "active_guide": "simular-continuo"
+    },
+    {
+      "id": "estados-frecuencia-continuo",
+      "route": [
+        "state_space",
+        "frequency"
+      ],
+      "loaded": true,
+      "active_guide": "frecuencia-continuo"
+    },
+    {
+      "id": "estados-transferencia-continuo",
+      "route": [
+        "state_space",
+        "transfer"
+      ],
+      "loaded": true,
+      "active_guide": "transferencia-continuo"
+    },
+    {
+      "id": "estados-analizar-discreto",
+      "route": [
+        "state_space",
+        "analysis"
+      ],
+      "loaded": true,
+      "active_guide": "analizar-discreto"
+    },
+    {
+      "id": "estados-simular-discreto",
+      "route": [
+        "state_space",
+        "simulation"
+      ],
+      "loaded": true,
+      "active_guide": "simular-discreto"
+    },
+    {
+      "id": "estados-frecuencia-discreto",
+      "route": [
+        "state_space",
+        "frequency"
+      ],
+      "loaded": true,
+      "active_guide": "frecuencia-discreto"
+    },
+    {
+      "id": "estados-transferencia-discreto",
+      "route": [
+        "state_space",
+        "transfer"
+      ],
+      "loaded": true,
+      "active_guide": "transferencia-discreto"
+    },
+    {
+      "id": "estados-discretizar-zoh",
+      "route": [
+        "state_space",
+        "discretize"
+      ],
+      "loaded": true,
+      "active_guide": "estado-zoh"
+    },
+    {
+      "id": "estados-discretizar-bilinear",
+      "route": [
+        "state_space",
+        "discretize"
+      ],
+      "loaded": true,
+      "active_guide": "estado-bilinear"
+    },
+    {
+      "id": "estados-discretizar-euler",
+      "route": [
+        "state_space",
+        "discretize"
+      ],
+      "loaded": true,
+      "active_guide": "estado-euler"
+    },
+    {
+      "id": "estados-discretizar-backward-diff",
+      "route": [
+        "state_space",
+        "discretize"
+      ],
+      "loaded": true,
+      "active_guide": "estado-backward-diff"
+    },
+    {
+      "id": "estados-discretizar-foh",
+      "route": [
+        "state_space",
+        "discretize"
+      ],
+      "loaded": true,
+      "active_guide": "estado-foh"
+    },
+    {
+      "id": "normalizar-ganancia-s",
+      "route": [
+        "course_tools",
+        "gain"
+      ],
+      "loaded": true,
+      "active_guide": "ganancia-s"
+    },
+    {
+      "id": "normalizar-ganancia-z",
+      "route": [
+        "course_tools",
+        "gain"
+      ],
+      "loaded": true,
+      "active_guide": "ganancia-z"
+    },
+    {
+      "id": "mapear-bilinear-to-analog",
+      "route": [
+        "course_tools",
+        "mapping"
+      ],
+      "loaded": true,
+      "active_guide": "bilinear-to-analog"
+    },
+    {
+      "id": "mapear-bilinear-to-digital",
+      "route": [
+        "course_tools",
+        "mapping"
+      ],
+      "loaded": true,
+      "active_guide": "bilinear-to-digital"
+    },
+    {
+      "id": "mapear-bilinear-period",
+      "route": [
+        "course_tools",
+        "mapping"
+      ],
+      "loaded": true,
+      "active_guide": "bilinear-period"
+    },
+    {
+      "id": "mapear-impulse-to-analog",
+      "route": [
+        "course_tools",
+        "mapping"
+      ],
+      "loaded": true,
+      "active_guide": "impulse-to-analog"
+    },
+    {
+      "id": "mapear-impulse-to-digital",
+      "route": [
+        "course_tools",
+        "mapping"
+      ],
+      "loaded": true,
+      "active_guide": "impulse-to-digital"
+    },
+    {
+      "id": "mapear-impulse-period",
+      "route": [
+        "course_tools",
+        "mapping"
+      ],
+      "loaded": true,
+      "active_guide": "impulse-period"
+    },
+    {
+      "id": "muestreo-pasabanda-56",
+      "route": [
+        "course_tools",
+        "bandpass_sampling"
+      ],
+      "loaded": true,
+      "active_guide": "tasas-pasabanda"
+    },
+    {
+      "id": "muestreo-pasabanda-50",
+      "route": [
+        "course_tools",
+        "bandpass_sampling"
+      ],
+      "loaded": true,
+      "active_guide": "tasas-pasabanda"
+    },
+    {
+      "id": "muestreo-pasabanda-40",
+      "route": [
+        "course_tools",
+        "bandpass_sampling"
+      ],
+      "loaded": true,
+      "active_guide": "tasas-pasabanda"
+    },
+    {
+      "id": "conversion-racional-impulse",
+      "route": [
+        "course_tools",
+        "convert"
+      ],
+      "loaded": true,
+      "active_guide": "convertir-impulse"
+    },
+    {
+      "id": "conversion-racional-bilinear",
+      "route": [
+        "course_tools",
+        "convert"
+      ],
+      "loaded": true,
+      "active_guide": "convertir-bilinear"
+    },
+    {
+      "id": "conversion-racional-inverse",
+      "route": [
+        "course_tools",
+        "convert"
+      ],
+      "loaded": true,
+      "active_guide": "convertir-inverse"
+    },
+    {
+      "id": "conversion-racional-impulse-inverse",
+      "route": [
+        "course_tools",
+        "convert"
+      ],
+      "loaded": true,
+      "active_guide": "convertir-impulse-inverse"
+    },
+    {
+      "id": "conversion-ideal-bilinear",
+      "route": [
+        "course_tools",
+        "convert"
+      ],
+      "loaded": true,
+      "active_guide": "respuesta-bilinear"
+    },
+    {
+      "id": "conversion-ideal-impulse",
+      "route": [
+        "course_tools",
+        "convert"
+      ],
+      "loaded": true,
+      "active_guide": "respuesta-impulse"
+    },
+    {
+      "id": "fase-factor-exterior",
+      "route": [
+        "course_tools",
+        "phase"
+      ],
+      "loaded": true,
+      "active_guide": "fase-minima"
+    },
+    {
+      "id": "fase-lineal-fir",
+      "route": [
+        "course_tools",
+        "phase"
+      ],
+      "loaded": true,
+      "active_guide": "fase-lineal"
+    },
+    {
+      "id": "fase-compensacion-ganancia",
+      "route": [
+        "course_tools",
+        "phase"
+      ],
+      "loaded": true,
+      "active_guide": "fase-compensar"
+    },
+    {
+      "id": "fase-reconstruir-magnitude",
+      "route": [
+        "course_tools",
+        "phase"
+      ],
+      "loaded": true,
+      "active_guide": "reconstruir-magnitude"
+    },
+    {
+      "id": "fase-reconstruir-db",
+      "route": [
+        "course_tools",
+        "phase"
+      ],
+      "loaded": true,
+      "active_guide": "reconstruir-db"
+    },
+    {
+      "id": "fase-reconstruir-phase",
+      "route": [
+        "course_tools",
+        "phase"
+      ],
+      "loaded": true,
+      "active_guide": "reconstruir-phase"
+    },
+    {
+      "id": "fir-ventana-impulse-estandar",
+      "route": [
+        "fir_window",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "desde-impulso-estandar"
+    },
+    {
+      "id": "fir-ventana-impulse-propia",
+      "route": [
+        "fir_window",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "desde-impulso-propia"
+    },
+    {
+      "id": "fir-ventana-frequency-estandar",
+      "route": [
+        "fir_window",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "desde-frecuencia-estandar"
+    },
+    {
+      "id": "fir-ventana-frequency-propia",
+      "route": [
+        "fir_window",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "desde-frecuencia-propia"
+    },
+    {
+      "id": "fir-rectangular-tres",
+      "route": [
+        "systems",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "fir-ventana"
+    },
+    {
+      "id": "fir-equiripple",
+      "route": [
+        "systems",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "equiripple"
+    },
+    {
+      "id": "fir-least-squares",
+      "route": [
+        "systems",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "least-squares"
+    },
+    {
+      "id": "fir-hilbert",
+      "route": [
+        "systems",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "hilbert"
+    },
+    {
+      "id": "fir-differentiator",
+      "route": [
+        "systems",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "differentiator"
+    },
+    {
+      "id": "fir-halfband",
+      "route": [
+        "systems",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "halfband"
+    },
+    {
+      "id": "fir-savitzky",
+      "route": [
+        "systems",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "savitzky"
+    },
+    {
+      "id": "iir-biquad",
+      "route": [
+        "systems",
+        1
+      ],
+      "loaded": true,
+      "active_guide": "biquad"
+    },
+    {
+      "id": "iir-notch",
+      "route": [
+        "systems",
+        1
+      ],
+      "loaded": true,
+      "active_guide": "notch"
+    },
+    {
+      "id": "iir-resonator",
+      "route": [
+        "systems",
+        1
+      ],
+      "loaded": true,
+      "active_guide": "resonator"
+    },
+    {
+      "id": "iir-comb-notch",
+      "route": [
+        "systems",
+        1
+      ],
+      "loaded": true,
+      "active_guide": "comb-notch"
+    },
+    {
+      "id": "iir-comb-peak",
+      "route": [
+        "systems",
+        1
+      ],
+      "loaded": true,
+      "active_guide": "comb-peak"
+    },
+    {
+      "id": "rc-ejemplo-0",
+      "route": [
+        "systems",
+        2
+      ],
+      "loaded": true,
+      "active_guide": "rc-componentes"
+    },
+    {
+      "id": "rc-ejemplo-1",
+      "route": [
+        "systems",
+        2
+      ],
+      "loaded": true,
+      "active_guide": "rc-resistencia"
+    },
+    {
+      "id": "rc-ejemplo-2",
+      "route": [
+        "systems",
+        2
+      ],
+      "loaded": true,
+      "active_guide": "rc-capacitor"
+    },
+    {
+      "id": "modelo-segundo-orden",
+      "route": [
+        "systems",
+        8
+      ],
+      "loaded": true,
+      "active_guide": "segundo-orden"
+    },
+    {
+      "id": "raices-ejemplo-z",
+      "route": [
+        "systems",
+        6
+      ],
+      "loaded": true,
+      "active_guide": "raices-z"
+    },
+    {
+      "id": "raices-ejemplo-s",
+      "route": [
+        "systems",
+        6
+      ],
+      "loaded": true,
+      "active_guide": "raices-s"
+    },
+    {
+      "id": "generar-coseno-discreta",
+      "route": [
+        "basic",
+        "generate"
+      ],
+      "loaded": true,
+      "active_guide": "generar-discreta"
+    },
+    {
+      "id": "medir-registro-discreta",
+      "route": [
+        "basic",
+        "measures"
+      ],
+      "loaded": true,
+      "active_guide": "registro-discreta"
+    },
+    {
+      "id": "medir-global-discreta",
+      "route": [
+        "expression_measures",
+        "global"
+      ],
+      "loaded": true,
+      "active_guide": "global-discreta"
+    },
+    {
+      "id": "medir-interval-discreta",
+      "route": [
+        "expression_measures",
+        "interval"
+      ],
+      "loaded": true,
+      "active_guide": "interval-discreta"
+    },
+    {
+      "id": "medir-periodic-discreta",
+      "route": [
+        "expression_measures",
+        "periodic"
+      ],
+      "loaded": true,
+      "active_guide": "periodic-discreta"
+    },
+    {
+      "id": "generar-coseno-continua",
+      "route": [
+        "basic",
+        "generate"
+      ],
+      "loaded": true,
+      "active_guide": "generar-continua"
+    },
+    {
+      "id": "medir-registro-continua",
+      "route": [
+        "basic",
+        "measures"
+      ],
+      "loaded": true,
+      "active_guide": "registro-continua"
+    },
+    {
+      "id": "medir-global-continua",
+      "route": [
+        "expression_measures",
+        "global"
+      ],
+      "loaded": true,
+      "active_guide": "global-continua"
+    },
+    {
+      "id": "medir-interval-continua",
+      "route": [
+        "expression_measures",
+        "interval"
+      ],
+      "loaded": true,
+      "active_guide": "interval-continua"
+    },
+    {
+      "id": "medir-periodic-continua",
+      "route": [
+        "expression_measures",
+        "periodic"
+      ],
+      "loaded": true,
+      "active_guide": "periodic-continua"
+    },
+    {
+      "id": "convolucion-ejemplo-convolve",
+      "route": [
+        "basic",
+        "convolve"
+      ],
+      "loaded": true,
+      "active_guide": "lineal"
+    },
+    {
+      "id": "convolucion-ejemplo-circular",
+      "route": [
+        "basic",
+        "circular"
+      ],
+      "loaded": true,
+      "active_guide": "circular"
+    },
+    {
+      "id": "convolucion-ejemplo-continuous-convolve",
+      "route": [
+        "basic",
+        "continuous_convolve"
+      ],
+      "loaded": true,
+      "active_guide": "numerica"
+    },
+    {
+      "id": "convolucion-pulsos-0",
+      "route": [
+        "convolution_algebra",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "convolucion-0"
+    },
+    {
+      "id": "convolucion-pulsos-1",
+      "route": [
+        "convolution_algebra",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "convolucion-1"
+    },
+    {
+      "id": "correlacion-ejemplo-0",
+      "route": [
+        "correlation_algebra",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "correlacion-0"
+    },
+    {
+      "id": "correlacion-ejemplo-1",
+      "route": [
+        "correlation_algebra",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "correlacion-1"
+    },
+    {
+      "id": "correlacion-ejemplo-2",
+      "route": [
+        "correlation_algebra",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "correlacion-2"
+    },
+    {
+      "id": "senales-desplazar-discreta",
+      "route": [
+        "basic",
+        "shift"
+      ],
+      "loaded": true,
+      "active_guide": "desplazar"
+    },
+    {
+      "id": "senales-reflejar-discreta",
+      "route": [
+        "basic",
+        "reverse"
+      ],
+      "loaded": true,
+      "active_guide": "reflejar"
+    },
+    {
+      "id": "senales-amplitud-discreta",
+      "route": [
+        "basic",
+        "scale"
+      ],
+      "loaded": true,
+      "active_guide": "ajustar-amplitud"
+    },
+    {
+      "id": "senales-paridad-discreta",
+      "route": [
+        "basic",
+        "parity"
+      ],
+      "loaded": true,
+      "active_guide": "par-impar"
+    },
+    {
+      "id": "senales-desplazar-continua",
+      "route": [
+        "time_transform",
+        1
+      ],
+      "loaded": true,
+      "active_guide": "desplazar"
+    },
+    {
+      "id": "senales-reflejar-continua",
+      "route": [
+        "time_transform",
+        2
+      ],
+      "loaded": true,
+      "active_guide": "reflejar"
+    },
+    {
+      "id": "senales-amplitud-continua",
+      "route": [
+        "time_transform",
+        3
+      ],
+      "loaded": true,
+      "active_guide": "ajustar-amplitud"
+    },
+    {
+      "id": "senales-paridad-continua",
+      "route": [
+        "time_transform",
+        4
+      ],
+      "loaded": true,
+      "active_guide": "par-impar"
+    },
+    {
+      "id": "senales-afine",
+      "route": [
+        "time_transform",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "afine"
+    },
+    {
+      "id": "senales-suma-discreta",
+      "route": [
+        "basic",
+        "sum"
+      ],
+      "loaded": true,
+      "active_guide": "suma-discreta"
+    },
+    {
+      "id": "senales-producto-discreta",
+      "route": [
+        "signal_product",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "producto-discreta"
+    },
+    {
+      "id": "senales-suma-continua",
+      "route": [
+        "basic",
+        "sum"
+      ],
+      "loaded": true,
+      "active_guide": "suma-continua"
+    },
+    {
+      "id": "senales-producto-continua",
+      "route": [
+        "signal_product",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "producto-continua"
+    },
+    {
+      "id": "muestreo-origen-del-reloj",
+      "route": [
+        "sampling",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "expresion-muestreada"
+    },
+    {
+      "id": "muestreo-alias-firmado",
+      "route": [
+        "sampling",
+        1
+      ],
+      "loaded": true,
+      "active_guide": "alias-angular-tono"
+    },
+    {
+      "id": "muestreo-diezmar-con-fase",
+      "route": [
+        "sampling",
+        2
+      ],
+      "loaded": true,
+      "active_guide": "diezmar"
+    },
+    {
+      "id": "muestreo-expandir-ceros",
+      "route": [
+        "sampling",
+        2
+      ],
+      "loaded": true,
+      "active_guide": "expandir"
+    },
+    {
+      "id": "muestreo-interpolar-recta",
+      "route": [
+        "sampling",
+        2
+      ],
+      "loaded": true,
+      "active_guide": "interpolar-lineal"
+    },
+    {
+      "id": "muestreo-interpolar-retencion",
+      "route": [
+        "sampling",
+        2
+      ],
+      "loaded": true,
+      "active_guide": "interpolar-zoh"
+    },
+    {
+      "id": "muestreo-interpolar-sinc",
+      "route": [
+        "sampling",
+        2
+      ],
+      "loaded": true,
+      "active_guide": "interpolar-sinc"
+    },
+    {
+      "id": "muestreo-reconstruccion-intermedio",
+      "route": [
+        "sampling",
+        3
+      ],
+      "loaded": true,
+      "active_guide": "reconstruccion-rejilla"
+    },
+    {
+      "id": "cuantizacion-redondeo-y-saturacion",
+      "route": [
+        "sampling",
+        4
+      ],
+      "loaded": true,
+      "active_guide": "mas-cercano"
+    },
+    {
+      "id": "cuantizacion-nivel-inferior",
+      "route": [
+        "sampling",
+        4
+      ],
+      "loaded": true,
+      "active_guide": "nivel-inferior"
+    },
+    {
+      "id": "transformar-evaluacion-roc",
+      "route": [
+        "transform_numeric",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "transform-evaluate"
+    },
+    {
+      "id": "laplace-numerica-exponencial",
+      "route": [
+        "transform_numeric",
+        "laplace"
+      ],
+      "loaded": true,
+      "active_guide": "transform-invert"
+    },
+    {
+      "id": "z-numerica-contorno-unitario",
+      "route": [
+        "transform_numeric",
+        "z"
+      ],
+      "loaded": true,
+      "active_guide": "transform-invert"
+    },
+    {
+      "id": "z-geometrica-roc",
+      "route": [
+        "transform_lab",
+        "z"
+      ],
+      "loaded": true,
+      "active_guide": "serie"
+    },
+    {
+      "id": "z-registro-inicio-negativo",
+      "route": [
+        "transform_lab",
+        "z"
+      ],
+      "loaded": true,
+      "active_guide": "muestras"
+    },
+    {
+      "id": "z-inversa-adelanto-retardo",
+      "route": [
+        "transform_lab",
+        "z"
+      ],
+      "loaded": true,
+      "active_guide": "exterior"
+    },
+    {
+      "id": "z-inversa-secuencia-izquierda",
+      "route": [
+        "transform_lab",
+        "z"
+      ],
+      "loaded": true,
+      "active_guide": "interior"
+    },
+    {
+      "id": "z-inversa-dos-polos-anillo",
+      "route": [
+        "transform_lab",
+        "z"
+      ],
+      "loaded": true,
+      "active_guide": "anillo"
+    },
+    {
+      "id": "laplace-directa-unilateral-impulso",
+      "route": [
+        "transform_lab",
+        "laplace"
+      ],
+      "loaded": true,
+      "active_guide": "laplace-0-0"
+    },
+    {
+      "id": "laplace-directa-bilateral-franja",
+      "route": [
+        "transform_lab",
+        "laplace"
+      ],
+      "loaded": true,
+      "active_guide": "laplace-0-1"
+    },
+    {
+      "id": "laplace-inversa-polo-doble",
+      "route": [
+        "transform_lab",
+        "laplace"
+      ],
+      "loaded": true,
+      "active_guide": "laplace-1-0"
+    },
+    {
+      "id": "laplace-inversa-franja-dos-polos",
+      "route": [
+        "transform_lab",
+        "laplace"
+      ],
+      "loaded": true,
+      "active_guide": "laplace-1-1"
+    },
+    {
+      "id": "sdr-virtual-rejilla-rf",
+      "route": [
+        "sdr_capture",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "recepcion-sdr"
+    },
+    {
+      "id": "osciloscopio-virtual-codigos-a-voltios",
+      "route": [
+        "instrument_scope",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "leer-traza"
+    },
+    {
+      "id": "dft-cuatro-muestras-dos-rejillas",
+      "route": [
+        "basic",
+        "dft"
+      ],
+      "loaded": true,
+      "active_guide": "dft-registro"
+    },
+    {
+      "id": "dft-referencia-origen",
+      "route": [
+        "basic",
+        "dft"
+      ],
+      "loaded": true,
+      "active_guide": "dft-registro"
+    },
+    {
+      "id": "idft-tono-complejo-cuatro-muestras",
+      "route": [
+        "basic",
+        "idft"
+      ],
+      "loaded": true,
+      "active_guide": "idft-bins"
+    },
+    {
+      "id": "dtft-tono-bilateral",
+      "route": [
+        "dtft_symbolic",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "dtft-formula"
+    },
+    {
+      "id": "dtft-inversa-banda-unitaria",
+      "route": [
+        "dtft_symbolic",
+        1
+      ],
+      "loaded": true,
+      "active_guide": "idft-angular-formula"
+    },
+    {
+      "id": "dtft-cuadratura-espectro-plano",
+      "route": [
+        "inverse_dtft",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "idft-angular-cuadratura"
+    },
+    {
+      "id": "fourier-gaussiana-angular",
+      "route": [
+        "fourier_symbolic",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "ctft-formula"
+    },
+    {
+      "id": "fourier-inversa-gaussiana-angular",
+      "route": [
+        "fourier_symbolic",
+        1
+      ],
+      "loaded": true,
+      "active_guide": "ictft-formula"
+    },
+    {
+      "id": "cascada-retardo-retencion",
+      "route": [
+        "multirate_cascade",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "cascada"
+    },
+    {
+      "id": "monte-carlo-bernoulli-extremos",
+      "route": [
+        "statistical_experiment",
+        "campaign"
+      ],
+      "loaded": true,
+      "active_guide": "campana-media-bernoulli"
+    },
+    {
+      "id": "barrido-qpsk-sin-ruido",
+      "route": [
+        "communications",
+        "sweep"
+      ],
+      "loaded": true,
+      "active_guide": "barrido"
+    },
+    {
+      "id": "muestreo-pasabanda-margen",
+      "route": [
+        "course_tools",
+        "bandpass_sampling"
+      ],
+      "loaded": true,
+      "active_guide": "tasas-pasabanda"
+    },
+    {
+      "id": "parseval-lineas-armonicas",
+      "route": [
+        "course_tools",
+        "lines"
+      ],
+      "loaded": true,
+      "active_guide": "potencia-lineas"
+    },
+    {
+      "id": "filtro-ideal-pasabajos-sinc",
+      "route": [
+        "frequency_filter",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "filtro-0-0"
+    },
+    {
+      "id": "evaluar-transferencia-plano",
+      "route": [
+        "transform_numeric",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "transform-evaluate"
+    },
+    {
+      "id": "laplace-inversa-exponencial-numerica",
+      "route": [
+        "transform_numeric",
+        "laplace"
+      ],
+      "loaded": true,
+      "active_guide": "transform-invert"
+    },
+    {
+      "id": "interpolacion-lineal-dos-nodos",
+      "route": [
+        "numerical_interpolation",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "linear"
+    },
+    {
+      "id": "raiz-real-brent",
+      "route": [
+        "numerical_methods",
+        "roots"
+      ],
+      "loaded": true,
+      "active_guide": "brent"
+    },
+    {
+      "id": "minimo-cuadratico-acotado",
+      "route": [
+        "numerical_optimization",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "bounded"
+    },
+    {
+      "id": "wiener-correlaciones-escalar",
+      "route": [
+        "estimation",
+        "wiener"
+      ],
+      "loaded": true,
+      "active_guide": "wiener-1"
+    },
+    {
+      "id": "wiener-ajuste-ganancia",
+      "route": [
+        "estimation",
+        "wiener"
+      ],
+      "loaded": true,
+      "active_guide": "wiener-0"
+    },
+    {
+      "id": "kalman-estado-constante",
+      "route": [
+        "estimation",
+        "kalman"
+      ],
+      "loaded": true,
+      "active_guide": "mediciones-estado"
+    },
+    {
+      "id": "calidad-etiquetas-iq",
+      "route": [
+        "communications",
+        "measure"
+      ],
+      "loaded": true,
+      "active_guide": "calidad"
+    },
+    {
+      "id": "edo-oscilador-segundo-orden",
+      "route": [
+        "numerical_ode",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "rk4"
+    },
+    {
+      "id": "integrar-una-onda-senoidal",
+      "route": [
+        "numerical_methods",
+        "calculus"
+      ],
+      "loaded": true,
+      "active_guide": "gauss"
+    },
+    {
+      "id": "matriz-ajuste-minimos-cuadrados",
+      "route": [
+        "numerical_matrix",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "least-squares"
+    },
+    {
+      "id": "poisson-contorno-campo-armonico",
+      "route": [
+        "numerical_field",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "laplace"
+    },
+    {
+      "id": "z-inversa-roc-interior-numero",
+      "route": [
+        "transform_numeric",
+        "z"
+      ],
+      "loaded": true,
+      "active_guide": "transform-invert"
+    },
+    {
+      "id": "empate-q-par",
+      "route": [
+        "sampling",
+        5
+      ],
+      "loaded": true,
+      "active_guide": "palabras-q"
+    },
+    {
+      "id": "fir-q-impulso",
+      "route": [
+        "sampling",
+        5
+      ],
+      "loaded": true,
+      "active_guide": "realizacion-q"
+    },
+    {
+      "id": "iir-ciclo-dos-muestras",
+      "route": [
+        "sampling",
+        5
+      ],
+      "loaded": true,
+      "active_guide": "realizacion-q"
+    },
+    {
+      "id": "cic-decimacion-por-bloques",
+      "route": [
+        "rational_resampling",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "cic-bloques"
+    },
+    {
+      "id": "adc-dac-escalones",
+      "route": [
+        "converter",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "adc-registro"
+    },
+    {
+      "id": "sigma-delta-continua",
+      "route": [
+        "converter",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "sigma-delta"
+    },
+    {
+      "id": "fir-halfband-exportacion",
+      "route": [
+        "systems",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "halfband"
+    },
+    {
+      "id": "red-s-dos-puertos",
+      "route": [
+        "rf",
+        "network"
+      ],
+      "loaded": true,
+      "active_guide": "definir"
+    },
+    {
+      "id": "adaptacion-un-cuarto-de-onda",
+      "route": [
+        "rf",
+        "line"
+      ],
+      "loaded": true,
+      "active_guide": "adaptar"
+    },
+    {
+      "id": "enlace-qpsk-sin-ruido",
+      "route": [
+        "communications",
+        "link"
+      ],
+      "loaded": true,
+      "active_guide": "trama"
+    },
+    {
+      "id": "canal-dos-trayectorias",
+      "route": [
+        "communications",
+        "multipath"
+      ],
+      "loaded": true,
+      "active_guide": "ecos"
+    },
+    {
+      "id": "markov-alternante",
+      "route": [
+        "random",
+        "generate"
+      ],
+      "loaded": true,
+      "active_guide": "markov-trayectoria"
+    },
+    {
+      "id": "estimacion-ruido-independiente",
+      "route": [
+        "estimation",
+        "gaussian"
+      ],
+      "loaded": true,
+      "active_guide": "modelo-dos-mediciones"
+    },
+    {
+      "id": "lms-identificar-ganancia",
+      "route": [
+        "estimation",
+        "adaptive"
+      ],
+      "loaded": true,
+      "active_guide": "adaptativo-identification-one-lms"
+    },
+    {
+      "id": "espectral-welch",
+      "route": [
+        "fourier",
+        7
+      ],
+      "loaded": true,
+      "active_guide": "psd-welch"
+    },
+    {
+      "id": "espectral-periodogram",
+      "route": [
+        "fourier",
+        7
+      ],
+      "loaded": true,
+      "active_guide": "psd-periodogram"
+    },
+    {
+      "id": "espectral-legacy",
+      "route": [
+        "fourier",
+        7
+      ],
+      "loaded": true,
+      "active_guide": "psd-legacy"
+    },
+    {
+      "id": "espectral-bartlett",
+      "route": [
+        "fourier",
+        7
+      ],
+      "loaded": true,
+      "active_guide": "psd-bartlett"
+    },
+    {
+      "id": "espectral-cross",
+      "route": [
+        "fourier",
+        7
+      ],
+      "loaded": true,
+      "active_guide": "psd-cross"
+    },
+    {
+      "id": "espectral-blackman-tukey",
+      "route": [
+        "fourier",
+        7
+      ],
+      "loaded": true,
+      "active_guide": "psd-blackman-tukey"
+    },
+    {
+      "id": "espectral-multitaper",
+      "route": [
+        "fourier",
+        7
+      ],
+      "loaded": true,
+      "active_guide": "psd-multitaper"
+    },
+    {
+      "id": "espectral-ar",
+      "route": [
+        "fourier",
+        7
+      ],
+      "loaded": true,
+      "active_guide": "psd-ar"
+    },
+    {
+      "id": "espectral-lomb",
+      "route": [
+        "fourier",
+        7
+      ],
+      "loaded": true,
+      "active_guide": "psd-lomb"
+    },
+    {
+      "id": "adaptativo-identification-one-lms",
+      "route": [
+        "estimation",
+        "adaptive"
+      ],
+      "loaded": true,
+      "active_guide": "adaptativo-identification-one-lms"
+    },
+    {
+      "id": "adaptativo-identification-one-nlms",
+      "route": [
+        "estimation",
+        "adaptive"
+      ],
+      "loaded": true,
+      "active_guide": "adaptativo-identification-one-nlms"
+    },
+    {
+      "id": "adaptativo-identification-one-rls",
+      "route": [
+        "estimation",
+        "adaptive"
+      ],
+      "loaded": true,
+      "active_guide": "adaptativo-identification-one-rls"
+    },
+    {
+      "id": "adaptativo-identification-methods",
+      "route": [
+        "estimation",
+        "adaptive"
+      ],
+      "loaded": true,
+      "active_guide": "adaptativo-identification-methods"
+    },
+    {
+      "id": "adaptativo-identification-sweep-lms",
+      "route": [
+        "estimation",
+        "adaptive"
+      ],
+      "loaded": true,
+      "active_guide": "adaptativo-identification-sweep-lms"
+    },
+    {
+      "id": "adaptativo-identification-sweep-nlms",
+      "route": [
+        "estimation",
+        "adaptive"
+      ],
+      "loaded": true,
+      "active_guide": "adaptativo-identification-sweep-nlms"
+    },
+    {
+      "id": "adaptativo-identification-sweep-rls",
+      "route": [
+        "estimation",
+        "adaptive"
+      ],
+      "loaded": true,
+      "active_guide": "adaptativo-identification-sweep-rls"
+    },
+    {
+      "id": "adaptativo-cancellation-one-lms",
+      "route": [
+        "estimation",
+        "adaptive"
+      ],
+      "loaded": true,
+      "active_guide": "adaptativo-cancellation-one-lms"
+    },
+    {
+      "id": "adaptativo-cancellation-one-nlms",
+      "route": [
+        "estimation",
+        "adaptive"
+      ],
+      "loaded": true,
+      "active_guide": "adaptativo-cancellation-one-nlms"
+    },
+    {
+      "id": "adaptativo-cancellation-one-rls",
+      "route": [
+        "estimation",
+        "adaptive"
+      ],
+      "loaded": true,
+      "active_guide": "adaptativo-cancellation-one-rls"
+    },
+    {
+      "id": "adaptativo-cancellation-methods",
+      "route": [
+        "estimation",
+        "adaptive"
+      ],
+      "loaded": true,
+      "active_guide": "adaptativo-cancellation-methods"
+    },
+    {
+      "id": "adaptativo-cancellation-sweep-lms",
+      "route": [
+        "estimation",
+        "adaptive"
+      ],
+      "loaded": true,
+      "active_guide": "adaptativo-cancellation-sweep-lms"
+    },
+    {
+      "id": "adaptativo-cancellation-sweep-nlms",
+      "route": [
+        "estimation",
+        "adaptive"
+      ],
+      "loaded": true,
+      "active_guide": "adaptativo-cancellation-sweep-nlms"
+    },
+    {
+      "id": "adaptativo-cancellation-sweep-rls",
+      "route": [
+        "estimation",
+        "adaptive"
+      ],
+      "loaded": true,
+      "active_guide": "adaptativo-cancellation-sweep-rls"
+    },
+    {
+      "id": "adaptativo-prediction-one-lms",
+      "route": [
+        "estimation",
+        "adaptive"
+      ],
+      "loaded": true,
+      "active_guide": "adaptativo-prediction-one-lms"
+    },
+    {
+      "id": "adaptativo-prediction-one-nlms",
+      "route": [
+        "estimation",
+        "adaptive"
+      ],
+      "loaded": true,
+      "active_guide": "adaptativo-prediction-one-nlms"
+    },
+    {
+      "id": "adaptativo-prediction-one-rls",
+      "route": [
+        "estimation",
+        "adaptive"
+      ],
+      "loaded": true,
+      "active_guide": "adaptativo-prediction-one-rls"
+    },
+    {
+      "id": "adaptativo-prediction-methods",
+      "route": [
+        "estimation",
+        "adaptive"
+      ],
+      "loaded": true,
+      "active_guide": "adaptativo-prediction-methods"
+    },
+    {
+      "id": "adaptativo-prediction-sweep-lms",
+      "route": [
+        "estimation",
+        "adaptive"
+      ],
+      "loaded": true,
+      "active_guide": "adaptativo-prediction-sweep-lms"
+    },
+    {
+      "id": "adaptativo-prediction-sweep-nlms",
+      "route": [
+        "estimation",
+        "adaptive"
+      ],
+      "loaded": true,
+      "active_guide": "adaptativo-prediction-sweep-nlms"
+    },
+    {
+      "id": "adaptativo-prediction-sweep-rls",
+      "route": [
+        "estimation",
+        "adaptive"
+      ],
+      "loaded": true,
+      "active_guide": "adaptativo-prediction-sweep-rls"
+    },
+    {
+      "id": "edo-numerica-rk45",
+      "route": [
+        "numerical_ode",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "rk45"
+    },
+    {
+      "id": "edo-numerica-radau",
+      "route": [
+        "numerical_ode",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "radau"
+    },
+    {
+      "id": "edo-numerica-bdf",
+      "route": [
+        "numerical_ode",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "bdf"
+    },
+    {
+      "id": "edo-numerica-euler",
+      "route": [
+        "numerical_ode",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "euler"
+    },
+    {
+      "id": "edo-numerica-heun",
+      "route": [
+        "numerical_ode",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "heun"
+    },
+    {
+      "id": "edo-numerica-rk4",
+      "route": [
+        "numerical_ode",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "rk4"
+    },
+    {
+      "id": "bootstrap-media",
+      "route": [
+        "statistical_experiment",
+        "bootstrap"
+      ],
+      "loaded": true,
+      "active_guide": "bootstrap-media"
+    },
+    {
+      "id": "bootstrap-varianza",
+      "route": [
+        "statistical_experiment",
+        "bootstrap"
+      ],
+      "loaded": true,
+      "active_guide": "bootstrap-varianza"
+    },
+    {
+      "id": "bootstrap-evento",
+      "route": [
+        "statistical_experiment",
+        "bootstrap"
+      ],
+      "loaded": true,
+      "active_guide": "bootstrap-evento"
+    },
+    {
+      "id": "bootstrap-sin-eventos",
+      "route": [
+        "statistical_experiment",
+        "bootstrap"
+      ],
+      "loaded": true,
+      "active_guide": "bootstrap-evento"
+    },
+    {
+      "id": "rf-line-uniforme",
+      "route": [
+        "rf",
+        "line"
+      ],
+      "loaded": true,
+      "active_guide": "uniforme"
+    },
+    {
+      "id": "rf-line-rlgc",
+      "route": [
+        "rf",
+        "line"
+      ],
+      "loaded": true,
+      "active_guide": "rlgc"
+    },
+    {
+      "id": "rf-line-adaptar-l",
+      "route": [
+        "rf",
+        "line"
+      ],
+      "loaded": true,
+      "active_guide": "adaptar-l"
+    },
+    {
+      "id": "rf-line-sensibilidad-l",
+      "route": [
+        "rf",
+        "line"
+      ],
+      "loaded": true,
+      "active_guide": "sensibilidad-l"
+    },
+    {
+      "id": "rf-line-adaptar",
+      "route": [
+        "rf",
+        "line"
+      ],
+      "loaded": true,
+      "active_guide": "adaptar"
+    },
+    {
+      "id": "rf-line-sensibilidad",
+      "route": [
+        "rf",
+        "line"
+      ],
+      "loaded": true,
+      "active_guide": "sensibilidad"
+    },
+    {
+      "id": "rf-line-adaptar-stub-abierto",
+      "route": [
+        "rf",
+        "line"
+      ],
+      "loaded": true,
+      "active_guide": "adaptar-stub-abierto"
+    },
+    {
+      "id": "rf-line-sensibilidad-stub-abierto",
+      "route": [
+        "rf",
+        "line"
+      ],
+      "loaded": true,
+      "active_guide": "sensibilidad-stub-abierto"
+    },
+    {
+      "id": "rf-line-adaptar-stub-corto",
+      "route": [
+        "rf",
+        "line"
+      ],
+      "loaded": true,
+      "active_guide": "adaptar-stub-corto"
+    },
+    {
+      "id": "rf-line-sensibilidad-stub-corto",
+      "route": [
+        "rf",
+        "line"
+      ],
+      "loaded": true,
+      "active_guide": "sensibilidad-stub-corto"
+    },
+    {
+      "id": "rf-link-presupuesto",
+      "route": [
+        "rf",
+        "link"
+      ],
+      "loaded": true,
+      "active_guide": "presupuesto"
+    },
+    {
+      "id": "rf-link-friis",
+      "route": [
+        "rf",
+        "link"
+      ],
+      "loaded": true,
+      "active_guide": "friis"
+    },
+    {
+      "id": "rf-link-barrido-nf",
+      "route": [
+        "rf",
+        "link"
+      ],
+      "loaded": true,
+      "active_guide": "barrido-nf"
+    },
+    {
+      "id": "rf-link-distorsion-1-ip3",
+      "route": [
+        "rf",
+        "link"
+      ],
+      "loaded": true,
+      "active_guide": "distorsion-1-ip3"
+    },
+    {
+      "id": "rf-link-distorsion-1-p1db",
+      "route": [
+        "rf",
+        "link"
+      ],
+      "loaded": true,
+      "active_guide": "distorsion-1-p1db"
+    },
+    {
+      "id": "rf-link-distorsion",
+      "route": [
+        "rf",
+        "link"
+      ],
+      "loaded": true,
+      "active_guide": "distorsion"
+    },
+    {
+      "id": "rf-link-distorsion-2-p1db",
+      "route": [
+        "rf",
+        "link"
+      ],
+      "loaded": true,
+      "active_guide": "distorsion-2-p1db"
+    },
+    {
+      "id": "rf-link-incertidumbre",
+      "route": [
+        "rf",
+        "link"
+      ],
+      "loaded": true,
+      "active_guide": "incertidumbre"
+    },
+    {
+      "id": "rf-link-probabilidad-enlace",
+      "route": [
+        "rf",
+        "link"
+      ],
+      "loaded": true,
+      "active_guide": "probabilidad-enlace"
+    },
+    {
+      "id": "campo-heat",
+      "route": [
+        "numerical_field",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "heat"
+    },
+    {
+      "id": "campo-heat-neumann",
+      "route": [
+        "numerical_field",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "heat-neumann"
+    },
+    {
+      "id": "campo-wave",
+      "route": [
+        "numerical_field",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "wave"
+    },
+    {
+      "id": "campo-wave-neumann",
+      "route": [
+        "numerical_field",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "wave-neumann"
+    },
+    {
+      "id": "campo-poisson",
+      "route": [
+        "numerical_field",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "poisson"
+    },
+    {
+      "id": "campo-laplace",
+      "route": [
+        "numerical_field",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "laplace"
+    },
+    {
+      "id": "cambio-tasa-tasa-0",
+      "route": [
+        "rational_resampling",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "tasa-0"
+    },
+    {
+      "id": "cambio-tasa-tasa-1",
+      "route": [
+        "rational_resampling",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "tasa-1"
+    },
+    {
+      "id": "cambio-tasa-fir-bloques-razon",
+      "route": [
+        "rational_resampling",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "fir-bloques-razon"
+    },
+    {
+      "id": "cambio-tasa-fir-bloques-frecuencia",
+      "route": [
+        "rational_resampling",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "fir-bloques-frecuencia"
+    },
+    {
+      "id": "cambio-tasa-fir-proyecto-razon",
+      "route": [
+        "rational_resampling",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "fir-proyecto-razon"
+    },
+    {
+      "id": "cambio-tasa-fir-proyecto-frecuencia",
+      "route": [
+        "rational_resampling",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "fir-proyecto-frecuencia"
+    },
+    {
+      "id": "cambio-tasa-cic-bloques",
+      "route": [
+        "rational_resampling",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "cic-bloques"
+    },
+    {
+      "id": "cambio-tasa-cic-frecuencia",
+      "route": [
+        "rational_resampling",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "cic-frecuencia"
+    },
+    {
+      "id": "cambio-tasa-cic-compensado-razon",
+      "route": [
+        "rational_resampling",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "cic-compensado-razon"
+    },
+    {
+      "id": "cambio-tasa-cic-compensado-frecuencia",
+      "route": [
+        "rational_resampling",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "cic-compensado-frecuencia"
+    },
+    {
+      "id": "cambio-tasa-fir-multietapa",
+      "route": [
+        "rational_resampling",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "fir-multietapa"
+    },
+    {
+      "id": "espectro-rf-zoom",
+      "route": [
+        "rf",
+        "spectral"
+      ],
+      "loaded": true,
+      "active_guide": "zoom"
+    },
+    {
+      "id": "espectro-rf-zoom-hann",
+      "route": [
+        "rf",
+        "spectral"
+      ],
+      "loaded": true,
+      "active_guide": "zoom-hann"
+    },
+    {
+      "id": "espectro-rf-zoom-hamming",
+      "route": [
+        "rf",
+        "spectral"
+      ],
+      "loaded": true,
+      "active_guide": "zoom-hamming"
+    },
+    {
+      "id": "espectro-rf-zoom-blackman",
+      "route": [
+        "rf",
+        "spectral"
+      ],
+      "loaded": true,
+      "active_guide": "zoom-blackman"
+    },
+    {
+      "id": "espectro-rf-zoom-bartlett",
+      "route": [
+        "rf",
+        "spectral"
+      ],
+      "loaded": true,
+      "active_guide": "zoom-bartlett"
+    },
+    {
+      "id": "espectro-rf-zoom-kaiser",
+      "route": [
+        "rf",
+        "spectral"
+      ],
+      "loaded": true,
+      "active_guide": "zoom-kaiser"
+    },
+    {
+      "id": "espectro-rf-zoom-tukey",
+      "route": [
+        "rf",
+        "spectral"
+      ],
+      "loaded": true,
+      "active_guide": "zoom-tukey"
+    },
+    {
+      "id": "espectro-rf-zoom-flattop",
+      "route": [
+        "rf",
+        "spectral"
+      ],
+      "loaded": true,
+      "active_guide": "zoom-flattop"
+    },
+    {
+      "id": "espectro-rf-zoom-nuttall",
+      "route": [
+        "rf",
+        "spectral"
+      ],
+      "loaded": true,
+      "active_guide": "zoom-nuttall"
+    },
+    {
+      "id": "espectro-rf-zoom-dpss",
+      "route": [
+        "rf",
+        "spectral"
+      ],
+      "loaded": true,
+      "active_guide": "zoom-dpss"
+    },
+    {
+      "id": "espectro-rf-zoom-chebwin",
+      "route": [
+        "rf",
+        "spectral"
+      ],
+      "loaded": true,
+      "active_guide": "zoom-chebwin"
+    },
+    {
+      "id": "espectro-rf-czt-espiral",
+      "route": [
+        "rf",
+        "spectral"
+      ],
+      "loaded": true,
+      "active_guide": "czt"
+    },
+    {
+      "id": "espectro-rf-czt-circulo",
+      "route": [
+        "rf",
+        "spectral"
+      ],
+      "loaded": true,
+      "active_guide": "czt"
+    },
+    {
+      "id": "calculo-gradient",
+      "route": [
+        "numerical_methods",
+        "calculus"
+      ],
+      "loaded": true,
+      "active_guide": "gradient"
+    },
+    {
+      "id": "calculo-gradient-central",
+      "route": [
+        "numerical_methods",
+        "calculus"
+      ],
+      "loaded": true,
+      "active_guide": "gradient-central"
+    },
+    {
+      "id": "calculo-jacobian",
+      "route": [
+        "numerical_methods",
+        "calculus"
+      ],
+      "loaded": true,
+      "active_guide": "jacobian"
+    },
+    {
+      "id": "calculo-jacobian-central",
+      "route": [
+        "numerical_methods",
+        "calculus"
+      ],
+      "loaded": true,
+      "active_guide": "jacobian-central"
+    },
+    {
+      "id": "calculo-hessian",
+      "route": [
+        "numerical_methods",
+        "calculus"
+      ],
+      "loaded": true,
+      "active_guide": "hessian"
+    },
+    {
+      "id": "calculo-hessian-central",
+      "route": [
+        "numerical_methods",
+        "calculus"
+      ],
+      "loaded": true,
+      "active_guide": "hessian-central"
+    },
+    {
+      "id": "calculo-directional",
+      "route": [
+        "numerical_methods",
+        "calculus"
+      ],
+      "loaded": true,
+      "active_guide": "directional"
+    },
+    {
+      "id": "calculo-directional-central",
+      "route": [
+        "numerical_methods",
+        "calculus"
+      ],
+      "loaded": true,
+      "active_guide": "directional-central"
+    },
+    {
+      "id": "calculo-adaptive",
+      "route": [
+        "numerical_methods",
+        "calculus"
+      ],
+      "loaded": true,
+      "active_guide": "adaptive"
+    },
+    {
+      "id": "calculo-trapezoid",
+      "route": [
+        "numerical_methods",
+        "calculus"
+      ],
+      "loaded": true,
+      "active_guide": "trapezoid"
+    },
+    {
+      "id": "calculo-trapezoid-rectangulo",
+      "route": [
+        "numerical_methods",
+        "calculus"
+      ],
+      "loaded": true,
+      "active_guide": "trapezoid-rectangulo"
+    },
+    {
+      "id": "calculo-simpson",
+      "route": [
+        "numerical_methods",
+        "calculus"
+      ],
+      "loaded": true,
+      "active_guide": "simpson"
+    },
+    {
+      "id": "calculo-simpson-rectangulo",
+      "route": [
+        "numerical_methods",
+        "calculus"
+      ],
+      "loaded": true,
+      "active_guide": "simpson-rectangulo"
+    },
+    {
+      "id": "calculo-gauss",
+      "route": [
+        "numerical_methods",
+        "calculus"
+      ],
+      "loaded": true,
+      "active_guide": "gauss"
+    },
+    {
+      "id": "calculo-gauss-rectangulo",
+      "route": [
+        "numerical_methods",
+        "calculus"
+      ],
+      "loaded": true,
+      "active_guide": "gauss-rectangulo"
+    },
+    {
+      "id": "calculo-adaptativa-division",
+      "route": [
+        "numerical_methods",
+        "calculus"
+      ],
+      "loaded": true,
+      "active_guide": "adaptive"
+    },
+    {
+      "id": "raiz-numerica-brent",
+      "route": [
+        "numerical_methods",
+        "roots"
+      ],
+      "loaded": true,
+      "active_guide": "brent"
+    },
+    {
+      "id": "raiz-numerica-bisection",
+      "route": [
+        "numerical_methods",
+        "roots"
+      ],
+      "loaded": true,
+      "active_guide": "bisection"
+    },
+    {
+      "id": "raiz-numerica-secant",
+      "route": [
+        "numerical_methods",
+        "roots"
+      ],
+      "loaded": true,
+      "active_guide": "secant"
+    },
+    {
+      "id": "raiz-numerica-newton",
+      "route": [
+        "numerical_methods",
+        "roots"
+      ],
+      "loaded": true,
+      "active_guide": "newton"
+    },
+    {
+      "id": "raiz-numerica-fixedpoint",
+      "route": [
+        "numerical_methods",
+        "roots"
+      ],
+      "loaded": true,
+      "active_guide": "fixedpoint"
+    },
+    {
+      "id": "raiz-numerica-hybrid",
+      "route": [
+        "numerical_methods",
+        "roots"
+      ],
+      "loaded": true,
+      "active_guide": "hybrid"
+    },
+    {
+      "id": "raiz-numerica-discontinuidad",
+      "route": [
+        "numerical_methods",
+        "roots"
+      ],
+      "loaded": true,
+      "active_guide": "brent"
+    },
+    {
+      "id": "lti-coeficientes-s",
+      "route": [
+        "system_analysis",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "coeficientes-s"
+    },
+    {
+      "id": "lti-formula-s",
+      "route": [
+        "system_analysis",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "formula-s"
+    },
+    {
+      "id": "lti-roc-franja",
+      "route": [
+        "system_analysis",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "formula-s"
+    },
+    {
+      "id": "lti-frecuencia-s",
+      "route": [
+        "system_analysis",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "frecuencia-s"
+    },
+    {
+      "id": "lti-retardo-s",
+      "route": [
+        "system_analysis",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "frecuencia-s"
+    },
+    {
+      "id": "lti-diagrama-s",
+      "route": [
+        "system_analysis",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "diagrama-s"
+    },
+    {
+      "id": "lti-coeficientes-z",
+      "route": [
+        "system_analysis",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "coeficientes-z"
+    },
+    {
+      "id": "lti-formula-z",
+      "route": [
+        "system_analysis",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "formula-z"
+    },
+    {
+      "id": "lti-roc-interior",
+      "route": [
+        "system_analysis",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "formula-z"
+    },
+    {
+      "id": "lti-roc-anillo",
+      "route": [
+        "system_analysis",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "formula-z"
+    },
+    {
+      "id": "lti-frecuencia-z",
+      "route": [
+        "system_analysis",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "frecuencia-z"
+    },
+    {
+      "id": "lti-retardo-z",
+      "route": [
+        "system_analysis",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "frecuencia-z"
+    },
+    {
+      "id": "lti-diagrama-z",
+      "route": [
+        "system_analysis",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "diagrama-z"
+    },
+    {
+      "id": "lti-lazo-locus",
+      "route": [
+        "system_analysis",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "locus"
+    },
+    {
+      "id": "lti-lazo-sensitivity",
+      "route": [
+        "system_analysis",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "sensitivity"
+    },
+    {
+      "id": "lti-lazo-parameter",
+      "route": [
+        "system_analysis",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "parameter"
+    },
+    {
+      "id": "lti-lazo-parameter-coefficient",
+      "route": [
+        "system_analysis",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "parameter-coefficient"
+    },
+    {
+      "id": "optimizacion-gradient",
+      "route": [
+        "numerical_optimization",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "gradient"
+    },
+    {
+      "id": "optimizacion-newton",
+      "route": [
+        "numerical_optimization",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "newton"
+    },
+    {
+      "id": "optimizacion-bfgs",
+      "route": [
+        "numerical_optimization",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "bfgs"
+    },
+    {
+      "id": "optimizacion-lbfgsb",
+      "route": [
+        "numerical_optimization",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "lbfgsb"
+    },
+    {
+      "id": "optimizacion-slsqp",
+      "route": [
+        "numerical_optimization",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "slsqp"
+    },
+    {
+      "id": "optimizacion-least-squares",
+      "route": [
+        "numerical_optimization",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "least-squares"
+    },
+    {
+      "id": "optimizacion-presupuesto",
+      "route": [
+        "numerical_optimization",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "bounded"
+    },
+    {
+      "id": "optimizacion-infactible",
+      "route": [
+        "numerical_optimization",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "slsqp"
+    },
+    {
+      "id": "ventana-boxcar-simetrica",
+      "route": [
+        "window_signal",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "boxcar"
+    },
+    {
+      "id": "ventana-boxcar-periodica",
+      "route": [
+        "window_signal",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "boxcar"
+    },
+    {
+      "id": "ventana-hann-simetrica",
+      "route": [
+        "window_signal",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "hann"
+    },
+    {
+      "id": "ventana-hann-periodica",
+      "route": [
+        "window_signal",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "hann"
+    },
+    {
+      "id": "ventana-hamming-simetrica",
+      "route": [
+        "window_signal",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "hamming"
+    },
+    {
+      "id": "ventana-hamming-periodica",
+      "route": [
+        "window_signal",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "hamming"
+    },
+    {
+      "id": "ventana-blackman-simetrica",
+      "route": [
+        "window_signal",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "blackman"
+    },
+    {
+      "id": "ventana-blackman-periodica",
+      "route": [
+        "window_signal",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "blackman"
+    },
+    {
+      "id": "ventana-bartlett-simetrica",
+      "route": [
+        "window_signal",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "bartlett"
+    },
+    {
+      "id": "ventana-bartlett-periodica",
+      "route": [
+        "window_signal",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "bartlett"
+    },
+    {
+      "id": "ventana-kaiser-simetrica",
+      "route": [
+        "window_signal",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "kaiser"
+    },
+    {
+      "id": "ventana-kaiser-periodica",
+      "route": [
+        "window_signal",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "kaiser"
+    },
+    {
+      "id": "ventana-tukey-simetrica",
+      "route": [
+        "window_signal",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "tukey"
+    },
+    {
+      "id": "ventana-tukey-periodica",
+      "route": [
+        "window_signal",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "tukey"
+    },
+    {
+      "id": "ventana-flattop-simetrica",
+      "route": [
+        "window_signal",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "flattop"
+    },
+    {
+      "id": "ventana-flattop-periodica",
+      "route": [
+        "window_signal",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "flattop"
+    },
+    {
+      "id": "ventana-nuttall-simetrica",
+      "route": [
+        "window_signal",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "nuttall"
+    },
+    {
+      "id": "ventana-nuttall-periodica",
+      "route": [
+        "window_signal",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "nuttall"
+    },
+    {
+      "id": "ventana-dpss-simetrica",
+      "route": [
+        "window_signal",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "dpss"
+    },
+    {
+      "id": "ventana-dpss-periodica",
+      "route": [
+        "window_signal",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "dpss"
+    },
+    {
+      "id": "ventana-chebwin-simetrica",
+      "route": [
+        "window_signal",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "chebwin"
+    },
+    {
+      "id": "ventana-chebwin-periodica",
+      "route": [
+        "window_signal",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "chebwin"
+    },
+    {
+      "id": "energia-periodo",
+      "route": [
+        "fourier",
+        6
+      ],
+      "loaded": true,
+      "active_guide": "energia-discrete"
+    },
+    {
+      "id": "energia-banda",
+      "route": [
+        "fourier",
+        6
+      ],
+      "loaded": true,
+      "active_guide": "energia-discrete"
+    },
+    {
+      "id": "energia-ctft",
+      "route": [
+        "fourier",
+        6
+      ],
+      "loaded": true,
+      "active_guide": "energia-continuous"
+    },
+    {
+      "id": "energia-dirac",
+      "route": [
+        "fourier",
+        6
+      ],
+      "loaded": true,
+      "active_guide": "energia-continuous"
+    },
+    {
+      "id": "energia-espectro-continuo",
+      "route": [
+        "fourier",
+        6
+      ],
+      "loaded": true,
+      "active_guide": "energia-frequency"
+    },
+    {
+      "id": "energia-espectro-discreto",
+      "route": [
+        "fourier",
+        6
+      ],
+      "loaded": true,
+      "active_guide": "energia-frequency"
+    },
+    {
+      "id": "correlacion-discrete-auto-finita-suma",
+      "route": [
+        "correlation",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "correlacion-secuencias"
+    },
+    {
+      "id": "correlacion-discrete-auto-finita-energia",
+      "route": [
+        "correlation",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "correlacion-discrete-auto-finita-energia"
+    },
+    {
+      "id": "correlacion-discrete-auto-periodica-suma",
+      "route": [
+        "correlation",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "correlacion-discrete-auto-periodica-suma"
+    },
+    {
+      "id": "correlacion-discrete-auto-periodica-energia",
+      "route": [
+        "correlation",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "correlacion-discrete-auto-periodica-energia"
+    },
+    {
+      "id": "correlacion-discrete-auto-periodica-promedio",
+      "route": [
+        "correlation",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "correlacion-discrete-auto-periodica-promedio"
+    },
+    {
+      "id": "correlacion-discrete-cruzada-finita-suma",
+      "route": [
+        "correlation",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "correlacion-discrete-cruzada-finita-suma"
+    },
+    {
+      "id": "correlacion-discrete-cruzada-finita-energia",
+      "route": [
+        "correlation",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "correlacion-discrete-cruzada-finita-energia"
+    },
+    {
+      "id": "correlacion-discrete-cruzada-periodica-suma",
+      "route": [
+        "correlation",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "correlacion-discrete-cruzada-periodica-suma"
+    },
+    {
+      "id": "correlacion-discrete-cruzada-periodica-energia",
+      "route": [
+        "correlation",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "correlacion-discrete-cruzada-periodica-energia"
+    },
+    {
+      "id": "correlacion-discrete-cruzada-periodica-promedio",
+      "route": [
+        "correlation",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "correlacion-discrete-cruzada-periodica-promedio"
+    },
+    {
+      "id": "correlacion-continuous-auto-finita-integral",
+      "route": [
+        "correlation",
+        1
+      ],
+      "loaded": true,
+      "active_guide": "correlacion-interpolantes"
+    },
+    {
+      "id": "correlacion-continuous-auto-finita-energia",
+      "route": [
+        "correlation",
+        1
+      ],
+      "loaded": true,
+      "active_guide": "correlacion-continuous-auto-finita-energia"
+    },
+    {
+      "id": "correlacion-continuous-auto-periodica-integral",
+      "route": [
+        "correlation",
+        1
+      ],
+      "loaded": true,
+      "active_guide": "correlacion-continuous-auto-periodica-integral"
+    },
+    {
+      "id": "correlacion-continuous-auto-periodica-energia",
+      "route": [
+        "correlation",
+        1
+      ],
+      "loaded": true,
+      "active_guide": "correlacion-continuous-auto-periodica-energia"
+    },
+    {
+      "id": "correlacion-continuous-auto-periodica-promedio",
+      "route": [
+        "correlation",
+        1
+      ],
+      "loaded": true,
+      "active_guide": "correlacion-continuous-auto-periodica-promedio"
+    },
+    {
+      "id": "correlacion-continuous-cruzada-finita-integral",
+      "route": [
+        "correlation",
+        1
+      ],
+      "loaded": true,
+      "active_guide": "correlacion-continuous-cruzada-finita-integral"
+    },
+    {
+      "id": "correlacion-continuous-cruzada-finita-energia",
+      "route": [
+        "correlation",
+        1
+      ],
+      "loaded": true,
+      "active_guide": "correlacion-continuous-cruzada-finita-energia"
+    },
+    {
+      "id": "correlacion-continuous-cruzada-periodica-integral",
+      "route": [
+        "correlation",
+        1
+      ],
+      "loaded": true,
+      "active_guide": "correlacion-continuous-cruzada-periodica-integral"
+    },
+    {
+      "id": "correlacion-continuous-cruzada-periodica-energia",
+      "route": [
+        "correlation",
+        1
+      ],
+      "loaded": true,
+      "active_guide": "correlacion-continuous-cruzada-periodica-energia"
+    },
+    {
+      "id": "correlacion-continuous-cruzada-periodica-promedio",
+      "route": [
+        "correlation",
+        1
+      ],
+      "loaded": true,
+      "active_guide": "correlacion-continuous-cruzada-periodica-promedio"
+    },
+    {
+      "id": "dtft-superpuesta-dos",
+      "route": [
+        "fourier",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "comparar-fft-dtft"
+    },
+    {
+      "id": "ctft-cuadratura-dos",
+      "route": [
+        "fourier",
+        1
+      ],
+      "loaded": true,
+      "active_guide": "ctft-rectangular"
+    },
+    {
+      "id": "ictft-tres-puntos",
+      "route": [
+        "fourier",
+        3
+      ],
+      "loaded": true,
+      "active_guide": "ictft-rejilla"
+    },
+    {
+      "id": "ventana-fft-rejilla",
+      "route": [
+        "course_tools",
+        "fft"
+      ],
+      "loaded": true,
+      "active_guide": "resolucion-ventana"
+    },
+    {
+      "id": "serie-continua-coseno-0",
+      "route": [
+        "fourier",
+        4
+      ],
+      "loaded": true,
+      "active_guide": "cfs-analisis"
+    },
+    {
+      "id": "serie-discreta-alternada-0",
+      "route": [
+        "fourier",
+        5
+      ],
+      "loaded": true,
+      "active_guide": "dfs-analisis"
+    },
+    {
+      "id": "serie-continua-coseno-1",
+      "route": [
+        "fourier",
+        4
+      ],
+      "loaded": true,
+      "active_guide": "cfs-analisis"
+    },
+    {
+      "id": "serie-discreta-alternada-1",
+      "route": [
+        "fourier",
+        5
+      ],
+      "loaded": true,
+      "active_guide": "dfs-analisis"
+    },
+    {
+      "id": "serie-continua-sintesis-coseno",
+      "route": [
+        "fourier",
+        4
+      ],
+      "loaded": true,
+      "active_guide": "cfs-sintesis"
+    },
+    {
+      "id": "serie-discreta-sintesis-alternada",
+      "route": [
+        "fourier",
+        5
+      ],
+      "loaded": true,
+      "active_guide": "dfs-sintesis"
+    },
+    {
+      "id": "bloques-convolucion-0",
+      "route": [
+        "dsp_extensions",
+        "blocks"
+      ],
+      "loaded": true,
+      "active_guide": "convolucion-por-bloques"
+    },
+    {
+      "id": "bloques-convolucion-1",
+      "route": [
+        "dsp_extensions",
+        "blocks"
+      ],
+      "loaded": true,
+      "active_guide": "convolucion-por-bloques"
+    },
+    {
+      "id": "hilbert-coseno-discrete",
+      "route": [
+        "dsp_extensions",
+        "hilbert"
+      ],
+      "loaded": true,
+      "active_guide": "hilbert-numerica"
+    },
+    {
+      "id": "stft-rectangular-discrete",
+      "route": [
+        "dsp_extensions",
+        "stft"
+      ],
+      "loaded": true,
+      "active_guide": "stft-frames"
+    },
+    {
+      "id": "hilbert-coseno-continuous",
+      "route": [
+        "dsp_extensions",
+        "hilbert"
+      ],
+      "loaded": true,
+      "active_guide": "hilbert-numerica"
+    },
+    {
+      "id": "stft-rectangular-continuous",
+      "route": [
+        "dsp_extensions",
+        "stft"
+      ],
+      "loaded": true,
+      "active_guide": "stft-frames"
+    },
+    {
+      "id": "wavelets-escalas",
+      "route": [
+        "experimental_wavelet",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "estudiar-wavelets"
+    },
+    {
+      "id": "wavelets-reconstruccion-all",
+      "route": [
+        "experimental_wavelet",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "wavelet-reconstruir-all"
+    },
+    {
+      "id": "wavelets-reconstruccion-approximation",
+      "route": [
+        "experimental_wavelet",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "wavelet-reconstruir-approximation"
+    },
+    {
+      "id": "wavelets-reconstruccion-detail",
+      "route": [
+        "experimental_wavelet",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "wavelet-reconstruir-detail"
+    },
+    {
+      "id": "wavelets-umbral-soft-all",
+      "route": [
+        "experimental_wavelet",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "wavelet-umbral-soft-all"
+    },
+    {
+      "id": "wavelets-umbral-soft-detail",
+      "route": [
+        "experimental_wavelet",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "wavelet-umbral-soft-detail"
+    },
+    {
+      "id": "wavelets-umbral-hard-all",
+      "route": [
+        "experimental_wavelet",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "wavelet-umbral-hard-all"
+    },
+    {
+      "id": "wavelets-umbral-hard-detail",
+      "route": [
+        "experimental_wavelet",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "wavelet-umbral-hard-detail"
+    },
+    {
+      "id": "editar-registro-complejo",
+      "route": [
+        "signal_editor",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "editar-registros"
+    },
+    {
+      "id": "interpolacion-referencia-barycentric",
+      "route": [
+        "numerical_interpolation",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "barycentric"
+    },
+    {
+      "id": "interpolacion-referencia-newton",
+      "route": [
+        "numerical_interpolation",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "newton"
+    },
+    {
+      "id": "interpolacion-referencia-cubic",
+      "route": [
+        "numerical_interpolation",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "cubic"
+    },
+    {
+      "id": "interpolacion-referencia-pchip",
+      "route": [
+        "numerical_interpolation",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "pchip"
+    },
+    {
+      "id": "interpolacion-referencia-polynomial",
+      "route": [
+        "numerical_interpolation",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "polynomial"
+    },
+    {
+      "id": "matriz-referencia-diagnostics",
+      "route": [
+        "numerical_matrix",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "diagnostics"
+    },
+    {
+      "id": "matriz-referencia-solve",
+      "route": [
+        "numerical_matrix",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "solve"
+    },
+    {
+      "id": "matriz-referencia-lu",
+      "route": [
+        "numerical_matrix",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "lu"
+    },
+    {
+      "id": "matriz-referencia-qr",
+      "route": [
+        "numerical_matrix",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "qr"
+    },
+    {
+      "id": "matriz-referencia-cholesky",
+      "route": [
+        "numerical_matrix",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "cholesky"
+    },
+    {
+      "id": "matriz-referencia-svd",
+      "route": [
+        "numerical_matrix",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "svd"
+    },
+    {
+      "id": "matriz-referencia-eigen",
+      "route": [
+        "numerical_matrix",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "eigen"
+    },
+    {
+      "id": "matriz-referencia-pseudoinverse",
+      "route": [
+        "numerical_matrix",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "pseudoinverse"
+    },
+    {
+      "id": "matriz-referencia-nullspace",
+      "route": [
+        "numerical_matrix",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "nullspace"
+    },
+    {
+      "id": "filtro-identidad-discreto",
+      "route": [
+        "frequency_filter",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "filtro-0-1"
+    },
+    {
+      "id": "filtro-plegado-discreto",
+      "route": [
+        "frequency_filter",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "filtro-0-1"
+    },
+    {
+      "id": "filtro-continuo-impulso",
+      "route": [
+        "frequency_filter",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "filtro-1-0"
+    },
+    {
+      "id": "filtro-continuo-aplicar",
+      "route": [
+        "frequency_filter",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "filtro-1-1"
+    },
+    {
+      "id": "red-atenuador-analyze",
+      "route": [
+        "rf",
+        "network"
+      ],
+      "loaded": true,
+      "active_guide": "analizar"
+    },
+    {
+      "id": "red-atenuador-convert",
+      "route": [
+        "rf",
+        "network"
+      ],
+      "loaded": true,
+      "active_guide": "convertir"
+    },
+    {
+      "id": "red-atenuador-renormalize",
+      "route": [
+        "rf",
+        "network"
+      ],
+      "loaded": true,
+      "active_guide": "referencias"
+    },
+    {
+      "id": "red-atenuador-cascade",
+      "route": [
+        "rf",
+        "network"
+      ],
+      "loaded": true,
+      "active_guide": "cascada"
+    },
+    {
+      "id": "red-atenuador-terminate",
+      "route": [
+        "rf",
+        "network"
+      ],
+      "loaded": true,
+      "active_guide": "terminar"
+    },
+    {
+      "id": "red-atenuador-interpolate",
+      "route": [
+        "rf",
+        "network"
+      ],
+      "loaded": true,
+      "active_guide": "interpolar"
+    },
+    {
+      "id": "referencia-bandas-energia",
+      "route": [
+        "course_tools",
+        "band"
+      ],
+      "loaded": true,
+      "active_guide": "medir-bandas-y-picos"
+    },
+    {
+      "id": "referencia-invertir-plano",
+      "route": [
+        "transform_numeric",
+        0
+      ],
+      "loaded": true,
+      "active_guide": "transform-invert"
+    },
+    {
+      "id": "referencia-fir-single",
+      "route": [
+        "course_tools",
+        "fir"
+      ],
+      "loaded": true,
+      "active_guide": "fir-single"
+    },
+    {
+      "id": "referencia-fir-tolerances",
+      "route": [
+        "course_tools",
+        "fir"
+      ],
+      "loaded": true,
+      "active_guide": "fir-tolerances"
+    },
+    {
+      "id": "referencia-fir-length",
+      "route": [
+        "course_tools",
+        "fir"
+      ],
+      "loaded": true,
+      "active_guide": "fir-length"
+    },
+    {
+      "id": "referencia-fir-methods",
+      "route": [
+        "course_tools",
+        "fir"
+      ],
+      "loaded": true,
+      "active_guide": "fir-methods"
+    },
+    {
+      "id": "referencia-iir-butter",
+      "route": [
+        "course_tools",
+        "iir"
+      ],
+      "loaded": true,
+      "active_guide": "iir-butter"
+    },
+    {
+      "id": "referencia-iir-cheby1",
+      "route": [
+        "course_tools",
+        "iir"
+      ],
+      "loaded": true,
+      "active_guide": "iir-cheby1"
+    },
+    {
+      "id": "referencia-iir-cheby2",
+      "route": [
+        "course_tools",
+        "iir"
+      ],
+      "loaded": true,
+      "active_guide": "iir-cheby2"
+    },
+    {
+      "id": "referencia-iir-ellip",
+      "route": [
+        "course_tools",
+        "iir"
+      ],
+      "loaded": true,
+      "active_guide": "iir-ellip"
+    },
+    {
+      "id": "referencia-iir-compare",
+      "route": [
+        "course_tools",
+        "iir"
+      ],
+      "loaded": true,
+      "active_guide": "iir-compare"
+    },
+    {
+      "id": "referencia-iir-bilinear",
+      "route": [
+        "course_tools",
+        "iir"
+      ],
+      "loaded": true,
+      "active_guide": "iir-bilinear"
+    },
+    {
+      "id": "referencia-iir-impulse",
+      "route": [
+        "course_tools",
+        "iir"
+      ],
+      "loaded": true,
+      "active_guide": "iir-impulse"
+    },
+    {
+      "id": "referencia-modelo-0",
+      "route": [
+        "random_model",
+        "model"
+      ],
+      "loaded": true,
+      "active_guide": "familia-0"
+    },
+    {
+      "id": "referencia-modelo-1",
+      "route": [
+        "random_model",
+        "model"
+      ],
+      "loaded": true,
+      "active_guide": "familia-1"
+    },
+    {
+      "id": "referencia-modelo-2",
+      "route": [
+        "random_model",
+        "model"
+      ],
+      "loaded": true,
+      "active_guide": "familia-2"
+    },
+    {
+      "id": "referencia-ajuste-ar",
+      "route": [
+        "random_model",
+        "fit"
+      ],
+      "loaded": true,
+      "active_guide": "ar"
+    },
+    {
+      "id": "referencia-ajuste-ma",
+      "route": [
+        "random_model",
+        "fit"
+      ],
+      "loaded": true,
+      "active_guide": "ma"
+    },
+    {
+      "id": "referencia-ajuste-arma",
+      "route": [
+        "random_model",
+        "fit"
+      ],
+      "loaded": true,
+      "active_guide": "arma"
+    },
+    {
+      "id": "referencia-ajuste-arima",
+      "route": [
+        "random_model",
+        "fit"
+      ],
+      "loaded": true,
+      "active_guide": "arima"
+    },
+    {
+      "id": "referencia-com-modulate-etiquetas",
+      "route": [
+        "communications",
+        "modulate"
+      ],
+      "loaded": true,
+      "active_guide": "etiquetas"
+    },
+    {
+      "id": "referencia-com-pulse-pulso",
+      "route": [
+        "communications",
+        "pulse"
+      ],
+      "loaded": true,
+      "active_guide": "pulso"
+    },
+    {
+      "id": "referencia-com-awgn-relacion",
+      "route": [
+        "communications",
+        "awgn"
+      ],
+      "loaded": true,
+      "active_guide": "relacion"
+    },
+    {
+      "id": "referencia-com-fading-iid",
+      "route": [
+        "communications",
+        "fading"
+      ],
+      "loaded": true,
+      "active_guide": "iid"
+    },
+    {
+      "id": "referencia-com-fading-clarke",
+      "route": [
+        "communications",
+        "fading"
+      ],
+      "loaded": true,
+      "active_guide": "clarke"
+    },
+    {
+      "id": "referencia-com-carrier-portadora",
+      "route": [
+        "communications",
+        "carrier"
+      ],
+      "loaded": true,
+      "active_guide": "portadora"
+    },
+    {
+      "id": "referencia-com-impairments-reloj",
+      "route": [
+        "communications",
+        "impairments"
+      ],
+      "loaded": true,
+      "active_guide": "reloj"
+    },
+    {
+      "id": "referencia-com-impairments-fase",
+      "route": [
+        "communications",
+        "impairments"
+      ],
+      "loaded": true,
+      "active_guide": "fase"
+    },
+    {
+      "id": "referencia-com-impairments-iq",
+      "route": [
+        "communications",
+        "impairments"
+      ],
+      "loaded": true,
+      "active_guide": "iq"
+    },
+    {
+      "id": "referencia-com-interference-interferente",
+      "route": [
+        "communications",
+        "interference"
+      ],
+      "loaded": true,
+      "active_guide": "interferente"
+    },
+    {
+      "id": "referencia-com-propagation-gain",
+      "route": [
+        "communications",
+        "propagation"
+      ],
+      "loaded": true,
+      "active_guide": "gain"
+    },
+    {
+      "id": "referencia-com-propagation-free-space",
+      "route": [
+        "communications",
+        "propagation"
+      ],
+      "loaded": true,
+      "active_guide": "free-space"
+    },
+    {
+      "id": "referencia-com-propagation-log-distance",
+      "route": [
+        "communications",
+        "propagation"
+      ],
+      "loaded": true,
+      "active_guide": "log-distance"
+    },
+    {
+      "id": "referencia-com-channel-pipeline-etapas",
+      "route": [
+        "communications",
+        "channel_pipeline"
+      ],
+      "loaded": true,
+      "active_guide": "etapas"
+    },
+    {
+      "id": "referencia-com-receive-ideal",
+      "route": [
+        "communications",
+        "receive"
+      ],
+      "loaded": true,
+      "active_guide": "ideal"
+    },
+    {
+      "id": "referencia-com-receive-assisted",
+      "route": [
+        "communications",
+        "receive"
+      ],
+      "loaded": true,
+      "active_guide": "assisted"
+    },
+    {
+      "id": "referencia-com-receive-estimated",
+      "route": [
+        "communications",
+        "receive"
+      ],
+      "loaded": true,
+      "active_guide": "estimated"
+    },
+    {
+      "id": "referencia-com-decide-distancia",
+      "route": [
+        "communications",
+        "decide"
+      ],
+      "loaded": true,
+      "active_guide": "distancia"
+    },
+    {
+      "id": "campana-media-bernoulli",
+      "route": [
+        "statistical_experiment",
+        "campaign"
+      ],
+      "loaded": true,
+      "active_guide": "campana-media-bernoulli"
+    },
+    {
+      "id": "campana-varianza-bernoulli",
+      "route": [
+        "statistical_experiment",
+        "campaign"
+      ],
+      "loaded": true,
+      "active_guide": "campana-varianza-bernoulli"
+    },
+    {
+      "id": "campana-evento-bernoulli",
+      "route": [
+        "statistical_experiment",
+        "campaign"
+      ],
+      "loaded": true,
+      "active_guide": "campana-evento-bernoulli"
+    },
+    {
+      "id": "campana-media-binomial",
+      "route": [
+        "statistical_experiment",
+        "campaign"
+      ],
+      "loaded": true,
+      "active_guide": "campana-media-binomial"
+    },
+    {
+      "id": "campana-varianza-binomial",
+      "route": [
+        "statistical_experiment",
+        "campaign"
+      ],
+      "loaded": true,
+      "active_guide": "campana-varianza-binomial"
+    },
+    {
+      "id": "campana-evento-binomial",
+      "route": [
+        "statistical_experiment",
+        "campaign"
+      ],
+      "loaded": true,
+      "active_guide": "campana-evento-binomial"
+    },
+    {
+      "id": "campana-media-negative-binomial",
+      "route": [
+        "statistical_experiment",
+        "campaign"
+      ],
+      "loaded": true,
+      "active_guide": "campana-media-negative-binomial"
+    },
+    {
+      "id": "campana-varianza-negative-binomial",
+      "route": [
+        "statistical_experiment",
+        "campaign"
+      ],
+      "loaded": true,
+      "active_guide": "campana-varianza-negative-binomial"
+    },
+    {
+      "id": "campana-evento-negative-binomial",
+      "route": [
+        "statistical_experiment",
+        "campaign"
+      ],
+      "loaded": true,
+      "active_guide": "campana-evento-negative-binomial"
+    },
+    {
+      "id": "campana-media-poisson",
+      "route": [
+        "statistical_experiment",
+        "campaign"
+      ],
+      "loaded": true,
+      "active_guide": "campana-media-poisson"
+    },
+    {
+      "id": "campana-varianza-poisson",
+      "route": [
+        "statistical_experiment",
+        "campaign"
+      ],
+      "loaded": true,
+      "active_guide": "campana-varianza-poisson"
+    },
+    {
+      "id": "campana-evento-poisson",
+      "route": [
+        "statistical_experiment",
+        "campaign"
+      ],
+      "loaded": true,
+      "active_guide": "campana-evento-poisson"
+    },
+    {
+      "id": "campana-media-geometric",
+      "route": [
+        "statistical_experiment",
+        "campaign"
+      ],
+      "loaded": true,
+      "active_guide": "campana-media-geometric"
+    },
+    {
+      "id": "campana-varianza-geometric",
+      "route": [
+        "statistical_experiment",
+        "campaign"
+      ],
+      "loaded": true,
+      "active_guide": "campana-varianza-geometric"
+    },
+    {
+      "id": "campana-evento-geometric",
+      "route": [
+        "statistical_experiment",
+        "campaign"
+      ],
+      "loaded": true,
+      "active_guide": "campana-evento-geometric"
+    },
+    {
+      "id": "campana-media-hypergeometric",
+      "route": [
+        "statistical_experiment",
+        "campaign"
+      ],
+      "loaded": true,
+      "active_guide": "campana-media-hypergeometric"
+    },
+    {
+      "id": "campana-varianza-hypergeometric",
+      "route": [
+        "statistical_experiment",
+        "campaign"
+      ],
+      "loaded": true,
+      "active_guide": "campana-varianza-hypergeometric"
+    },
+    {
+      "id": "campana-evento-hypergeometric",
+      "route": [
+        "statistical_experiment",
+        "campaign"
+      ],
+      "loaded": true,
+      "active_guide": "campana-evento-hypergeometric"
+    },
+    {
+      "id": "campana-media-discrete-uniform",
+      "route": [
+        "statistical_experiment",
+        "campaign"
+      ],
+      "loaded": true,
+      "active_guide": "campana-media-discrete-uniform"
+    },
+    {
+      "id": "campana-varianza-discrete-uniform",
+      "route": [
+        "statistical_experiment",
+        "campaign"
+      ],
+      "loaded": true,
+      "active_guide": "campana-varianza-discrete-uniform"
+    },
+    {
+      "id": "campana-evento-discrete-uniform",
+      "route": [
+        "statistical_experiment",
+        "campaign"
+      ],
+      "loaded": true,
+      "active_guide": "campana-evento-discrete-uniform"
+    },
+    {
+      "id": "campana-media-categorical",
+      "route": [
+        "statistical_experiment",
+        "campaign"
+      ],
+      "loaded": true,
+      "active_guide": "campana-media-categorical"
+    },
+    {
+      "id": "campana-varianza-categorical",
+      "route": [
+        "statistical_experiment",
+        "campaign"
+      ],
+      "loaded": true,
+      "active_guide": "campana-varianza-categorical"
+    },
+    {
+      "id": "campana-evento-categorical",
+      "route": [
+        "statistical_experiment",
+        "campaign"
+      ],
+      "loaded": true,
+      "active_guide": "campana-evento-categorical"
+    },
+    {
+      "id": "campana-media-uniform",
+      "route": [
+        "statistical_experiment",
+        "campaign"
+      ],
+      "loaded": true,
+      "active_guide": "campana-media-uniform"
+    },
+    {
+      "id": "campana-varianza-uniform",
+      "route": [
+        "statistical_experiment",
+        "campaign"
+      ],
+      "loaded": true,
+      "active_guide": "campana-varianza-uniform"
+    },
+    {
+      "id": "campana-evento-uniform",
+      "route": [
+        "statistical_experiment",
+        "campaign"
+      ],
+      "loaded": true,
+      "active_guide": "campana-evento-uniform"
+    },
+    {
+      "id": "campana-media-normal",
+      "route": [
+        "statistical_experiment",
+        "campaign"
+      ],
+      "loaded": true,
+      "active_guide": "campana-media-normal"
+    },
+    {
+      "id": "campana-varianza-normal",
+      "route": [
+        "statistical_experiment",
+        "campaign"
+      ],
+      "loaded": true,
+      "active_guide": "campana-varianza-normal"
+    },
+    {
+      "id": "campana-evento-normal",
+      "route": [
+        "statistical_experiment",
+        "campaign"
+      ],
+      "loaded": true,
+      "active_guide": "campana-evento-normal"
+    },
+    {
+      "id": "campana-media-exponential",
+      "route": [
+        "statistical_experiment",
+        "campaign"
+      ],
+      "loaded": true,
+      "active_guide": "campana-media-exponential"
+    },
+    {
+      "id": "campana-varianza-exponential",
+      "route": [
+        "statistical_experiment",
+        "campaign"
+      ],
+      "loaded": true,
+      "active_guide": "campana-varianza-exponential"
+    },
+    {
+      "id": "campana-evento-exponential",
+      "route": [
+        "statistical_experiment",
+        "campaign"
+      ],
+      "loaded": true,
+      "active_guide": "campana-evento-exponential"
+    },
+    {
+      "id": "campana-media-gamma",
+      "route": [
+        "statistical_experiment",
+        "campaign"
+      ],
+      "loaded": true,
+      "active_guide": "campana-media-gamma"
+    },
+    {
+      "id": "campana-varianza-gamma",
+      "route": [
+        "statistical_experiment",
+        "campaign"
+      ],
+      "loaded": true,
+      "active_guide": "campana-varianza-gamma"
+    },
+    {
+      "id": "campana-evento-gamma",
+      "route": [
+        "statistical_experiment",
+        "campaign"
+      ],
+      "loaded": true,
+      "active_guide": "campana-evento-gamma"
+    },
+    {
+      "id": "campana-media-beta",
+      "route": [
+        "statistical_experiment",
+        "campaign"
+      ],
+      "loaded": true,
+      "active_guide": "campana-media-beta"
+    },
+    {
+      "id": "campana-varianza-beta",
+      "route": [
+        "statistical_experiment",
+        "campaign"
+      ],
+      "loaded": true,
+      "active_guide": "campana-varianza-beta"
+    },
+    {
+      "id": "campana-evento-beta",
+      "route": [
+        "statistical_experiment",
+        "campaign"
+      ],
+      "loaded": true,
+      "active_guide": "campana-evento-beta"
+    },
+    {
+      "id": "campana-media-rayleigh",
+      "route": [
+        "statistical_experiment",
+        "campaign"
+      ],
+      "loaded": true,
+      "active_guide": "campana-media-rayleigh"
+    },
+    {
+      "id": "campana-varianza-rayleigh",
+      "route": [
+        "statistical_experiment",
+        "campaign"
+      ],
+      "loaded": true,
+      "active_guide": "campana-varianza-rayleigh"
+    },
+    {
+      "id": "campana-evento-rayleigh",
+      "route": [
+        "statistical_experiment",
+        "campaign"
+      ],
+      "loaded": true,
+      "active_guide": "campana-evento-rayleigh"
+    },
+    {
+      "id": "campana-media-rician",
+      "route": [
+        "statistical_experiment",
+        "campaign"
+      ],
+      "loaded": true,
+      "active_guide": "campana-media-rician"
+    },
+    {
+      "id": "campana-varianza-rician",
+      "route": [
+        "statistical_experiment",
+        "campaign"
+      ],
+      "loaded": true,
+      "active_guide": "campana-varianza-rician"
+    },
+    {
+      "id": "campana-evento-rician",
+      "route": [
+        "statistical_experiment",
+        "campaign"
+      ],
+      "loaded": true,
+      "active_guide": "campana-evento-rician"
+    },
+    {
+      "id": "campana-media-nakagami",
+      "route": [
+        "statistical_experiment",
+        "campaign"
+      ],
+      "loaded": true,
+      "active_guide": "campana-media-nakagami"
+    },
+    {
+      "id": "campana-varianza-nakagami",
+      "route": [
+        "statistical_experiment",
+        "campaign"
+      ],
+      "loaded": true,
+      "active_guide": "campana-varianza-nakagami"
+    },
+    {
+      "id": "campana-evento-nakagami",
+      "route": [
+        "statistical_experiment",
+        "campaign"
+      ],
+      "loaded": true,
+      "active_guide": "campana-evento-nakagami"
+    },
+    {
+      "id": "campana-media-weibull",
+      "route": [
+        "statistical_experiment",
+        "campaign"
+      ],
+      "loaded": true,
+      "active_guide": "campana-media-weibull"
+    },
+    {
+      "id": "campana-varianza-weibull",
+      "route": [
+        "statistical_experiment",
+        "campaign"
+      ],
+      "loaded": true,
+      "active_guide": "campana-varianza-weibull"
+    },
+    {
+      "id": "campana-evento-weibull",
+      "route": [
+        "statistical_experiment",
+        "campaign"
+      ],
+      "loaded": true,
+      "active_guide": "campana-evento-weibull"
+    },
+    {
+      "id": "campana-media-lognormal",
+      "route": [
+        "statistical_experiment",
+        "campaign"
+      ],
+      "loaded": true,
+      "active_guide": "campana-media-lognormal"
+    },
+    {
+      "id": "campana-varianza-lognormal",
+      "route": [
+        "statistical_experiment",
+        "campaign"
+      ],
+      "loaded": true,
+      "active_guide": "campana-varianza-lognormal"
+    },
+    {
+      "id": "campana-evento-lognormal",
+      "route": [
+        "statistical_experiment",
+        "campaign"
+      ],
+      "loaded": true,
+      "active_guide": "campana-evento-lognormal"
+    },
+    {
+      "id": "campana-media-chi-square",
+      "route": [
+        "statistical_experiment",
+        "campaign"
+      ],
+      "loaded": true,
+      "active_guide": "campana-media-chi-square"
+    },
+    {
+      "id": "campana-varianza-chi-square",
+      "route": [
+        "statistical_experiment",
+        "campaign"
+      ],
+      "loaded": true,
+      "active_guide": "campana-varianza-chi-square"
+    },
+    {
+      "id": "campana-evento-chi-square",
+      "route": [
+        "statistical_experiment",
+        "campaign"
+      ],
+      "loaded": true,
+      "active_guide": "campana-evento-chi-square"
+    },
+    {
+      "id": "campana-media-student-t",
+      "route": [
+        "statistical_experiment",
+        "campaign"
+      ],
+      "loaded": true,
+      "active_guide": "campana-media-student-t"
+    },
+    {
+      "id": "campana-varianza-student-t",
+      "route": [
+        "statistical_experiment",
+        "campaign"
+      ],
+      "loaded": true,
+      "active_guide": "campana-varianza-student-t"
+    },
+    {
+      "id": "campana-evento-student-t",
+      "route": [
+        "statistical_experiment",
+        "campaign"
+      ],
+      "loaded": true,
+      "active_guide": "campana-evento-student-t"
+    },
+    {
+      "id": "campana-media-f",
+      "route": [
+        "statistical_experiment",
+        "campaign"
+      ],
+      "loaded": true,
+      "active_guide": "campana-media-f"
+    },
+    {
+      "id": "campana-varianza-f",
+      "route": [
+        "statistical_experiment",
+        "campaign"
+      ],
+      "loaded": true,
+      "active_guide": "campana-varianza-f"
+    },
+    {
+      "id": "campana-evento-f",
+      "route": [
+        "statistical_experiment",
+        "campaign"
+      ],
+      "loaded": true,
+      "active_guide": "campana-evento-f"
+    },
+    {
+      "id": "campana-media-laplace",
+      "route": [
+        "statistical_experiment",
+        "campaign"
+      ],
+      "loaded": true,
+      "active_guide": "campana-media-laplace"
+    },
+    {
+      "id": "campana-varianza-laplace",
+      "route": [
+        "statistical_experiment",
+        "campaign"
+      ],
+      "loaded": true,
+      "active_guide": "campana-varianza-laplace"
+    },
+    {
+      "id": "campana-evento-laplace",
+      "route": [
+        "statistical_experiment",
+        "campaign"
+      ],
+      "loaded": true,
+      "active_guide": "campana-evento-laplace"
+    },
+    {
+      "id": "campana-media-cauchy",
+      "route": [
+        "statistical_experiment",
+        "campaign"
+      ],
+      "loaded": true,
+      "active_guide": "campana-media-cauchy"
+    },
+    {
+      "id": "campana-varianza-cauchy",
+      "route": [
+        "statistical_experiment",
+        "campaign"
+      ],
+      "loaded": true,
+      "active_guide": "campana-varianza-cauchy"
+    },
+    {
+      "id": "campana-evento-cauchy",
+      "route": [
+        "statistical_experiment",
+        "campaign"
+      ],
+      "loaded": true,
+      "active_guide": "campana-evento-cauchy"
+    }
+  ]
+}

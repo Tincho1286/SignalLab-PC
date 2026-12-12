@@ -22,6 +22,8 @@ class FrequencyFilterPanel(QWidget):
         self.h.samples.clear();form.addRow(self.h)
         self.xd=LocalInput('Entrada x[n]','discrete');self.xc=LocalInput('Entrada x(t)','continuous')
         for source in (self.xd,self.xc):source.bind_project(window);form.addRow(source)
+        self.help_fields={f'{prefix}_{name}':control for prefix,source in (('h',self.h),('xd',self.xd),('xc',self.xc))
+                          for name,control in source.guide_controls().items()}
         self.impulse_settings=FieldSection('Intervalo del impulso')
         self.impulse_settings.toggle.setToolTip('Define el tramo temporal en el que se calcula la respuesta al impulso.')
         impulse_form=self.impulse_settings.form
@@ -39,6 +41,8 @@ class FrequencyFilterPanel(QWidget):
         self.selector.setAccessibleName('Datos para el gráfico, la tabla y la reutilización')
         self.selector.setToolTip('Elegí la respuesta que querés ver en el gráfico y la tabla, o reutilizar como muestras.')
         self.tabs=QTabWidget();self.view=ResultView();self.report=ReportView()
+        from .figure_representation import register_choices
+        register_choices(self.view.canvas, ('Resultado', self.selector))
         self.fir_button=QPushButton('Diseñar FIR por ventana…')
         self.fir_button.setToolTip('Usá H(ω) para diseñar un filtro causal que se pueda aplicar a muestras en vivo.')
         self.fir_button.clicked.connect(self.send_to_fir)
@@ -89,15 +93,15 @@ class FrequencyFilterPanel(QWidget):
     def calculate(self):
         try:
             digital=self.domain.currentIndex()==0;domain='discrete' if digital else 'continuous';unit='rad/muestra' if digital else 'rad/s'
-            response=self.h.read().copy_with(name='Respuesta H(ω)')
-            parents=[self.h.reference_id] if self.h.reference_id else []
+            raw_response,register_response=self.h.capture_input()
+            response=raw_response.copy_with(name='Respuesta H(ω)')
             if self.h.mode.currentIndex()==2 and response.units!=unit:raise ValueError('La respuesta importada debe usar '+unit+'.')
             from .signal_semantics import require_frequency_response
             require_frequency_response(response)
             response.units=unit;response.metadata={**response.metadata,'operation':'frequency_filter','time_domain':domain}
             from .auxiliary import optional
-            interval,interval_notice=optional('Intervalo de la respuesta temporal',lambda:(integer_field(self.start) if digital else self.scalar(self.start),integer_field(self.count),self.scalar(self.step)))
-            source=(self.xd if digital else self.xc).read() if self.operation.currentIndex()==1 else None
+            interval,interval_notice=optional('Intervalo de la respuesta temporal',lambda:(integer_field(self.start) if digital else self.scalar(self.start),integer_field(self.count,minimum=2),1.0 if digital else real_field(self.step,minimum=0,strict=True)))
+            source,register_source=(self.xd if digital else self.xc).capture_input() if self.operation.currentIndex()==1 else (None,None)
             allow_periodic=digital and self.periodic.isChecked()
             snapshot=self.state.snapshot()
             from .inverse_fourier_report import from_signal,exact_section,numeric_section
@@ -108,7 +112,11 @@ class FrequencyFilterPanel(QWidget):
                     if interval is None:raise ValueError(interval_notice)
                     start,count,step=interval
                     return analyze(response,domain,start,count,step,source,allow_periodic=allow_periodic)
-                numerical_result,notice=optional('Muestras de la respuesta temporal',numerical)
+                if source is not None:
+                    # Filtering is the requested operation, not an optional
+                    # preview. Do not substitute an unrelated response for it.
+                    numerical_result,notice=numerical(),None
+                else:numerical_result,notice=optional('Muestras de la respuesta temporal',numerical)
                 if numerical_result is None:
                     if algebra is None:raise ValueError(notice)
                     return [response],notice,algebra
@@ -116,18 +124,33 @@ class FrequencyFilterPanel(QWidget):
                 return values,report,algebra
             def accept(result):
                 values,report,algebra=result
+                parent=register_response();source_parent=register_source() if register_source is not None else None
                 if len(values)>1 and algebra and algebra['inverse']:
                     from .temporal_formula import attach_temporal_formula
                     attach_temporal_formula(values[1],algebra['inverse'])
                 self.results=values;self.selector.blockSignals(True);self.selector.clear()
                 keys=[]
-                for value in values:
-                    keys.append(self.window.publish(value,operation='Filtro por respuesta en frecuencia',parents=parents))
-                    self.selector.addItem(value.name)
+                h_frequency, h_time, x_frequency, y_frequency, y_time = (
+                    ('H(eʲω)', 'h[n]', 'X(eʲω)', 'Y(eʲω)', 'y[n]') if digital else
+                    ('H(jΩ)', 'h(t)', 'X(jΩ)', 'Y(jΩ)', 'y(t)'))
+                titles = (f'Respuesta en frecuencia · {h_frequency} · Muestras',
+                          f'Respuesta al impulso · {h_time} · Muestras',
+                          f'Espectro de entrada · {x_frequency} · Muestras',
+                          f'Espectro filtrado · {y_frequency} · Muestras',
+                          f'Salida del filtro · {y_time} · Muestras')
+                for index,value in enumerate(values):
+                    # H → h; X needs the input and H's grid; Y = H·X;
+                    # the final y is an inverse of Y on the input's clock.
+                    dependencies=((parent,) if index==0 else (keys[0],) if index==1 else
+                                  (source_parent,keys[0]) if index==2 else (keys[0],keys[2]) if index==3 else
+                                  (keys[3],source_parent))
+                    parents=list(dict.fromkeys(key for key in dependencies if key))
+                    keys.append(self.window.publish(value,title=titles[index],operation='Filtro por respuesta en frecuencia',parents=parents))
+                    self.selector.addItem(titles[index])
                 self.result_keys=keys;self.algebraic_key=None;self.impulse_key=None;sections=[]
                 if algebra:
                     definition = algebra['definition']
-                    self.algebraic_key=self.window.publish({'result':definition},title='Definición algebraica H(w)',
+                    self.algebraic_key=self.window.publish({'result':definition},title=f'Respuesta en frecuencia · {h_frequency} · Expresión exacta',
                         operation='Filtro por respuesta en frecuencia',parents=[keys[0]])
                     frequency = 'H(ω)' if digital else 'H(Ω)'
                     source=definition.get('display_result',definition['result'])
@@ -135,18 +158,22 @@ class FrequencyFilterPanel(QWidget):
                                             formulas=[Formula(source,frequency+' = '+source)]))
                     if algebra['inverse']:
                         inverse=algebra['inverse']
-                        self.impulse_key=self.window.publish({'result':inverse},title='Expresión algebraica de la respuesta al impulso',
+                        self.impulse_key=self.window.publish({'result':inverse},title=f'Respuesta al impulso · {h_time} · Expresión exacta',
                             operation='Filtro por respuesta en frecuencia',parents=[self.algebraic_key]+keys[1:2])
                         sections.append(exact_section(inverse,'h'))
                 if len(values)>1:sections.append(numeric_section(values[1].metadata['inverse_model'],'h'))
                 else:sections.append(Section('Vista temporal no generada',paragraphs=[report]))
                 if len(values)>2:
                     from .temporal_formula import sections as temporal_sections
-                    sections.extend(temporal_sections(values[2]))
+                    sections.extend(temporal_sections(values[-1]))
                 sections.append(Section('Cómo interpretarlo',paragraphs=report.split('\n\n')[1:]))
                 summary=Summary('Filtro definido en frecuencia',sections)
                 self.selector.blockSignals(False);self.report.set_readable(summary)
-                self.window.publish({'report':summary.plain_text()},title='Filtro por tramos',operation='Informe de filtro por tramos',parents=keys[:2])
+                self.window.publish({'report':summary.plain_text()},title='Informe · Filtro definido en frecuencia',
+                                    operation='Informe de filtro por tramos',parents=[*keys,*filter(None,(self.algebraic_key,self.impulse_key))])
+                journal = getattr(self.window, '_result_journal', None)
+                if journal is not None:
+                    journal.reported(result, outputs_registered=True)
                 self.display();self.tabs.setCurrentIndex(1);self.state.accept(snapshot)
             self.window._run_operation('Calculando filtro por tramos…',compute,accept)
         except Exception as exc:show_input_error(self,'Revisá la definición',exc)

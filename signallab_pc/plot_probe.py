@@ -2,8 +2,8 @@
 from collections import Counter
 from math import ceil, floor, hypot, isfinite
 import numpy as np
-from PySide6.QtCore import QEvent, QRect, Qt, QTimer
-from PySide6.QtGui import QActionGroup, QColor, QIcon, QPixmap, QRegion
+from PySide6.QtCore import QEvent, QObject, QPoint, QRect, Qt, QTimer
+from PySide6.QtGui import QActionGroup, QColor, QIcon, QImage, QPainter, QPixmap, QRegion
 from PySide6.QtWidgets import QWidget,QVBoxLayout,QLabel,QMenu,QPushButton,QToolButton,QTableWidget,QTableWidgetItem,QHeaderView,QSizePolicy,QToolTip
 from matplotlib.colors import to_hex
 from matplotlib.lines import Line2D
@@ -52,9 +52,32 @@ class ProbeReadout(QLabel):
         return super().event(event)
 
 
+class FractionalCanvasPaint(QObject):
+    """Keep one physical raster origin while Qt clips to the dirty region."""
+
+    def eventFilter(self, canvas, event):
+        if event.type() != QEvent.Type.Paint or float(canvas.device_pixel_ratio).is_integer():
+            return False
+        canvas._draw_idle()
+        renderer = getattr(canvas, 'renderer', None)
+        if renderer is None:
+            return False
+        buffer = renderer.buffer_rgba()
+        height, width, _ = buffer.shape
+        image = QImage(buffer, width, height, buffer.strides[0], QImage.Format.Format_RGBA8888)
+        image.setDevicePixelRatio(canvas.device_pixel_ratio)
+        with QPainter(canvas) as painter:
+            painter.eraseRect(event.rect())
+            painter.drawImage(QPoint(0, 0), image)
+            canvas._draw_rect_callback(painter)
+        return True
+
+
 class PlotProbe:
     def __init__(self,canvas,toolbar,layout):
         self.canvas=canvas;self.toolbar=toolbar;self.traces=[];self.signature=None;self.background=None
+        self._fractional_paint = FractionalCanvasPaint(canvas)
+        canvas.installEventFilter(self._fractional_paint)
         self.a=None;self.b=None;self.live={};self.active_axis=None;self.artists=[];self.enabled=True;self.exporting=False;self._dragging=None;self.inspector=None;self.readings_dock=None
         self._pending_motion=None
         self._overlay_bounds={}
@@ -636,11 +659,36 @@ class PlotProbe:
             self.update(defer_table=defer_table)
         elif self.b is None and previous!=(self.active_axis,self.live,self.live_key,self.unavailable_key):self.update(defer_table=defer_table)
 
+    def _refresh_live_traces(self,signature,traces):
+        """Replace live measurements without rebuilding markers or ending a drag."""
+        if len(traces)!=len(self.traces) or any((old.key,old.axis,type(old),old.spatial)!=(new.key,new.axis,type(new),new.spatial)
+                                              for old,new in zip(self.traces,traces)):
+            return False
+        self.signature=signature;self.traces=traces
+        self.trace_by_key={trace.key:trace for trace in traces}
+        axes=dict.fromkeys(trace.axis for trace in traces)
+        self._axis_traces={axis:tuple(trace for trace in traces if trace.axis is axis) for axis in axes}
+        self._linked_traces={axis:tuple(trace for trace in traces if trace.axis is not axis and compatible(axis,trace.axis)) for axis in axes}
+        for points in (self.a,self.b,self.live):
+            if not points:continue
+            for key,point in points.items():
+                trace=self.trace_by_key.get(key)
+                if trace is None:continue
+                if getattr(trace,'cell_values',False):
+                    reading=trace.point(point[0],point[1])
+                    points[key]=(*point[:2],reading[2] if reading is not None else float('nan'))
+                elif not trace.spatial:
+                    reading=trace.point(point[0])
+                    points[key]=(point[0],*reading[1:]) if reading is not None else (point[0],float('nan'))
+        return True
+
     def drawn(self,event):
         if self.exporting:return
         # A queued MouseEvent was mapped with the view before this draw.
         self.discard_motion()
         signature=figure_revision(self.canvas.figure)
+        if signature!=self.signature and getattr(self.canvas,'_signallab_live',False) and self.signature is not None:
+            self._refresh_live_traces(signature,collect(self.canvas.figure))
         if signature!=self.signature:
             traces=collect(self.canvas.figure)
             self.release(None)

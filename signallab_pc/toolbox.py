@@ -60,7 +60,7 @@ def signal_destinations(value,items):
     if kind in {'density','spectral_lines'}:
         from .spectral_measurements import power_lines
         items=[item for item in items if item[1:3] not in (('inverse_dtft',0),('fourier',3),('fourier',6)) and (item[1:3]!=('course_tools','band') or kind=='density' or power_lines(value))]
-    if kind=='frequency_response':
+    if value.domain=='frequency' and (kind not in {'spectrum','frequency_values'} or value.units not in {'rad/s','rad/muestra'}):
         items=[item for item in items if item[1:3]!=('fourier',6)]
     if value.domain=='frequency' and kind not in {'frequency_response','frequency_values'}:
         items=[item for item in items if item[1]!='frequency_filter']
@@ -106,7 +106,11 @@ class LocalInput(QGroupBox):
         axis_widgets={};self.coordinate_labels={}
         for title,field in fields:
             field.setAccessibleName(title)
-            container=QWidget();column=QVBoxLayout(container);column.setContentsMargins(0,0,0,0);column.setSpacing(4);coordinate_label=QLabel(title);self.coordinate_labels[field]=coordinate_label;column.addWidget(coordinate_label);field.setMaximumWidth(180);column.addWidget(field);row.addWidget(container);axis_widgets[field]=container
+            container=QWidget();column=QVBoxLayout(container);column.setContentsMargins(0,0,0,0);column.setSpacing(4)
+            visible_title = {'Tiempo inicial t₀ (s)':'Inicio t₀ (s)', 'Frecuencia inicial ω₀':'Inicio ω₀'}.get(title,title)
+            coordinate_label=QLabel(visible_title);coordinate_label.setWordWrap(True);coordinate_label.setToolTip(title)
+            coordinate_label.setMinimumHeight(coordinate_label.fontMetrics().height()*(2 if len(fields)>2 else 1))
+            self.coordinate_labels[field]=coordinate_label;column.addWidget(coordinate_label);field.setMaximumWidth(180);column.addWidget(field);row.addWidget(container);axis_widgets[field]=container
         form.addRow(interval)
         self.range_note=QLabel();self.range_note.setObjectName('inputGridPreview');self.range_note.setWordWrap(True);self.range_note.setToolTip('Última coordenada = inicio + (cantidad−1)·paso.');form.addRow(self.range_note)
         if kind=='frequency':
@@ -147,12 +151,14 @@ class LocalInput(QGroupBox):
         form.insertRow(index+2,'Período N (muestras)' if self.kind=='discrete' else 'Período T (s)',self.period)
         form.insertRow(index+3,'Inicio del período',self.period_origin)
         from .period_input import PeriodInput
-        self.repeat_length=PeriodInput.for_formula(self.period,self.expression.text,lambda:self.kind,self.expression.textChanged)
+        self.repeat_length=PeriodInput.for_formula(self.period,self.expression.text,lambda:self.kind,
+                                                  self.expression.textChanged,active=False)
         self.repeat_period.setToolTip('La fórmula o las muestras describen un período. Inicio y cantidad del gráfico determinan la ventana visible.')
         def refresh(*_):
             formula=self.mode.currentIndex()==0
             available=self.mode.currentIndex() in (0,1)
             enabled=available and self.repeat_period.isChecked()
+            self.repeat_length.set_active(formula and enabled)
             form.setRowVisible(self.repeat_period,available)
             form.setRowVisible(self.period,formula and enabled)
             choose_start=enabled and (not formula or self.repeat_length.suggestion is None)
@@ -177,7 +183,9 @@ class LocalInput(QGroupBox):
                 return self.loaded.full_definition
             return None
         self.series_length=PeriodInput.for_formula(field,formula,lambda:'discrete',self.expression.textChanged,
-                                                 self.mode.currentIndexChanged,self.sourceChanged)
+                                                 self.mode.currentIndexChanged,self.sourceChanged,series=True)
+        self.origin.setPlaceholderText('Automático · 0')
+        self.origin.setToolTip('Si no indicás un inicio, se usa n=0. Para muestras importadas se conserva su índice original.')
         def refresh(*_):
             use_period=self.series_analysis and formula() is not None
             form.setRowVisible(field,use_period)
@@ -271,6 +279,9 @@ class LocalInput(QGroupBox):
         accepts_centered = (getattr(self, 'dft_input', False) and ops.is_centered_dft(source)) or source.data_kind in getattr(self,'cross_domain_kinds',())
         if self.kind in ('continuous','discrete','frequency') and source.domain!=self.kind and not accepts_centered:
             raise ValueError('Esta entrada requiere '+('un espectro.' if self.kind=='frequency' else 'una señal continua.' if self.kind=='continuous' else 'una secuencia discreta.'))
+        units=getattr(self,'accepted_units',None)
+        if units is not None and source.units not in units:
+            raise ValueError('La unidad del eje debe ser '+ ' o '.join(sorted(units))+'.')
 
     def set_source(self,source,reference_id=None,*,view=None):
         self.validate_source(source)
@@ -284,6 +295,26 @@ class LocalInput(QGroupBox):
         button=QPushButton('Explorar resultados…');self.browse_results=button;button.clicked.connect(self.choose_project);self.layout().addRow(button)
         self.layout().setRowVisible(self.recent,self.mode.currentIndex()==2 and self.entry_modes.view==3);self.layout().setRowVisible(button,self.mode.currentIndex()==2 and self.entry_modes.view==3)
         self.refresh_recent()
+
+    def guide_controls(self):
+        """Named widgets of this source editor for operation-specific help."""
+        controls = {
+            **dict(zip(('source_formula', 'source_samples', 'source_file', 'source_results'),
+                       self.entry_modes.buttons)),
+            **self.expression.guide_controls(),
+            'samples': self.samples,
+            'origin': self.origin,
+            'count': self.count,
+            'step': self.step,
+        }
+        if hasattr(self,'recent'):
+            controls['recent']=self.recent
+        if hasattr(self,'frequency_units'):
+            controls['frequency_units']=self.frequency_units
+        if hasattr(self,'series_length'):
+            controls['series_length']=self.series_length.field
+        return controls
+
     def refresh_recent(self):
         if not hasattr(self,'recent'):return
         from .reuse_sources import compatible
@@ -306,7 +337,8 @@ class LocalInput(QGroupBox):
     def source_constraints(self):
         dft=bool(getattr(self,'dft_input',False))
         domains=['discrete','frequency'] if dft else [self.kind] if self.kind in ('continuous','discrete','frequency') else None
-        return dict(domains=domains,dft_input=dft,data_kinds=self.data_kinds(),cross_domain_kinds=getattr(self,'cross_domain_kinds',()))
+        return dict(domains=domains,dft_input=dft,data_kinds=self.data_kinds(),cross_domain_kinds=getattr(self,'cross_domain_kinds',()),
+                    units=getattr(self,'accepted_units',None))
 
     def choose_project(self):
         key=self.project_window.choose_record('signal',**self.source_constraints())
@@ -400,6 +432,9 @@ class LocalInput(QGroupBox):
                 ensure_working_set(count)
                 from .continuous_expression import sample_continuous,has_dirac
                 if self.kind=='continuous':
+                    if mode==0:
+                        from .temporal_domain import validate_start
+                        validate_start(self,repeated=periodic and self.repeat_length.suggestion is None)
                     result=sample_continuous(expression,origin,step,count)
                     if definition_key:result.metadata[definition_key]=expression
                     return result
@@ -411,14 +446,21 @@ class LocalInput(QGroupBox):
         if mode==0 and getattr(self,'series_analysis',False):
             self.series_length.text()
             count_field=self.series_length.field
-        result=(sequence_from_expression(expression,integer_field(self.origin),integer_field(count_field,minimum=1)) if mode==0 or periodic else sequence_from_values(self.samples.text(),integer_field(self.origin)))
+        series=hasattr(self,'series_length')
+        origin=integer_field(self.origin,default=0 if series else None)
+        if mode==0:
+            from .temporal_domain import validate_start
+            validate_start(self,repeated=periodic and self.repeat_length.suggestion is None,default=0 if series else None)
+        result=(sequence_from_expression(expression,origin,integer_field(count_field,minimum=1)) if mode==0 or periodic else sequence_from_values(self.samples.text(),origin))
         if definition_key:result.metadata[definition_key]=expression
         return result
 
 class ResultView(QWidget):
-    def __init__(self,details=True,*,physical_samples=False):
+    def __init__(self,details=True,*,physical_samples=False,defer_plot=True):
         super().__init__();self.result=None;self.result_ids=[];self.expression_key=None;self.details=details;self.show_action_bar=True;layout=QVBoxLayout(self);layout.setContentsMargins(0,0,0,0);root=layout
         self.physical_samples=physical_samples
+        self.record_tab=None
+        self.defer_plot=defer_plot;self._plot_pending=False
         from .active_stack import ActiveTabs
         self.views=ActiveTabs();layout.addWidget(self.views,1);plot=QWidget();layout=QVBoxLayout(plot);self.views.addTab(plot,'Gráfico')
         from .result_toolbar import ResultActionBar,attach
@@ -437,10 +479,12 @@ class ResultView(QWidget):
         self.dft_axis.hide()
         self.dft_axis.currentIndexChanged.connect(self.update_dft_axis)
         root.insertWidget(1,self.dft_axis)
-        self.figure=Figure(figsize=(7,3));empty=self.figure.add_subplot(111);empty.set_axis_off();empty.text(.5,.5,'Completá las entradas y presioná Calcular',ha='center',color='#8194ae',transform=empty.transAxes);self.canvas=FigureCanvasQTAgg(self.figure);self.canvas.setMinimumHeight(260);layout.addWidget(NavigationToolbar2QT(self.canvas,self));layout.addWidget(self.canvas,1)
+        self.figure=Figure(figsize=(7,3));self.canvas=FigureCanvasQTAgg(self.figure);self.canvas.setMinimumHeight(260);layout.addWidget(NavigationToolbar2QT(self.canvas,self));layout.addWidget(self.canvas,1)
+        from .figure_representation import register_choices
+        register_choices(self.canvas, ('Componentes', self.plot_mode), ('Eje horizontal', self.dft_axis))
         self.text=ReportView();self.views.addTab(report_panel(self.text),'Informe');self.views.setTabVisible(1,details)
         from .result_table import ResultTable
-        self.table_view=ResultTable();self.table_view.link_figure(self.canvas);self.table_index=self.views.addTab(self.table_view,'Valores');self.views.setTabVisible(self.table_index,False)
+        self.table_view=ResultTable();self.table_view.link_figure(self.canvas,prepare=self.plot_canvas);self.table_index=self.views.addTab(self.table_view,'Valores');self.views.setTabVisible(self.table_index,False)
         self.details_view=ReportView();self.details_index=self.views.addTab(report_panel(self.details_view),'Datos del cálculo');self.views.setTabVisible(self.details_index,False)
         if not details:self.views.tabBar().hide()
         from PySide6.QtWidgets import QSizePolicy
@@ -457,17 +501,37 @@ class ResultView(QWidget):
 
     def show_content(self):
         self.empty.hide();self.views.show();self.label.show();self.actions.setVisible(self.show_action_bar)
+    def install_record_tab(self,tabs,canvas,prepare):
+        from .result_table import ResultTable
+        table=ResultTable()
+        table.link_figure(canvas,prepare=prepare)
+        index=tabs.addTab(table,'Registro numérico')
+        self.record_tab=(tabs,index,table)
+        tabs.setTabVisible(index,False)
+
+    def refresh_record_tab(self,result):
+        if self.record_tab is None:return
+        tabs,index,table=self.record_tab
+        sources=result if isinstance(result,tuple) else (result,)
+        records=tuple(source for source in sources if isinstance(source,Signal))
+        table.set_signals(records)
+        tabs.setTabVisible(index,bool(records))
+
     def bind_action_result(self,result,keys=(),*,exportable=True):
         """Bind captured output to commands without rebuilding its plot or report."""
         from .cas_transfer import can_send
         from .result_expressions import expression_result
+        if result is not self.result:self.cancel_pending_plot()
         self.result=result;self.result_ids=list(keys);self.expression_key=None;values=result if isinstance(result,tuple) else (result,);numeric=all(isinstance(value,Signal) for value in values);window=self.window();formula=expression_result(result)
         if formula is not None and keys:self.expression_key=keys[0]
         reusable=(numeric and hasattr(window,'send_signal')) or self.expression_key is not None
         self.send.setText('Usar expresión en…' if self.expression_key else 'Usar filtro en…' if numeric and values[0].data_kind=='frequency_response' else 'Usar señal en…' if numeric and values[0].data_kind=='temporal' else 'Usar resultado en…');self.send.setEnabled(reusable);self.send.setVisible(reusable)
         cas=hasattr(window,'open_cas') and can_send(result);self.cas_button.setEnabled(cas);self.cas_button.setVisible(cas);self.save.setEnabled(exportable);self.actions.setVisible(self.show_action_bar)
+        self.refresh_record_tab(result)
     def clear_result(self,message='El resultado aparecerá después de calcular.'):
+        self.cancel_pending_plot()
         self.result=None;self.result_ids=[];self.expression_key=None
+        self.refresh_record_tab(None)
         for button in (self.send,self.cas_button,self.save):button.setEnabled(False)
         self.figure.clear();self.canvas._signallab_has_plot_result=False;self.canvas.draw_idle()
         refresh=getattr(self.canvas,'_signallab_plot_action_refresh',None)
@@ -477,11 +541,13 @@ class ResultView(QWidget):
         self.operation=operation
         candidates=result if isinstance(result,tuple) else (result,)
         if all(isinstance(value,Signal) for value in candidates):validate_overlay(candidates)
+        self.cancel_pending_plot()
         self.show_content();self.result=result;self.expression_key=None;self.save.setEnabled(True);self.figure.clear()
         signals=result if isinstance(result,tuple) else (result,)
         numeric=all(isinstance(value,Signal) for value in signals)
         self.dft_axis.setVisible(numeric and all(ops.is_centered_dft(value) for value in signals))
         self.table_view.set_signals(self.displayed_signals() if numeric else ())
+        self.refresh_record_tab(result)
         self.views.setTabVisible(self.table_index,numeric)
         self.views.setTabVisible(0,numeric);self.views.setTabVisible(1,self.details or not numeric);self.views.setTabVisible(self.details_index,self.details and numeric and any(signal.metadata for signal in signals));self.views.tabBar().show()
         window=self.window();self.result_ids=[window.published_signal_id(value) if isinstance(value,Signal) and hasattr(window,'published_signal_id') else None for value in signals]
@@ -497,12 +563,12 @@ class ResultView(QWidget):
             if getattr(self,'_shown_domain',None)!=domain:
                 self.plot_mode.blockSignals(True);self.plot_mode.setCurrentIndex(0 if domain=='frequency' else 1);self.plot_mode.blockSignals(False)
             self._shown_domain=domain
-            self.draw_signal()
+            self.request_plot()
             self.label.setText(f'Resultado · {signals[0].values.size:,} valores')
             from .result_summary import signal_summary
-            self.text.set_readable(summary or signal_summary(result,operation))
+            self.text.set_readable(summary or signal_summary(result,operation),defer=True)
             self.details_view.setPlainText('\n\n'.join(f'{x.name}\n'+json.dumps(
-                {key:value for key,value in x.metadata.items() if key!='calculated_formula'},ensure_ascii=False,indent=2) for x in signals))
+                {key:value for key,value in x.metadata.items() if key!='calculated_formula'},ensure_ascii=False,indent=2) for x in signals),defer=True)
         else:
             from dataclasses import is_dataclass
             from .result_summary import measurement_summary,calculation_summary
@@ -510,28 +576,39 @@ class ResultView(QWidget):
             if summary is None:
                 structured=measurement_summary(payload,source) or calculation_summary(payload)
                 document=json.dumps(payload,ensure_ascii=False,indent=2)
-                if structured is not None:self.text.set_readable(structured)
+                if structured is not None:self.text.set_readable(structured,defer=True)
                 else:self.text.setPlainText(document)
-                self.details_view.setPlainText(document)
+                self.details_view.setPlainText(document,defer=True)
             else:
-                self.text.set_readable(summary)
+                self.text.set_readable(summary,defer=True)
                 self.details_view.clear()
             self.label.setText('Resultado del cálculo');self.views.setCurrentIndex(1)
         steps=[step for value in signals if isinstance(value,Signal) for step in value.metadata.get('derivation',[]) if value.metadata.get('derivation_operation',value.metadata.get('operation'))==value.metadata.get('operation')]
         if isinstance(result,dict) and result.get('procedure'):
             from .procedure import views
             steps+=views(result['procedure'])
-        self.views.setTabVisible(self.development_index,bool(steps))
         if steps:
             from .transform_steps import summary as steps_summary
-            self.development.set_readable(steps_summary(steps))
+            self.set_development(steps_summary(steps))
+        else:
+            self.set_development(None)
         if numeric and self.details and self.views.currentIndex()==0:self.views.setCurrentIndex(1)
         self.canvas.draw_idle()
+
+    def set_development(self, summary):
+        if summary is not None:
+            self.development.set_readable(summary, defer=True)
+        self.views.setTabVisible(self.development_index, summary is not None)
+
+    def present_report(self):
+        """Select the report after a synchronous calculation publishes a result."""
+        if self.views.isTabVisible(1) and self.views.isTabEnabled(1):
+            self.views.setCurrentIndex(1)
+
     def set_procedure(self,records):
         from .procedure import views
         from .transform_steps import summary
-        self.views.setTabVisible(self.development_index,bool(records))
-        if records:self.development.set_readable(summary(views(records)))
+        self.set_development(summary(views(records)) if records else None)
     def displayed_signals(self):
         signals=self.result if isinstance(self.result,tuple) else (self.result,)
         if self.physical_samples and all(isinstance(signal, Signal) for signal in signals):
@@ -546,12 +623,43 @@ class ResultView(QWidget):
     def update_dft_axis(self,*_):
         if not self.dft_axis.isHidden():
             self.table_view.set_signals(self.displayed_signals(),preserve_position=True)
+            self.request_plot()
+
+    def cancel_pending_plot(self):
+        if self._plot_pending:
+            self._plot_pending=False
+            self.canvas._signallab_prepare_plot=None
+
+    def request_plot(self):
+        """For detached figures keep the data ready, without creating hidden axes."""
+        window=getattr(self.canvas,'_signallab_window',None)
+        if (self.defer_plot and getattr(self.canvas,'_signallab_explicit_plot',False)
+                and callable(getattr(self.canvas,'_signallab_build_window',None))
+                and (window is None or not window.isVisible())):
+            self.figure.clear()
+            self._plot_pending=True
+            self.canvas._signallab_has_plot_result=False
+            self.canvas._signallab_prepare_plot=self.prepare_plot
+            refresh=getattr(self.canvas,'_signallab_plot_action_refresh',None)
+            if refresh is not None:refresh()
+        else:
             self.draw_signal()
+
+    def prepare_plot(self,present=None):
+        if self._plot_pending:
+            self.cancel_pending_plot()
+            self.draw_signal()
+        if present is not None:present()
+
+    def plot_canvas(self):
+        self.prepare_plot()
+        return self.canvas
 
     def draw_signal(self,*_):
         if self.result is None:return
         result=self.result if isinstance(self.result,tuple) else (self.result,)
         if not isinstance(result[0],Signal):return
+        self.cancel_pending_plot()
         from .signal_figure import draw_signal_figure, polar_label
         signals=self.displayed_signals()
         self.plot_mode.setItemText(0,polar_label(signals))
@@ -568,7 +676,10 @@ class ResultView(QWidget):
             signals = plotted
         draw_signal_figure(self.figure,signals,polar=self.plot_mode.currentIndex()==0,
                            select_indices=SignalLabWindow._plot_indices,sampled_time=self.physical_samples)
-        if self.figure.get_layout_engine() is None:self.figure.tight_layout()
+        # Detached figures compute their final constrained layout at the real
+        # viewport size. A preliminary tight layout at the placeholder size
+        # would render text twice and can shrink scientific labels needlessly.
+        if self.figure.get_layout_engine() is None and not getattr(self.canvas,'_signallab_layout',False):self.figure.tight_layout()
         self.canvas.draw_idle()
     def prepare_cas(self):
         self.cas_menu.clear();window=self.window()
@@ -638,9 +749,12 @@ class LocalContext:
             finally:self._receiving=False
             if state is not None:state.accept(snapshot)
         return self.window._run_operation(message,function,accept)
+    def _persist_signal(self,result):
+        self.saved.append(result)
+        return self.window.publish(result,operation=self.tool_title,parents=self.parents)
     def _remember_signal(self,result):
-        self.saved.append(result);self.result=result
-        key=self.window.publish(result,operation=self.tool_title,parents=self.parents);self.output.bind_action_result(result,[key])
+        self.result=result
+        key=self._persist_signal(result);self.output.bind_action_result(result,[key])
         from .finite_formula import publish
         self.output.expression_key=publish(self.window,result,parent=key,operation=self.tool_title)
     def _remember_system(self,system):
@@ -652,18 +766,24 @@ class LocalContext:
         self.system_id,_=store_fir_design(self.window.project,design)
         self.last_system=design.transfer;self.last_system_id=self.system_id
         self.window.refresh_project()
-    def _remember_calculation(self,result):
+    def _remember_calculation(self,result,*,input_parents=()):
         if hasattr(self,'result_state') and not getattr(self,'_receiving',False):self.result_state.accept(self.result_state.snapshot())
-        key=self.window.publish(result,title=self.tool_title,operation=self.tool_title,parents=self.parents);self.output.bind_action_result(result,[key],exportable=False)
+        parents=tuple(dict.fromkeys((*self.parents,*input_parents)))
+        key=self.window.publish(result,title=self.tool_title,operation=self.tool_title,parents=parents);self.output.bind_action_result(result,[key],exportable=False)
         for button in getattr(self,'result_export_actions',()):button.setEnabled(True)
-    def _set_signal(self,result):
-        self._remember_signal(result);self.output.show_result(result);self.output.show()
+    def _set_signal(self,result,*,additional=()):
+        self._remember_signal(result)
+        formula_key=self.output.expression_key
+        for signal in additional:self._persist_signal(signal)
+        self.output.show_result((result,*additional) if additional else result)
+        self.output.expression_key=formula_key
+        self.output.show()
         if hasattr(self,'on_result'):self.on_result()
     _plot_indices=staticmethod(SignalLabWindow._plot_indices)
 
 class ToolPage(QWidget):
-    def __init__(self,window,item):
-        super().__init__();self.tool_item=item;title,kind,index,input_kind=item;self.context=None
+    def __init__(self,window,item,*,parent=None):
+        super().__init__(parent);self.tool_item=item;title,kind,index,input_kind=item;self.context=None
         root=QVBoxLayout(self);root.setContentsMargins(0,0,0,0)
         help_button=QPushButton("Ayuda de esta herramienta");help_button.setIcon(icon("book"));help_button.clicked.connect(lambda:window.show_tool_help(item));help_button.hide()
         if kind=='tool_group':
@@ -935,6 +1055,8 @@ class ToolPage(QWidget):
                         elif action_title(button)=='Calcular componente RC desde fc':form.setRowVisible(button,solve);button.setProperty('primaryAction',solve)
                     rc_note.setText('Calculá el componente faltante para una etapa RC. fc = 1 / (2πRC). Capacitancia en faradios; 1 µF = 0,000001 F.' if solve else 'Definí resistencia y capacitancia. Varias etapas representan la cascada ideal sin carga entre ellas. Capacitancia en faradios; 1 µF = 0,000001 F.')
                 rc_mode.currentIndexChanged.connect(update_rc_fields);self.panel.known.currentIndexChanged.connect(update_rc_fields);update_rc_fields()
+        if kind=='systems' and index==8:
+            self.help_fields = self.panel.control_fields
         if kind=='fourier' and index in (4,5):
             if index==5:source.enable_discrete_series_period()
             operation=QComboBox();self.series_operation=operation;operation.addItems(['Obtener coeficientes de una señal','Reconstruir desde coeficientes']);form.insertRow(0,'Operación',operation)
@@ -942,14 +1064,27 @@ class ToolPage(QWidget):
             def series_mode(mode):
                 synthesis=mode==1
                 if index==4:
+                    numeric=self.panel.series_method.currentIndex()==1
                     form.setRowVisible(source,synthesis);form.setRowVisible(self.panel.expression,not synthesis);form.setRowVisible(self.panel.harmonics,not synthesis);form.setRowVisible(self.panel.t1,synthesis)
                     form.setRowVisible(self.panel.period,not synthesis);form.setRowVisible(self.panel.synthesis_period,synthesis)
+                    form.setRowVisible(self.panel.series_method,not synthesis and not self.panel.series_method.property('inWorkflowHeader'))
+                    form.setRowVisible(self.panel.nt,synthesis or numeric)
+                    form.labelForField(self.panel.t0).setText('Tiempo inicial de reconstrucción t₀ (s)' if synthesis else 'Inicio del período t₀ (s) · opcional')
+                    self.panel.t0.setPlaceholderText('Automático · 0')
+                    self.panel.t0.setToolTip('Si está vacío, se usa t=0. Para una señal periódica cualquier intervalo completo da los mismos coeficientes referidos a t=0.')
+                    form.labelForField(self.panel.nt).setText('Puntos de reconstrucción' if synthesis else 'Celdas por período')
                     self.panel.period.setProperty('calculationInput',not synthesis)
                     self.panel.synthesis_period.setProperty('calculationInput',synthesis)
+                    self.panel.series_method.setProperty('calculationInput',not synthesis)
+                    self.panel.nt.setProperty('calculationInput',synthesis or numeric)
                 else:
                     source.series_analysis=not synthesis
                     source.refresh_series_fields()
+                    form.setRowVisible(self.panel.series_method,not synthesis and not self.panel.series_method.property('inWorkflowHeader'))
+                    self.panel.series_method.setProperty('calculationInput',not synthesis)
                 source.setTitle('Coeficientes c[k]' if synthesis else 'Un período de la señal');source.set_role('series_coefficients' if synthesis else 'time')
+                if index==5:
+                    source.coordinate_labels[source.origin].setText('Primer armónico k₀' if synthesis else 'Inicio n₀ · opcional')
                 for button in series_buttons:
                     direct='Serie continua de la expresión' if index==4 else 'Serie discreta: registro = un periodo'
                     inverse='Reconstruir serie continua cargada' if index==4 else 'Reconstruir serie discreta cargada'
@@ -957,6 +1092,12 @@ class ToolPage(QWidget):
                     elif action_title(button)==inverse:form.setRowVisible(button,synthesis);button.setProperty('primaryAction',synthesis)
                     elif action_title(button) in ('Serie continua de la expresión','Serie discreta: registro = un periodo','Reconstruir serie continua cargada','Reconstruir serie discreta cargada'):form.setRowVisible(button,False);button.setProperty('primaryAction',False)
             operation.currentIndexChanged.connect(series_mode);series_mode(0)
+            if index==4:self.panel.series_method.currentIndexChanged.connect(lambda:series_mode(operation.currentIndex()))
+        if kind=='fourier' and source is not None and index in (0,1,3,4,5):
+            self.example_fields={'source':source}
+            self.help_fields={'source_'+name:control for name,control in source.guide_controls().items()}
+            if index==4:
+                self.help_fields.update({'series_'+name:control for name,control in self.panel.expression.guide_controls().items()})
         self.context.ready=True
         if kind=='symbolic':
             if index==1:self.panel.expression.setText('1/(s+1)')
@@ -977,6 +1118,8 @@ class ToolPage(QWidget):
             if toolbar:plot_box.addWidget(toolbar)
             self.panel.canvas.setMinimumHeight(420 if kind=='systems' else 320);plot_box.addWidget(self.panel.canvas,1)
             self.result_tabs.addTab(plot,'Gráfico');self.result_tabs.addTab(report_panel(report),'Informe')
+            if kind=='fourier':
+                self.output.install_record_tab(self.result_tabs,self.panel.canvas,self.panel.draw_result)
             signal_tab=self.result_tabs.addTab(self.output,'Señal de salida');self.result_tabs.setTabVisible(signal_tab,False)
             def reveal():self.result_tabs.setTabVisible(signal_tab,True);self.result_tabs.setCurrentIndex(signal_tab)
         else:
@@ -1051,6 +1194,13 @@ class ToolPage(QWidget):
                 self.pole_editor=PoleZeroEditor(self.panel,self.context);plot_box.insertWidget(0,self.pole_editor)
                 from .root_entry import RootEntry
                 self.root_entry=RootEntry(self.pole_editor);self.panel.root_entry=self.root_entry
+                self.help_fields = {**{'root_'+name: getattr(self.root_entry,name)
+                                       for name in ('kind','representation','real','imag','radius','angle','pairs','table')},
+                                    'root_add': self.root_entry.add_button,
+                                    'root_remove': self.root_entry.remove_button,
+                                    'root_plot_mode': self.pole_editor.mode,
+                                    'root_plot_coordinates': self.pole_editor.coordinates,
+                                    'root_plot_pairs': self.pole_editor.pairs}
                 entry_row,_=form.getWidgetPosition(self.panel.fields['zeros'])
                 form.insertRow(entry_row,self.root_entry)
                 for key in ('zeros','poles'):form.setRowVisible(self.panel.fields[key],False)
@@ -1065,8 +1215,13 @@ class ToolPage(QWidget):
                 self.context.on_system_designed=ready_roots;self.context.on_design_dirty=dirty_roots
         if kind=='sampling':
             from .tool_guide import ToolGuide
+            self.help_fields = (source.guide_controls() if source is not None else self.panel.expression.guide_controls())
+            if source is not None:
+                self.example_fields = {'source': source}
             if index==4:
-                form.insertRow(0,ToolGuide('Los límites de amplitud definen el rango del cuantizador. Los valores exteriores se saturan.'))
+                from .form_options import AdvancedOptions
+                self.panel.advanced=AdvancedOptions(form,(self.panel.zero,self.panel.first,self.panel.last))
+                form.insertRow(0,ToolGuide('Definí los niveles de amplitud con los bits, el mínimo y el máximo. Los valores exteriores se saturan. La SNR usa todo el registro salvo que elijas un intervalo.'))
             if index==0:
                 form.labelForField(self.panel.rate).setText('Frecuencia de muestreo Fs (muestras/s)')
                 timing=QLabel();timing.setWordWrap(True);form.addRow(timing)
@@ -1076,7 +1231,7 @@ class ToolPage(QWidget):
                         rate=real_field(self.panel.rate);count=integer_field(self.panel.count);start=real_field(self.panel.start)
                         if rate<=0 or count<1 or not np.isfinite([rate,start]).all():raise ValueError()
                         end=start+(count-1)/rate
-                        if not np.isfinite(end):raise ValueError()
+                        if not np.isfinite([end,1/rate]).all():raise ValueError()
                         timing.setText(f'Intervalo entre muestras: {1/rate:.6g} s.\nPrimera muestra: {start:.6g} s · última: {end:.6g} s.')
                     except (ValueError,OverflowError):timing.setText('Ingresá Fs positiva, un inicio finito y una cantidad entera de muestras mayor que cero.')
                 for field in (self.panel.rate,self.panel.count,self.panel.start):field.textChanged.connect(update_timing)
@@ -1094,11 +1249,14 @@ class ToolPage(QWidget):
                         limit.setText('Ingresá una frecuencia de muestreo positiva.')
                 self.panel.rate.textChanged.connect(update_nyquist);update_nyquist()
             elif index==2:
+                from .form_options import AdvancedOptions
+                self.panel.advanced=AdvancedOptions(form,(self.panel.phase,))
                 rate_note=QLabel();rate_note.setWordWrap(True);form.addRow(rate_note)
                 def update_rate_method(*_):
                     down=self.panel.rate_method.currentIndex()==0
-                    form.setRowVisible(self.panel.phase,down);form.labelForField(self.panel.factor).setText('Factor de reducción M' if down else 'Factor de expansión L')
-                    rate_note.setText('Se conserva una muestra de cada M. La fase elige la primera dentro del bloque. Este método no filtra: para reducir aliasing, usá Cambio racional de tasa con antialias.' if down else 'Se aumenta la tasa por L. Expandir con ceros inserta valores nulos; los métodos de interpolación estiman los valores intermedios.')
+                    self.panel.advanced.set_relevant(self.panel.phase,down)
+                    form.labelForField(self.panel.factor).setText('Factor de reducción M' if down else 'Factor de expansión L')
+                    rate_note.setText('Se conserva una muestra de cada M, desde la primera del registro. Podés cambiar la fila inicial en Opciones avanzadas. Para reducir aliasing, usá la conversión con antialias.' if down else 'La tasa aumenta por L. Expandir con ceros inserta valores nulos. Los métodos de interpolación estiman los valores intermedios.')
                 self.panel.rate_method.currentIndexChanged.connect(update_rate_method);update_rate_method()
             elif index==3:
                 form.labelForField(self.panel.factor).setText('Puntos por intervalo entre muestras (L)')
@@ -1112,6 +1270,11 @@ class ToolPage(QWidget):
             form.insertRow(0,bind_clock(source,self.panel.rate,self.panel.start,self.panel.clock_override))
         if kind=='fourier' and index==7:
             from .input_clock import bind_clock
+            self.example_fields = {'source': source}
+            self.help_fields = {
+                **source.guide_controls(),
+                **{f'second_{name}': editor for name, editor in self.panel.second_spectrum.guide_controls().items()},
+            }
             clock_note = bind_clock(source,self.panel.rate)
             form.insertRow(0,clock_note)
             def update_clock_note(*_):
@@ -1160,11 +1323,38 @@ class ToolPage(QWidget):
             self.first.layout().labelForField(self.first.expression).setText('X[k] · usar n como índice k')
             self.first.layout().labelForField(self.first.samples).setText('X[0], X[1], …, X[N−1]')
             self.first.coordinate_labels[self.first.count].setText('Coeficientes N')
+            self.first.count.setAccessibleName('Coeficientes N')
             self.first.origin.setText('0');self.first.origin.parentWidget().hide()
             self.restore_dft_origin=QCheckBox('Restaurar el índice inicial')
             self.restore_dft_origin.setToolTip('Recuperar el índice de la primera muestra de la señal original, si quedó guardado con la DFT.')
             self.restore_dft_origin.setChecked(True);box.addWidget(self.restore_dft_origin)
-            guidance=QLabel('Cargá una DFT calculada para recuperar su referencia de fase y su reloj. Para listas, ingresá X[k] desde k=0 con fase referida a la primera muestra. La inversa usa 1/N.');guidance.setWordWrap(True);box.addWidget(guidance)
+            guidance=QLabel();guidance.setWordWrap(True);box.addWidget(guidance)
+            def refresh_inverse_source(*_):
+                from .fourier_phase import DFT_REFERENCES,dft_reference
+                value=self.first.loaded if self.first.mode.currentIndex()==2 else None
+                metadata=value.metadata if value is not None else {}
+                saved=metadata.get('operation')=='DFT'
+                origin=metadata.get('input_origin',metadata.get('source_origin')) if saved else None
+                has_origin=type(origin) is int and origin!=0
+                self.restore_dft_origin.setVisible(has_origin)
+                self.restore_dft_origin.setProperty('calculationInput',has_origin)
+                if saved:
+                    phase=DFT_REFERENCES.get(dft_reference(value),'Revisá la referencia de fase del registro')
+                    text=f'{value.values.size} bins · {phase}.'
+                    if has_origin:
+                        output_origin=origin if self.restore_dft_origin.isChecked() else 0
+                        text+=f' Primera muestra de salida en n = {output_origin}.'
+                elif self.first.mode.currentIndex()==2 and value is None:
+                    text='Elegí un espectro DFT completo para recuperar su referencia de fase y su reloj.'
+                elif value is not None and value.units=='bin k':
+                    text=f'{value.values.size} bins desde k = {value.origin}. La primera muestra de salida queda en n=0.'
+                else:
+                    text='Ingresá o cargá los coeficientes en orden desde k=0. La primera muestra de salida queda en n=0.'
+                guidance.setText(text+' La inversa aplica 1/N.')
+            self.first.sourceChanged.connect(refresh_inverse_source)
+            self.first.mode.currentIndexChanged.connect(refresh_inverse_source)
+            self.restore_dft_origin.toggled.connect(refresh_inverse_source)
+            refresh_inverse_source()
         self.first.bind_project(window)
         if operation in ('generate','measures'):
             from .choice_buttons import ChoiceButtons
@@ -1173,6 +1363,13 @@ class ToolPage(QWidget):
             def change_source(index):
                 self.first=self.discrete_source if index==0 else self.continuous_source
                 self.discrete_source.setVisible(index==0);self.continuous_source.setVisible(index==1)
+                if operation=='generate':
+                    self.help_fields = {**self.first.guide_controls(),
+                                        'discrete_domain': self.source_domains.buttons[0],
+                                        'continuous_domain': self.source_domains.buttons[1],
+                                        'repeat_period': self.first.repeat_period,
+                                        'period': self.first.period,
+                                        'period_origin': self.first.period_origin}
             self.source_domain.currentIndexChanged.connect(change_source)
         if self.second:self.second.bind_project(window)
         self.parameter=QLineEdit('2' if operation=='scale' else '1')
@@ -1180,7 +1377,16 @@ class ToolPage(QWidget):
         button=QPushButton('Calcular');button.setObjectName('primary');box.insertWidget(0,button);box.addStretch()
         result=ResultView();layout.addWidget(result,2)
         self.basic_result=result
-        if operation=='dft':self.dft_study.attach_result(result)
+        if operation in ('dft', 'idft'):
+            self.help_fields = {**self.first.guide_controls(), 'result_components': result.plot_mode,
+                                'result_axis': result.dft_axis}
+        elif operation in ('convolve', 'circular', 'continuous_convolve'):
+            self.help_fields = {prefix+name: control
+                                for prefix, source in (('first_', self.first), ('second_', self.second))
+                                for name, control in source.guide_controls().items()}
+        if operation == 'dft':
+            self.dft_study.attach_result(result)
+            self.help_fields['dft_result'] = self.dft_study.output
         if operation=='convolve':
             from .convolution_inspector import ConvolutionInspector
             self.convolution_inspector=ConvolutionInspector();self.convolution_step_index=result.views.addTab(self.convolution_inspector,'Paso a paso');result.views.setTabVisible(self.convolution_step_index,False)
@@ -1189,6 +1395,7 @@ class ToolPage(QWidget):
         sources=[field for field in (self.first,self.second,getattr(self,'continuous_source',None)) if field is not None]
         if operation=='generate':
             for field in sources:tracked.extend(field.enable_periodic_definition())
+            change_source(self.source_domain.currentIndex())
         if hasattr(self,'source_domain'):tracked.append(self.source_domain)
         if operation=='dft':tracked.extend(self.dft_study.fields)
         if operation=='idft':tracked.append(self.restore_dft_origin)
@@ -1385,6 +1592,9 @@ class ToolboxWindow(SignalLabWindow):
     def publish(self,value,*,title=None,operation='',parents=(),input_record=False):
         journal=getattr(self,'_result_journal',None)
         if journal and not input_record:
+            if title is None:
+                from .result_journal import generated_title
+                title = generated_title(value)
             value=journal.enrich(value)
             if isinstance(value,dict) and 'calculated_data' in value:parents=list(dict.fromkeys([*parents,*journal.references,*journal.records]))
         route=getattr(self,'current_operation',None)
@@ -1412,49 +1622,50 @@ class ToolboxWindow(SignalLabWindow):
         return entry[1] if entry and entry[0]() is value else None
     def send_signal(self,value,key,item):
         self.open_tool(item)
+        page=self.pages.get(tuple(item),self.stack.currentWidget())
+        page=getattr(page,'active_page',page)
         if value.data_kind=='harmonics' and item[1:3] in (('fourier',4),('fourier',5)):
-            page=self.stack.currentWidget();page.series_operation.setCurrentIndex(1)
+            page.series_operation.setCurrentIndex(1)
             page.context.source.set_source(value,key);return page.context.source
         if item[1:3] in (('transform_lab','z'),('symbolic',2)):
             if value.domain!='discrete':raise ValueError('La Z finita requiere una secuencia discreta.')
-            panel=self.stack.currentWidget().panel;panel.use_finite_input()
+            panel=page.panel;panel.use_finite_input()
             if key is None:key=self.publish(value,operation='Secuencia enviada a Z finita')
             panel.source.set_source(self.project.get(key),key)
             self.statusBar().showMessage('Secuencia cargada en Z directa, conservando todos sus índices.');return panel.source
         if item[1:3]==('fourier',6):
             if key is None:key=self.publish(value,operation='Resultado enviado a densidad de energía')
-            target=self.stack.currentWidget().panel.receive(self.project.get(key),key)
+            target=page.panel.receive(self.project.get(key),key)
             self.statusBar().showMessage('Entrada cargada en Densidad de energía.')
             return target
         if item[1:3]==('estimation','wiener'):
-            self.stack.currentWidget().panel.mode.setCurrentIndex(0)
+            page.panel.mode.setCurrentIndex(0)
         if item[1:3] in (('dsp_extensions','hilbert'),('dsp_extensions','stft'),('experimental_wavelet',0)):
-            panel=self.stack.currentWidget().panel
+            panel=page.panel
             if key is None:key=self.publish(value,operation='Resultado enviado a '+item[0])
             target=panel.receive(self.project.get(key),key)
             self.statusBar().showMessage('Entrada cargada en '+item[0]+'.')
             return target
         if item[1]=='signal_editor':
             if key is None:key=self.publish(value,operation='Resultado enviado al editor de muestras')
-            self.stack.currentWidget().panel.receive(self.project.get(key),key)
-            return self.stack.currentWidget().panel
+            page.panel.receive(self.project.get(key),key)
+            return page.panel
         if item[1]=='frequency_filter':
-            panel=self.stack.currentWidget().panel
+            panel=page.panel
             if value.domain=='frequency':panel.receive_response(value,key);return panel.h
             else:
                 panel.domain.setCurrentIndex(0 if value.domain=='discrete' else 1);panel.operation.setCurrentIndex(1)
                 target=panel.xd if value.domain=='discrete' else panel.xc
                 target.set_source(value,key);return target
         if item[1:3]==('sampling',5):
-            panel=self.stack.currentWidget().panel
+            panel=page.panel
             if panel.study.currentIndex()!=4:panel.study.setCurrentIndex(2)
         if item[1]=='systems' and item[2]==9:
-            panel=self.stack.currentWidget().panel
+            panel=page.panel
             panel.domain.setCurrentIndex(1 if value.domain=='discrete' else 0)
             panel.stimulus.setCurrentIndex(2)
-        active=getattr(self.stack.currentWidget(),'active_page',self.stack.currentWidget())
-        fields=[field for field in active.findChildren(LocalInput)
-                if _available_signal_input(field,active) and (
+        fields=[field for field in page.findChildren(LocalInput)
+                if _available_signal_input(field,page) and (
                     field.kind in ('import',value.domain)
                     or (getattr(field,'dft_input',False) and ops.is_centered_dft(value))
                     or value.data_kind in getattr(field,'cross_domain_kinds',()))]
@@ -1523,9 +1734,11 @@ class ToolboxWindow(SignalLabWindow):
     def build_project_page(self):
         from .results_browser import ResultsBrowser
         return ResultsBrowser(self)
-    def refresh_project(self):
-        for field in self.findChildren(LocalInput):field.refresh_recent()
-        if hasattr(self,'result_browser'):self.result_browser.refresh()
+    def refresh_project(self, *, inputs=None, refresh_catalog=True, changed_record=None):
+        if inputs is None:
+            inputs = self.findChildren(LocalInput)
+        for field in inputs:field.refresh_recent()
+        if refresh_catalog and hasattr(self,'result_browser'):self.result_browser.refresh()
 
     def show_record(self,index):
         records=self.visible_records

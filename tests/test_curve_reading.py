@@ -92,12 +92,21 @@ class Interface(unittest.TestCase):
         from signallab_pc.workbench import WorkbenchWindow
         from signallab_pc.workspaces import ROUTES
         with patch.object(QMessageBox,'question',return_value=QMessageBox.StandardButton.No),patch('signallab_pc.theme_presets.restore'):
-            window=WorkbenchWindow();self.addCleanup(window.close);window.show();window.open_tool(ROUTES['system_analysis',0]);panel=window.pages[ROUTES['system_analysis',0]].panel
+            window=WorkbenchWindow()
+            def close_window():
+                with patch.object(QMessageBox,'question',return_value=QMessageBox.StandardButton.No):window.close()
+                window.deleteLater();self.settle()
+            self.addCleanup(close_window);window.show();window.open_tool(ROUTES['system_analysis',0]);panel=window.pages[ROUTES['system_analysis',0]].panel
             panel.b.setText('1');panel.a.setText('1,1,1')
             # Use the panel's ordinary real result and the real parent/window tree.
             from signallab_pc.frequency_analysis import analyze_frequency
             data=analyze_frequency(Transfer([1],[1,1,1],domain='analog'),np.linspace(0,10,1025))
-            panel.frequency_data=data;panel.draw_frequency();self.settle();probe=panel.canvas._signallab_probe;probe.open_inspector();dialog=probe.inspector;self.addCleanup(dialog.close);dialog.tabs.setCurrentIndex(1)
+            panel.frequency_data=data;panel.draw_frequency()
+            # Figure controls are intentionally lazy until the separate graph
+            # is opened. Exercise the actual opening path before its inspector.
+            from signallab_pc.plot_view import enlarge_plot
+            enlarge_plot(panel.canvas,window);self.settle()
+            probe=panel.canvas._signallab_probe;probe.open_inspector();dialog=probe.inspector;self.addCleanup(dialog.close);dialog.tabs.setCurrentIndex(1)
             for _ in range(3):window._refresh_primary_action();self.settle()
             self.assertTrue(dialog.search.isVisible());self.assertIs(window.current_calculate,panel.calculate_button);self.assertTrue(dialog.read.isEnabled());self.assertAlmostEqual(dialog.result['maximum'],2/np.sqrt(3),places=3)
             dialog.read.click();self.settle();self.assertTrue(probe.live)

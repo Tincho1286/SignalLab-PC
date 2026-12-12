@@ -20,6 +20,7 @@ class BandEditor(QWidget):
         super().__init__();layout=QVBoxLayout(self);layout.setContentsMargins(0,0,0,0)
         row=QHBoxLayout();layout.addLayout(row);add=QPushButton('+ Banda');remove=QPushButton('Quitar banda');row.addWidget(add);row.addWidget(remove);row.addStretch()
         self.table=QTableWidget(0,3);self.table.setHorizontalHeaderLabels(['Nombre','Desde','Hasta']);self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch);self.table.setMaximumHeight(220);layout.addWidget(self.table)
+        self.table.setAccessibleName('Bandas de medición espectral')
         note=QLabel('Un extremo vacío usa el límite disponible. Se admiten pi, fracciones y notación científica. En bins, el extremo derecho no se incluye.');note.setWordWrap(True);layout.addWidget(note)
         self.table.itemChanged.connect(lambda *_:self.textChanged.emit());add.clicked.connect(self.add);remove.clicked.connect(self.remove);self.add()
     def add(self,*_):
@@ -37,6 +38,19 @@ class BandEditor(QWidget):
             except Exception as exc:raise ValueError('Banda '+str(index+1)+': indicá extremos reales finitos. '+str(exc)) from exc
         if not result:raise ValueError('Agregá al menos una banda.')
         return result
+    def set_rows(self, rows):
+        if not isinstance(rows,list) or not rows or any(not isinstance(row,list) or len(row)!=3 or
+                not all(isinstance(value,str) for value in row) for row in rows):
+            raise ValueError('Cada banda requiere nombre y dos límites.')
+        self.table.blockSignals(True)
+        try:
+            self.table.setRowCount(len(rows))
+            for index,row in enumerate(rows):
+                for column,value in enumerate(row):
+                    self.table.setItem(index,column,QTableWidgetItem(value))
+        finally:
+            self.table.blockSignals(False)
+        self.textChanged.emit()
     def select_range(self,low,high):
         row=self.table.currentRow()
         if row<0:self.add();row=self.table.currentRow()
@@ -62,6 +76,7 @@ class SpectralMeasurePanel(QWidget):
         root=QHBoxLayout(self);controls=QWidget();left=QVBoxLayout(controls)
         self.calculate_button=QPushButton('Medir espectro');self.calculate_button.setObjectName('primary');self.calculate_button.clicked.connect(self.calculate);left.addWidget(self.calculate_button)
         self.source=LocalInput('Espectro o densidad','frequency');self.source.accepted_kinds={'spectrum','density','frequency_values','frequency_response','dft_bins','spectral_lines','harmonics'};self.source.cross_domain_kinds={'dft_bins','harmonics'};self.source.frequency_units.addItem('Hz');self.source.bind_project(window);left.addWidget(self.source)
+        self.help_fields={'source_'+name:control for name,control in self.source.guide_controls().items()}
         form=QFormLayout();form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapAllRows);left.addLayout(form)
         self.interpretation=QComboBox()
         for title,key in [('Automática según el resultado','auto'),('Espectro complejo X','spectrum'),('Densidad de energía |X|²','energy_density'),('PSD Sx: angular /2π o en Hz directa','power_density'),('Potencia por unidad de eje: integral directa','density_per_unit'),('Área de |H|² (sin Parseval)','area')]:self.interpretation.addItem(title,key)
@@ -171,6 +186,8 @@ class StftBandPowerView(QWidget):
         self.selector=QComboBox();self.selector.setProperty('sessionTransient',True);self.selector.currentIndexChanged.connect(self.display);layout.addWidget(self.selector)
         from .toolbox import ResultView
         self.view=ResultView();layout.addWidget(self.view,1);self.note=QLabel('Integra la densidad de cada ventana. El relleno en los extremos puede reducir su potencia respecto de las ventanas completas.');self.note.setWordWrap(True);layout.addWidget(self.note)
+        from .figure_representation import register_choices
+        register_choices(self.view.canvas, ('Banda', self.selector))
     def set_data(self,data,parents):
         self.data=data;self.parents=list(parents);self.outputs=[];self.view.clear_result();self.selector.clear();self.state.completed=None
         continuous=data['metadata']['input_domain']=='continuous';self.units.setCurrentIndex(1 if continuous else 0);self.units.setEnabled(not continuous and 'sample_rate_hz' in data['metadata']['input_clock']);self.state.refresh()

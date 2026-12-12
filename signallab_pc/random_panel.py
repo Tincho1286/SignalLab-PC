@@ -106,6 +106,8 @@ class RandomPanel(QWidget):
             self.sample_choice.setProperty('sessionTransient', True)
             self.sample_choice.currentIndexChanged.connect(self._show_sample)
             self.sample_choice.hide()
+            from .figure_representation import register_choices
+            register_choices(self.output.canvas, ('Realización o componente', self.sample_choice))
             signal_layout.addWidget(self.sample_choice);signal_layout.addWidget(self.output,1)
             self.tabs.addTab(signals,'Realizaciones')
             self._samples=()
@@ -122,6 +124,8 @@ class RandomPanel(QWidget):
             self._statistics=None
             box.addWidget(self.plot_kind)
             self.figure=Figure(figsize=(7,4),layout='constrained');self.canvas=FigureCanvasQTAgg(self.figure);self.canvas.setMinimumHeight(280)
+            from .figure_representation import register_choices
+            register_choices(self.canvas, ('Diagnóstico estadístico', self.plot_kind))
             box.addWidget(NavigationToolbar2QT(self.canvas,self));box.addWidget(self.canvas,1);self.tabs.addTab(plot,'Gráficos')
 
     def _statistics_controls(self, form, source_type):
@@ -176,6 +180,11 @@ class RandomPanel(QWidget):
         self.fields = {}
         for key in dict.fromkeys(key for law in FAMILIES.values() for key, _, _ in law.parameters):
             self.fields[key] = entry(*_PARAMETERS[key])
+        self.help_fields = {
+            prefix+name: control
+            for prefix, source in (('first_', self.source), ('second_', self.second_source))
+            for name, control in source.guide_controls().items()
+        }
         self.iid = QCheckBox('Confirmo observaciones independientes bajo la hipótesis nula')
         self.iid.setToolTip('En pruebas de dos muestras, también deben ser independientes entre sí.')
         form.addRow(self.iid)
@@ -320,6 +329,7 @@ class RandomPanel(QWidget):
         fresh = QPushButton('Elegir otra semilla')
         fresh.clicked.connect(lambda: self.seed.setText(str(secrets.randbits(32))))
         form.addRow(fresh)
+        self.help_fields = {'fresh_seed': fresh}
         self.distribution_note = QLabel()
         self.distribution_note.setWordWrap(True)
         form.addRow(self.distribution_note)

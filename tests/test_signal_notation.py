@@ -40,6 +40,33 @@ class SignalNotationTests(unittest.TestCase):
         with np.errstate(all='ignore'):
             with self.assertRaises(ExpressionError):evaluate_expression('1/(n-1)*step(n)',[0,1,2])
 
+    def test_affine_extrema_keep_singletons_and_switches_inside_guards(self):
+        t = sp.Symbol('t', real=True)
+        value = sp.Piecewise((9, sp.Eq(t, 0)), (sp.Min(2*t, t+1), sp.Max(t, -t) < 2), (0, True))
+        expected = sp.Piecewise((9, sp.Eq(t, 0)), (2*t, (-2 < t) & (t <= 1)),
+                                (t+1, (1 < t) & (t < 2)), (0, True))
+        revised = normalize(value)
+        self.assertFalse(revised.has(sp.Min, sp.Max))
+        self.assertEqual(sp.simplify(sp.piecewise_fold(revised - expected)), 0)
+        self.assertEqual(revised.subs(t, 0), 9)
+        self.assertEqual(revised.subs(t, 2), 0)
+
+    def test_undecided_extrema_and_complex_coordinates_retain_their_form(self):
+        t, a = sp.symbols('t a', real=True)
+        z = sp.Symbol('z')
+        for value in (sp.Piecewise((sp.Min(a, t), t > 0), (0, True)),
+                      sp.Piecewise((sp.Max(t**2, 1), t < 2), (0, True)),
+                      sp.Piecewise((sp.Min(0, z), sp.Eq(z, 0)), (0, True))):
+            with self.subTest(value=value):
+                self.assertEqual(normalize(value), value)
+
+    def test_interval_typesetting_respects_open_and_closed_bounds(self):
+        from signallab_pc.math_display import latex as rendered
+        for source in ('(tau <= 0) & (-1 < tau)', 'tau > -1 and 0 >= tau'):
+            self.assertEqual(rendered(source), r'-1<\tau\leq 0')
+        self.assertIn(r'\mathrm{o}', rendered('tau <= -1 or tau > 1'))
+        self.assertIn(r'\mathrm{y}', rendered('tau < 1 and t > 0'))
+
     def test_algebraic_roots_remain_fast_and_exact(self):
         start=time.perf_counter()
         answer=inverse(dict(expression='(z^(-2)+z^(-3)-2*z^(-1))/(z^(-2)+1-z^(-3))',roc='right',start=0,count=7))

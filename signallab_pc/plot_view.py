@@ -6,6 +6,7 @@ from .design import icon
 from .theme_tokens import COLORS as C
 from .window_fit import WatchWorkArea, fit_window
 from matplotlib.backends.backend_qtagg import NavigationToolbar2QT
+from .figure_representation import RepresentationButton
 
 class FigureWindow(QDialog):
     """Persistent non-modal figure; closing hides it without discarding the data."""
@@ -25,9 +26,10 @@ class FigureWindow(QDialog):
 
         root = QVBoxLayout(self)
         root.setSizeConstraint(QLayout.SizeConstraint.SetNoConstraint)
-        root.setContentsMargins(11, 9, 11, 9)
-        root.setSpacing(7)
+        root.setContentsMargins(7, 5, 7, 5)
+        root.setSpacing(4)
         header = QWidget()
+        header.setObjectName('figureHeader')
         row = QHBoxLayout(header)
         row.setContentsMargins(3, 0, 0, 0)
         titles = QVBoxLayout()
@@ -54,6 +56,9 @@ class FigureWindow(QDialog):
         self.alternatives.setMenu(QMenu(self.alternatives))
         self.alternatives.hide()
         row.addWidget(self.alternatives)
+
+        self.representation = RepresentationButton(canvas, header)
+        row.addWidget(self.representation)
 
         self.controls_action = QToolButton()
         self.controls_action.setObjectName('figureCompactControls')
@@ -82,7 +87,7 @@ class FigureWindow(QDialog):
         self.body = QSplitter()
         self.body.setObjectName('figureSplit')
         self.body.setChildrenCollapsible(False)
-        self.body.setHandleWidth(10)
+        self.body.setHandleWidth(7)
         root.addWidget(self.body, 1)
         chart, chart_layout = self.section('figureChart')
         chart.setMinimumSize(0, 0)
@@ -149,7 +154,8 @@ class FigureWindow(QDialog):
         self.focus_action.setIcon(icon('restore' if enabled else 'expand'))
         self.focus_action.setAccessibleName(title)
         self.focus_action.setToolTip(title + ' · F11')
-        self.canvas.draw_idle()
+        if self.isVisible():
+            self.canvas.draw_idle()
 
     def attach_inspector(self, panel):
         panel.hide()
@@ -171,7 +177,7 @@ class FigureWindow(QDialog):
         orientation = Qt.Orientation.Horizontal if self.width() >= 955 else Qt.Orientation.Vertical
         compact = visible and orientation == Qt.Orientation.Vertical
         self.canvas.figure._signallab_compact_labels = compact
-        hide_controls = compact or self._short_screen
+        hide_controls = compact or self._short_screen or self.height()<440
         self.controls_action.setVisible(not focused and hide_controls)
         show_controls = not focused and (not hide_controls or self.controls_action.isChecked())
         self.tools.setVisible(show_controls)
@@ -200,6 +206,7 @@ class FigureWindow(QDialog):
         style = (Qt.ToolButtonStyle.ToolButtonIconOnly if self.width() < 550
                  else Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
         self.alternatives.setToolButtonStyle(style)
+        self.representation.setToolButtonStyle(style)
         self.focus_action.setToolButtonStyle(style)
         self.controls_action.setToolButtonStyle(style)
         self.update_inspector()
@@ -214,7 +221,7 @@ class FigureWindow(QDialog):
 
 
 def enlarge_plot(canvas,owner):
-    window=getattr(canvas,'_signallab_window',None)
+    window=ensure_figure_window(canvas)
     if window is not None:
         launcher=getattr(canvas,'_signallab_plot_action_scope',None)
         from .plot_actions import PlotLauncher
@@ -233,25 +240,44 @@ def hide_plot(canvas):
         window.hide()
 
 
+def set_figure_title(canvas, title):
+    canvas._signallab_figure_title = title
+    window = getattr(canvas, '_signallab_window', None)
+    if window is not None:
+        window.setWindowTitle(title)
+
+
 def ensure_figure_window(canvas):
-    if getattr(canvas, '_signallab_window', None) is None:
-        for toolbar in canvas.parentWidget().findChildren(NavigationToolbar2QT):
+    window = getattr(canvas, '_signallab_window', None)
+    if window is not None:
+        return window
+    build = getattr(canvas, '_signallab_build_window', None)
+    if build is not None:
+        return build()
+    parent = canvas.parentWidget()
+    if parent is not None:
+        for toolbar in parent.findChildren(NavigationToolbar2QT):
             if toolbar.canvas is canvas:
                 install_enlarge(toolbar)
-                break
+                return getattr(canvas, '_signallab_window', None)
 
 
 def open_result_plot(view, owner):
+    # A user-requested plot of an existing algebraic result may calculate a
+    # new numeric record. Preserve the requested view in this delivery.
+    journal=getattr(QWidget.window(owner),'_result_journal',None)
+    if journal is not None:journal.prefer_report=False
     canvas = view.canvas
+    prepare=getattr(view,'prepare_plot',None)
+    if prepare is not None:prepare()
     ensure_figure_window(canvas)
     view.views.setCurrentIndex(0)
     canvas.draw()
     enlarge_plot(canvas, owner)
 
 
-def install_enlarge(toolbar, *, standalone=False):
-    from PySide6.QtCore import Qt,QTimer
-    from PySide6.QtWidgets import QWidget,QLabel,QMenu,QSizePolicy,QToolButton
+def install_enlarge(toolbar, *, standalone=False, defer_empty=False):
+    from PySide6.QtCore import QTimer
     if getattr(toolbar,'_signallab_enlarge',False):return
     toolbar._signallab_enlarge=True
     canvas=toolbar.canvas;parent=canvas.parentWidget();layout=parent.layout()
@@ -262,6 +288,8 @@ def install_enlarge(toolbar, *, standalone=False):
     item=layout.replaceWidget(canvas,launcher);del item
     toolbar_parent=toolbar.parentWidget()
     if toolbar_parent.layout() is not None:toolbar_parent.layout().removeWidget(toolbar)
+    canvas.hide()
+    toolbar.hide()
     title='Gráfico · SignalLab'
     ancestor=parent
     while ancestor is not None:
@@ -269,8 +297,72 @@ def install_enlarge(toolbar, *, standalone=False):
         route=getattr(ancestor,'tool_item',None)
         if route:title=route[0]+' · SignalLab';break
         ancestor=ancestor.parentWidget()
-    window=FigureWindow(parent,canvas,title)
+    canvas._signallab_launcher=launcher
+    canvas._signallab_build_window=lambda:_build_figure_window(parent,canvas,toolbar)
+    if not getattr(canvas,'_signallab_figure_title',None):
+        set_figure_title(canvas,title)
+    if not standalone:
+        from .plot_actions import bind_canvas
+        bind_canvas(canvas,parent)
+    if not defer_empty:
+        ensure_figure_window(canvas)
+    install_figure_layout(canvas)
+    original_draw=canvas.draw
+    original_draw_idle=canvas.draw_idle
+    last=[None];pending=[False]
+    def open_result():
+        pending[0]=False
+        window=getattr(canvas,'_signallab_window',None)
+        if window is not None and not window.isVisible():enlarge_plot(canvas, parent)
+    def refresh_result():
+        # New plot objects identify a new result; repainting/zooming a closed
+        # figure must not reopen it. An empty placeholder is not a result.
+        artists=[artist for axis in canvas.figure.axes for artist in [*axis.lines,*axis.collections,*axis.images,*axis.patches]
+                 if artist is not axis.patch and not getattr(artist,'_signallab_probe',False)]
+        ready=bool(artists)
+        explicit=getattr(canvas,'_signallab_explicit_plot',False)
+        window=getattr(canvas,'_signallab_window',None)
+        if ready != getattr(canvas,'_signallab_has_plot_result',None):
+            canvas._signallab_has_plot_result=ready
+            refresh=getattr(canvas,'_signallab_plot_action_refresh',None)
+            if refresh is not None:refresh()
+        signature=tuple(id(artist) for artist in artists)
+        if artists and signature!=last[0] and not explicit:
+            window=ensure_figure_window(canvas)
+            last[0]=signature
+            if not pending[0]:pending[0]=True;QTimer.singleShot(0,window,open_result)
+    def draw(*args,**kwargs):
+        window=getattr(canvas,'_signallab_window',None)
+        if getattr(canvas,'_is_idle_drawing',False) and (window is None or not window.isVisible()):
+            # A queued draw can outlive the page layout that scheduled it.
+            refresh_result()
+            return
+        if window is None and getattr(canvas,'_signallab_has_plot_result',False):
+            # An explicit synchronous draw (e.g. cursor reads or export) is a
+            # demand for the figure, unlike an idle repaint of a hidden canvas.
+            ensure_figure_window(canvas)
+        result=original_draw(*args,**kwargs)
+        refresh_result()
+        return result
+    def draw_idle():
+        window=getattr(canvas,'_signallab_window',None)
+        if window is not None and window.isVisible():
+            original_draw_idle()
+        else:
+            refresh_result()
+    # Layout and plot readiness run on the same draw path whether controls
+    # exist already or are installed when the first figure becomes available.
+    canvas.draw=draw
+    canvas.draw_idle=draw_idle
+    refresh_result()
+
+
+def _build_figure_window(parent,canvas,toolbar):
+    window=FigureWindow(parent,canvas,canvas._signallab_figure_title)
+    canvas._signallab_window=window
     window.tools_layout.addWidget(toolbar)
+    toolbar.show()
+    canvas.show()
     controls=getattr(canvas,'_signallab_plot_controls',None)
     if controls is not None:window.options_layout.addWidget(controls)
     editor=getattr(canvas,'_signallab_root_editor',None)
@@ -294,60 +386,20 @@ def install_enlarge(toolbar, *, standalone=False):
         VerticalRangeDialog(canvas,window).exec()
     vertical_range.triggered.connect(choose_vertical_range)
     toolbar.addWidget(scale)
-    scale_note=QLabel();scale_note.setWordWrap(True);scale_note.setObjectName('figureOrigin');scale_note.hide();window.readout_layout.addWidget(scale_note);canvas._signallab_scale_note=scale_note
+    # State-dependent guidance belongs in a tooltip, not a layout row whose
+    # appearance changes the plot's dimensions during live updates.
+    canvas._signallab_scale_control = scale
     def vertical_detail(enabled):
         from .plot_scale import set_vertical_detail
         set_vertical_detail(canvas.figure,enabled);canvas.draw_idle()
     detail.toggled.connect(vertical_detail)
     canvas.setMinimumSize(0,0);canvas.setSizePolicy(QSizePolicy.Policy.Expanding,QSizePolicy.Policy.Expanding)
     available=parent.screen().availableGeometry();window.resize(min(1000,available.width()-32),min(700,available.height()-48))
-    canvas._signallab_window=window;canvas._signallab_launcher=launcher
-    if not standalone:
-        from .plot_actions import bind_canvas
-        bind_canvas(canvas,parent)
     from .plot_probe import PlotProbe
     PlotProbe(canvas,toolbar,window.readout_layout)
     from .figure_controls import install as install_controls
     install_controls(toolbar,window.tools_layout,canvas)
-    install_figure_layout(canvas)
-    original_draw=canvas.draw
-    original_draw_idle=canvas.draw_idle
-    last=[None];pending=[False]
-    def open_result():
-        pending[0]=False
-        if not window.isVisible():enlarge_plot(canvas, parent)
-    def refresh_result():
-        # New plot objects identify a new result; repainting/zooming a closed
-        # figure must not reopen it. An empty placeholder is not a result.
-        artists=[artist for axis in canvas.figure.axes for artist in [*axis.lines,*axis.collections,*axis.images,*axis.patches]
-                 if artist is not axis.patch and not getattr(artist,'_signallab_probe',False)]
-        ready=bool(artists)
-        if ready != getattr(canvas,'_signallab_has_plot_result',None):
-            canvas._signallab_has_plot_result=ready
-            refresh=getattr(canvas,'_signallab_plot_action_refresh',None)
-            if refresh is not None:refresh()
-        signature=tuple(id(artist) for artist in artists)
-        if artists and signature!=last[0] and not getattr(canvas, '_signallab_explicit_plot', False):
-            last[0]=signature
-            if not pending[0]:pending[0]=True;QTimer.singleShot(0,window,open_result)
-    def draw(*args,**kwargs):
-        # Qt may have queued a draw while this canvas still belonged to the page.
-        if getattr(canvas,'_is_idle_drawing',False) and not window.isVisible():
-            refresh_result()
-            return
-        result=original_draw(*args,**kwargs)
-        refresh_result()
-        return result
-    def draw_idle():
-        if window.isVisible():
-            original_draw_idle()
-        else:
-            # Hidden figures only need to report availability. Qt draws them
-            # at their actual viewport size when the user opens the window.
-            refresh_result()
-    canvas.draw=draw
-    canvas.draw_idle=draw_idle
-    refresh_result()
+    return window
 
 
 
@@ -476,13 +528,15 @@ def install_figure_layout(canvas):
             return
         protected=prepare_figure(canvas.figure)
         fit_axis_labels(canvas)
-        note=getattr(canvas,'_signallab_scale_note',None)
-        if note is not None:
+        control=getattr(canvas,'_signallab_scale_control',None)
+        if control is not None:
+            hint='Detalle de redondeo y rango vertical de los paneles.'
             if any(getattr(axis,'_signallab_db_focused',False) for axis in protected):
-                note.setText('dB enfocados en paso y lóbulos. Para ver los nulos, elegí Rango completo.')
-            else:
-                note.setText('Para ver variaciones pequeñas, activá Detalle vertical.' if protected else '')
-            note.setVisible(bool(protected))
+                hint+=' dB enfocados en paso y lóbulos. Para ver los nulos, elegí Rango completo.'
+            elif protected:
+                hint+=' Para ver variaciones pequeñas, activá Detalle vertical.'
+            if control.toolTip()!=hint:
+                control.setToolTip(hint)
         return original_draw(*args,**kwargs)
     def print_figure(*args,**kwargs):
         probe=getattr(canvas,'_signallab_probe',None);state=probe.before_export() if probe is not None else None

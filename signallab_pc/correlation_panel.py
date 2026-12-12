@@ -15,6 +15,9 @@ class CorrelationPanel(QWidget):
         self.note=QLabel();self.note.setWordWrap(True);layout.addWidget(self.note)
         self.left=LocalInput('Entrada x(t)' if temporal else 'Entrada x[n]','continuous' if temporal else 'discrete');self.left.bind_project(window);layout.addWidget(self.left)
         self.right=LocalInput('Referencia y(t)' if temporal else 'Referencia y[n]','continuous' if temporal else 'discrete');self.right.bind_project(window);layout.addWidget(self.right)
+        self.help_fields={f'{prefix}_{name}': control
+                          for prefix,source in (('left',self.left),('right',self.right))
+                          for name,control in source.guide_controls().items()}
         self.calculate_button=QPushButton('Calcular correlación');self.calculate_button.setObjectName('primary');self.calculate_button.clicked.connect(self.calculate);layout.insertWidget(0,self.calculate_button)
         self.kind.currentIndexChanged.connect(self.update_options);self.model.currentIndexChanged.connect(self.update_options);self.normalization.currentIndexChanged.connect(self.update_options);self.update_options()
         scroll=QScrollArea();scroll.setWidgetResizable(True);scroll.setWidget(controls);root.addWidget(scroll,1)

@@ -19,7 +19,8 @@ def ode(request,result):
     y=right_of_zero(parse(result['result']));f=right_of_zero(parse(result.get('forcing_used',request['expression'])));coefficients=[parse(v) for v in request['coefficients']]
     if sp.count_ops(y)+sp.count_ops(f)>400:return {'status':'Residuo simbólico no reducido por el tamaño de la expresión. La solución se conserva.'}
     terms=[a*sp.diff(y,T,j) for j,a in enumerate(coefficients)]
-    residual=sp.simplify(sum(terms)-f)
+    positive_time=sp.Dummy('time',positive=True)
+    residual=sp.simplify((sum(terms)-f).subs(T,positive_time)).subs(positive_time,T)
     initial=[]
     # Remove the calculated forcing response before checking encoded 0− data.
     # An impulse at t=0 may legitimately make the full 0+ limit different.
@@ -77,9 +78,11 @@ def section(data,discrete=False):
 def ode_summary(request,result):
     from .result_summary import Summary,Section,Formula
     equation=' + '.join('('+v+')*'+('y(t)' if j==0 else 'Derivative(y(t),(t,'+str(j)+'))') for j,v in enumerate(request['coefficients']))+' == '+request['expression']
-    sections=[Section('Solución para t≥0',formulas=[Formula('y(t) = '+result['result'],'y(t) = '+result['result'])]),Section('Ecuación',formulas=[Formula(equation,equation)]),Section('Condiciones iniciales',rows=[('Derivada '+str(j)+' en 0−',v) for j,v in enumerate(request['initial'])]),Section('Transformada obtenida',formulas=[Formula('Y(s) = '+result['Y(s)'],'Y(s) = '+result['Y(s)'])])]
+    sections=[Section('Solución para t≥0',formulas=[Formula('y(t) = '+result['result'],'y(t) = '+result['result'])]),Section('Ecuación',formulas=[Formula(equation,equation)]),Section('Condiciones iniciales',rows=[('Derivada '+str(j)+' en 0−',v) for j,v in enumerate(request['initial'])])]
+    if result.get('Y(s)') and result.get('order')!=0:
+        sections.append(Section('Transformada obtenida',formulas=[Formula('Y(s) = '+result['Y(s)'],'Y(s) = '+result['Y(s)'])]))
     if result.get('order')==0:
-        sections=[s for s in sections if s.title not in ('Condiciones iniciales','Transformada obtenida')]
+        sections=[s for s in sections if s.title!='Condiciones iniciales']
         sections.append(Section('Orden cero',paragraphs=['Como no hay derivadas, la solución es f(t) dividida por a₀.']))
     if result.get('condition'):
         sections.append(Section('Dominio y condiciones',rows=[('Válido cuando',result['condition'])],paragraphs=[result.get('scope','')]))
@@ -87,12 +90,16 @@ def ode_summary(request,result):
     return Summary('Ecuación diferencial',sections)
 
 
-def difference_symbolic(request,result):
+def difference_symbolic(request,result,*,expressions=None):
     """Exact recurrence substitution, independent of the generated lfilter data."""
     if not result.get('closed_form'):
         return {'verified':None,'status':'La fórmula contiene una convolución pendiente; no se certifica una identidad cerrada.'}
-    y=parse(result['result']);f=parse(request['expression']);start=result['origin']
-    a=[parse(v) for v in result['coefficients']];history=[parse(v) for v in result['initial']]
+    start=result['origin']
+    if expressions is None:
+        y=parse(result['result']);f=parse(request['expression'])
+        a=[parse(v) for v in result['coefficients']];history=[parse(v) for v in result['initial']]
+    else:
+        y,f,a,history=expressions
     if sp.count_ops(y)+sp.count_ops(f)>200 or len(a)>12:
         return {'verified':None,'status':'Comprobación exacta no reducida por tamaño; la solución se conserva.'}
     order=len(a)-1;boundary=[]

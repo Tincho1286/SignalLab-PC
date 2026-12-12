@@ -5,8 +5,9 @@ from datetime import datetime
 import html
 
 from PySide6.QtCore import QSignalBlocker, Qt
+from PySide6.QtGui import QAction, QKeySequence
 from PySide6.QtWidgets import (
-    QCheckBox, QComboBox, QLabel, QLineEdit, QListWidget, QListWidgetItem,
+    QCheckBox, QComboBox, QInputDialog, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMessageBox,
     QMenu, QPushButton, QSizePolicy, QToolButton, QVBoxLayout, QWidget,
 )
 from .active_stack import ActiveTabs
@@ -38,6 +39,24 @@ SIGNAL_KINDS = {
     'spectral_measurement': 'Medición espectral', 'z_samples':'Contorno de Chirp-Z',
 }
 RECORD_KIND = Qt.ItemDataRole.UserRole + 2
+
+
+def record_kind(record, info):
+    return 'expression' if info.get('expression') else record['kind']
+
+
+def kind_icon(kind):
+    _, symbol, color = RESULT_TYPES[kind]
+    return icon(symbol, COLORS[color])
+
+
+def add_record_choice(combo, record, info):
+    label, axis = record_description(record, info, compact=True)
+    archived = ' · Archivado' if record.get('organization', {}).get('archived') else ''
+    title = record['title']
+    caption = ' · '.join(part for part in (title, label if not title.startswith(label) else '', axis) if part)
+    combo.addItem(kind_icon(record_kind(record, info)), caption+archived, record['id'])
+    combo.setItemData(combo.count()-1, caption+archived, Qt.ItemDataRole.ToolTipRole)
 
 
 def record_description(record, info, *, compact=False):
@@ -103,8 +122,7 @@ class ResultList(QListWidget):
 
     def kind_icon(self, kind):
         if kind not in self.icons:
-            _, symbol, color = RESULT_TYPES[kind]
-            self.icons[kind] = icon(symbol, COLORS[color])
+            self.icons[kind] = kind_icon(kind)
         return self.icons[kind]
 
     def refresh_icons(self):
@@ -134,9 +152,10 @@ class ResultsBrowser(QWidget):
         root.setContentsMargins(0, 0, 0, 0)
 
         selection = QWidget()
+        selection.setObjectName('projectCatalog')
         left = QVBoxLayout(selection)
         left.setContentsMargins(0, 0, 0, 0)
-        left.setSpacing(8)
+        left.setSpacing(5)
         window.result_search = QLineEdit()
         window.result_search.setObjectName('resultHistorySearch')
         window.result_search.setAccessibleName('Buscar resultados')
@@ -194,17 +213,31 @@ class ResultsBrowser(QWidget):
         self.organize_menu.aboutToShow.connect(self.update_organization_actions)
         organize.setMenu(self.organize_menu)
         commands.flow.addWidget(organize)
+        self.rename_button = QPushButton('Renombrar…')
+        self.rename_button.setToolTip('Cambiar el nombre del resultado seleccionado · F2')
+        self.rename_button.setEnabled(False)
+        self.rename_button.clicked.connect(self.rename_current_record)
+        commands.flow.addWidget(self.rename_button)
         left.addWidget(commands)
         window.result_count = QLabel()
         window.result_count.setObjectName('muted')
         left.addWidget(window.result_count)
         window.project_list = ResultList()
+        self.rename_action = QAction('Renombrar resultado…',window.project_list)
+        self.rename_action.setShortcut(QKeySequence('F2'))
+        self.rename_action.setShortcutContext(Qt.ShortcutContext.WidgetShortcut)
+        self.rename_action.setEnabled(False)
+        self.rename_action.triggered.connect(self.rename_current_record)
+        window.project_list.addAction(self.rename_action)
+        self.organize_menu.insertAction(self.edit_action,self.rename_action)
+        window.project_list.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        window.project_list.customContextMenuRequested.connect(self.result_context_menu)
         left.addWidget(window.project_list, 1)
 
         detail = QWidget()
         right = QVBoxLayout(detail)
         right.setContentsMargins(0, 0, 0, 0)
-        right.setSpacing(8)
+        right.setSpacing(5)
         self.actions = ResultActionBar()
         right.addWidget(self.actions)
         window.view_selection = QPushButton('Abrir resultado')
@@ -265,6 +298,8 @@ class ResultsBrowser(QWidget):
         right.addWidget(self.detail_tabs, 1)
 
         self.workspace = ToolWorkspace(selection, detail, self, titles=('Resultados', 'Detalle'))
+        self.workspace.inputs.title.setText('Catálogo de resultados')
+        self.workspace.results.title.setText('Resultado seleccionado')
         root.addWidget(self.workspace)
         self.tool_route = None
         window.result_search.textChanged.connect(self.apply_filters)
@@ -321,14 +356,47 @@ class ResultsBrowser(QWidget):
     def update_organization_actions(self):
         record=self.active_record
         self.edit_action.setEnabled(record is not None)
+        self.rename_action.setEnabled(record is not None)
+        self.rename_button.setEnabled(record is not None)
         self.archive_action.setEnabled(record is not None)
         archived=record is not None and record.get('organization',{}).get('archived')
         self.archive_action.setText('Restaurar al catálogo' if archived else 'Archivar resultado')
 
+    def result_context_menu(self,position):
+        listing = self.window_owner.project_list
+        item = listing.itemAt(position)
+        if item is None:
+            return
+        listing.setCurrentItem(item)
+        menu = QMenu(listing)
+        self.update_organization_actions()
+        menu.addActions((self.rename_action,self.edit_action,self.archive_action))
+        menu.exec(listing.viewport().mapToGlobal(position))
+
+    def rename_current_record(self):
+        record = self.active_record
+        if record is None:
+            return
+        title, accepted = QInputDialog.getText(self,'Renombrar resultado','Nuevo nombre:',
+                                             text=record['title'])
+        if not accepted:
+            return
+        try:
+            self.project.organize(record['id'],title=title)
+        except (ValueError,KeyError) as error:
+            QMessageBox.warning(self,'No se pudo renombrar',str(error))
+            return
+        # Retain the selected ID even if its new name no longer matches the
+        # current text search. Provenance and all existing bindings stay put.
+        self.revealed_id = record['id']
+        self.window_owner.refresh_project(changed_record=record['id'])
+        self.window_owner.statusBar().showMessage('Nombre del resultado actualizado.')
+
     def edit_current_record(self):
         from .project_catalog_desktop import edit_record
-        if self.active_record is not None and edit_record(self,self.project,self.active_record):
-            self.window_owner.refresh_project()
+        record = self.active_record
+        if record is not None and edit_record(self,self.project,record):
+            self.window_owner.refresh_project(changed_record=record['id'])
 
     def archive_current_record(self):
         record=self.active_record
@@ -336,7 +404,7 @@ class ResultsBrowser(QWidget):
             archived=not record.get('organization',{}).get('archived',False)
             self.project.organize(record['id'],archived=archived)
             self.revealed_id=None
-            self.window_owner.refresh_project()
+            self.window_owner.refresh_project(changed_record=record['id'])
             message='Resultado archivado. Podés restaurarlo desde «Mostrar archivados».' if archived else 'Resultado restaurado al catálogo.'
             self.window_owner.statusBar().showMessage(message)
 
@@ -362,7 +430,7 @@ class ResultsBrowser(QWidget):
             for record in self.records:
                 key = record['id']
                 info = self.record_info[key]
-                actual = 'expression' if info.get('expression') else record['kind']
+                actual = record_kind(record, info)
                 label, axis = record_description(record, info)
                 operation = operation_label(record['operation'])
                 tool = (record.get('tool') or {}).get('title') or ''
@@ -437,6 +505,7 @@ class ResultsBrowser(QWidget):
         previous = self.active_record
         same = previous is not None and record is not None and previous['id'] == record['id']
         self.active_record = record
+        self.update_organization_actions()
         if not same:
             self.active_value = None
             self.detail_tabs.setCurrentIndex(self.report_index)

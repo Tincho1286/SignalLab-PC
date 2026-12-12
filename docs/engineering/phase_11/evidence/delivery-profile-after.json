@@ -1,0 +1,898 @@
+{
+  "source": {
+    "commit": "b07697bc4bbaa463bc366f1f4281784adb01824c",
+    "patch_sha256": "151f8f66b139fadb60b273377537b3cd74520f5aae2966dfa37a6211d4416712",
+    "untracked_source": {}
+  },
+  "backend": "offscreen",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "python": "3.14.10",
+  "scope": "Desktop execution and publication smoke audit; individual mathematical oracles remain required.",
+  "counts": {
+    "records-delivered": 15
+  },
+  "cases": [
+    {
+      "route": [
+        "basic",
+        "generate"
+      ],
+      "case": "defaults",
+      "open_ms": 531.5,
+      "calculate_ms": 120.79,
+      "largest_gap_ms": 86.81,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Entrada: Entrada x[n]",
+          "parents": 0,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Crear una señal",
+          "parents": 1,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        }
+      ],
+      "outcome": "records-delivered",
+      "figure_before_open": {
+        "axes": 0,
+        "window": false
+      },
+      "figure_open_ms": 602.03,
+      "figure_axes": 2,
+      "alerts": [],
+      "repetition": 1
+    },
+    {
+      "route": [
+        "time_transform",
+        0
+      ],
+      "case": "defaults",
+      "open_ms": 310.33,
+      "calculate_ms": 89.94,
+      "largest_gap_ms": 69.32,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "x(t)",
+          "operation": "Entrada: Señal x(t)",
+          "parents": 0,
+          "samples": 64,
+          "origin": 0.0,
+          "step": 0.01,
+          "domain": "continuous",
+          "units": "s",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Señal transformada y(t)",
+          "operation": "Transformación afín",
+          "parents": 1,
+          "samples": 64,
+          "origin": 0.0,
+          "step": 0.01,
+          "domain": "continuous",
+          "units": "s",
+          "sample_rate": 100.0
+        }
+      ],
+      "outcome": "records-delivered",
+      "figure_before_open": {
+        "axes": 0,
+        "window": false
+      },
+      "figure_open_ms": 366.87,
+      "figure_axes": 2,
+      "alerts": [],
+      "repetition": 1
+    },
+    {
+      "route": [
+        "systems",
+        9
+      ],
+      "case": "defaults",
+      "open_ms": 772.65,
+      "calculate_ms": 1974.24,
+      "largest_gap_ms": 98.85,
+      "records": [
+        {
+          "kind": "system",
+          "title": "Sistema de respuesta temporal",
+          "operation": "Definición local de respuesta temporal",
+          "parents": 0,
+          "domain": "analog",
+          "numerator": 1,
+          "denominator": 2
+        },
+        {
+          "kind": "signal",
+          "title": "Entrada escalón",
+          "operation": "Entrada usada de respuesta temporal",
+          "parents": 0,
+          "samples": 501,
+          "origin": 0.0,
+          "step": 0.02,
+          "domain": "continuous",
+          "units": "s",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Respuesta al escalón",
+          "operation": "Respuesta al escalón",
+          "parents": 2,
+          "samples": 501,
+          "origin": 0.0,
+          "step": 0.02,
+          "domain": "continuous",
+          "units": "s",
+          "sample_rate": null
+        },
+        {
+          "kind": "calculation",
+          "title": "Expresión temporal · Respuesta al escalón",
+          "operation": "Respuesta al escalón",
+          "parents": 2
+        },
+        {
+          "kind": "calculation",
+          "title": "Medidas del escalón",
+          "operation": "Medidas del escalón",
+          "parents": 4
+        }
+      ],
+      "outcome": "records-delivered",
+      "figure_before_open": {
+        "axes": 0,
+        "window": false
+      },
+      "figure_open_ms": 455.56,
+      "figure_axes": 2,
+      "alerts": [],
+      "repetition": 1
+    },
+    {
+      "route": [
+        "basic",
+        "dft"
+      ],
+      "case": "defaults",
+      "open_ms": 295.78,
+      "calculate_ms": 78.45,
+      "largest_gap_ms": 78.45,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Entrada: Entrada x[n]",
+          "parents": 0,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "DFT X[k]",
+          "operation": "DFT",
+          "parents": 1,
+          "samples": 64,
+          "origin": -3.141592653589793,
+          "step": 0.09817477042468103,
+          "domain": "frequency",
+          "units": "rad/muestra",
+          "sample_rate": null
+        }
+      ],
+      "outcome": "records-delivered",
+      "figure_before_open": {
+        "axes": 0,
+        "window": false
+      },
+      "figure_open_ms": 402.32,
+      "figure_axes": 2,
+      "alerts": [],
+      "repetition": 1
+    },
+    {
+      "route": [
+        "dsp_extensions",
+        "hilbert"
+      ],
+      "case": "defaults",
+      "open_ms": 283.38,
+      "calculate_ms": 316.4,
+      "largest_gap_ms": 295.86,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Entrada: Entrada x[n]",
+          "parents": 0,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Señal analítica x + jH{x}",
+          "operation": "Señal analítica x + jH{x}",
+          "parents": 1,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Transformada de Hilbert",
+          "operation": "Transformada de Hilbert",
+          "parents": 1,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Envolvente |x + jH{x}|",
+          "operation": "Envolvente |x + jH{x}|",
+          "parents": 1,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "calculation",
+          "title": "Fórmula · Señal analítica x + jH{x}",
+          "operation": "Señal analítica x + jH{x}",
+          "parents": 1
+        },
+        {
+          "kind": "calculation",
+          "title": "Fórmula · Transformada de Hilbert",
+          "operation": "Transformada de Hilbert",
+          "parents": 1
+        },
+        {
+          "kind": "calculation",
+          "title": "Fórmula · Envolvente |x + jH{x}|",
+          "operation": "Envolvente |x + jH{x}|",
+          "parents": 1
+        },
+        {
+          "kind": "calculation",
+          "title": "Cálculo",
+          "operation": "Hilbert",
+          "parents": 7
+        }
+      ],
+      "outcome": "records-delivered",
+      "figure_before_open": {
+        "axes": 0,
+        "window": false
+      },
+      "figure_open_ms": 592.76,
+      "figure_axes": 2,
+      "alerts": [],
+      "repetition": 1
+    },
+    {
+      "route": [
+        "basic",
+        "generate"
+      ],
+      "case": "defaults",
+      "open_ms": 334.79,
+      "calculate_ms": 26.17,
+      "largest_gap_ms": 26.17,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Entrada: Entrada x[n]",
+          "parents": 0,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Crear una señal",
+          "parents": 1,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        }
+      ],
+      "outcome": "records-delivered",
+      "figure_before_open": {
+        "axes": 0,
+        "window": false
+      },
+      "figure_open_ms": 576.84,
+      "figure_axes": 2,
+      "alerts": [],
+      "repetition": 2
+    },
+    {
+      "route": [
+        "time_transform",
+        0
+      ],
+      "case": "defaults",
+      "open_ms": 311.38,
+      "calculate_ms": 34.83,
+      "largest_gap_ms": 34.81,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "x(t)",
+          "operation": "Entrada: Señal x(t)",
+          "parents": 0,
+          "samples": 64,
+          "origin": 0.0,
+          "step": 0.01,
+          "domain": "continuous",
+          "units": "s",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Señal transformada y(t)",
+          "operation": "Transformación afín",
+          "parents": 1,
+          "samples": 64,
+          "origin": 0.0,
+          "step": 0.01,
+          "domain": "continuous",
+          "units": "s",
+          "sample_rate": 100.0
+        }
+      ],
+      "outcome": "records-delivered",
+      "figure_before_open": {
+        "axes": 0,
+        "window": false
+      },
+      "figure_open_ms": 366.45,
+      "figure_axes": 2,
+      "alerts": [],
+      "repetition": 2
+    },
+    {
+      "route": [
+        "systems",
+        9
+      ],
+      "case": "defaults",
+      "open_ms": 681.81,
+      "calculate_ms": 1937.1,
+      "largest_gap_ms": 67.09,
+      "records": [
+        {
+          "kind": "system",
+          "title": "Sistema de respuesta temporal",
+          "operation": "Definición local de respuesta temporal",
+          "parents": 0,
+          "domain": "analog",
+          "numerator": 1,
+          "denominator": 2
+        },
+        {
+          "kind": "signal",
+          "title": "Entrada escalón",
+          "operation": "Entrada usada de respuesta temporal",
+          "parents": 0,
+          "samples": 501,
+          "origin": 0.0,
+          "step": 0.02,
+          "domain": "continuous",
+          "units": "s",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Respuesta al escalón",
+          "operation": "Respuesta al escalón",
+          "parents": 2,
+          "samples": 501,
+          "origin": 0.0,
+          "step": 0.02,
+          "domain": "continuous",
+          "units": "s",
+          "sample_rate": null
+        },
+        {
+          "kind": "calculation",
+          "title": "Expresión temporal · Respuesta al escalón",
+          "operation": "Respuesta al escalón",
+          "parents": 2
+        },
+        {
+          "kind": "calculation",
+          "title": "Medidas del escalón",
+          "operation": "Medidas del escalón",
+          "parents": 4
+        }
+      ],
+      "outcome": "records-delivered",
+      "figure_before_open": {
+        "axes": 0,
+        "window": false
+      },
+      "figure_open_ms": 396.1,
+      "figure_axes": 2,
+      "alerts": [],
+      "repetition": 2
+    },
+    {
+      "route": [
+        "basic",
+        "dft"
+      ],
+      "case": "defaults",
+      "open_ms": 272.66,
+      "calculate_ms": 30.94,
+      "largest_gap_ms": 30.93,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Entrada: Entrada x[n]",
+          "parents": 0,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "DFT X[k]",
+          "operation": "DFT",
+          "parents": 1,
+          "samples": 64,
+          "origin": -3.141592653589793,
+          "step": 0.09817477042468103,
+          "domain": "frequency",
+          "units": "rad/muestra",
+          "sample_rate": null
+        }
+      ],
+      "outcome": "records-delivered",
+      "figure_before_open": {
+        "axes": 0,
+        "window": false
+      },
+      "figure_open_ms": 424.69,
+      "figure_axes": 2,
+      "alerts": [],
+      "repetition": 2
+    },
+    {
+      "route": [
+        "dsp_extensions",
+        "hilbert"
+      ],
+      "case": "defaults",
+      "open_ms": 269.07,
+      "calculate_ms": 34.4,
+      "largest_gap_ms": 34.4,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Entrada: Entrada x[n]",
+          "parents": 0,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Señal analítica x + jH{x}",
+          "operation": "Señal analítica x + jH{x}",
+          "parents": 1,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Transformada de Hilbert",
+          "operation": "Transformada de Hilbert",
+          "parents": 1,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Envolvente |x + jH{x}|",
+          "operation": "Envolvente |x + jH{x}|",
+          "parents": 1,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "calculation",
+          "title": "Fórmula · Señal analítica x + jH{x}",
+          "operation": "Señal analítica x + jH{x}",
+          "parents": 1
+        },
+        {
+          "kind": "calculation",
+          "title": "Fórmula · Transformada de Hilbert",
+          "operation": "Transformada de Hilbert",
+          "parents": 1
+        },
+        {
+          "kind": "calculation",
+          "title": "Fórmula · Envolvente |x + jH{x}|",
+          "operation": "Envolvente |x + jH{x}|",
+          "parents": 1
+        },
+        {
+          "kind": "calculation",
+          "title": "Cálculo",
+          "operation": "Hilbert",
+          "parents": 7
+        }
+      ],
+      "outcome": "records-delivered",
+      "figure_before_open": {
+        "axes": 0,
+        "window": false
+      },
+      "figure_open_ms": 582.87,
+      "figure_axes": 2,
+      "alerts": [],
+      "repetition": 2
+    },
+    {
+      "route": [
+        "basic",
+        "generate"
+      ],
+      "case": "defaults",
+      "open_ms": 335.05,
+      "calculate_ms": 27.23,
+      "largest_gap_ms": 27.23,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Entrada: Entrada x[n]",
+          "parents": 0,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Crear una señal",
+          "parents": 1,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        }
+      ],
+      "outcome": "records-delivered",
+      "figure_before_open": {
+        "axes": 0,
+        "window": false
+      },
+      "figure_open_ms": 578.82,
+      "figure_axes": 2,
+      "alerts": [],
+      "repetition": 3
+    },
+    {
+      "route": [
+        "time_transform",
+        0
+      ],
+      "case": "defaults",
+      "open_ms": 322.37,
+      "calculate_ms": 33.56,
+      "largest_gap_ms": 33.54,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "x(t)",
+          "operation": "Entrada: Señal x(t)",
+          "parents": 0,
+          "samples": 64,
+          "origin": 0.0,
+          "step": 0.01,
+          "domain": "continuous",
+          "units": "s",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Señal transformada y(t)",
+          "operation": "Transformación afín",
+          "parents": 1,
+          "samples": 64,
+          "origin": 0.0,
+          "step": 0.01,
+          "domain": "continuous",
+          "units": "s",
+          "sample_rate": 100.0
+        }
+      ],
+      "outcome": "records-delivered",
+      "figure_before_open": {
+        "axes": 0,
+        "window": false
+      },
+      "figure_open_ms": 362.94,
+      "figure_axes": 2,
+      "alerts": [],
+      "repetition": 3
+    },
+    {
+      "route": [
+        "systems",
+        9
+      ],
+      "case": "defaults",
+      "open_ms": 733.26,
+      "calculate_ms": 1736.05,
+      "largest_gap_ms": 59.15,
+      "records": [
+        {
+          "kind": "system",
+          "title": "Sistema de respuesta temporal",
+          "operation": "Definición local de respuesta temporal",
+          "parents": 0,
+          "domain": "analog",
+          "numerator": 1,
+          "denominator": 2
+        },
+        {
+          "kind": "signal",
+          "title": "Entrada escalón",
+          "operation": "Entrada usada de respuesta temporal",
+          "parents": 0,
+          "samples": 501,
+          "origin": 0.0,
+          "step": 0.02,
+          "domain": "continuous",
+          "units": "s",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Respuesta al escalón",
+          "operation": "Respuesta al escalón",
+          "parents": 2,
+          "samples": 501,
+          "origin": 0.0,
+          "step": 0.02,
+          "domain": "continuous",
+          "units": "s",
+          "sample_rate": null
+        },
+        {
+          "kind": "calculation",
+          "title": "Expresión temporal · Respuesta al escalón",
+          "operation": "Respuesta al escalón",
+          "parents": 2
+        },
+        {
+          "kind": "calculation",
+          "title": "Medidas del escalón",
+          "operation": "Medidas del escalón",
+          "parents": 4
+        }
+      ],
+      "outcome": "records-delivered",
+      "figure_before_open": {
+        "axes": 0,
+        "window": false
+      },
+      "figure_open_ms": 401.57,
+      "figure_axes": 2,
+      "alerts": [],
+      "repetition": 3
+    },
+    {
+      "route": [
+        "basic",
+        "dft"
+      ],
+      "case": "defaults",
+      "open_ms": 285.66,
+      "calculate_ms": 30.69,
+      "largest_gap_ms": 30.68,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Entrada: Entrada x[n]",
+          "parents": 0,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "DFT X[k]",
+          "operation": "DFT",
+          "parents": 1,
+          "samples": 64,
+          "origin": -3.141592653589793,
+          "step": 0.09817477042468103,
+          "domain": "frequency",
+          "units": "rad/muestra",
+          "sample_rate": null
+        }
+      ],
+      "outcome": "records-delivered",
+      "figure_before_open": {
+        "axes": 0,
+        "window": false
+      },
+      "figure_open_ms": 402.42,
+      "figure_axes": 2,
+      "alerts": [],
+      "repetition": 3
+    },
+    {
+      "route": [
+        "dsp_extensions",
+        "hilbert"
+      ],
+      "case": "defaults",
+      "open_ms": 287.86,
+      "calculate_ms": 36.2,
+      "largest_gap_ms": 36.19,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Entrada: Entrada x[n]",
+          "parents": 0,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Señal analítica x + jH{x}",
+          "operation": "Señal analítica x + jH{x}",
+          "parents": 1,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Transformada de Hilbert",
+          "operation": "Transformada de Hilbert",
+          "parents": 1,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Envolvente |x + jH{x}|",
+          "operation": "Envolvente |x + jH{x}|",
+          "parents": 1,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "calculation",
+          "title": "Fórmula · Señal analítica x + jH{x}",
+          "operation": "Señal analítica x + jH{x}",
+          "parents": 1
+        },
+        {
+          "kind": "calculation",
+          "title": "Fórmula · Transformada de Hilbert",
+          "operation": "Transformada de Hilbert",
+          "parents": 1
+        },
+        {
+          "kind": "calculation",
+          "title": "Fórmula · Envolvente |x + jH{x}|",
+          "operation": "Envolvente |x + jH{x}|",
+          "parents": 1
+        },
+        {
+          "kind": "calculation",
+          "title": "Cálculo",
+          "operation": "Hilbert",
+          "parents": 7
+        }
+      ],
+      "outcome": "records-delivered",
+      "figure_before_open": {
+        "axes": 0,
+        "window": false
+      },
+      "figure_open_ms": 753.92,
+      "figure_axes": 2,
+      "alerts": [],
+      "repetition": 3
+    }
+  ]
+}

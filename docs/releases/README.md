@@ -2,12 +2,23 @@
 
 [← Documentación](../README.md)
 
-La **2.0.0** es la versión LTS. La **2.8.8 Preview** integra los resultados del proyecto en Flujos y mejora la interfaz y las guías científicas. [Descargas de la LTS](https://github.com/Tincho1286/SignalLab-PC/releases/latest) · [Notas de la LTS](v2.0.0.md) · [Notas de Preview](v2.8.8.md)
+La **2.0.0** es la versión LTS. La **2.9.10 Preview** lleva la selección de representaciones a la ventana del gráfico y la sincroniza con cada herramienta. Está calificada en Windows y Linux. [Descargas de la LTS](https://github.com/Tincho1286/SignalLab-PC/releases/latest) · [Notas de la LTS](v2.0.0.md) · [Notas de Preview](v2.9.10.md)
 
 Este índice conserva el canal y las notas de cada publicación.
 
 | Versión | Cambios principales | Canal |
 | --- | --- | --- |
+| [2.9.10](v2.9.10.md) | Representaciones y resultados desde la figura | Preview |
+| [2.9.9](v2.9.9.md) | Rejillas Fourier, registros numéricos e identidades algebraicas | Preview |
+| [2.9.8](v2.9.8.md) | Métodos de transformada, Laplace y Z numéricas y tabla de valores | Preview |
+| [2.9.7](v2.9.7.md) | Métodos de cálculo, arranque bajo demanda, temas y Flujos | Preview |
+| [2.9.6](v2.9.6.md) | Biblioteca, precarga de herramientas y visualización SDR | Preview |
+| [2.9.5](v2.9.5.md) | Recepción Pluto, diagnóstico de pérdidas, espectro SDR y rendimiento del escritorio | Preview |
+| [2.9.4](v2.9.4.md) | Formularios, duración de cálculo, SDR, Flujos y nombres de resultados | Preview |
+| [2.9.3](v2.9.3.md) | Flujos en vivo, SDR virtual, informes, Biblioteca y Fourier | Preview |
+| [2.9.2](v2.9.2.md) | Escritorio, formularios, informes, CAS y Flujos | Preview |
+| [2.9.1](v2.9.1.md) | Fourier automático, soporte bilateral, cursores DPI y correlación periódica | Preview |
+| [2.9.0](v2.9.0.md) | Usabilidad científica, Fourier y CAS exactos, SDR y filtrado espectral | Preview |
 | [2.8.8](v2.8.8.md) | Flujos y resultados tipados, formularios y Biblioteca científica | Preview |
 | [2.8.7](v2.8.7.md) | Flujos en vivo, reproducción con reloj, TX SDR y gráficos densos | Preview |
 | [2.8.6](v2.8.6.md) | Rendimiento de recepción y visualización SDR, AGC y cancelación | Preview |

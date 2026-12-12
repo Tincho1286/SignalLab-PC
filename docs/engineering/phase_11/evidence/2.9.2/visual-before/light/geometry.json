@@ -1,0 +1,2813 @@
+{
+  "theme": "light",
+  "viewport": [
+    1280,
+    850
+  ],
+  "backend": "offscreen",
+  "routes": [
+    {
+      "route": [
+        "basic",
+        "generate"
+      ],
+      "area": "signals",
+      "open_ms": 725.57,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        336,
+        492
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 42,
+      "fields": 3,
+      "fields_in_view": 3,
+      "median_field_height": 34,
+      "median_button_height": 34,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "window_signal",
+        0
+      ],
+      "area": "signals",
+      "open_ms": 251.08,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        346,
+        492
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 0,
+      "fields": 4,
+      "fields_in_view": 4,
+      "median_field_height": 34.0,
+      "median_button_height": 28,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "signal_editor",
+        0
+      ],
+      "area": "signals",
+      "open_ms": 612.27,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        346,
+        568
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 0,
+      "fields": 3,
+      "fields_in_view": 3,
+      "median_field_height": 34,
+      "median_button_height": 34.0,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "basic",
+        "shift"
+      ],
+      "area": "signals",
+      "open_ms": 445.01,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        336,
+        492
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 61,
+      "fields": 4,
+      "fields_in_view": 3,
+      "median_field_height": 34.0,
+      "median_button_height": 34.0,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "basic",
+        "reverse"
+      ],
+      "area": "signals",
+      "open_ms": 429.64,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        346,
+        492
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 0,
+      "fields": 3,
+      "fields_in_view": 3,
+      "median_field_height": 34,
+      "median_button_height": 34.0,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "basic",
+        "scale"
+      ],
+      "area": "signals",
+      "open_ms": 457.51,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        336,
+        492
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 141,
+      "fields": 5,
+      "fields_in_view": 3,
+      "median_field_height": 34,
+      "median_button_height": 34.0,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "basic",
+        "parity"
+      ],
+      "area": "signals",
+      "open_ms": 477.99,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        336,
+        492
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 15,
+      "fields": 3,
+      "fields_in_view": 3,
+      "median_field_height": 34,
+      "median_button_height": 34.0,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "basic",
+        "sum"
+      ],
+      "area": "signals",
+      "open_ms": 840.77,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        336,
+        492
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 134,
+      "fields": 3,
+      "fields_in_view": 1,
+      "median_field_height": 34,
+      "median_button_height": 34,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "time_transform",
+        0
+      ],
+      "area": "signals",
+      "open_ms": 490.95,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        336,
+        492
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 267,
+      "fields": 8,
+      "fields_in_view": 4,
+      "median_field_height": 34.0,
+      "median_button_height": 34.0,
+      "constrained_label_candidates": [
+        "Tiempo inicial t₀ (s)"
+      ]
+    },
+    {
+      "route": [
+        "time_transform",
+        1
+      ],
+      "area": "signals",
+      "open_ms": 461.78,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        336,
+        492
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 44,
+      "fields": 5,
+      "fields_in_view": 4,
+      "median_field_height": 34,
+      "median_button_height": 34.0,
+      "constrained_label_candidates": [
+        "Tiempo inicial t₀ (s)"
+      ]
+    },
+    {
+      "route": [
+        "time_transform",
+        2
+      ],
+      "area": "signals",
+      "open_ms": 442.02,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        346,
+        492
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 0,
+      "fields": 4,
+      "fields_in_view": 4,
+      "median_field_height": 34.0,
+      "median_button_height": 34.0,
+      "constrained_label_candidates": [
+        "Tiempo inicial t₀ (s)"
+      ]
+    },
+    {
+      "route": [
+        "time_transform",
+        3
+      ],
+      "area": "signals",
+      "open_ms": 474.55,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        336,
+        492
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 141,
+      "fields": 6,
+      "fields_in_view": 4,
+      "median_field_height": 34.0,
+      "median_button_height": 34.0,
+      "constrained_label_candidates": [
+        "Tiempo inicial t₀ (s)"
+      ]
+    },
+    {
+      "route": [
+        "time_transform",
+        4
+      ],
+      "area": "signals",
+      "open_ms": 480.89,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        336,
+        492
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 15,
+      "fields": 4,
+      "fields_in_view": 4,
+      "median_field_height": 34.0,
+      "median_button_height": 34.0,
+      "constrained_label_candidates": [
+        "Tiempo inicial t₀ (s)"
+      ]
+    },
+    {
+      "route": [
+        "basic",
+        "measures"
+      ],
+      "area": "signals",
+      "open_ms": 624.62,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        336,
+        492
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 460,
+      "fields": 8,
+      "fields_in_view": 3,
+      "median_field_height": 34.0,
+      "median_button_height": 34.0,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "expression_measures",
+        "global"
+      ],
+      "area": "signals",
+      "open_ms": 475.29,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        346,
+        492
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 0,
+      "fields": 2,
+      "fields_in_view": 2,
+      "median_field_height": 34.0,
+      "median_button_height": 34.0,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "expression_measures",
+        "interval"
+      ],
+      "area": "signals",
+      "open_ms": 417.79,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        336,
+        492
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 19,
+      "fields": 4,
+      "fields_in_view": 4,
+      "median_field_height": 34.0,
+      "median_button_height": 34.0,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "expression_measures",
+        "periodic"
+      ],
+      "area": "signals",
+      "open_ms": 867.1,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        346,
+        492
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 0,
+      "fields": 3,
+      "fields_in_view": 3,
+      "median_field_height": 34,
+      "median_button_height": 34.0,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "system_analysis",
+        0
+      ],
+      "area": "systems",
+      "open_ms": 792.53,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        336,
+        492
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 220,
+      "fields": 4,
+      "fields_in_view": 3,
+      "median_field_height": 34.0,
+      "median_button_height": 34.0,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "systems",
+        9
+      ],
+      "area": "systems",
+      "open_ms": 1425.89,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        336,
+        492
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 286,
+      "fields": 7,
+      "fields_in_view": 4,
+      "median_field_height": 34,
+      "median_button_height": 36.0,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "interconnection",
+        0
+      ],
+      "area": "systems",
+      "open_ms": 680.14,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        336,
+        568
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 212,
+      "fields": 4,
+      "fields_in_view": 4,
+      "median_field_height": 34.0,
+      "median_button_height": 36,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "multirate_cascade",
+        0
+      ],
+      "area": "systems",
+      "open_ms": 237.9,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 715,
+      "viewport": [
+        336,
+        550
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 62,
+      "fields": 3,
+      "fields_in_view": 3,
+      "median_field_height": 34,
+      "median_button_height": 36,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "basic",
+        "convolve"
+      ],
+      "area": "signals",
+      "open_ms": 570.91,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        336,
+        492
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 331,
+      "fields": 5,
+      "fields_in_view": 3,
+      "median_field_height": 34,
+      "median_button_height": 34,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "basic",
+        "circular"
+      ],
+      "area": "signals",
+      "open_ms": 426.8,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        336,
+        492
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 331,
+      "fields": 5,
+      "fields_in_view": 3,
+      "median_field_height": 34,
+      "median_button_height": 34,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "dsp_extensions",
+        "blocks"
+      ],
+      "area": "signals",
+      "open_ms": 494.5,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        336,
+        492
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 594,
+      "fields": 7,
+      "fields_in_view": 3,
+      "median_field_height": 34,
+      "median_button_height": 34,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "basic",
+        "continuous_convolve"
+      ],
+      "area": "signals",
+      "open_ms": 419.94,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        336,
+        492
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 405,
+      "fields": 7,
+      "fields_in_view": 4,
+      "median_field_height": 34,
+      "median_button_height": 34,
+      "constrained_label_candidates": [
+        "Tiempo inicial t₀ (s)"
+      ]
+    },
+    {
+      "route": [
+        "convolution_algebra",
+        0
+      ],
+      "area": "signals",
+      "open_ms": 387.21,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        336,
+        492
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 102,
+      "fields": 3,
+      "fields_in_view": 3,
+      "median_field_height": 34,
+      "median_button_height": 34,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "correlation",
+        0
+      ],
+      "area": "signals",
+      "open_ms": 441.57,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        336,
+        492
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 197,
+      "fields": 6,
+      "fields_in_view": 4,
+      "median_field_height": 34.0,
+      "median_button_height": 34.0,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "correlation",
+        1
+      ],
+      "area": "signals",
+      "open_ms": 423.91,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        336,
+        492
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 214,
+      "fields": 7,
+      "fields_in_view": 4,
+      "median_field_height": 34,
+      "median_button_height": 34.0,
+      "constrained_label_candidates": [
+        "Tiempo inicial t₀ (s)"
+      ]
+    },
+    {
+      "route": [
+        "correlation_algebra",
+        0
+      ],
+      "area": "signals",
+      "open_ms": 308.33,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        336,
+        492
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 102,
+      "fields": 3,
+      "fields_in_view": 3,
+      "median_field_height": 34,
+      "median_button_height": 34,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "state_space",
+        "analysis"
+      ],
+      "area": "systems",
+      "open_ms": 528.32,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        336,
+        492
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 104,
+      "fields": 3,
+      "fields_in_view": 3,
+      "median_field_height": 44,
+      "median_button_height": 38,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "state_space",
+        "simulation"
+      ],
+      "area": "systems",
+      "open_ms": 427.39,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        336,
+        492
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 846,
+      "fields": 9,
+      "fields_in_view": 3,
+      "median_field_height": 34,
+      "median_button_height": 34.0,
+      "constrained_label_candidates": [
+        "Tiempo inicial t₀ (s)"
+      ]
+    },
+    {
+      "route": [
+        "state_space",
+        "frequency"
+      ],
+      "area": "systems",
+      "open_ms": 288.93,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        336,
+        492
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 333,
+      "fields": 6,
+      "fields_in_view": 3,
+      "median_field_height": 34.0,
+      "median_button_height": 38,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "state_space",
+        "discretize"
+      ],
+      "area": "systems",
+      "open_ms": 218.25,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        336,
+        492
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 230,
+      "fields": 5,
+      "fields_in_view": 4,
+      "median_field_height": 34,
+      "median_button_height": 38,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "state_space",
+        "transfer"
+      ],
+      "area": "systems",
+      "open_ms": 259.14,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        336,
+        492
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 264,
+      "fields": 5,
+      "fields_in_view": 5,
+      "median_field_height": 34,
+      "median_button_height": 38,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "course_tools",
+        "fir"
+      ],
+      "area": "filters",
+      "open_ms": 319.11,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        336,
+        492
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 466,
+      "fields": 9,
+      "fields_in_view": 4,
+      "median_field_height": 34,
+      "median_button_height": 34.0,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "course_tools",
+        "iir"
+      ],
+      "area": "filters",
+      "open_ms": 268.49,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        336,
+        492
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 424,
+      "fields": 9,
+      "fields_in_view": 4,
+      "median_field_height": 34,
+      "median_button_height": 34.0,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "course_tools",
+        "analog"
+      ],
+      "area": "filters",
+      "open_ms": 264.64,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        336,
+        492
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 247,
+      "fields": 7,
+      "fields_in_view": 5,
+      "median_field_height": 34,
+      "median_button_height": 34.0,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "systems",
+        6
+      ],
+      "area": "filters",
+      "open_ms": 593.85,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        336,
+        492
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 260,
+      "fields": 6,
+      "fields_in_view": 5,
+      "median_field_height": 34.0,
+      "median_button_height": 36.0,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "systems",
+        0
+      ],
+      "area": "filters",
+      "open_ms": 396.98,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        346,
+        460
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 0,
+      "fields": 5,
+      "fields_in_view": 5,
+      "median_field_height": 34,
+      "median_button_height": null,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "systems",
+        1
+      ],
+      "area": "filters",
+      "open_ms": 393.56,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        346,
+        460
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 0,
+      "fields": 4,
+      "fields_in_view": 4,
+      "median_field_height": 34.0,
+      "median_button_height": null,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "systems",
+        2
+      ],
+      "area": "filters",
+      "open_ms": 413.53,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        346,
+        492
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 0,
+      "fields": 5,
+      "fields_in_view": 5,
+      "median_field_height": 34,
+      "median_button_height": null,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "systems",
+        8
+      ],
+      "area": "filters",
+      "open_ms": 406.1,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        346,
+        492
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 0,
+      "fields": 3,
+      "fields_in_view": 3,
+      "median_field_height": 34,
+      "median_button_height": null,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "frequency_filter",
+        0
+      ],
+      "area": "filters",
+      "open_ms": 517.21,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        336,
+        568
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 93,
+      "fields": 4,
+      "fields_in_view": 4,
+      "median_field_height": 34.0,
+      "median_button_height": 34,
+      "constrained_label_candidates": [
+        "Frecuencia inicial ω₀"
+      ]
+    },
+    {
+      "route": [
+        "course_tools",
+        "convert"
+      ],
+      "area": "filters",
+      "open_ms": 374.7,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        336,
+        568
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 190,
+      "fields": 7,
+      "fields_in_view": 4,
+      "median_field_height": 34,
+      "median_button_height": 36,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "course_tools",
+        "gain"
+      ],
+      "area": "filters",
+      "open_ms": 263.78,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        336,
+        492
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 182,
+      "fields": 5,
+      "fields_in_view": 3,
+      "median_field_height": 34,
+      "median_button_height": 36,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "course_tools",
+        "phase"
+      ],
+      "area": "filters",
+      "open_ms": 508.77,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        346,
+        492
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 0,
+      "fields": 3,
+      "fields_in_view": 3,
+      "median_field_height": 34,
+      "median_button_height": 36,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "fourier",
+        0
+      ],
+      "area": "spectra",
+      "open_ms": 457.99,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        336,
+        492
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 241,
+      "fields": 6,
+      "fields_in_view": 3,
+      "median_field_height": 34.0,
+      "median_button_height": 34.0,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "basic",
+        "dft"
+      ],
+      "area": "spectra",
+      "open_ms": 289.97,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        336,
+        492
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 372,
+      "fields": 6,
+      "fields_in_view": 3,
+      "median_field_height": 34.0,
+      "median_button_height": 34.0,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "basic",
+        "idft"
+      ],
+      "area": "spectra",
+      "open_ms": 262.52,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        346,
+        492
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 0,
+      "fields": 1,
+      "fields_in_view": 1,
+      "median_field_height": 34,
+      "median_button_height": 34,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "course_tools",
+        "fft"
+      ],
+      "area": "spectra",
+      "open_ms": 284.92,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        336,
+        492
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 272,
+      "fields": 7,
+      "fields_in_view": 3,
+      "median_field_height": 34,
+      "median_button_height": 34.0,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "rf",
+        "spectral"
+      ],
+      "area": "spectra",
+      "open_ms": 261.1,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        336,
+        492
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 323,
+      "fields": 8,
+      "fields_in_view": 4,
+      "median_field_height": 34.0,
+      "median_button_height": 34,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "dtft_symbolic",
+        0
+      ],
+      "area": "spectra",
+      "open_ms": 360.88,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        346,
+        492
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 0,
+      "fields": 3,
+      "fields_in_view": 3,
+      "median_field_height": 34,
+      "median_button_height": 34,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "fourier",
+        1
+      ],
+      "area": "spectra",
+      "open_ms": 501.29,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        336,
+        492
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 199,
+      "fields": 7,
+      "fields_in_view": 4,
+      "median_field_height": 34,
+      "median_button_height": 34,
+      "constrained_label_candidates": [
+        "Tiempo inicial t₀ (s)"
+      ]
+    },
+    {
+      "route": [
+        "fourier",
+        3
+      ],
+      "area": "spectra",
+      "open_ms": 504.98,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        336,
+        492
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 313,
+      "fields": 8,
+      "fields_in_view": 4,
+      "median_field_height": 34.0,
+      "median_button_height": 34,
+      "constrained_label_candidates": [
+        "Frecuencia inicial ω₀"
+      ]
+    },
+    {
+      "route": [
+        "fourier_symbolic",
+        0
+      ],
+      "area": "spectra",
+      "open_ms": 328.53,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        346,
+        492
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 0,
+      "fields": 1,
+      "fields_in_view": 1,
+      "median_field_height": 34,
+      "median_button_height": 34,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "fourier_symbolic",
+        1
+      ],
+      "area": "spectra",
+      "open_ms": 391.18,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        346,
+        492
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 0,
+      "fields": 1,
+      "fields_in_view": 1,
+      "median_field_height": 34,
+      "median_button_height": 34,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "fourier",
+        4
+      ],
+      "area": "spectra",
+      "open_ms": 498.19,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        336,
+        492
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 122,
+      "fields": 6,
+      "fields_in_view": 4,
+      "median_field_height": 34.0,
+      "median_button_height": 34.0,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "fourier",
+        5
+      ],
+      "area": "spectra",
+      "open_ms": 488.79,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        336,
+        492
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 147,
+      "fields": 5,
+      "fields_in_view": 3,
+      "median_field_height": 34,
+      "median_button_height": 34,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "course_tools",
+        "lines"
+      ],
+      "area": "spectra",
+      "open_ms": 277.51,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        336,
+        492
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 49,
+      "fields": 4,
+      "fields_in_view": 3,
+      "median_field_height": 34.0,
+      "median_button_height": 34.0,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "fourier",
+        6
+      ],
+      "area": "spectra",
+      "open_ms": 493.22,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        336,
+        492
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 111,
+      "fields": 4,
+      "fields_in_view": 4,
+      "median_field_height": 34.0,
+      "median_button_height": 34,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "course_tools",
+        "band"
+      ],
+      "area": "spectra",
+      "open_ms": 422.33,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        336,
+        492
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 750,
+      "fields": 8,
+      "fields_in_view": 4,
+      "median_field_height": 34.0,
+      "median_button_height": 34,
+      "constrained_label_candidates": [
+        "Frecuencia inicial ω₀"
+      ]
+    },
+    {
+      "route": [
+        "fourier",
+        7
+      ],
+      "area": "spectra",
+      "open_ms": 563.22,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        336,
+        568
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 420,
+      "fields": 9,
+      "fields_in_view": 3,
+      "median_field_height": 34,
+      "median_button_height": 34.0,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "dsp_extensions",
+        "hilbert"
+      ],
+      "area": "spectra",
+      "open_ms": 376.91,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        336,
+        568
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 52,
+      "fields": 4,
+      "fields_in_view": 4,
+      "median_field_height": 34.0,
+      "median_button_height": 34.0,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "dsp_extensions",
+        "stft"
+      ],
+      "area": "spectra",
+      "open_ms": 623.91,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        336,
+        568
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 188,
+      "fields": 5,
+      "fields_in_view": 4,
+      "median_field_height": 34,
+      "median_button_height": 34.0,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "sampling",
+        0
+      ],
+      "area": "sampling",
+      "open_ms": 431.81,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        336,
+        492
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 36,
+      "fields": 4,
+      "fields_in_view": 4,
+      "median_field_height": 34.0,
+      "median_button_height": 34.0,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "sampling",
+        1
+      ],
+      "area": "sampling",
+      "open_ms": 344.94,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        346,
+        492
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 0,
+      "fields": 2,
+      "fields_in_view": 2,
+      "median_field_height": 34.0,
+      "median_button_height": 36,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "course_tools",
+        "bandpass_sampling"
+      ],
+      "area": "sampling",
+      "open_ms": 222.38,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        346,
+        492
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 0,
+      "fields": 3,
+      "fields_in_view": 3,
+      "median_field_height": 34,
+      "median_button_height": null,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "sampling",
+        3
+      ],
+      "area": "sampling",
+      "open_ms": 512.85,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        336,
+        568
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 263,
+      "fields": 5,
+      "fields_in_view": 3,
+      "median_field_height": 34,
+      "median_button_height": 34,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "rational_resampling",
+        0
+      ],
+      "area": "sampling",
+      "open_ms": 402.79,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        336,
+        492
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 559,
+      "fields": 9,
+      "fields_in_view": 3,
+      "median_field_height": 34,
+      "median_button_height": 34,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "sampling",
+        2
+      ],
+      "area": "sampling",
+      "open_ms": 431.4,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        336,
+        492
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 250,
+      "fields": 5,
+      "fields_in_view": 3,
+      "median_field_height": 34,
+      "median_button_height": 34.0,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "course_tools",
+        "mapping"
+      ],
+      "area": "sampling",
+      "open_ms": 278.18,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        346,
+        568
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 0,
+      "fields": 4,
+      "fields_in_view": 4,
+      "median_field_height": 34.0,
+      "median_button_height": null,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "sampling",
+        4
+      ],
+      "area": "sampling",
+      "open_ms": 467.2,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        336,
+        492
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 319,
+      "fields": 7,
+      "fields_in_view": 3,
+      "median_field_height": 34,
+      "median_button_height": 34.0,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "sampling",
+        5
+      ],
+      "area": "sampling",
+      "open_ms": 898.6,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        346,
+        492
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 0,
+      "fields": 6,
+      "fields_in_view": 6,
+      "median_field_height": 34.0,
+      "median_button_height": null,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "converter",
+        0
+      ],
+      "area": "sampling",
+      "open_ms": 748.96,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        336,
+        568
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 516,
+      "fields": 13,
+      "fields_in_view": 6,
+      "median_field_height": 34,
+      "median_button_height": 34,
+      "constrained_label_candidates": [
+        "Tiempo inicial t₀ (s)"
+      ]
+    },
+    {
+      "route": [
+        "transform_lab",
+        "laplace"
+      ],
+      "area": "transforms",
+      "open_ms": 554.21,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        346,
+        492
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 0,
+      "fields": 2,
+      "fields_in_view": 2,
+      "median_field_height": 34.0,
+      "median_button_height": 34,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "transform_numeric",
+        0
+      ],
+      "area": "transforms",
+      "open_ms": 217.11,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 715,
+      "viewport": [
+        346,
+        529
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 0,
+      "fields": 5,
+      "fields_in_view": 5,
+      "median_field_height": 34,
+      "median_button_height": 32.0,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "transform_lab",
+        "z"
+      ],
+      "area": "transforms",
+      "open_ms": 544.42,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        336,
+        492
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 146,
+      "fields": 3,
+      "fields_in_view": 2,
+      "median_field_height": 34,
+      "median_button_height": 34,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "transform_numeric",
+        "laplace"
+      ],
+      "area": "transforms",
+      "open_ms": 140.5,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 715,
+      "viewport": [
+        346,
+        453
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 0,
+      "fields": 5,
+      "fields_in_view": 5,
+      "median_field_height": 34,
+      "median_button_height": 36,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "transform_numeric",
+        "z"
+      ],
+      "area": "transforms",
+      "open_ms": 153.7,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 715,
+      "viewport": [
+        346,
+        453
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 0,
+      "fields": 5,
+      "fields_in_view": 5,
+      "median_field_height": 34,
+      "median_button_height": 36,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "symbolic",
+        4
+      ],
+      "area": "transforms",
+      "open_ms": 321.34,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        346,
+        492
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 0,
+      "fields": 3,
+      "fields_in_view": 3,
+      "median_field_height": 34,
+      "median_button_height": 34.0,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "difference_equation",
+        0
+      ],
+      "area": "transforms",
+      "open_ms": 320.7,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        336,
+        492
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 85,
+      "fields": 4,
+      "fields_in_view": 3,
+      "median_field_height": 34.0,
+      "median_button_height": 34.0,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "random",
+        "generate"
+      ],
+      "area": "random",
+      "open_ms": 441.11,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        346,
+        492
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 0,
+      "fields": 5,
+      "fields_in_view": 5,
+      "median_field_height": 34,
+      "median_button_height": 28,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "random",
+        "statistics"
+      ],
+      "area": "random",
+      "open_ms": 469.19,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        336,
+        492
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 225,
+      "fields": 6,
+      "fields_in_view": 3,
+      "median_field_height": 34.0,
+      "median_button_height": 34,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "random_correlation",
+        0
+      ],
+      "area": "random",
+      "open_ms": 319.04,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        336,
+        492
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 339,
+      "fields": 7,
+      "fields_in_view": 4,
+      "median_field_height": 34,
+      "median_button_height": 34.0,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "random_model",
+        "model"
+      ],
+      "area": "random",
+      "open_ms": 282.49,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        336,
+        492
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 535,
+      "fields": 12,
+      "fields_in_view": 6,
+      "median_field_height": 34.0,
+      "median_button_height": 28,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "random_model",
+        "fit"
+      ],
+      "area": "random",
+      "open_ms": 449.05,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        336,
+        492
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 745,
+      "fields": 12,
+      "fields_in_view": 3,
+      "median_field_height": 34.0,
+      "median_button_height": 34,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "estimation",
+        "gaussian"
+      ],
+      "area": "random",
+      "open_ms": 265.48,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        336,
+        568
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 87,
+      "fields": 4,
+      "fields_in_view": 4,
+      "median_field_height": 39.0,
+      "median_button_height": 34,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "estimation",
+        "wiener"
+      ],
+      "area": "random",
+      "open_ms": 393.34,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        336,
+        568
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 523,
+      "fields": 8,
+      "fields_in_view": 5,
+      "median_field_height": 34.0,
+      "median_button_height": 34,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "estimation",
+        "kalman"
+      ],
+      "area": "random",
+      "open_ms": 407.61,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        336,
+        568
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 213,
+      "fields": 5,
+      "fields_in_view": 5,
+      "median_field_height": 34,
+      "median_button_height": 36,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "estimation",
+        "adaptive"
+      ],
+      "area": "random",
+      "open_ms": 390.03,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        336,
+        568
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 832,
+      "fields": 12,
+      "fields_in_view": 4,
+      "median_field_height": 34.0,
+      "median_button_height": 34,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "statistical_experiment",
+        "campaign"
+      ],
+      "area": "random",
+      "open_ms": 250.15,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        336,
+        568
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 110,
+      "fields": 9,
+      "fields_in_view": 8,
+      "median_field_height": 34,
+      "median_button_height": 35.0,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "statistical_experiment",
+        "bootstrap"
+      ],
+      "area": "random",
+      "open_ms": 256.35,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        336,
+        568
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 201,
+      "fields": 7,
+      "fields_in_view": 4,
+      "median_field_height": 34,
+      "median_button_height": 34,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "inverse_dtft",
+        0
+      ],
+      "area": "spectra",
+      "open_ms": 401.12,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        336,
+        492
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 167,
+      "fields": 5,
+      "fields_in_view": 3,
+      "median_field_height": 34,
+      "median_button_height": 34.0,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "dtft_symbolic",
+        1
+      ],
+      "area": "spectra",
+      "open_ms": 353.89,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        346,
+        492
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 0,
+      "fields": 1,
+      "fields_in_view": 1,
+      "median_field_height": 34,
+      "median_button_height": 34,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "signal_product",
+        0
+      ],
+      "area": "signals",
+      "open_ms": 642.03,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        336,
+        492
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 369,
+      "fields": 3,
+      "fields_in_view": 1,
+      "median_field_height": 34,
+      "median_button_height": 34,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "fir_window",
+        0
+      ],
+      "area": "filters",
+      "open_ms": 542.07,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        336,
+        492
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 232,
+      "fields": 5,
+      "fields_in_view": 2,
+      "median_field_height": 34,
+      "median_button_height": 34,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "communications",
+        "link"
+      ],
+      "area": "communications",
+      "open_ms": 411.41,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        336,
+        568
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 296,
+      "fields": 11,
+      "fields_in_view": 8,
+      "median_field_height": 34,
+      "median_button_height": 28,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "communications",
+        "sweep"
+      ],
+      "area": "communications",
+      "open_ms": 316.33,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        336,
+        568
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 506,
+      "fields": 13,
+      "fields_in_view": 6,
+      "median_field_height": 34,
+      "median_button_height": 34,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "communications",
+        "modulate"
+      ],
+      "area": "communications",
+      "open_ms": 238.14,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        346,
+        568
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 0,
+      "fields": 6,
+      "fields_in_view": 6,
+      "median_field_height": 34.0,
+      "median_button_height": 34,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "communications",
+        "pulse"
+      ],
+      "area": "communications",
+      "open_ms": 303.66,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        346,
+        568
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 0,
+      "fields": 4,
+      "fields_in_view": 4,
+      "median_field_height": 34.0,
+      "median_button_height": 31.0,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "communications",
+        "awgn"
+      ],
+      "area": "communications",
+      "open_ms": 284.97,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        336,
+        568
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 201,
+      "fields": 7,
+      "fields_in_view": 4,
+      "median_field_height": 34,
+      "median_button_height": 34,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "communications",
+        "multipath"
+      ],
+      "area": "communications",
+      "open_ms": 286.46,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        336,
+        568
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 134,
+      "fields": 4,
+      "fields_in_view": 3,
+      "median_field_height": 34.0,
+      "median_button_height": 34,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "communications",
+        "fading"
+      ],
+      "area": "communications",
+      "open_ms": 299.27,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        336,
+        568
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 257,
+      "fields": 6,
+      "fields_in_view": 3,
+      "median_field_height": 34.0,
+      "median_button_height": 34,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "communications",
+        "carrier"
+      ],
+      "area": "communications",
+      "open_ms": 264.59,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        336,
+        568
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 52,
+      "fields": 5,
+      "fields_in_view": 4,
+      "median_field_height": 34,
+      "median_button_height": 34.0,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "communications",
+        "impairments"
+      ],
+      "area": "communications",
+      "open_ms": 286.19,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        336,
+        568
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 115,
+      "fields": 6,
+      "fields_in_view": 4,
+      "median_field_height": 34.0,
+      "median_button_height": 34.0,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "communications",
+        "interference"
+      ],
+      "area": "communications",
+      "open_ms": 353.99,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        336,
+        568
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 162,
+      "fields": 5,
+      "fields_in_view": 4,
+      "median_field_height": 34,
+      "median_button_height": 34,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "communications",
+        "propagation"
+      ],
+      "area": "communications",
+      "open_ms": 268.34,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        336,
+        568
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 138,
+      "fields": 6,
+      "fields_in_view": 4,
+      "median_field_height": 34.0,
+      "median_button_height": 34,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "communications",
+        "channel_pipeline"
+      ],
+      "area": "communications",
+      "open_ms": 269.68,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        336,
+        568
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 220,
+      "fields": 4,
+      "fields_in_view": 4,
+      "median_field_height": 34.0,
+      "median_button_height": 34,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "communications",
+        "receive"
+      ],
+      "area": "communications",
+      "open_ms": 350.6,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        336,
+        568
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 338,
+      "fields": 9,
+      "fields_in_view": 4,
+      "median_field_height": 34,
+      "median_button_height": 34.0,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "communications",
+        "decide"
+      ],
+      "area": "communications",
+      "open_ms": 309.08,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        336,
+        568
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 201,
+      "fields": 7,
+      "fields_in_view": 4,
+      "median_field_height": 34,
+      "median_button_height": 34,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "communications",
+        "measure"
+      ],
+      "area": "communications",
+      "open_ms": 323.36,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        336,
+        568
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 16,
+      "fields": 8,
+      "fields_in_view": 8,
+      "median_field_height": 34.0,
+      "median_button_height": 28,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "rf",
+        "network"
+      ],
+      "area": "rf",
+      "open_ms": 298.93,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        346,
+        568
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 0,
+      "fields": 1,
+      "fields_in_view": 1,
+      "median_field_height": 34,
+      "median_button_height": 36.0,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "rf",
+        "line"
+      ],
+      "area": "rf",
+      "open_ms": 236.52,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        336,
+        568
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 102,
+      "fields": 9,
+      "fields_in_view": 8,
+      "median_field_height": 34,
+      "median_button_height": 34,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "rf",
+        "link"
+      ],
+      "area": "rf",
+      "open_ms": 231.61,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        336,
+        568
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 325,
+      "fields": 12,
+      "fields_in_view": 8,
+      "median_field_height": 34.0,
+      "median_button_height": 34,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "sdr_capture",
+        0
+      ],
+      "area": "experimental",
+      "open_ms": 392.16,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        346,
+        568
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 0,
+      "fields": 7,
+      "fields_in_view": 7,
+      "median_field_height": 34,
+      "median_button_height": 35.0,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "experimental_generate",
+        0
+      ],
+      "area": "experimental",
+      "open_ms": 218.3,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        336,
+        568
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 135,
+      "fields": 10,
+      "fields_in_view": 8,
+      "median_field_height": 34.0,
+      "median_button_height": 28,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "experimental_wavelet",
+        0
+      ],
+      "area": "experimental",
+      "open_ms": 377.92,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        336,
+        568
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 161,
+      "fields": 6,
+      "fields_in_view": 5,
+      "median_field_height": 34.0,
+      "median_button_height": 34,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "instrument_scope",
+        0
+      ],
+      "area": "experimental",
+      "open_ms": 233.65,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 733,
+      "viewport": [
+        346,
+        568
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 0,
+      "fields": 1,
+      "fields_in_view": 1,
+      "median_field_height": 34,
+      "median_button_height": 34,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "numerical_matrix",
+        0
+      ],
+      "area": "numerical",
+      "open_ms": 158.6,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 715,
+      "viewport": [
+        346,
+        550
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 0,
+      "fields": 3,
+      "fields_in_view": 3,
+      "median_field_height": 44,
+      "median_button_height": 37.0,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "numerical_ode",
+        0
+      ],
+      "area": "numerical",
+      "open_ms": 199.32,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 715,
+      "viewport": [
+        336,
+        529
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 288,
+      "fields": 8,
+      "fields_in_view": 5,
+      "median_field_height": 34.0,
+      "median_button_height": 36,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "numerical_methods",
+        "calculus"
+      ],
+      "area": "numerical",
+      "open_ms": 180.89,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 715,
+      "viewport": [
+        346,
+        550
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 0,
+      "fields": 3,
+      "fields_in_view": 3,
+      "median_field_height": 34,
+      "median_button_height": 37.0,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "numerical_methods",
+        "roots"
+      ],
+      "area": "numerical",
+      "open_ms": 179.84,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 715,
+      "viewport": [
+        346,
+        550
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 0,
+      "fields": 3,
+      "fields_in_view": 3,
+      "median_field_height": 34,
+      "median_button_height": 37.0,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "numerical_field",
+        0
+      ],
+      "area": "numerical",
+      "open_ms": 178.1,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 715,
+      "viewport": [
+        336,
+        550
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 214,
+      "fields": 11,
+      "fields_in_view": 8,
+      "median_field_height": 34,
+      "median_button_height": 36,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "numerical_interpolation",
+        0
+      ],
+      "area": "numerical",
+      "open_ms": 176.3,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 715,
+      "viewport": [
+        346,
+        550
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 0,
+      "fields": 2,
+      "fields_in_view": 2,
+      "median_field_height": 39.0,
+      "median_button_height": 35.0,
+      "constrained_label_candidates": []
+    },
+    {
+      "route": [
+        "numerical_optimization",
+        0
+      ],
+      "area": "numerical",
+      "open_ms": 197.79,
+      "layout": "split",
+      "input_width": 380,
+      "result_width": 715,
+      "viewport": [
+        336,
+        550
+      ],
+      "horizontal_scroll": 0,
+      "vertical_scroll": 85,
+      "fields": 2,
+      "fields_in_view": 2,
+      "median_field_height": 39.0,
+      "median_button_height": 37.0,
+      "constrained_label_candidates": []
+    }
+  ],
+  "screenshots": [
+    "basic-dft.png",
+    "basic-generate.png",
+    "calculated-report.png",
+    "cas.png",
+    "communications-link.png",
+    "course_tools-fir.png",
+    "dsp_extensions-stft.png",
+    "figure.png",
+    "home.png",
+    "library.png",
+    "numerical_interpolation-0.png",
+    "project.png",
+    "random-generate.png",
+    "rf-network.png",
+    "sampling-0.png",
+    "sdr_capture-0.png",
+    "system_analysis-0.png",
+    "transform_lab-z.png",
+    "transform_numeric-0.png",
+    "workflow.png"
+  ],
+  "source": {
+    "commit": "ef89bab9013e928331791fe444c5064550dba0c2",
+    "patch_sha256": "a82b3a9f8e933649abaef0f16cacb67f3d37c2cfbb11fe6fd88b72dec7aa9941",
+    "untracked_source": {}
+  }
+}

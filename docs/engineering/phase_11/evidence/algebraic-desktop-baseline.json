@@ -1,0 +1,84 @@
+{
+  "source": "253cdec626c704b61e734d09edd677e2ef73d3e3",
+  "profile": "Autocorrelación bilateral de un pulso unitario y gráfico aparte",
+  "audit_scope": "Qt fuera de pantalla y proceso de escritorio. CPU y RSS excluyen el proceso simbólico.",
+  "system": "Windows-11-10.0.26300-SP0",
+  "cpu": "AMD64 Family 23 Model 96 Stepping 1, AuthenticAMD",
+  "python": "3.14.10",
+  "window": [
+    1280,
+    850
+  ],
+  "trials": [
+    {
+      "startup_seconds": 4.016715999998269,
+      "cold_tool_seconds": 0.6700026000034995,
+      "warm_tool_seconds": [
+        0.01990749999822583,
+        0.010716199991293252,
+        0.012539499992271885,
+        0.010438400000566617,
+        0.009890200002701022
+      ],
+      "calculate_seconds": 2.885609700009809,
+      "desktop_calculate_cpu_seconds": 0.21875,
+      "first_plot_seconds": 0.15500220000103582,
+      "peak_desktop_rss_bytes": 342286336,
+      "heartbeat_count": 275,
+      "maximum_gap_seconds": 0.1389284999895608,
+      "points": 1001,
+      "qt": "6.12.0",
+      "qt_backend": "offscreen"
+    },
+    {
+      "startup_seconds": 4.062148199998774,
+      "cold_tool_seconds": 0.6071194999967702,
+      "warm_tool_seconds": [
+        0.011559699996723793,
+        0.01033629999437835,
+        0.010714300005929545,
+        0.01064839999889955,
+        0.010736600001109764
+      ],
+      "calculate_seconds": 2.8181495999888284,
+      "desktop_calculate_cpu_seconds": 0.28125,
+      "first_plot_seconds": 0.1380910000007134,
+      "peak_desktop_rss_bytes": 343015424,
+      "heartbeat_count": 265,
+      "maximum_gap_seconds": 0.16838380000262987,
+      "points": 1001,
+      "qt": "6.12.0",
+      "qt_backend": "offscreen"
+    },
+    {
+      "startup_seconds": 3.9596597000054317,
+      "cold_tool_seconds": 0.6378684999945108,
+      "warm_tool_seconds": [
+        0.01204019998840522,
+        0.01052749999507796,
+        0.011042699989047833,
+        0.010380599997006357,
+        0.00998299999628216
+      ],
+      "calculate_seconds": 2.7413175999972736,
+      "desktop_calculate_cpu_seconds": 0.203125,
+      "first_plot_seconds": 0.12508800000068732,
+      "peak_desktop_rss_bytes": 342487040,
+      "heartbeat_count": 261,
+      "maximum_gap_seconds": 0.13458880000689533,
+      "points": 1001,
+      "qt": "6.12.0",
+      "qt_backend": "offscreen"
+    }
+  ],
+  "median": {
+    "startup_seconds": 4.016715999998269,
+    "cold_tool_seconds": 0.6378684999945108,
+    "calculate_seconds": 2.8181495999888284,
+    "desktop_calculate_cpu_seconds": 0.21875,
+    "first_plot_seconds": 0.1380910000007134,
+    "peak_desktop_rss_bytes": 342487040,
+    "maximum_gap_seconds": 0.1389284999895608,
+    "warm_tool_seconds": 0.010714300005929545
+  }
+}

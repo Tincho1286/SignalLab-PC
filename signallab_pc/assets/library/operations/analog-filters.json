@@ -1,0 +1,203 @@
+{
+  "version": 1,
+  "field_sets": {
+    "analog-specification": {
+      "fields": {
+        "method": "Elegí la familia del prototipo continuo. La familia determina en qué bandas hay ondulación y cómo se comporta la transición y la fase.",
+        "amplitude_low": "Módulo positivo de referencia. En un rechazabanda analógico es la misma referencia para ambas bandas de paso.",
+        "tolerance_units": "Amplitud usa límites directos, fracción usa una proporción de la amplitud de paso y decibelios usa rizado y atenuación respecto de esa amplitud.",
+        "dp": "En amplitud usa A±δp. En fracción usa A(1±δp). En dB usa A·10^(±δp/20).",
+        "ds": "En amplitud es el máximo de módulo. En fracción es A·δs. En dB es A·10^(−As/20)."
+      },
+      "field_labels": {
+        "method": "Método",
+        "amplitude_low": "Amplitud deseada en paso",
+        "tolerance_units": "Unidad de las tolerancias",
+        "dp": "Variación de paso",
+        "ds": "Límite de rechazo"
+      }
+    }
+  },
+  "guides": [
+    {
+      "route": [
+        "course_tools",
+        "analog"
+      ],
+      "id": "analogico-butter",
+      "title": "Butterworth analógico",
+      "summary": "El prototipo Butterworth tiene una banda de paso monótona y máximamente plana en continua.",
+      "when": {
+        "method": "butter"
+      },
+      "band_specification": "analog",
+      "field_sets": [
+        "analog-specification"
+      ],
+      "blocks": [
+        [
+          "Relación matemática",
+          "Abs(H(I*w))^2 = 1/(1+(w/w_c)^(2*M))"
+        ],
+        [
+          "Características del prototipo",
+          "El prototipo Butterworth tiene una banda de paso monótona y máximamente plana en continua. El orden M fija la pendiente asintótica de rechazo."
+        ]
+      ],
+      "references": [
+        [
+          "MIT · Diseño de filtros continuos",
+          "https://ocw.mit.edu/courses/2-161-signal-processing-continuous-and-discrete-fall-2008/pages/study-materials/"
+        ]
+      ],
+      "procedure": "Elegí la familia y el tipo de banda. Cargá sus bordes positivos en rad/s y la amplitud de paso. Indicá la unidad antes de interpretar las tolerancias.",
+      "reading": "Leé el orden del prototipo y el orden final. Revisá los mínimos y máximos de cada banda y verificá la fase o retardo si forman parte de la especificación.",
+      "limits": "Las bandas están separadas por transiciones de anchura positiva. En pasa y rechaza banda el orden final duplica el orden del prototipo correspondiente.",
+      "example": "Pasabajos con fin de paso en 1 rad/s e inicio de rechazo en 10 rad/s. Ganancia 1, tolerancia de paso 0,1 y máximo de rechazo 0,2 en amplitud."
+    },
+    {
+      "route": [
+        "course_tools",
+        "analog"
+      ],
+      "id": "analogico-cheby1",
+      "title": "Chebyshev I analógico",
+      "summary": "El polinomio de Chebyshev T_M produce ondulación controlada en paso y caída monótona en rechazo.",
+      "when": {
+        "method": "cheby1"
+      },
+      "band_specification": "analog",
+      "field_sets": [
+        "analog-specification"
+      ],
+      "blocks": [
+        [
+          "Relación matemática",
+          "Abs(H(I*w))^2 = 1/(1+epsilon^2*T_M(w/w_p)^2)"
+        ],
+        [
+          "Características del prototipo",
+          "El polinomio de Chebyshev T_M produce ondulación controlada en paso y caída monótona en rechazo. El módulo se evalúa respecto de la amplitud objetivo."
+        ]
+      ],
+      "references": [
+        [
+          "MIT · Diseño de filtros continuos",
+          "https://ocw.mit.edu/courses/2-161-signal-processing-continuous-and-discrete-fall-2008/pages/study-materials/"
+        ]
+      ],
+      "procedure": "Elegí la familia y el tipo de banda. Cargá sus bordes positivos en rad/s y la amplitud de paso. Indicá la unidad antes de interpretar las tolerancias.",
+      "reading": "Leé el orden del prototipo y el orden final. Revisá los mínimos y máximos de cada banda y verificá la fase o retardo si forman parte de la especificación.",
+      "limits": "Las bandas están separadas por transiciones de anchura positiva. En pasa y rechaza banda el orden final duplica el orden del prototipo correspondiente.",
+      "example": "Pasabajos con fin de paso en 1 rad/s e inicio de rechazo en 10 rad/s. Ganancia 1, tolerancia de paso 0,1 y máximo de rechazo 0,2 en amplitud."
+    },
+    {
+      "route": [
+        "course_tools",
+        "analog"
+      ],
+      "id": "analogico-cheby2",
+      "title": "Chebyshev II analógico",
+      "summary": "La banda de paso es monótona.",
+      "when": {
+        "method": "cheby2"
+      },
+      "band_specification": "analog",
+      "field_sets": [
+        "analog-specification"
+      ],
+      "blocks": [
+        [
+          "Relación matemática",
+          "Abs(H(I*w))^2 = 1/(1+1/(epsilon^2*T_M(w_s/w)^2))"
+        ],
+        [
+          "Características del prototipo",
+          "La banda de paso es monótona. En rechazo hay oscilación acotada y mínimos asociados a ceros. La escala w_s se refiere al prototipo pasabajos."
+        ]
+      ],
+      "references": [
+        [
+          "MIT · Diseño de filtros continuos",
+          "https://ocw.mit.edu/courses/2-161-signal-processing-continuous-and-discrete-fall-2008/pages/study-materials/"
+        ]
+      ],
+      "procedure": "Elegí la familia y el tipo de banda. Cargá sus bordes positivos en rad/s y la amplitud de paso. Indicá la unidad antes de interpretar las tolerancias.",
+      "reading": "Leé el orden del prototipo y el orden final. Revisá los mínimos y máximos de cada banda y verificá la fase o retardo si forman parte de la especificación.",
+      "limits": "Las bandas están separadas por transiciones de anchura positiva. En pasa y rechaza banda el orden final duplica el orden del prototipo correspondiente.",
+      "example": "Pasabajos con fin de paso en 1 rad/s e inicio de rechazo en 10 rad/s. Ganancia 1, tolerancia de paso 0,1 y máximo de rechazo 0,2 en amplitud."
+    },
+    {
+      "route": [
+        "course_tools",
+        "analog"
+      ],
+      "id": "analogico-ellip",
+      "title": "Elíptico analógico",
+      "summary": "La función racional elíptica R_M permite ondulación en paso y rechazo.",
+      "when": {
+        "method": "ellip"
+      },
+      "band_specification": "analog",
+      "field_sets": [
+        "analog-specification"
+      ],
+      "blocks": [
+        [
+          "Relación matemática",
+          "Abs(H(I*w))^2 = 1/(1+epsilon^2*R_M(w)^2)"
+        ],
+        [
+          "Características del prototipo",
+          "La función racional elíptica R_M permite ondulación en paso y rechazo. Esta flexibilidad puede reducir el orden necesario para una misma transición."
+        ]
+      ],
+      "references": [
+        [
+          "MIT · Diseño de filtros continuos",
+          "https://ocw.mit.edu/courses/2-161-signal-processing-continuous-and-discrete-fall-2008/pages/study-materials/"
+        ]
+      ],
+      "procedure": "Elegí la familia y el tipo de banda. Cargá sus bordes positivos en rad/s y la amplitud de paso. Indicá la unidad antes de interpretar las tolerancias.",
+      "reading": "Leé el orden del prototipo y el orden final. Revisá los mínimos y máximos de cada banda y verificá la fase o retardo si forman parte de la especificación.",
+      "limits": "Las bandas están separadas por transiciones de anchura positiva. En pasa y rechaza banda el orden final duplica el orden del prototipo correspondiente.",
+      "example": "Pasabajos con fin de paso en 1 rad/s e inicio de rechazo en 10 rad/s. Ganancia 1, tolerancia de paso 0,1 y máximo de rechazo 0,2 en amplitud."
+    },
+    {
+      "route": [
+        "course_tools",
+        "analog"
+      ],
+      "id": "analogico-compare",
+      "title": "Comparar las cuatro familias clásicas",
+      "summary": "La comparación aplica iguales bandas y tolerancias a todas las familias.",
+      "when": {
+        "method": "compare"
+      },
+      "band_specification": "analog",
+      "field_sets": [
+        "analog-specification"
+      ],
+      "blocks": [
+        [
+          "Relación matemática",
+          "A_db = 20*log(Abs(H(j*w)), 10)"
+        ],
+        [
+          "Características del prototipo",
+          "La comparación aplica iguales bandas y tolerancias a todas las familias. Cada filtro se puede seleccionar y reutilizar con su propio orden y respuesta."
+        ]
+      ],
+      "references": [
+        [
+          "MIT · Diseño de filtros continuos",
+          "https://ocw.mit.edu/courses/2-161-signal-processing-continuous-and-discrete-fall-2008/pages/study-materials/"
+        ]
+      ],
+      "procedure": "Elegí la familia y el tipo de banda. Cargá sus bordes positivos en rad/s y la amplitud de paso. Indicá la unidad antes de interpretar las tolerancias.",
+      "reading": "Leé el orden del prototipo y el orden final. Revisá los mínimos y máximos de cada banda y verificá la fase o retardo si forman parte de la especificación.",
+      "limits": "Las bandas están separadas por transiciones de anchura positiva. En pasa y rechaza banda el orden final duplica el orden del prototipo correspondiente.",
+      "example": "Pasabajos con fin de paso en 1 rad/s e inicio de rechazo en 10 rad/s. Ganancia 1, tolerancia de paso 0,1 y máximo de rechazo 0,2 en amplitud."
+    }
+  ]
+}

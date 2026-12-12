@@ -30,48 +30,304 @@ class WorksheetControlContracts(DesktopSessionFixture):
         self.assertEqual(entry['status'],'done',entry.get('error'))
         return restore(sheet.state['results'][str(entry['cell'])])
 
-    def test_root_search_solves_a_draft_and_reuses_an_equation_with_provenance(self):
+    def test_root_commands_solve_and_reuse_an_equation_with_provenance(self):
         window, sheet = self.worksheet()
-        sheet.input.setPlainText('x^2 = 2')
-        sheet.root_button.click()
-        dialog = sheet.root_dialog
-        self.assertEqual(dialog.equation.toPlainText(), 'x^2 = 2')
-        self.assertTrue(dialog.initial.isHidden())
-        dialog.variable.clear()
-        dialog.calculate_button.click()
-        self.assertTrue(dialog.error.isVisible())
-        self.assertEqual(sheet.entries, [])
-        dialog.variable.setText('x')
-        dialog.calculate_button.click()
-        self.wait_for_calculation(window, timeout_ms=12000)
-        self.assertFalse(dialog.isVisible())
-        self.assertEqual(restore(sheet.state['results']['1']), sp.FiniteSet(-sp.sqrt(2), sp.sqrt(2)))
-        self.assertEqual(sheet.input.toPlainText(), 'x^2 = 2')
-
+        self.assertEqual(self.evaluation(window, sheet, 'solve_real(x^2=2,x)'),
+                         sp.FiniteSet(-sp.sqrt(2), sp.sqrt(2)))
         self.evaluation(window, sheet, 'z^2 + 1 = 0')
         parent = sheet.selected_entry()['result_id']
-        sheet.input.setPlainText('borrador')
-        sheet.root_from_result.trigger()
-        self.assertEqual((dialog.equation.toPlainText(), dialog.variable.text()), ('r2', 'z'))
-        dialog.method.setCurrentIndex(dialog.method.findData('solve'))
-        dialog.calculate_button.click()
+        sheet.command_button.click()
+        sheet.command_dialog.search.setText('resolver en complejos')
+        sheet.command_dialog.insert_button.click()
+        self.assertEqual(sheet.input.toPlainText(), 'solve(r2,z)')
+        QTest.keyClick(sheet.input, Qt.Key.Key_Return)
         self.wait_for_calculation(window, timeout_ms=12000)
         entry = sheet.selected_entry()
         self.assertEqual(restore(sheet.state['results']['3']), sp.FiniteSet(-sp.I, sp.I))
         self.assertEqual(window.project.dependencies()[entry['result_id']], (parent,))
-        self.assertEqual(sheet.input.toPlainText(), 'borrador')
-
-        sheet.input.setPlainText('cos(t)=t')
-        sheet.root_button.click()
-        dialog.method.setCurrentIndex(dialog.method.findData('nsolve'))
-        self.assertFalse(dialog.initial.isHidden())
-        self.assertEqual(dialog.variable.text(), 't')
-        dialog.initial.setText('pi/4')
-        dialog.calculate_button.click()
-        self.wait_for_calculation(window, timeout_ms=12000)
-        solution = restore(sheet.state['results']['4'])
+        solution = self.evaluation(window, sheet, 'nsolve(cos(t)=t,t,pi/4)')
         self.assertLess(abs(float(sp.cos(solution) - solution)), 1e-13)
         self.assertEqual(sheet.selected_entry()['answer']['result_status'], 'approximate')
+
+    def test_command_catalog_inserts_interval_and_multiplicity_searches(self):
+        window, sheet = self.worksheet()
+        sheet.input.setPlainText('sin(x)')
+        sheet.command_button.click()
+        sheet.command_dialog.search.setText('solve_in')
+        sheet.command_dialog.insert_button.click()
+        self.assertEqual(sheet.input.toPlainText(), 'solve_in(sin(x),x,a,b)')
+        self.assertEqual(self.evaluation(window, sheet, 'solve_in(sin(x),x,0,2*pi)'),
+                         sp.FiniteSet(0, sp.pi, 2*sp.pi))
+        sheet.input.setPlainText('(x-2)^3')
+        sheet.command_button.click()
+        sheet.command_dialog.search.setText('poly_roots')
+        sheet.command_dialog.insert_button.click()
+        command = sheet.input.toPlainText()
+        self.assertEqual(command, 'poly_roots((x-2)^3,x)')
+        self.assertEqual(self.evaluation(window, sheet, command), {sp.Integer(2): sp.Integer(3)})
+
+    def test_command_help_opens_the_selected_alias_and_keeps_the_cas_draft(self):
+        from signallab_pc.cas_reference import command_argument_locations
+        from signallab_pc.theory_panel import TheoryPanel
+
+        window, sheet = self.worksheet()
+        sheet.input.setPlainText('x^2-1')
+        sheet.command_button.click()
+        sheet.command_dialog.search.setText('arccosh')
+        with patch.object(TheoryPanel, 'open_chapter', autospec=True) as chapter:
+            sheet.command_dialog.help_button.click()
+        library = window.pages['menu', 'Biblioteca']
+        article, syntax = command_argument_locations()['arccosh']
+        self.assertEqual(library.selected_article_id, article)
+        self.assertIn('form:' + syntax, library.guide_anchors)
+        chapter.assert_called_with(library, 'form:' + syntax)
+        self.assertEqual(sheet.input.toPlainText(), 'x^2-1')
+        self.assertEqual(library.return_route, CAS_ROUTE)
+
+    def test_coefficients_and_phasors_are_reusable_from_the_cas_sheet(self):
+        from signallab_pc.symbolic import S
+
+        window,sheet=self.worksheet()
+        sheet.command_button.click()
+        sheet.command_dialog.search.setText('cos')
+        self.assertEqual(sheet.command_dialog.commands.currentItem().text(1),'cos(expr)')
+        sheet.command_dialog.search.setText('arccosh')
+        self.assertEqual(sheet.command_dialog.commands.currentItem().text(1),'acosh(x)')
+        sheet.command_dialog.reject()
+        sheet.input.setPlainText('2*s+1')
+        sheet.command_button.click()
+        sheet.command_dialog.search.setText('coeffs')
+        sheet.command_dialog.insert_button.click()
+        self.assertEqual(sheet.input.toPlainText(),'coeffs(2*s+1,x)')
+        self.assertEqual(self.evaluation(window,sheet,'coeffs(2*s+1,s)'),[2,1])
+        self.assertEqual(self.evaluation(window,sheet,'coeffs(s^2+2,s)'),[1,0,2])
+        first,second=(entry['result_id'] for entry in sheet.entries)
+        value=self.evaluation(window,sheet,'tf(r1,r2,s)')
+        self.assertEqual(sp.cancel(value-(2*S+1)/(S*S+2)),0)
+        self.assertCountEqual(window.project.dependencies()[sheet.selected_entry()['result_id']],(first,second))
+        self.assertEqual(self.evaluation(window,sheet,'exponential(1+i)'),1+sp.I)
+        self.assertIn('exp(',sheet.selected_entry()['answer']['text'])
+        self.assertEqual(self.evaluation(window,sheet,'rectangular(r4*conj(r4))'),2)
+
+    def test_z_command_reuses_the_bilateral_roc_in_desktop_tools(self):
+        from signallab_pc.result_expressions import send_expression
+        from signallab_pc.symbolic import N
+        window,sheet=self.worksheet()
+        source='(1/2)^n*Step(n)-2^n*Step(-n-1)'
+        sheet.input.setPlainText(source)
+        sheet.command_button.click()
+        sheet.command_dialog.search.setText('Z directa bilateral')
+        sheet.command_dialog.insert_button.click()
+        self.assertEqual(sheet.input.toPlainText(),f'z_transform({source},n,z)')
+        self.evaluation(window,sheet,sheet.input.toPlainText())
+        key=sheet.selected_entry()['result_id']
+        solved=self.evaluation(window,sheet,'inverse_z_transform(r1,z,n)')
+        self.assertEqual(solved.subs(N,-2),-sp.Rational(1,4))
+        self.assertEqual(solved.subs(N,2),sp.Rational(1,4))
+        send_expression(window,key,'inverse')
+        panel=window.pages[ROUTES['transform_lab','z']].panel
+        self.assertEqual(panel.mode.currentIndex(),1)
+        self.assertEqual(panel.roc.currentIndex(),2)
+        self.assertEqual(panel.radius.text(),'1.25')
+        send_expression(window,key,'system')
+        system=window.pages[ROUTES['system_analysis',0]].panel
+        self.assertEqual(system.roc_choice.currentIndex(),2)
+        self.assertEqual(system.roc_radius.text(),'1.25')
+
+    def test_cas_dft_reuses_centered_bins_in_desktop_idft(self):
+        from signallab_pc.model import Signal
+        window,sheet=self.worksheet()
+        source=Signal([2-1j,3,-1],-4,metadata={'sample_rate_hz':16.,'time_start_s':-.25})
+        key=window.publish(source,operation='Entrada DFT')
+        send_to_cas(window,key)
+        self.wait_for_calculation(window)
+        self.evaluation(window,sheet,'dft(r1,5)')
+        spectrum_id=sheet.selected_entry()['result_id']
+        sheet.update_numeric_actions()
+        next(action for action in sheet.numeric_actions if action.text()=='DFT inversa').trigger()
+        self.wait_for_calculation(window)
+        route=ROUTES['basic','idft']
+        self.assertEqual(window.current_operation,route)
+        page=window.pages[route]
+        spectrum=page.first.loaded
+        self.assertEqual(window.project.dependencies()[page.first.loaded_reference_id],(spectrum_id,))
+        self.assertEqual(spectrum.metadata['dft_order'],'centered')
+        self.assertEqual(spectrum.metadata['input_clock']['sample_rate_hz'],16.)
+        self.assertFalse(page.restore_dft_origin.isHidden())
+        window.calculate_active()
+        self.wait_for_calculation(window)
+        result=page.basic_result.result
+        np.testing.assert_allclose(result.values,[2-1j,3,-1,0,0],atol=2e-14)
+        self.assertEqual((result.origin,result.metadata['time_start_s']),(-4,-.25))
+
+    def test_correlation_command_reuses_the_lag_formula_as_a_continuous_signal(self):
+        from signallab_pc.continuous_expression import sample_continuous
+        from signallab_pc.result_expressions import expression_result
+
+        window, sheet = self.worksheet()
+        pulse = 'Step(t)-Step(t-1)'
+        sheet.input.setPlainText(pulse)
+        sheet.command_button.click()
+        sheet.command_dialog.search.setText('Correlación continua bilateral')
+        sheet.command_dialog.insert_button.click()
+        self.assertEqual(sheet.input.toPlainText(),f'correlate({pulse},y,t)')
+        self.evaluation(window,sheet,f'correlate({pulse},{pulse},t)')
+        key = sheet.selected_entry()['result_id']
+        self.assertEqual(expression_result(window.project.get(key)).variable,'tau')
+        sheet.send_result('continuous')
+        page = window.pages[ROUTES['basic','generate']]
+        self.assertEqual(window.current_operation,ROUTES['basic','generate'])
+        self.assertEqual(page.source_domain.currentIndex(),1)
+        self.assertEqual(page.first._expression_origin[1],key)
+        samples = sample_continuous(page.first.expression.text(),-1,.5,5)
+        np.testing.assert_allclose(samples.values,[0,.5,1,.5,0])
+
+    def test_transfer_command_handoff_loads_the_exact_digital_model(self):
+        from signallab_pc.symbolic import Z,parse
+
+        error = self.enterContext(patch('signallab_pc.runtime_diagnostics.report_error'))
+        window,sheet = self.worksheet()
+        sheet.command_button.click()
+        sheet.command_dialog.search.setText('Transferencia discreta por coeficientes')
+        sheet.command_dialog.insert_button.click()
+        self.assertEqual(sheet.input.toPlainText(),'tf([b0,b1],[a0,a1],z)')
+        value = self.evaluation(window,sheet,'tf([1],[1,-1/2],z)')
+        key = sheet.selected_entry()['result_id']
+        self.assertEqual(value,2*Z/(2*Z-1))
+        sheet.send_result('digital')
+        route = ROUTES['system_analysis',0]
+        panel = window.pages[route].panel
+        self.assertEqual(window.current_operation,route)
+        self.assertEqual(panel.domain.currentIndex(),1)
+        self.assertEqual(panel.roc_choice.currentIndex(),3)
+        self.assertEqual(panel.input_id,key)
+        self.assertEqual(sp.cancel(parse(panel.transfer_formula.text())-value),0)
+        window.calculate_active()
+        self.wait_for_calculation(window)
+        error.assert_not_called()
+
+    def test_state_model_from_cas_reaches_the_state_workbench_with_its_clock(self):
+        error=self.enterContext(patch('signallab_pc.runtime_diagnostics.report_error'))
+        window,sheet=self.worksheet()
+        self.evaluation(window,sheet,'tf2ss(z/(z-1/2),z,1/8)')
+        root=sheet.selected_entry()['result_id']
+        sheet.update_numeric_actions()
+        next(action for action in sheet.numeric_actions if action.text()=='Analizar espacio de estados').trigger()
+        self.wait_for_calculation(window)
+        error.assert_not_called()
+        route=ROUTES['state_space','analysis']
+        self.assertEqual(window.current_operation,route)
+        panel=window.pages[route].panel
+        model=panel.read_model()
+        self.assertEqual(model.dt,.125)
+        np.testing.assert_allclose([model.A.item(),model.B.item(),model.C.item(),model.D.item()],[.5,1,.5,1])
+        self.assertEqual(window.project.dependencies()[panel.model_parent],(root,))
+        window.calculate_active()
+        self.wait_for_calculation(window)
+        error.assert_not_called()
+
+    def test_recurrence_handoff_uses_the_first_valid_sample(self):
+        from signallab_pc.result_expressions import send_expression
+        from signallab_pc.validation import FieldError
+
+        window,sheet=self.worksheet()
+        self.evaluation(window,sheet,'recurrence([1,-1/2],1,4,[4])')
+        key=sheet.selected_entry()['result_id']
+        sheet.send_result('discrete')
+        page=window.pages[ROUTES['basic','generate']]
+        self.assertEqual(page.first.origin.text(),'4')
+        page.first.count.setText('3')
+        signal=page.first.read(register=False)
+        np.testing.assert_allclose(signal.values,[3,2.5,2.25])
+        page.first.origin.setText('3')
+        with self.assertRaisesRegex(FieldError,'queda fuera del dominio'):
+            page.first.read(register=False)
+        send_expression(window,key,'direct')
+        panel=window.pages[ROUTES['transform_lab','z']].panel
+        self.assertEqual(panel.lower.text(),'4')
+        self.assertEqual(panel.upper.text(),'oo')
+        panel.lower.setText('-oo')
+        with self.assertRaisesRegex(FieldError,'definida desde n=4'):
+            panel.validate_fields()
+
+    def test_desktop_ode_keeps_the_forcing_reference_and_solution_domain(self):
+        from signallab_pc.cas_transfer import payload
+        from signallab_pc.symbolic import T
+
+        error=self.enterContext(patch('signallab_pc.runtime_diagnostics.report_error'))
+        window,sheet=self.worksheet()
+        self.evaluation(window,sheet,'exp(-t)')
+        parent=sheet.selected_entry()['result_id']
+        route=ROUTES['symbolic',4]
+        window.open_tool(route)
+        page=window.pages[route]
+        panel=page.panel
+        with patch.object(window,'choose_record',return_value=parent):
+            panel.expression._expression_import.click()
+        panel.coefficients.setText('1, 1')
+        panel.initial.setText('0')
+        window.calculate_active()
+        self.wait_for_calculation(window)
+        error.assert_not_called()
+        key=page.context.output.result_ids[0]
+        self.assertEqual(window.project.dependencies()[key],(parent,))
+        exported=payload(window.project.get(key))
+        self.assertEqual(restore(exported['encoded']),T*sp.exp(-T)*sp.Heaviside(T))
+        self.assertEqual(restore(exported['domain_condition']),sp.Symbol('t')>=0)
+
+    def test_laplace_command_and_desktop_inverse_reuse_the_selected_interpretation(self):
+        from signallab_pc.result_expressions import send_expression
+        from signallab_pc.symbolic import S,T
+
+        error = self.enterContext(patch('signallab_pc.runtime_diagnostics.report_error'))
+        window, sheet = self.worksheet()
+        source = 'exp(-t)*Step(t)+exp(2*t)*Step(-t)'
+        sheet.input.setPlainText(source)
+        sheet.command_button.click()
+        sheet.command_dialog.search.setText('Laplace bilateral')
+        sheet.command_dialog.insert_button.click()
+        command = sheet.input.toPlainText()
+        self.assertEqual(command,f'laplace({source},t,s,bilateral)')
+        transform = self.evaluation(window,sheet,command)
+        self.assertEqual(transform,1/(S+1)+1/(2-S))
+        parent = sheet.selected_entry()['result_id']
+        send_expression(window,parent,'inverse')
+        panel = window.pages[ROUTES['transform_lab','laplace']].panel
+        self.assertEqual(panel.interpretation.currentIndex(),1)
+        self.assertEqual(panel.laplace_roc.currentIndex(),2)
+        self.assertEqual(panel.sigma.text(),'1/2')
+        window.calculate_active()
+        self.wait_for_calculation(window)
+        error.assert_not_called()
+        request,result,key,_,_ = panel.records[panel.record_key()]
+        self.assertEqual(request['sigma'],'1/2')
+        self.assertEqual(restore(result['cas_encoded']),sp.exp(-T)*sp.Heaviside(T)+sp.exp(2*T)*sp.Heaviside(-T))
+        self.assertEqual(window.project.dependencies()[key],(parent,))
+        window.open_cas()
+        self.evaluation(window,sheet,'laplace(Dirac(t),t,s)')
+        send_expression(window,sheet.selected_entry()['result_id'],'inverse')
+        self.assertEqual(panel.interpretation.currentIndex(),0)
+
+    def test_cas_discrete_series_handoff_keeps_the_synthesis_mode(self):
+        error=self.enterContext(patch('signallab_pc.runtime_diagnostics.report_error'))
+        window,sheet=self.worksheet()
+        self.evaluation(window,sheet,'dfs([1+i,2,-3],-5)')
+        sheet.update_numeric_actions()
+        next(action for action in sheet.numeric_actions if action.text()=='Reconstruir serie discreta').trigger()
+        self.wait_for_calculation(window)
+        error.assert_not_called()
+        route=ROUTES['fourier',5]
+        self.assertEqual(window.current_operation,route)
+        page=window.pages[route]
+        self.assertEqual(page.series_operation.currentIndex(),1)
+        record=page.context.source.loaded
+        self.assertEqual(record.metadata['input_origin'],-5)
+        window.calculate_active()
+        self.wait_for_calculation(window)
+        error.assert_not_called()
+        result=page.panel.result
+        np.testing.assert_allclose(result.values,[1+1j,2,-3],atol=2e-14)
+        self.assertEqual(result.origin,-5)
 
     def test_matrix_from_cas_reaches_the_solver_and_roundtrips_as_approximate(self):
         window,sheet=self.worksheet()

@@ -10,9 +10,23 @@ def coordinate_domain(variable):
 def remember(state,cell,context):
     state.setdefault('result_contexts',{})[str(cell)]=deepcopy(context)
 
-def imported(data,value,notices):
+def imported(data,value,notices,*,encoded=None):
     from .cas_system_context import imported as imported_system
     context=imported_system(data,value,notices)
+    if data.get('kind')=='states':
+        from .cas_states import describe
+        context['state_record']=describe(value,data.get('period'),data.get('name','Modelo de estados importado'),encoded=encoded)
+    elif data.get('state_record'):
+        from .cas_states import matching_record
+        record=matching_record(value,[data],encoded=encoded)
+        if record is not None:context['state_record']=record
+    if isinstance(value,sp.MatrixBase) and data.get('sample_record'):
+        from .cas_dft import bind_record,matching_record
+        if data.get('kind')=='samples':
+            context['sample_record']=bind_record(value,data['sample_record'],encoded=encoded)
+        else:
+            record=matching_record(value,[data],encoded=encoded)
+            if record is not None:context['sample_record']=record
     condition=sp.true
     if data.get('domain_condition'):
         from .cas_engine import restore
@@ -31,18 +45,44 @@ def imported(data,value,notices):
     condition=frequency_condition(condition)
     unit=data.get('frequency_units','')
     if unit not in ('','rad/s','rad/muestra','incompatible'):return context
-    return {**context,**dict(frequency_units=unit,coordinate_variable='w',frequency_condition=str(condition),
+    result={**context,**dict(frequency_units=unit,coordinate_variable='w',frequency_condition=str(condition),
                               origin_conditions=list(notices),context_rewrite=not (condition.has(sp.Contains) or any(s.name!='w' for s in condition.free_symbols)))}
+    if unit=='rad/s':
+        provenance=data.get('provenance') or {}
+        pair=data.get('periodic_fourier_pair')
+        if pair or provenance.get('periodic_fourier_source'):
+            from .cas_engine import encode
+            spectrum=encode(value)
+            if isinstance(pair,dict) and pair.get('spectrum')==spectrum and isinstance(pair.get('signal'),str):
+                result['periodic_fourier_pair']=pair
+            elif provenance.get('periodic_fourier_source'):
+                original=provenance.get('input_definition',{}).get('encoded_expression')
+                if isinstance(original,str):
+                    result['periodic_fourier_pair']={'signal':original,'spectrum':spectrum}
+    return result
 
-def combine(calculator,value,source,notices):
+def combine(calculator,value,source,notices,*,encoded=None):
     from .cas_system_context import combine as combine_system
     context=frequency_context(calculator,value,source,notices)
+    if isinstance(value,(tuple,list,sp.Tuple)):
+        from .cas_states import matching_record
+        record=matching_record(value,calculator.contexts,encoded=encoded)
+        if record is not None:context['state_record']=record
+    if isinstance(value,sp.MatrixBase):
+        from .cas_dft import matching_record
+        record=matching_record(value,calculator.contexts,encoded=encoded)
+        if record is not None:context['sample_record']=record
     if not context and isinstance(value,sp.Expr):
         axes={c.get('coordinate_variable') for c in calculator.contexts}&{'n','k','t','tau'}
         axes-=calculator.removed_coordinates
         if len(axes)==1 and {s.name for s in value.free_symbols}<=axes:
             context['coordinate_variable']=axes.pop()
-    return {**context,**combine_system(calculator,value,notices)}
+    system=combine_system(calculator.contexts,value,notices)
+    origin=system.get('system_context',{})
+    axis={'analog':'s','digital':'z'}.get(origin.get('domain'))
+    if origin.get('preserved') and any(c.get('coordinate_variable')==axis for c in calculator.contexts):
+        context.setdefault('coordinate_variable',axis)
+    return {**context,**system}
 
 
 def frequency_context(calculator,value,source,notices):
@@ -59,9 +99,17 @@ def frequency_context(calculator,value,source,notices):
         notices.append('Los resultados de origen usan unidades de frecuencia incompatibles. No se asigna una unidad común ni se convierte la frecuencia automáticamente.')
         return dict(frequency_units='incompatible',coordinate_variable='w',origin_conditions=original)
     condition=frequency_condition(condition)
-    return dict(frequency_units=next(iter(units)) if units else '',coordinate_variable='w',
+    result=dict(frequency_units=next(iter(units)) if units else '',coordinate_variable='w',
                 frequency_condition=str(condition),origin_conditions=original,
                 context_rewrite=not bool(symbols-{'w'} or condition.has(sp.Contains)))
+    for context in contexts:
+        pair=context.get('periodic_fourier_pair')
+        if isinstance(pair,dict):
+            from .cas_engine import encode
+            if pair.get('spectrum')==encode(value):
+                result['periodic_fourier_pair']=pair
+                break
+    return result
 
 def frequency_condition(condition):
     from .symbolic import W

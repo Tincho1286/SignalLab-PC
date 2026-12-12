@@ -2,10 +2,15 @@
 
 import sympy as sp
 
+from .algebraic_carriers import exponential_expansion
+
 
 def _exponential_terms(value, variable):
-    terms = []
-    for term in sp.Add.make_args(sp.expand(value.rewrite(sp.exp))):
+    expanded = exponential_expansion(value, variable)
+    if expanded is None:
+        return None
+    terms = {}
+    for term in sp.Add.make_args(expanded):
         if term == 0:
             continue
         amplitude, varying = term.as_independent(variable, as_Add=False)
@@ -26,9 +31,26 @@ def _exponential_terms(value, variable):
         phase = sp.expand(exponent - slope * variable)
         if phase.has(variable):
             return None
-        coefficient = sp.simplify(amplitude * sp.exp(phase))
-        terms.append((slope,coefficient))
-    return terms
+        coefficient = amplitude * sp.exp(phase)
+        terms[slope] = terms.get(slope, sp.S.Zero) + coefficient
+    return [(slope, coefficient) for slope, weight in terms.items()
+            if (coefficient := sp.simplify(weight)).is_zero is not True]
+
+
+def discrete_tones(value, index):
+    """Combine equivalent frequencies before using a discrete tone table."""
+    terms = _exponential_terms(value, index)
+    if terms is None:
+        return None
+    weights = {}
+    for rate, weight in terms:
+        frequency = sp.simplify(rate/sp.I)
+        if frequency.is_real is not True or frequency.free_symbols:
+            return None
+        frequency = sp.simplify(sp.Mod(frequency+sp.pi, 2*sp.pi)-sp.pi)
+        weights[frequency] = weights.get(frequency, sp.S.Zero) + weight
+    return [(frequency, coefficient) for frequency, weight in weights.items()
+            if (coefficient := sp.simplify(weight)).is_zero is not True]
 
 
 def harmonic_power(value, variable, *, tail=0):

@@ -1,0 +1,63 @@
+{
+  "source": {
+    "commit": "cb09cff6a6416602b51e88d9f448f1c9c153dbf2",
+    "patch_sha256": "098d2e33b1b69c4f93c03f193f188903fe2b0c0ecf7baa3d1dae342a07074419",
+    "untracked_source": {}
+  },
+  "backend": "offscreen",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "python": "3.14.10",
+  "scope": "Desktop execution and publication smoke audit; individual mathematical oracles remain required.",
+  "counts": {
+    "records-delivered": 1
+  },
+  "cases": [
+    {
+      "route": [
+        "course_tools",
+        "iir"
+      ],
+      "case": "iir-impulse",
+      "conditions": {
+        "method": "impulse"
+      },
+      "open_ms": 609.61,
+      "calculate_ms": 194.65,
+      "largest_gap_ms": 133.17,
+      "records": [
+        {
+          "kind": "system",
+          "title": "Conversión impulse",
+          "operation": "IIR por especificaciones",
+          "parents": 0,
+          "domain": "digital",
+          "numerator": 20,
+          "denominator": 20
+        },
+        {
+          "kind": "system",
+          "title": "Prototipo Butterworth analógico",
+          "operation": "IIR por especificaciones",
+          "parents": 0,
+          "domain": "analog",
+          "numerator": 1,
+          "denominator": 20
+        },
+        {
+          "kind": "calculation",
+          "title": "IIR por especificaciones",
+          "operation": "Informe de IIR por especificaciones",
+          "parents": 2
+        }
+      ],
+      "outcome": "records-delivered",
+      "figure_before_open": {
+        "axes": 3,
+        "window": false
+      },
+      "figure_open_ms": 497.09,
+      "figure_axes": 3,
+      "alerts": []
+    }
+  ]
+}

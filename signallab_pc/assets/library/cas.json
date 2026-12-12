@@ -7,7 +7,7 @@
     ],
     [
       "Tu primer cálculo",
-      "Escribí una expresión y presioná Enter o Evaluar. Por ejemplo, factor(x^2-4) devuelve (x-2)*(x+2). La entrada queda numerada y su salida recibe una referencia, como r1. Para editar una entrada, hacé clic en su número. Al evaluarla se agrega un cálculo nuevo.\n\nMayús+Enter agrega una línea. Ctrl+↑/↓ recupera entradas para editarlas. Ir a un cálculo lleva a una celda de la hoja y permite seleccionar su resultado mientras conservás el borrador."
+      "Escribí una expresión y presioná Enter o Evaluar. Por ejemplo, factor(x^2-4) devuelve (x-2)*(x+2). La hoja distingue la entrada In [1] de su salida r1. Para editar una entrada, hacé clic en su etiqueta. Al evaluarla se agrega un cálculo nuevo.\n\nMayús+Enter agrega una línea. Ctrl+↑/↓ recupera entradas para editarlas. Ir a un cálculo lleva a una celda de la hoja y permite seleccionar su resultado mientras conservás el borrador."
     ],
     [
       "Operar sobre un resultado",
@@ -15,7 +15,15 @@
     ],
     [
       "Cómo escribir números y expresiones",
-      "Usá x^2 para potencias, 2*x para multiplicación y 2+3*i para complejos. También se admiten 2x y (x+1)(x-1), pero xy es un nombre único, no x*y. Las constantes pi y e tienen sus significados habituales, y las funciones trigonométricas reciben radianes.\n\nPara una igualdad usá x^2=1. Para guardar un valor usá :=, como a:=2. Esta diferencia evita confundir una ecuación que querés resolver con una definición que querés conservar."
+      "Usá x^2 o x**2 para potencias, 2*x para multiplicación y 2+3*i para complejos. Se admiten productos implícitos como 2x y (x+1)(x-1). Escribí x*y cuando quieras multiplicar dos símbolos. xy se interpreta como un solo nombre. Las funciones trigonométricas reciben radianes.\n\nPara una igualdad usá x^2=1, x^2==1 o eq(x^2,1). Para guardar un valor usá :=, como a:=2. Esta diferencia evita confundir una ecuación que querés resolver con una definición que querés conservar."
+    ],
+    [
+      "Operadores, condiciones y estructuras",
+      "Las operaciones +, −, *, / y ^ conservan la precedencia habitual. Agrupá con paréntesis cuando quieras cambiarla. El operador % calcula el resto módulo. Por ejemplo, −7 % 3 devuelve 2. Las comparaciones <, <=, =, !=, >= y > construyen condiciones. Podés escribir 0 <= x < 2 para combinar dos comparaciones.\n\nUsá and, or y not para combinar condiciones. Con paréntesis también se admiten (x>=0) & (x<2), (x<0) | (x>1) y ~(x>0). No uses los operadores binarios sin paréntesis alrededor de las comparaciones. En una función por tramos, el CAS toma el primer tramo cuya condición es verdadera.\n\nLos corchetes crean listas y los paréntesis con comas crean tuplas. {1,2} crea un conjunto finito. {x:2,y:3} asocia cada clave a un valor y es útil en sustituciones simultáneas. Los accesos a listas y matrices empiezan en cero, como A[0,1] para la segunda columna de la primera fila. Sobre un resultado con claves, como un diccionario de raíces, usá la clave que devuelve el comando."
+    ],
+    [
+      "Constantes y dominios",
+      "pi (o π) es π. e es la constante de Euler. i y j representan la unidad imaginaria. true y false sirven para condiciones y ramas por defecto.\n\nUsá oo, infinity o ∞ para infinito positivo y anteponé un signo negativo para el límite inferior infinito. zoo representa infinito complejo. nan representa un valor indefinido.\n\nreals, complexes e integers representan ℝ, ℂ y ℤ. naturals empieza en 1 y naturals0 incluye 0. emptyset representa el conjunto vacío. EulerGamma es la constante de Euler–Mascheroni. Catalan, GoldenRatio y TribonacciConstant representan otras constantes exactas. Elegí approx para consultar sus decimales."
     ],
     [
       "Exactitud y decimales",
@@ -38,12 +46,56 @@
       "simplify(expr) busca una forma más sencilla, expand(expr) desarrolla productos y factor(expr) busca factores. Para reunir fracciones usá together(expr). Con apart(expr,x) podés separarlas en fracciones parciales. Buscá cualquiera de estas opciones en Comandos para insertar su plantilla.\n\nsubst(expr,x,valor) reemplaza una variable. Para varios reemplazos simultáneos usá subst(expr,{x:valor,y:valor}). También se admite subst(expr,x=valor)."
     ],
     [
+      "Polinomios y coeficientes",
+      "collect(p,x) agrupa las potencias de x, coeff(p,x,k) extrae el coeficiente de x elevado a k y coeffs(p,x) devuelve el vector completo en orden descendente. Las potencias ausentes conservan su cero. Por ejemplo, s^2+2 tiene el vector [1,0,2], que podés usar al definir H(s). Para potencias de z inversa, podés usar q como variable que representa z^(-1) y tener en cuenta que tf espera los coeficientes desde la potencia cero.\n\npoly_div(p,d,x) devuelve [cociente,resto]. Se cumple p=d·cociente+resto. Si el coeficiente principal de d depende de parámetros, la hoja conserva la condición de que sea distinto de cero. Volvé a calcular al elegir valores que cambien el grado."
+    ],
+    [
+      "Números complejos y fasores",
+      "Usá rectangular(expr) para ver las partes real e imaginaria combinadas, polar(expr) para obtener [módulo,fase] y exponential(expr) para ver el mismo número en forma exponencial. La fase principal se expresa en radianes, en el intervalo (−π, π]. Para el número cero la fase queda indefinida. Usá from_polar(módulo,fase) para reconstruir un complejo a partir de un módulo real no negativo y una fase real. La hoja conserva las condiciones cuando alguno de esos datos es simbólico."
+    ],
+    [
       "Qué significa declarar un supuesto",
       "Un símbolo libre no se supone real ni positivo automáticamente. Por eso sqrt(x^2) no se reemplaza siempre por x. assume(x,real) permite obtener abs(x), mientras que assume(x>0) permite obtener x.\n\nTambién podés declarar assume(n,integer) o usar las propiedades complex, positive, negative, nonnegative, nonpositive, nonzero y zero. En esta lista, nonzero significa real no nulo; la condición x!=0 no exige por sí sola que x sea real."
     ],
     [
       "Señales periódicas",
       "Podés usar Repeat(n,n,4), RepeatSamples(n,0,(1,3,2)), PulseTrain(n-1,5,2) e ImpulseTrain(t-1,4). Usá n para índices discretos y t para tiempo continuo. La hoja conserva una Dirac continua como distribución. En los resultados de Fourier o Laplace, Usar espectro en… abre el análisis correspondiente y Enviar a CAS lleva la fórmula a esta hoja."
+    ],
+    [
+      "Fourier y DTFT desde la hoja",
+      "Escribí el comando en una celda o insertalo desde Comandos → Fourier y DTFT. Usá t para el tiempo continuo, n para el índice entero y w para la frecuencia angular. Fourier trabaja en rad/s y DTFT en rad/muestra. La hoja conserva esas unidades al guardar el espectro como rN. Para invertirlo, pasá esa referencia a la inversa correspondiente.\n\nLa transformada continua usa todo el eje temporal. Definí los recortes con un escalón o una expresión por tramos con valor cero fuera del soporte. En DTFT podés indicar explícitamente un primer y un último índice. La inversa de DTFT integra un período entre −π y π."
+    ],
+    [
+      "Espacio de estados",
+      "Usá ss(A,B,C,D) para definir un modelo continuo y ss(A,B,C,D,T) para uno discreto. La hoja guarda las cuatro matrices y el período del modelo discreto. Para recuperar las matrices por separado usá rN[0] para A, rN[1] para B, rN[2] para C y rN[3] para D. Desde Usar resultado en… podés abrir un modelo con coeficientes numéricos en Análisis o Simulación de estados.\n\nss2tf(rN,entrada,salida) calcula la transferencia del canal con estado inicial nulo. Los canales comienzan en 1. Para un modelo con una entrada y una salida podés omitir esos números. tf2ss construye una realización causal a partir de una transferencia propia y conserva su período cuando ya está registrado. Algunos modos internos pueden quedar fuera de la transferencia de un canal. Para estudiar todos los autoespacios del modelo, usá eigenvectors(A)."
+    ],
+    [
+      "Ecuaciones diferenciales y en diferencias",
+      "Usá ode_solve(a,f,iniciales) para resolver una ecuación lineal de coeficientes constantes desde t=0. Los coeficientes empiezan por el término y(t) y siguen por las derivadas. Los datos iniciales son los valores en 0−. Para obtener el valor de arranque de la respuesta ordinaria, calculá el límite por la derecha. Un impulso en t=0 puede producir un salto.\n\nUsá recurrence(a,f,n0,historial) para resolver una ecuación discreta desde n0. Ingresá los valores anteriores del más reciente al más antiguo. Si omitís el historial se parte de reposo. La fórmula de salida conserva el primer instante o índice válido al reutilizarse."
+    ],
+    [
+      "Sistemas lineales invariantes en el tiempo",
+      "Usá tf(b,a,s) para armar H(s) con coeficientes en potencias descendentes de s. En tf(b,a,z), el primer coeficiente acompaña z⁰ y los siguientes a z⁻¹, z⁻² y así sucesivamente. También podés escribir la fórmula directamente en los comandos de análisis.\n\npoles y zeros_of devuelven las raíces y sus multiplicidades en la fracción reducida. bibo verifica estabilidad entrada–salida. impulse_response y step_response devuelven una expresión en t o n. Si la referencia tiene una región de convergencia (ROC) guardada, los comandos la usan. Para elegirla explícitamente, usá right, left, una recta σ en s o un radio positivo en z. En la respuesta al escalón, la ROC de H debe compartir una región con la del escalón a partir de cero."
+    ],
+    [
+      "Convolución y correlación",
+      "Usá convolve(x,h,t) para convolucionar dos expresiones causales. Con bilateral como cuarto argumento, el soporte se toma de las fórmulas. Escribí correlate(x,y,t) para obtener la correlación bilateral en el retardo tau. Con un período común T como cuarto argumento se integra un ciclo. Ambas correlaciones aplican el conjugado a la segunda señal y conservan la integral sin normalizar.\n\nUsá convolve_samples o correlate_samples con dos registros discretos. Cada lista comienza en n=0. Las referencias a registros conservan sus índices iniciales y, cuando ambos tienen un reloj compatible, la escala temporal. El cálculo usa doble precisión."
+    ],
+    [
+      "Transformada de Laplace",
+      "Usá laplace(señal,t,s) para integrar desde 0−, incluyendo el peso completo de un impulso en t=0. Agregá bilateral como cuarto argumento para integrar en ambos semiejes. El resultado muestra la región de convergencia en el plano s.\n\nAl invertir inverse_laplace(r1,s,t) se recupera la interpretación guardada. Para una fórmula nueva, el valor predeterminado es unilateral. Elegí right para una ROC a la derecha de todos los polos, left para una a la izquierda o ingresá un número real σ para elegir la franja que lo contiene. Si σ coincide con la parte real de un polo, elegí otro valor."
+    ],
+    [
+      "Transformada Z y soporte",
+      "La directa suma x[n]·z^(−n) y guarda su región de convergencia (ROC). Podés limitar la secuencia a un intervalo de índices, con valor cero por fuera. Si omitís el intervalo, la suma es bilateral. Usá Step o una definición por tramos para indicar las colas que realmente existen.\n\nLa misma fórmula X(z) puede corresponder a secuencias diferentes. Al invertir una referencia rN se usa la ROC de origen, si está determinada. Con una fórmula nueva, indicá right para la región exterior a los polos, left para la interior o un radio positivo dentro del anillo. Para un polinomio de Laurent, como 1−18/z, hay una única secuencia finita y podés omitir la ROC."
+    ],
+    [
+      "DFT e IDFT con registros finitos",
+      "Escribí dft([1,2,3,4]) para transformar cuatro muestras. La salida tiene dos columnas, índice k centrado y coeficiente complejo X[k]. La frecuencia angular del bin es 2πk/N en rad/muestra. El cálculo utiliza el motor numérico de la aplicación con doble precisión.\n\nSi el resultado quedó como r1, escribí idft(r1) para ver el índice n y la muestra reconstruida. Para ingresar los coeficientes directamente como lista, empezá por k=0 y seguí hasta k=N−1. La inversa divide por N. Un registro completo conserva la referencia de fase y el reloj que tenía al guardarse.\n\nDesde Usar resultado en… podés abrir un espectro en DFT inversa o una secuencia reconstruida en DFT directa para graficarla y continuar el análisis."
+    ],
+    [
+      "Series de Fourier",
+      "Usá fourier_coefficient(señal,t,k) para obtener la fórmula de c[k] o reemplazá k por un entero para calcular un armónico. El período T se detecta cuando la expresión lo permite. Podés indicar T y t0 para analizar el tramo que empieza en t0 y dura T segundos. La fase está referida a t=0. Un impulso en el inicio del período aporta su peso completo y el del extremo final se cuenta en el siguiente período.\n\nCon fourier_series(señal,t,K) se reconstruye la suma de los índices −K a K. En tiempo discreto, dfs transforma un período completo de muestras e idfs lo reconstruye. Los coeficientes de dfs incluyen el factor 1/N, donde N es la cantidad de muestras de un período."
     ],
     [
       "Cómo cambiar o quitar supuestos",
@@ -71,7 +123,15 @@
     ],
     [
       "Resolver ecuaciones",
-      "Abrí Raíces en el CAS, ingresá la ecuación y elegí la incógnita. También podés elegir Operar resultado → Buscar raíces para usar una fórmula o ecuación anterior. Si ingresás una expresión, el CAS la iguala a cero.\n\nSoluciones reales usa solve_real y entrega, por ejemplo, ±√2 para x² = 2. Soluciones complejas usa solve y obtiene ±i para z² + 1 = 0. Ambos modos respetan el dominio de la fórmula y los supuestos declarados. Un conjunto vacío indica que no hay soluciones en ese dominio. Un conjunto condicional conserva lo que queda por resolver.\n\nAproximación numérica usa nsolve y pide un valor inicial. Con cos(x) = x y valor inicial 1 se obtiene x ≈ 0,7390851332. Cada búsqueda numérica devuelve una raíz local. Para varias ecuaciones usá solve([x+y=3,x-y=1],[x,y]) o linsolve si el sistema es lineal."
+      "Escribí la búsqueda en una celda o insertá su plantilla desde Comandos. Cuando pasás una expresión, el CAS busca dónde vale cero. También se admite una igualdad a la derecha de =. Para usar una ecuación anterior, pasá su referencia como primer argumento, por ejemplo solve(r2,z). La incógnita debe estar libre. Si ya le asignaste un valor, liberala con purge antes de resolver.\n\nsolve busca en los complejos por defecto. Con solve(z^2+1=0,z) se obtienen dos raíces, ±i. solve_real limita la búsqueda a los reales y también admite desigualdades de una incógnita. Por ejemplo, solve_real(x^2<4,x) devuelve el intervalo abierto (−2,2). Ambos respetan el dominio de la fórmula y los supuestos declarados.\n\nUn conjunto vacío indica que no hay soluciones en ese dominio. Por ejemplo, solve((x^2-1)/(x-1)=2,x) rechaza x=1 aunque el cociente se simplifique a x+1. El denominador original se anula allí. Un conjunto condicional conserva lo que queda por resolver. Si querés comprobar una raíz candidata, sustituí en la ecuación original y verificá sus restricciones.\n\nPara varias ecuaciones, ingresá la lista de ecuaciones y la lista ordenada de incógnitas. solve([x+y=3,x-y=1],[x,y]) devuelve (2,1). Para un sistema lineal usá linsolve. Cada tupla conserva el orden de las incógnitas y puede incluir parámetros libres si hay infinitas soluciones."
+    ],
+    [
+      "Leer raíces exactas y aproximadas",
+      "Si las raíces exactas ocupan mucho espacio, la hoja puede presentar una vista breve de aproximaciones. La acción Ver forma exacta abre la salida completa. La referencia rN y Copiar expresión conservan el valor simbólico. Si querés trabajar con los decimales como un resultado nuevo, evaluá approx(rN, dígitos).\n\nProbá solve(x^4+444.3*x^3+2467000*x^2+526200000*x+1.403e12,x) en una hoja vacía. Obtenés cuatro raíces exactas. Luego approx(r1,10) muestra los pares −122,4030067 ±1198,643429·i y −99,74699335 ±978,0003297·i. Como los coeficientes son reales, cada raíz no real se empareja con su conjugada.\n\nnsolve(cos(x)=x,x,1) inicia una búsqueda numérica local desde 1 y obtiene x ≈ 0,7390851332. Si cambiás el valor inicial, el algoritmo puede llegar a otra raíz o agotar su búsqueda. En un polinomio, para certificar multiplicidades usá poly_roots con coeficientes exactos. Para buscar sólo en un intervalo real, usá solve_in."
+    ],
+    [
+      "Intervalo real y multiplicidades",
+      "solve_in busca soluciones exactas entre dos extremos incluidos. Por ejemplo, solve_in(sin(x),x,0,2*pi) devuelve 0, π y 2π. Si el motor deja un conjunto condicionado, la ecuación sigue pendiente dentro de ese intervalo.\n\npoly_roots((x-2)^3*(x+1)^2,x) muestra 2 con multiplicidad 3 y −1 con multiplicidad 2. Los coeficientes deben ser exactos y finitos. Se conservan las restricciones de la expresión y los supuestos de la hoja."
     ],
     [
       "Trabajar con matrices",
@@ -107,6 +167,48 @@
     ]
   ],
   "forms": [
+    {
+      "title": "Simplificación y factorización",
+      "syntax": "simplify(expresión) / expand(expresión) / factor(expresión)",
+      "arguments": [["expresión", "Escalar algebraico. simplify intenta una forma más breve, expand desarrolla productos y factor busca factores. Los símbolos libres y sus supuestos se conservan."]],
+      "examples": [["factor(x^2-4)", "Devuelve (x−2)(x+2)."], ["expand((x+2)*(x-3))", "Devuelve x²−x−6."]]
+    },
+    {
+      "title": "Fracciones racionales",
+      "syntax": "cancel(expresión) / together(expresión) / apart(expresión, variable)",
+      "arguments": [["expresión", "Fracción o suma de fracciones. cancel reduce factores comunes, together reúne denominadores y apart descompone en fracciones parciales."], ["variable", "Símbolo libre para la descomposición en fracciones parciales."]],
+      "examples": [["cancel((x^2-1)/(x-1))", "Devuelve x+1 con la restricción x≠1."], ["apart(1/(x*(x+1)),x)", "Devuelve 1/x−1/(x+1)."]]
+    },
+    {
+      "title": "Formas trigonométricas y exponenciales",
+      "syntax": "trigsimp(expresión) / expand_trig(expresión) / exp2trig(expresión) / trig2exp(expresión) / powsimp(expresión)",
+      "arguments": [["expresión", "Expresión escalar con las funciones indicadas. trigsimp busca identidades trigonométricas, expand_trig desarrolla ángulos compuestos y powsimp agrupa potencias válidas según sus supuestos."]],
+      "examples": [["trigsimp(sin(x)^2+cos(x)^2)", "Devuelve 1."], ["exp2trig(exp(i*x))", "Devuelve cos(x)+i·sin(x)."]]
+    },
+    {
+      "title": "Aproximación numérica y forma exacta candidata",
+      "syntax": "approx(expresión[, dígitos]) / N(expresión[, dígitos]) / evalf(expresión[, dígitos]) / exact(expresión)",
+      "arguments": [["expresión", "Número, expresión, matriz o estructura de valores. approx, N y evalf calculan la misma aproximación. En N la mayúscula es obligatoria. exact busca una posible representación exacta."], ["dígitos", "Entero positivo de cifras significativas, 15 por defecto. Si una precisión baja hace coincidir dos raíces de un conjunto, aumentá la cantidad de cifras."]],
+      "examples": [["approx(pi,10)", "Devuelve 3,141592654."], ["N(sqrt(2),8)", "Devuelve aproximadamente 1,4142136."], ["evalf(1/7,6)", "Devuelve aproximadamente 0,142857."], ["exact(0.125)", "Devuelve 1/8. Para un dato aproximado, verificá que la forma propuesta represente el valor que necesitás."]]
+    },
+    {
+      "title": "Serie de Taylor y Maclaurin",
+      "syntax": "series(expresión, variable, punto, orden)",
+      "arguments": [["expresión", "Función que se desarrolla cerca del punto elegido."], ["variable y punto", "Símbolo libre y centro de expansión. Para Maclaurin, usá 0."], ["orden", "Orden solicitado para el término de resto, por ejemplo 5 conserva las potencias hasta 4 en una expansión ordinaria."]],
+      "examples": [["series(exp(x),x,0,5)", "Devuelve 1+x+x²/2+x³/6+x⁴/24+O(x⁵). El término de orden indica un desarrollo local con resto."]]
+    },
+    {
+      "title": "Sumas y productos",
+      "syntax": "sum(expresión, índice, inicio, fin) / summation(expresión, índice, inicio, fin) / prod(expresión, índice, inicio, fin) / product(expresión, índice, inicio, fin)",
+      "arguments": [["expresión", "Término que se suma o multiplica. sum y summation son equivalentes. prod y product son equivalentes."], ["índice", "Variable entera de la iteración."], ["inicio, fin", "Extremos inclusivos del recorrido. Para un desarrollo infinito, indicá oo y revisá las condiciones de convergencia."]],
+      "examples": [["sum(n,n,1,10)", "Devuelve 55."], ["summation((1/2)^n,n,0,oo)", "Devuelve 2 por la suma de la serie geométrica de razón 1/2."], ["prod(n+1,n,0,4)", "Devuelve 120."], ["product(n,n,1,4)", "Devuelve 24."]]
+    },
+    {
+      "title": "Operaciones de cálculo sin evaluar",
+      "syntax": "integral(expresión,(variable,inicio,fin)) / derivative(expresión,variable)",
+      "arguments": [["expresión", "Función o fórmula cuya integral o derivada se representa."], ["variable, inicio, fin", "Variable de cálculo y límites para una integral definida. La operación queda indicada en forma simbólica."]],
+      "examples": [["integral(x^2,(x,0,1))", "Muestra la integral definida; usá integrate(x^2,x,0,1) para calcular 1/3."]]
+    },
     {
       "title": "Gradiente y hessiana",
       "syntax": "gradient(expresión, [x, y, …]) / hessian(expresión, [x, y, …])",
@@ -157,7 +259,7 @@
     },
     {
       "title": "Derivar",
-      "syntax": "diff(expresión, variable[, orden])",
+      "syntax": "diff(expresión, variable[, orden]) / derive(expresión, variable[, orden])",
       "arguments": [
         [
           "expresión",
@@ -169,7 +271,7 @@
         ],
         [
           "orden",
-          "Cantidad de derivadas. Si lo omitís, calcula la primera."
+          "Cantidad de derivadas. Si lo omitís, calcula la primera. derive es un alias de diff."
         ]
       ],
       "examples": [
@@ -181,7 +283,7 @@
     },
     {
       "title": "Integrar",
-      "syntax": "integrate(expresión, variable[, inferior, superior])",
+      "syntax": "integrate(expresión, variable[, inferior, superior]) / int(expresión, variable[, inferior, superior])",
       "arguments": [
         [
           "expresión",
@@ -193,7 +295,7 @@
         ],
         [
           "inferior, superior",
-          "Límites de la integral definida. Omití ambos para calcular una primitiva."
+          "Límites de la integral definida. Omití ambos para calcular una primitiva. int es un alias de integrate."
         ]
       ],
       "examples": [
@@ -252,6 +354,405 @@
       ]
     },
     {
+      "title": "Aproximar una raíz local",
+      "syntax": "nsolve(ecuación, variable, valor_inicial)",
+      "arguments": [
+        ["ecuación", "Igualdad o expresión escalar igualada a cero."],
+        ["variable", "Incógnita libre."],
+        ["valor_inicial", "Número real o complejo finito desde el cual comienza la búsqueda. Cambiarlo puede dar otra raíz."]
+      ],
+      "examples": [["nsolve(cos(x)=x,x,pi/4)", "Devuelve aproximadamente 0,7390851332. Es una solución local."]]
+    },
+    {
+      "title": "Raíces en un intervalo real",
+      "syntax": "solve_in(ecuación, variable, inicio, fin)",
+      "arguments": [
+        ["ecuación", "Igualdad o expresión escalar igualada a cero."],
+        ["variable", "Incógnita libre."],
+        ["inicio, fin", "Extremos reales finitos en orden creciente. Ambos se incluyen si satisfacen la ecuación."]
+      ],
+      "examples": [["solve_in(sin(x),x,0,2*pi)", "Devuelve 0, π y 2π."]]
+    },
+    {
+      "title": "Multiplicidad de raíces",
+      "syntax": "poly_roots(polinomio, variable)",
+      "arguments": [
+        ["polinomio", "Expresión con coeficientes exactos y finitos. Asigná valores a otros parámetros."],
+        ["variable", "Incógnita libre. La hoja conserva los supuestos de dominio."]
+      ],
+      "examples": [["poly_roots((x-2)^3*(x+1)^2,x)", "Devuelve −1 → 2 y 2 → 3, la multiplicidad de cada raíz."]]
+    },
+    {
+      "title": "Agrupar potencias",
+      "syntax": "collect(polinomio, variable)",
+      "arguments": [
+        ["polinomio", "Expresión polinómica, incluso si está factorizada o tiene coeficientes simbólicos."],
+        ["variable", "Símbolo libre cuyas potencias se agrupan."]
+      ],
+      "examples": [["collect((x+1)*(a*x+b),x)", "Devuelve a·x²+(a+b)·x+b."]]
+    },
+    {
+      "title": "Extraer un coeficiente",
+      "syntax": "coeff(polinomio, variable, potencia)",
+      "arguments": [
+        ["polinomio", "Expresión escalar polinómica en la variable elegida."],
+        ["variable", "Símbolo libre del polinomio."],
+        ["potencia", "Entero no negativo. Una potencia ausente devuelve cero."]
+      ],
+      "examples": [["coeff((x-1)^4,x,2)", "Devuelve 6."]]
+    },
+    {
+      "title": "Vector de coeficientes",
+      "syntax": "coeffs(polinomio, variable)",
+      "arguments": [
+        ["polinomio", "Expresión polinómica, con coeficientes numéricos o simbólicos."],
+        ["variable", "Símbolo libre. El vector va desde la potencia mayor hasta cero e incluye los términos ausentes."]
+      ],
+      "examples": [["coeffs(s^3+2*s-3,s)", "Devuelve [1,0,2,−3]."]]
+    },
+    {
+      "title": "Dividir polinomios",
+      "syntax": "poly_div(dividendo, divisor, variable)",
+      "arguments": [
+        ["dividendo", "Polinomio que se divide."],
+        ["divisor", "Polinomio distinto de cero."],
+        ["variable", "Símbolo libre común. El resultado [Q,R] cumple dividendo=divisor·Q+R, con grado del resto menor que el del divisor."]
+      ],
+      "examples": [["poly_div(x^2+1,x-1,x)", "Devuelve [x+1,2]."]]
+    },
+    {
+      "title": "Cociente y resto polinómico",
+      "syntax": "div(dividendo, divisor, variable) / rem(dividendo, divisor, variable)",
+      "arguments": [
+        ["dividendo, divisor", "Polinomios que se dividen, con divisor distinto de cero."],
+        ["variable", "Símbolo libre. Con div se obtienen cociente y resto; con rem se obtiene sólo el resto."]
+      ],
+      "examples": [["div(x^2+1,x-1,x)", "Devuelve (x+1,2)."], ["rem(x^2+1,x-1,x)", "Devuelve 2."]]
+    },
+    {
+      "title": "Partes real e imaginaria",
+      "syntax": "re(valor) / im(valor)",
+      "arguments": [["valor", "Complejo escalar. re obtiene su componente real e im la componente imaginaria sin el factor i. Se conservan los supuestos sobre los símbolos libres."]],
+      "examples": [["re(3-4*i)", "Devuelve 3."], ["im(3-4*i)", "Devuelve −4."]]
+    },
+    {
+      "title": "Conjugado complejo",
+      "syntax": "conj(valor) / conjugate(valor)",
+      "arguments": [["valor", "Complejo escalar. Conserva la parte real y cambia de signo la parte imaginaria. conjugate es un alias de conj."]],
+      "examples": [["conj(3-4*i)", "Devuelve 3+4i."], ["conjugate(2+3*i)", "Devuelve 2−3i."]]
+    },
+    {
+      "title": "Módulo y argumento",
+      "syntax": "abs(valor) / arg(valor)",
+      "arguments": [["valor", "Complejo escalar. abs devuelve el módulo no negativo. arg devuelve el argumento principal en radianes en (−π, π], indefinido en cero."]],
+      "examples": [["abs(3-4*i)", "Devuelve 5."], ["arg(-1-i)", "Devuelve −3π/4."]]
+    },
+    {
+      "title": "Forma rectangular",
+      "syntax": "rectangular(valor)",
+      "arguments": [["valor", "Complejo escalar finito. El resultado separa parte real e imaginaria, con los supuestos vigentes."]],
+      "examples": [["rectangular(exp(i*pi/4))", "Devuelve √2/2+i·√2/2."]]
+    },
+    {
+      "title": "Módulo y fase polar",
+      "syntax": "polar(valor)",
+      "arguments": [["valor", "Complejo escalar finito. Devuelve una lista [módulo,fase principal en radianes]. El argumento del cero queda indefinido."]],
+      "examples": [["polar(-1-i)", "Devuelve [√2,−3π/4]."]]
+    },
+    {
+      "title": "Forma exponencial",
+      "syntax": "exponential(valor)",
+      "arguments": [["valor", "Complejo escalar finito. La hoja muestra módulo por exponencial de i por fase (en radianes). Si el valor es cero, devuelve cero. El dato sigue siendo el mismo complejo para otras operaciones."]],
+      "examples": [["exponential(1+i)", "Muestra √2·exp(i·π/4)."]]
+    },
+    {
+      "title": "Complejo desde módulo y fase",
+      "syntax": "from_polar(módulo, fase)",
+      "arguments": [
+        ["módulo", "Real, finito y mayor o igual que cero."],
+        ["fase", "Real y finita en radianes. Puede ser mayor que π porque no hace falta normalizarla antes de reconstruir el complejo."]
+      ],
+      "examples": [["from_polar(2,pi/6)", "Devuelve √3+i."]]
+    },
+    {
+      "title": "Fourier angular directa",
+      "syntax": "fourier_transform(señal, t, w)",
+      "arguments": [
+        ["señal", "Expresión escalar en tiempo continuo. Definí el soporte con Step o por tramos."],
+        ["t, w", "Variable de entrada y variable de salida. La frecuencia se expresa en rad/s."]
+      ],
+      "examples": [["fourier_transform(3*exp(-2*t)*Step(t),t,w)", "Devuelve 3/(2+i*w)."]]
+    },
+    {
+      "title": "Fourier angular inversa",
+      "syntax": "inverse_fourier_transform(espectro, w, t)",
+      "arguments": [
+        ["espectro", "Expresión completa en w o referencia rN de un espectro en rad/s."],
+        ["w, t", "Frecuencia angular de entrada y tiempo continuo de salida."]
+      ],
+      "examples": [["inverse_fourier_transform(3/(2+i*w),w,t)", "Devuelve la exponencial derecha 3·exp(−2t)·u(t)."]]
+    },
+    {
+      "title": "DTFT directa",
+      "syntax": "dtft(secuencia, n, w) / dtft(secuencia, n, w, inicio, fin)",
+      "arguments": [
+        ["secuencia", "Expresión escalar para índices enteros."],
+        ["n, w", "Índice de entrada y frecuencia angular de salida en rad/muestra."],
+        ["inicio, fin", "Extremos enteros incluidos. Admiten −oo y oo. Si se omiten se usa todo el eje entero. Fuera del soporte indicado la secuencia vale cero."]
+      ],
+      "examples": [["dtft(1,n,w,-1,1)", "Las muestras en −1, 0 y 1 producen 1+2*cos(w)."]]
+    },
+    {
+      "title": "DTFT inversa",
+      "syntax": "inverse_dtft(espectro, w, n)",
+      "arguments": [
+        ["espectro", "Expresión de un período completo, o referencia rN de un espectro en rad/muestra."],
+        ["w, n", "Frecuencia angular de entrada e índice entero de salida."]
+      ],
+      "examples": [["inverse_dtft(exp(-3*i*w),w,n)", "Devuelve un impulso unitario en n=3."]]
+    },
+    {
+      "title": "DFT de muestras",
+      "syntax": "dft(muestras) / dft(muestras, N) / dft(muestras, N, n0)",
+      "arguments": [
+        ["muestras", "Lista o vector de números reales o complejos, o referencia rN de un registro temporal discreto."],
+        ["N", "Cantidad de bins. Si se omite, coincide con el tamaño del registro. Un valor mayor agrega ceros. Un valor menor conserva las primeras N muestras."],
+        ["n0", "Primer índice de una lista o vector. Si se omite, vale cero. Los registros guardados ya incluyen su índice inicial."]
+      ],
+      "examples": [["dft([1,0,0],4,1)", "Transforma un impulso en n=1. Los cuatro bins aparecen desde k=−2 hasta k=1."]]
+    },
+    {
+      "title": "DFT inversa de un espectro",
+      "syntax": "idft(bins)",
+      "arguments": [
+        ["bins", "Referencia al espectro completo guardado en la hoja, o lista de coeficientes en orden k=0 a N−1. Con una referencia se recupera el índice inicial y el reloj registrados."]
+      ],
+      "examples": [["idft([1,1,1,1])", "Devuelve una muestra unitaria en n=0 y tres ceros."]]
+    },
+    {
+      "title": "Coeficientes de serie continua",
+      "syntax": "fourier_coefficient(señal, t, k[, T[, t0]])",
+      "arguments": [
+        ["señal, t", "Expresión de tiempo continuo y su variable t."],
+        ["k", "Escribí k para obtener el coeficiente general, o un entero para evaluar un solo armónico."],
+        ["T, t0", "Período en segundos e inicio del tramo a analizar. Si omitís T, se intenta detectarlo. El inicio predeterminado es cero."]
+      ],
+      "examples": [
+        ["fourier_coefficient(ImpulseTrain(t,2),t,k)", "Cada coeficiente vale 1/2."],
+        ["fourier_coefficient(PulseTrain(t,2,1)+1,t,0)", "El valor medio es 3/2."],
+        ["fourier_coefficient(PulseTrain(t,2,1)+1,t,1)", "El primer coeficiente positivo es −i/π."]
+      ]
+    },
+    {
+      "title": "Reconstrucción continua parcial",
+      "syntax": "fourier_series(señal, t, K[, T[, t0]])",
+      "arguments": [
+        ["señal, t", "Expresión de tiempo continuo y su variable t."],
+        ["K", "Cantidad entera de armónicos a cada lado de cero. Se incluyen los índices desde −K hasta K."],
+        ["T, t0", "Período e inicio en segundos. Si omitís T, se intenta detectarlo. El inicio predeterminado es cero."]
+      ],
+      "examples": [["fourier_series(PulseTrain(t,2,1)+1,t,1)", "Devuelve 3/2+(2/π)·sin(πt)."]]
+    },
+    {
+      "title": "Coeficientes de serie discreta",
+      "syntax": "dfs(muestras[, n0])",
+      "arguments": [
+        ["muestras", "Lista, vector o resultado de una secuencia discreta. Sus valores describen un período completo."],
+        ["n0", "Índice entero inicial de una lista o un vector. Por defecto vale cero. Una referencia ya incluye su índice."]
+      ],
+      "examples": [["dfs([1,-1])", "Devuelve c[0]=0 y c[1]=1."]]
+    },
+    {
+      "title": "Reconstrucción de un período discreto",
+      "syntax": "idfs(coeficientes)",
+      "arguments": [["coeficientes", "Lista completa c[0]…c[N−1] o referencia a una serie discreta guardada. Una referencia conserva el eje y el reloj."]],
+      "examples": [["idfs([0,1])", "Reconstruye [1,−1] desde el índice cero."]]
+    },
+    {
+      "title": "Definir un modelo de estados",
+      "syntax": "ss(A, B, C, D[, T])",
+      "arguments": [
+        ["A", "Matriz cuadrada de la dinámica. Sus filas y columnas corresponden a los estados."],
+        ["B, C", "B tiene una columna por entrada. C tiene una fila por salida."],
+        ["D", "Transmisión directa, con una fila por salida y una columna por entrada."],
+        ["T", "Período positivo en segundos. Omitilo para un modelo continuo."]
+      ],
+      "examples": [["ss([[-2]],[[1]],[[3]],[[0]])", "Define un estado continuo con dinámica −2x, una entrada y salida 3x."]]
+    },
+    {
+      "title": "De estados a transferencia",
+      "syntax": "ss2tf(modelo[, entrada, salida])",
+      "arguments": [
+        ["modelo", "Referencia al resultado de ss, tf2ss o a un modelo enviado desde Espacio de estados."],
+        ["entrada, salida", "Canales numerados desde 1. Se requieren si hay más de una entrada o salida."]
+      ],
+      "examples": [["ss2tf(ss([[-2]],[[1]],[[3]],[[0]]))", "Devuelve 3/(s+2)."]]
+    },
+    {
+      "title": "De transferencia a estados",
+      "syntax": "tf2ss(H, s) / tf2ss(H, z[, T])",
+      "arguments": [
+        ["H, s o z", "Transferencia racional propia y su variable compleja. La realización usa la región causal."],
+        ["T", "Período positivo en segundos para H(z). Podés omitirlo cuando la referencia ya tiene reloj."]
+      ],
+      "examples": [["tf2ss(z/(z-1/2),z,1/8)", "Devuelve A=1/2, B=1, C=1/2 y D=1, con período 0,125 s."]]
+    },
+    {
+      "title": "Autovectores y multiplicidades",
+      "syntax": "eigenvectors(A)",
+      "arguments": [
+        ["A", "Matriz cuadrada con coeficientes finitos. Para cada autovalor se devuelve su multiplicidad algebraica y una base del autoespacio."]
+      ],
+      "examples": [["eigenvectors(matrix([[2,1],[0,2]]))", "El valor 2 tiene multiplicidad algebraica 2 y un autoespacio de dimensión 1."]]
+    },
+    {
+      "title": "Ecuación diferencial lineal",
+      "syntax": "ode_solve(a, f, iniciales)",
+      "arguments": [
+        ["a", "Coeficientes constantes [a₀, a₁, …]. El primero multiplica y(t), el segundo y′(t) y así sucesivamente."],
+        ["f", "Excitación como fórmula en t, medida en segundos."],
+        ["iniciales", "Valores en 0−, comenzando por y(0−). Usá [] si la ecuación carece de derivadas."]
+      ],
+      "examples": [
+        ["ode_solve([1,1],3*Dirac(t),[2])", "La respuesta para t>0 es 5·exp(−t). El valor anterior al salto es 2 y el límite inmediatamente posterior es 5."],
+        ["ode_solve([0,1],exp(t^2),[2])", "Integra desde 0 hasta t. Para t>0 devuelve 2+√π·erfi(t)/2."]
+      ]
+    },
+    {
+      "title": "Ecuación en diferencias",
+      "syntax": "recurrence(a, f[, n0[, historial]])",
+      "arguments": [
+        ["a", "Coeficientes constantes en orden de retardos. El primero multiplica y[n] y debe ser distinto de cero."],
+        ["f", "Entrada como fórmula en n, que representa un índice entero."],
+        ["n0", "Primer índice donde se impone la ecuación. Vale cero por defecto."],
+        ["historial", "Lista con y[n0−1], y[n0−2], … Si omitís la lista se usa reposo inicial."]
+      ],
+      "examples": [["recurrence([1,-1/2],1,4,[4])", "Aplica y[n]=1+y[n−1]/2 desde n=4. Los primeros valores son 3 y 2,5."]]
+    },
+    {
+      "title": "Función de transferencia",
+      "syntax": "tf(b, a, s) / tf(b, a, z)",
+      "arguments": [
+        ["b, a", "Vectores o listas de coeficientes del numerador y del denominador. Para H(z), el primer coeficiente de a debe ser distinto de cero."],
+        ["s, z", "En s se leen los coeficientes en potencias descendentes. En z se leen desde la potencia cero en potencias de z⁻¹."]
+      ],
+      "examples": [
+        ["tf([2],[1,3],s)", "Devuelve 2/(s+3)."],
+        ["tf([1],[1,-1/2],z)", "Devuelve 1/(1−z⁻¹/2), equivalente a 2z/(2z−1)."]
+      ]
+    },
+    {
+      "title": "Polos y ceros",
+      "syntax": "poles(H, s) / zeros_of(H, s)",
+      "arguments": [
+        ["H", "Transferencia racional o referencia rN. Se analizan los polos y ceros finitos de la fracción reducida. Las multiplicidades se certifican con los coeficientes asignados."],
+        ["s, z", "Indicá la variable compleja del modelo. El mismo comando acepta s para tiempo continuo o z para tiempo discreto."]
+      ],
+      "examples": [["poles(1/(s^2+1)^2,s)", "Devuelve los polos −i e i, cada uno de multiplicidad 2."]]
+    },
+    {
+      "title": "Estabilidad BIBO",
+      "syntax": "bibo(H, s[, ROC]) / bibo(H, z[, ROC])",
+      "arguments": [
+        ["H", "Transferencia racional con coeficientes definidos. H(s) debe ser propia para que el sistema sea BIBO estable."],
+        ["ROC", "right o left, una recta σ real en s o un radio positivo en z. El valor puede omitirse al reutilizar una ROC registrada o un modelo sin ambigüedad de soporte."]
+      ],
+      "examples": [["bibo(z/(z-2),z,left)", "Devuelve verdadero. El círculo unitario está dentro de la ROC |z|<2."]]
+    },
+    {
+      "title": "Respuestas al impulso y al escalón",
+      "syntax": "impulse_response(H, s[, ROC]) / step_response(H, z[, ROC])",
+      "arguments": [
+        ["H, s o z", "Transferencia racional y su variable. La respuesta continua usa t, en segundos. La discreta usa n, en muestras."],
+        ["ROC", "Usá right para la región exterior o derecha y left para la interior o izquierda. Un número elige una recta σ en s o un radio positivo en z. Una referencia puede aportar su ROC."]
+      ],
+      "examples": [
+        ["impulse_response(1/(s+2),s,right)", "Devuelve e^(−2t)·u(t)."],
+        ["step_response(z/(z-1/2),z,right)", "Devuelve (2−(1/2)^n)·u[n]."]
+      ]
+    },
+    {
+      "title": "Convolución continua",
+      "syntax": "convolve(x, h, t[, soporte])",
+      "arguments": [
+        ["x, h", "Fórmulas escalares en tiempo continuo."],
+        ["t", "Variable de tiempo, medida en segundos."],
+        ["soporte", "causal toma ambas entradas como cero antes de t=0. bilateral utiliza los escalones o tramos de cada fórmula. El valor predeterminado es causal."]
+      ],
+      "examples": [["convolve(exp(-t),exp(-2*t),t)", "Devuelve exp(−t)−exp(−2t) para t≥0 y cero antes."]]
+    },
+    {
+      "title": "Correlación continua",
+      "syntax": "correlate(x, y, t[, T])",
+      "arguments": [
+        ["x, y", "Fórmulas en t. La segunda se conjuga y evalúa en t−τ."],
+        ["t", "Tiempo de entrada. El resultado queda en la variable de retardo tau, en segundos."],
+        ["T", "Período común en segundos. Con T se integra de 0 a T, sin dividir por T. Si se omite, se integra todo el eje temporal."]
+      ],
+      "examples": [["correlate(sin(t),i*sin(t),t,2*pi)", "Devuelve −iπ·cos(τ)."]]
+    },
+    {
+      "title": "Convolución y correlación de muestras",
+      "syntax": "convolve_samples(x, h) / correlate_samples(x, y)",
+      "arguments": [
+        ["x, h, y", "Listas, vectores o referencias rN a registros discretos temporales. Las listas empiezan en n=0."],
+        ["Resultado", "Tabla con el índice n de convolución o el retardo k de correlación y el valor complejo en doble precisión. Las secuencias valen cero fuera de sus registros."]
+      ],
+      "examples": [
+        ["convolve_samples([1,2],[1,1])", "Devuelve 1, 3 y 2 en los índices 0, 1 y 2."],
+        ["correlate_samples([i,2],[1,i])", "Devuelve 1, −i y 2 en los retardos −1, 0 y 1."]
+      ]
+    },
+    {
+      "title": "Laplace directa",
+      "syntax": "laplace(señal, t, s[, interpretación])",
+      "arguments": [
+        ["señal, t", "Expresión escalar de tiempo continuo y su variable."],
+        ["s", "Variable compleja de salida."],
+        ["interpretación", "Escribí unilateral para integrar desde 0− o bilateral para integrar sobre todo el tiempo. Si lo omitís, se usa unilateral."]
+      ],
+      "examples": [
+        ["laplace(Dirac(t),t,s)", "Devuelve 1, con convergencia en todo el plano s finito."],
+        ["laplace(exp(-2*t)*Step(t),t,s,bilateral)", "Devuelve 1/(s+2), con Re(s)>−2."]
+      ]
+    },
+    {
+      "title": "Laplace inversa",
+      "syntax": "inverse_laplace(expresión, s, t[, ROC])",
+      "arguments": [
+        ["expresión", "Fórmula en s o referencia rN a una transformada guardada."],
+        ["s, t", "Variable compleja de entrada y tiempo real de salida."],
+        ["ROC", "Admite unilateral, right, left o un número real dentro de la franja. Por defecto usa la interpretación guardada o unilateral si ingresás una fórmula nueva."]
+      ],
+      "examples": [
+        ["inverse_laplace(1/(s+1),s,t,left)", "Devuelve −exp(−t)·u(−t), correspondiente a Re(s)<−1."],
+        ["inverse_laplace(1/(s+1)+1/(2-s),s,t,0)", "Recupera exp(−t)·u(t)+exp(2t)·u(−t), pues −1<0<2."]
+      ]
+    },
+    {
+      "title": "Transformada Z directa",
+      "syntax": "z_transform(secuencia, n, z) / z_transform(secuencia, n, z, inicio, fin)",
+      "arguments": [
+        ["secuencia", "Expresión escalar en índices enteros."],
+        ["n, z", "Índice de entrada y variable compleja de salida."],
+        ["inicio, fin", "Extremos incluidos. Admiten enteros, −oo y oo. Si se omiten, se usan ambos infinitos."]
+      ],
+      "examples": [["z_transform((1/2)^n,n,z,0,oo)", "Devuelve 2z/(2z−1) con |z|>1/2."]]
+    },
+    {
+      "title": "Transformada Z inversa",
+      "syntax": "inverse_z_transform(expresión, z, n) / inverse_z_transform(expresión, z, n, ROC)",
+      "arguments": [
+        ["expresión", "Fórmula escalar de X(z) o referencia a un resultado rN."],
+        ["z, n", "Variable compleja de entrada e índice entero de salida."],
+        ["ROC", "right elige el exterior, left el interior y un número positivo el anillo que contiene ese radio. Omitila si se conserva una ROC de origen o si la secuencia es de soporte finito."]
+      ],
+      "examples": [
+        ["inverse_z_transform(1-18/z,z,n)", "Devuelve δ[n]−18δ[n−1]."],
+        ["inverse_z_transform(z/(z-1/2),z,n,right)", "Devuelve (1/2)^n·u[n], con n≥0."]
+      ]
+    },
+    {
       "title": "Declarar un supuesto",
       "syntax": "assume(símbolo, propiedad) o assume(condición)",
       "arguments": [
@@ -272,6 +773,436 @@
         [
           "assume(n,integer)",
           "Declara n entero en esta hoja."
+        ]
+      ]
+    },
+    {
+      "title": "Ángulo en el cuadrante correcto",
+      "syntax": "atan2(y,x)",
+      "arguments": [
+        [
+          "y, x",
+          "Componentes reales vertical y horizontal de un punto. El ángulo se mide desde el eje real positivo en radianes."
+        ],
+        [
+          "Validez",
+          "En (0,0) no existe dirección. El resultado conserva el cuadrante; atan(y/x) no siempre lo hace."
+        ]
+      ],
+      "examples": [
+        [
+          "atan2(1,-1)",
+          "3*pi/4"
+        ]
+      ]
+    },
+    {
+      "title": "Hiperbólicas recíprocas",
+      "syntax": "sech(v), csch(v), coth(v)",
+      "arguments": [
+        [
+          "v",
+          "Argumento real o complejo. sech=1/cosh, csch=1/sinh y coth=cosh/sinh."
+        ],
+        [
+          "Validez",
+          "Los ceros del denominador son singularidades; en real, csch y coth no valen en cero."
+        ]
+      ],
+      "examples": [
+        [
+          "csch(log(2))",
+          "4/3"
+        ],
+        [
+          "coth(log(2))",
+          "5/3"
+        ],
+        [
+          "sech(log(2))",
+          "4/5"
+        ]
+      ]
+    },
+    {
+      "title": "Hiperbólicas inversas",
+      "syntax": "asinh(v), acosh(v), atanh(v), asech(v), acsch(v), acoth(v)",
+      "arguments": [
+        [
+          "v",
+          "Valor de la función hiperbólica original. Se obtiene su rama principal."
+        ],
+        [
+          "Dominio real",
+          "asinh: todo real; acosh: v≥1; atanh: |v|<1; asech: 0<v≤1; acsch: v≠0; acoth: |v|>1. Fuera de estos intervalos puede existir una rama compleja."
+        ]
+      ],
+      "examples": [
+        [
+          "asinh(3/4)",
+          "log(2)"
+        ],
+        [
+          "acosh(5/4)",
+          "log(2)"
+        ],
+        [
+          "atanh(3/5)",
+          "log(2)"
+        ]
+      ]
+    },
+    {
+      "title": "Alias hiperbólicos",
+      "syntax": "senh(v), arcsinh(v), arcsenh(v), arccosh(v), arctanh(v), arcsech(v), arccsch(v), arccoth(v)",
+      "arguments": [["v", "Argumento sin unidades. senh equivale a sinh. arcsinh y arcsenh equivalen a asinh. arccosh equivale a acosh, arctanh a atanh, arcsech a asech, arccsch a acsch y arccoth a acoth. Cada alias conserva el dominio y la rama principal de su función."]],
+      "examples": [["senh(log(2))", "Equivale a 3/4."], ["arcsenh(3/4)", "Equivale a log(2)."], ["arccoth(5/3)", "Equivale a log(2)."]]
+    },
+    {
+      "title": "Factoriales y combinaciones",
+      "syntax": "factorial(n), binomial(n,k), gamma(v)",
+      "arguments": [
+        [
+          "n, k",
+          "Enteros no negativos cuando se cuentan permutaciones o combinaciones; 0≤k≤n para elegir k elementos entre n."
+        ],
+        [
+          "v",
+          "Argumento de gamma. Gamma(n+1)=n! para n entero no negativo. Sus polos están en los enteros no positivos."
+        ]
+      ],
+      "examples": [
+        [
+          "factorial(5)",
+          "120"
+        ],
+        [
+          "binomial(5,2)",
+          "10"
+        ],
+        [
+          "gamma(5)",
+          "24"
+        ]
+      ]
+    },
+    {
+      "title": "Integrales especiales",
+      "syntax": "ei(v), si(v), ci(v), expint(n,v), erfi(v)",
+      "arguments": [
+        [
+          "v",
+          "Argumento de la integral exponencial, seno integral, coseno integral, exponencial generalizada o función error imaginaria. Las ramas complejas siguen la convención matemática del motor."
+        ],
+        [
+          "n",
+          "Orden de la integral exponencial generalizada expint. Las singularidades y cortes de rama deben respetarse."
+        ]
+      ],
+      "examples": [
+        [
+          "diff(ei(x),x)",
+          "exp(x)/x"
+        ],
+        [
+          "diff(si(x),x)",
+          "sin(x)/x"
+        ],
+        [
+          "diff(ci(x),x)",
+          "cos(x)/x"
+        ],
+        [
+          "erfi(0)",
+          "0"
+        ]
+      ]
+    },
+    {
+      "title": "Polinomios de Chebyshev",
+      "syntax": "chebyshevt(n,x)",
+      "arguments": [
+        [
+          "n",
+          "Orden entero no negativo del polinomio T_n."
+        ],
+        [
+          "x",
+          "Punto real, complejo o expresión sobre la que se evalúa. Para x=cos(θ), T_n(x)=cos(nθ)."
+        ]
+      ],
+      "examples": [
+        [
+          "chebyshevt(3,x)",
+          "4*x^3-3*x"
+        ]
+      ]
+    },
+    {
+      "title": "Aritmética de enteros",
+      "syntax": "gcd(a,b), lcm(a,b), factorint(n)",
+      "arguments": [
+        [
+          "a, b",
+          "Enteros. gcd calcula el máximo común divisor y lcm el mínimo común múltiplo."
+        ],
+        [
+          "n",
+          "Entero a descomponer en factores primos. El resultado relaciona cada factor con su multiplicidad."
+        ]
+      ],
+      "examples": [
+        [
+          "gcd(18,24)",
+          "6"
+        ],
+        [
+          "lcm(18,24)",
+          "72"
+        ],
+        [
+          "factorint(360)",
+          "2^3 · 3^2 · 5"
+        ]
+      ]
+    },
+    {
+      "title": "Construir matrices y vectores",
+      "syntax": "matrix(filas), vector(valores), diag(a,b), eye(n), zeros(filas,columnas), ones(filas,columnas)",
+      "arguments": [
+        [
+          "filas, valores",
+          "Lista de filas de igual longitud para matrix; lista de valores para un vector columna. Usá comas entre elementos."
+        ],
+        [
+          "a, b",
+          "Elementos diagonales de diag."
+        ],
+        [
+          "n, filas, columnas",
+          "Dimensiones enteras no negativas de las matrices identidad, ceros o unos. El tamaño está sujeto a los recursos disponibles."
+        ]
+      ],
+      "examples": [
+        [
+          "matrix([[1,2],[3,4]])",
+          "Matriz de 2×2"
+        ],
+        [
+          "vector([2,3])",
+          "Columna de dos elementos"
+        ],
+        [
+          "diag(2,3)",
+          "Diagonal [2,3]"
+        ]
+      ]
+    },
+    {
+      "title": "Operaciones sobre matrices",
+      "syntax": "det(A), inv(A), transpose(A), trace(A)",
+      "arguments": [
+        [
+          "A",
+          "Matriz exacta o numérica. transpose intercambia filas y columnas sin conjugar. det y trace exigen una matriz cuadrada."
+        ],
+        [
+          "Inversa",
+          "inv(A) requiere una matriz cuadrada no singular. Si hay parámetros, verificá la condición de determinante no nulo."
+        ]
+      ],
+      "examples": [
+        [
+          "det(matrix([[1,2],[3,4]]))",
+          "-2"
+        ],
+        [
+          "inv(diag(2,3))",
+          "diag(1/2,1/3)"
+        ],
+        [
+          "trace(diag(2,3))",
+          "5"
+        ]
+      ]
+    },
+    {
+      "title": "Rango, pivotes y espacio nulo",
+      "syntax": "rank(A), rref(A), nullspace(A), eigenvalues(A)",
+      "arguments": [
+        [
+          "A",
+          "Matriz. rank da el número de pivotes independientes; rref entrega la forma escalonada reducida y sus índices de pivote desde 0; nullspace entrega una base de soluciones de A·v=0."
+        ],
+        [
+          "Autovalores",
+          "eigenvalues requiere una matriz cuadrada y devuelve cada valor con su multiplicidad. Los parámetros pueden restringir el caso algebraico."
+        ]
+      ],
+      "examples": [
+        [
+          "rank(matrix([[1,2],[2,4]]))",
+          "1"
+        ],
+        [
+          "eigenvalues(diag(2,2,3))",
+          "2 con multiplicidad 2; 3 con multiplicidad 1"
+        ]
+      ]
+    },
+    {
+      "title": "Sistema lineal por ecuaciones",
+      "syntax": "linsolve([ecuacion1,ecuacion2],[x,y])",
+      "arguments": [
+        [
+          "ecuaciones",
+          "Lista de igualdades o expresiones igualadas a cero."
+        ],
+        [
+          "x, y",
+          "Lista ordenada de incógnitas libres. El resultado es un conjunto de tuplas en ese orden; puede representar ninguna solución, una solución o una familia parametrizada."
+        ]
+      ],
+      "examples": [
+        [
+          "linsolve([x+y=3,x-y=1],[x,y])",
+          "{(2,1)}"
+        ]
+      ]
+    },
+    {
+      "title": "Igualdades y lógica",
+      "syntax": "eq(a,b), ne(a,b), a and b, a or b, not a",
+      "arguments": [
+        [
+          "a, b",
+          "eq y ne construyen una igualdad o desigualdad. Los operadores and, or y not se escriben entre condiciones booleanas o delante de ellas."
+        ],
+        [
+          "Combinaciones",
+          "Dentro de where o Piecewise, usá paréntesis alrededor de condiciones complejas para expresar los intervalos deseados."
+        ]
+      ],
+      "examples": [
+        [
+          "where(x>=0 and x<2,1,0)",
+          "1 para 0≤x<2; 0 fuera del intervalo."
+        ]
+      ]
+    },
+    {
+      "title": "Comparar y elegir extremos",
+      "syntax": "compare(a,b), min(a,b), max(a,b)",
+      "arguments": [
+        [
+          "a, b",
+          "compare verifica igualdad algebraica entre expresiones escalares o matrices compatibles; puede conservar una condición cuando no permite decidir."
+        ],
+        [
+          "Extremos",
+          "min/max seleccionan el menor/mayor de valores reales comparables; admiten más de dos argumentos. Con parámetros se conserva la dependencia simbólica."
+        ]
+      ],
+      "examples": [
+        [
+          "compare((x+1)^2,x^2+2*x+1)",
+          "true"
+        ],
+        [
+          "min(-2,1,3)",
+          "-2"
+        ],
+        [
+          "max(-2,1,3)",
+          "3"
+        ]
+      ]
+    },
+    {
+      "title": "Historial y definición",
+      "syntax": "ans / ans() / purge(nombre)",
+      "arguments": [
+        [
+          "ans",
+          "Referencia al último resultado de la hoja, con o sin paréntesis. Las referencias r1, r2… permiten conservar resultados anteriores."
+        ],
+        [
+          "nombre",
+          "Variable o función guardada cuyos valores o supuestos se quieren liberar. purge no borra los resultados históricos ya calculados."
+        ]
+      ],
+      "examples": [
+        [
+          "En una celda: a:=3; en la siguiente: ans+2",
+          "5"
+        ],
+        [
+          "purge(a)",
+          "Libera el nombre a."
+        ]
+      ]
+    },
+    {
+      "title": "Resolver una ecuación en reales",
+      "syntax": "solve_real(expr,x)",
+      "arguments": [
+        [
+          "expr",
+          "Ecuación o expresión igualada a cero, conservando su dominio."
+        ],
+        [
+          "x",
+          "Incógnita libre. La búsqueda excluye raíces complejas y respeta los supuestos. Si se desea una región finita, usar solve_in."
+        ]
+      ],
+      "examples": [
+        [
+          "solve_real(x^2-2,x)",
+          "{-sqrt(2), sqrt(2)}"
+        ]
+      ]
+    },
+    {
+      "title": "Ecuación diferencial simbólica",
+      "syntax": "dsolve(ecuacion,y(x))",
+      "arguments": [
+        [
+          "ecuacion",
+          "Igualdad que puede contener derivadas de y respecto de x. Si no tiene solución cerrada, se conserva la limitación."
+        ],
+        [
+          "y(x)",
+          "Función incógnita. El resultado puede incluir constantes de integración. Para coeficientes lineales y datos iniciales explícitos, usar ode_solve."
+        ]
+      ],
+      "examples": [
+        [
+          "dsolve(eq(diff(y(x),x),y(x)),y(x))",
+          "y(x)=C1*exp(x)"
+        ]
+      ]
+    },
+    {
+      "title": "Laplace: sintaxis histórica",
+      "syntax": "laplace_transform(expr,t,s), inverse_laplace_transform(expr,s,t)",
+      "arguments": [
+        [
+          "expr",
+          "Señal temporal o expresión transformada. La primera forma devuelve la transformada unilateral, la abscisa de convergencia y una condición adicional; la localización del origen sigue la convención unilateral."
+        ],
+        [
+          "t, s",
+          "Variables temporal y compleja. Para una región bilateral y su reutilización como sistema, usar los comandos laplace e inverse_laplace con sus argumentos explícitos."
+        ]
+      ],
+      "examples": [
+        [
+          "laplace_transform(exp(-t),t,s)",
+          "(1/(s+1), -1, true)"
+        ],
+        [
+          "inverse_laplace_transform(1/(s+1),s,t)",
+          "exp(-t)*Heaviside(t)"
         ]
       ]
     }

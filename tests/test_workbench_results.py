@@ -11,6 +11,31 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class WorkbenchResultContracts(DesktopSessionFixture):
+    def test_hidden_catalog_defers_publication_refresh_until_opened(self):
+        window = self.window()
+        window.show()
+        window.show_menu('Proyecto')
+        browser = window.result_browser
+        route = ROUTES['basic', 'dft']
+        window.open_tool(route)
+        field = window.pages[route].first
+        field.entry_modes.select(3)
+        with patch.object(browser, 'refresh', wraps=browser.refresh) as refresh:
+            key = window.publish(Signal([2, 5], -1), title='Registro nuevo')
+            refresh.assert_not_called()
+            self.assertGreater(field.recent.findData(key), 0)
+            self.assertEqual(window.project_status.text(), '1 resultado')
+            self.assertEqual(window.workspace_tree.topLevelItemCount(), 0)
+            window.focus_result(key)
+            refresh.assert_called_once()
+            self.assertEqual(browser.active_record['id'], key)
+            window.focus_result(key)
+            refresh.assert_called_once()
+        window.workspace_dock.show()
+        self.app.processEvents()
+        self.assertEqual(window.workspace_tree.topLevelItemCount(), 1)
+        window.workspace_dock.hide()
+
     def test_result_catalog_incorporates_and_resumes_a_verified_campaign(self):
         from PySide6.QtWidgets import QFileDialog
         from signallab_pc.monte_carlo import CAMPAIGN_MANIFEST
@@ -82,6 +107,46 @@ class WorkbenchResultContracts(DesktopSessionFixture):
         browser.archive_action.trigger()
         self.assertEqual({row['id'] for row in window.visible_records},{source,linked})
         self.assertEqual(browser.group_filter.findText('Ensayo'),2)
+
+    def test_direct_rename_preserves_ids_bindings_and_the_current_search(self):
+        from PySide6.QtWidgets import QInputDialog
+        from signallab_pc import session
+        from signallab_pc.session_desktop import capture
+
+        window = self.window()
+        window.show()
+        source = window.project.add(Signal([1,2j],-3),title='Entrada original')
+        linked = window.project.add(Signal([3]),title='Salida',parents=[source])
+        route=ROUTES['basic','dft']
+        window.open_tool(route)
+        field=window.pages[route].first
+        field.set_source(window.project.get(source),source,view=3)
+        window.focus_result(source)
+        browser=window.result_browser
+        window.result_search.setText('Entrada original')
+        self.assertTrue(browser.rename_button.isEnabled())
+        self.assertEqual(browser.rename_action.shortcut().toString(),'F2')
+        with patch.object(QInputDialog,'getText',return_value=('Mi señal medida',True)):
+            browser.rename_button.click()
+        self.assertEqual(browser.active_record['id'],source)
+        self.assertEqual(browser.selected_title.text(),'Mi señal medida')
+        self.assertEqual(field.recent.currentData(),source)
+        self.assertIn('Mi señal medida',field.recent.currentText())
+        self.assertEqual(window.project.dependencies()[linked],(source,))
+        np.testing.assert_array_equal(window.project.get(source).values,[1,2j])
+        with patch.object(QInputDialog,'getText',return_value=('',False)):
+            browser.rename_action.trigger()
+        self.assertEqual(browser.active_record['title'],'Mi señal medida')
+        with patch.object(QInputDialog,'getText',return_value=('',True)):
+            browser.rename_action.trigger()
+        self.warning.assert_called()
+        path=self.path/'renamed.slproj'
+        session.save(path,window.project,capture(window))
+        restored,_=session.load(path)
+        title=next(row['title'] for row in restored.headers() if row['id']==source)
+        self.assertEqual(title,'Mi señal medida')
+        window.result_search.clear()
+        self.assertIn(source,[row['id'] for row in window.visible_records])
 
     def test_project_workflow_opens_receipt_and_replays_from_result_actions(self):
         import json

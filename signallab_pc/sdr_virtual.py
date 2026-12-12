@@ -13,6 +13,7 @@ from .sdr_device import (
     SdrConfiguration, SdrError, SdrTelemetry, SettingRange, admit_configuration, check_timeout,
 )
 from .sigmf_storage import SigmfRecording
+from .stream_generation import ContinuousGenerator
 
 
 @dataclass(frozen=True, slots=True)
@@ -37,7 +38,7 @@ class VirtualSdr:
     capabilities = DeviceCapabilities((_VIRTUAL_CHANNEL,), (_VIRTUAL_CHANNEL,))
 
     def __init__(self, source=None, *, faults=(), playback='accelerated', continuous_tone=False):
-        if source is not None and not isinstance(source, (Signal, GeneratorPlan, SigmfRecording)):
+        if source is not None and not isinstance(source, (Signal, GeneratorPlan, SigmfRecording, ContinuousGenerator)):
             raise TypeError('El SDR virtual requiere un generador o un registro temporal de SignalLab.')
         if continuous_tone and source is not None:
             raise ValueError('El tono continuo usa el generador interno del SDR virtual.')
@@ -100,6 +101,9 @@ class VirtualSdr:
         if isinstance(source, GeneratorPlan):
             plan = replace(source, sample_rate_hz=settings.sample_rate_hz, center_hz=settings.center_hz)
             return generate_blocks(plan, settings.buffer_samples, execution=ctx)
+        if isinstance(source, ContinuousGenerator):
+            plan = replace(source, sample_rate_hz=settings.sample_rate_hz, center_hz=settings.center_hz)
+            return plan.blocks(settings.buffer_samples, execution=ctx)
         if isinstance(source, Signal):
             return (SampleBlock.from_signal(source, start=start, stop=min(start+settings.buffer_samples, len(source.values)))
                     for start in range(0, len(source.values), settings.buffer_samples))

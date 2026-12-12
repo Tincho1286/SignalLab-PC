@@ -116,6 +116,8 @@ class PrecisionPanel(QWidget):
         self.tabs=ActiveTabs();out.addWidget(self.tabs,1)
         self.report=TransferResultReport();self.tabs.addTab(report_panel(self.report),'Informe')
         plot=QWidget();pl=QVBoxLayout(plot);self.figure=Figure(figsize=(7,5));self.canvas=FigureCanvasQTAgg(self.figure);self.toolbar=NavigationToolbar2QT(self.canvas,self);pl.addWidget(self.toolbar);pl.addWidget(self.canvas,1);self.tabs.addTab(plot,'Comparación')
+        from .figure_representation import register_choices
+        register_choices(self.canvas, ('Perfil de cuantización', self._quantization_selection))
         self.table=QTableView();self.table_model=CoefficientTable(self.table);self.table.setModel(self.table_model);self.table.setAlternatingRowColors(True);self.tabs.addTab(self.table,'Coeficientes')
         self.output_view=ResultView(details=False);self.output_index=self.tabs.addTab(self.output_view,'Salida y');self.tabs.setTabVisible(self.output_index,False)
         self.actions=SystemResultActions(window);self.actions.reuse_excluded.add(('sampling',5));out.addWidget(self.actions);self.actions.hide()
@@ -127,6 +129,11 @@ class PrecisionPanel(QWidget):
         self.definition_mode.currentIndexChanged.connect(self.update_structure)
         self.study.currentIndexChanged.connect(self.update_fields);self.format.currentIndexChanged.connect(self.update_fields);self.operation_rounding.currentIndexChanged.connect(self.update_fields);self.update_fields()
         self.update_structure();self.tabs.setTabVisible(1,False);self.tabs.setTabVisible(2,False);self.report.setPlainText('Elegí un formato y completá el número o H(z). El resultado indicará qué valores se pueden almacenar y qué cambios produce la conversión.')
+        self.help_fields = {'system_coefficients': self.definition_buttons.buttons[0],
+                            'system_formula': self.definition_buttons.buttons[1],
+                            'system_formula_input': self.transfer_formula.field}
+        for prefix, source in (('input', self.input), ('quant', self.quantization_input)):
+            self.help_fields.update({prefix+'_'+key: control for key, control in source.guide_controls().items()})
         from .operation_guides import bind_operation_help
         bind_operation_help(('sampling',5),self)
     def update_fields(self,*_):
@@ -346,13 +353,13 @@ class PrecisionPanel(QWidget):
                 is_system='system' in result;self.tabs.setTabVisible(1,is_system);self.tabs.setTabVisible(2,is_system);self.actions.setVisible(is_system)
                 if is_system:
                     original_key=self.window.publish(result['source'],operation='Entrada para precisión de coeficientes',parents=[parent] if parent else [])
-                    self.result_id=self.window.publish(result['system'],operation='Cuantización de coeficientes',parents=[original_key]);self.actions.set_result(result['system'],self.result_id);self.table_model.set_rows(result['rows'],result['encoding']);figure_window=getattr(self.canvas,'_signallab_window',None)
-                    if figure_window is not None:figure_window.setWindowTitle('Precisión de coeficientes · SignalLab')
+                    self.result_id=self.window.publish(result['system'],operation='Cuantización de coeficientes',parents=[original_key]);self.actions.set_result(result['system'],self.result_id);self.table_model.set_rows(result['rows'],result['encoding'])
+                    from .plot_view import set_figure_title
+                    set_figure_title(self.canvas,'Ejecución con precisión finita · SignalLab' if simulation else 'Precisión de coeficientes · SignalLab')
                     self.draw()
                     if simulation:
                         source_key=self.window.publish(result['source_signal'],operation='Entrada de precisión finita',parents=[input_parent] if input_parent else [])
                         self.window.publish(result['output'],operation='Ejecución con precisión finita',parents=[original_key,self.result_id,source_key]);self.output_view.show_result(result['output'])
-                        if figure_window is not None:figure_window.setWindowTitle('Ejecución con precisión finita · SignalLab')
                     self.window.publish({'format':result['encoding'].name,'metrics':result['metrics'],'report':self.report.toPlainText()},title='Ejecución con precisión finita' if simulation else 'Precisión de coeficientes',operation='Comparación de ejecución' if simulation else 'Comparación de almacenamiento',parents=[original_key,self.result_id])
                 else:self.result_id=self.window.publish(result,title='Representación '+result['format'],operation='Representación numérica');self.table_model.set_rows([])
                 self.export.setText('Exportar comparación CSV…' if simulation else 'Exportar coeficientes CSV…' if is_system else 'Exportar representación JSON…');self.export.setEnabled(True);self.result_state.accept(snapshot)

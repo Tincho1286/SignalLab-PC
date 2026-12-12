@@ -32,6 +32,14 @@ def _pair(term):
     return sp.simplify(coefficient),delay,pole,order
 
 
+def inverse_parameter_condition(coefficients, poles, leading=sp.S.One):
+    """An algebraic decomposition can change order when a parameter vanishes."""
+    from .partial_fractions import coefficient_condition
+
+    requirements = [sp.Ne(pole,0) for pole in poles if pole.free_symbols and pole.is_zero is not False]
+    return sp.And(coefficient_condition((*coefficients,*poles),leading),*requirements)
+
+
 def inverse_pairs(request, raw=None, *, sample_sink=None):
     if raw is None:
         raw = parse(request['expression'])
@@ -50,8 +58,8 @@ def inverse_pairs(request, raw=None, *, sample_sink=None):
         if pole is not None and sp.simplify(denominator.eval(pole))!=0:return None
     mode=request.get('roc','right')
     if mode not in ('right','left','radius'):raise ValueError('Elegí una ROC derecha, izquierda o por radio.')
-    radius=sp.simplify(parse(request.get('radius','1'))) if mode=='radius' else sp.S.One
-    if mode=='radius' and (radius.free_symbols or radius.is_real is not True or radius.is_positive is not True or radius.is_finite is not True):raise ValueError('El radio debe ser una constante real, positiva y finita.')
+    from .radial_conditions import inversion_radius
+    radius=inversion_radius(request)
     parameters=sorted(map(str,raw.free_symbols-{Z}));numeric=not parameters
     if mode=='radius' and not numeric:raise ValueError('Asigná los parámetros antes de elegir una ROC por radio.')
     values=PoleValues();context=values.context;sides={};groups={};impulses=[];numeric_terms=[]
@@ -73,12 +81,8 @@ def inverse_pairs(request, raw=None, *, sample_sink=None):
         numeric_terms.append((coefficient,delay,pole,order,right))
     result=sp.Add(*impulses,*[sp.Add(*items)*gate for gate,items in groups.items()])
     right_poles=[p for p,side in sides.items() if side];left_poles=[p for p,side in sides.items() if not side]
-    if numeric:
-        lower=sp.Abs(max(right_poles,key=lambda p:abs(values.value(p)))) if right_poles else sp.S.Zero
-        upper=sp.Abs(min(left_poles,key=lambda p:abs(values.value(p)))) if left_poles else sp.oo
-    else:
-        lower=sp.Max(*[sp.Abs(p) for p in right_poles]) if right_poles else sp.S.Zero
-        upper=sp.Min(*[sp.Abs(p) for p in left_poles]) if left_poles else sp.oo
+    lower=sp.Max(*(sp.Abs(p) for p in right_poles)) if right_poles else sp.S.Zero
+    upper=sp.Min(*(sp.Abs(p) for p in left_poles)) if left_poles else sp.oo
     zero_included=not right_poles and sp.limit(reduced,Z,0).is_finite is True
     infinity_included=not left_poles and sp.limit(reduced,Z,sp.oo).is_finite is True
     start=int(request.get('start',-16));count=int(request.get('count',65))
@@ -102,10 +106,11 @@ def inverse_pairs(request, raw=None, *, sample_sink=None):
             samples.append(sample_pair(value))
     from .cas_engine import encode
     text=SignalPrinter({'order':'none'}).doprint(result)
-    conditions=[sp.Ne(pole,0) for pole in sides if pole.free_symbols and pole.is_zero is not False]
+    condition=inverse_parameter_condition(tuple(v[0] for v in terms),tuple(sides),denominator.LC())
     pairs=[{'coefficient':str(c),'delay':str(d),'pole':str(p) if p is not None else None,'order':int(m),'right':bool(sides[p]) if p is not None else True} for c,d,p,m in terms]
     return {'geometric_terms':pairs,'operation':'Z inversa por propiedades','result':str(result),'display_result':text,'display_numeric':False,'display_terms':[],
             'evaluated':True,'output_variable':'n','origin':start,'numeric_samples':samples or None,'parameters':parameters,
             'roc':str(lower)+(' ≤ ' if zero_included else ' < ')+'|z| < '+str(upper),'infinity_included':bool(infinity_included),'roc_bounds_encoded':encode(sp.Tuple(lower, upper)),'zero_included':bool(zero_included),
-            'cas_encoded':encode(result),'method':'geometric_pairs','condition':str(sp.And(*conditions)),
+            'cas_encoded':encode(result),'method':'geometric_pairs','condition':str(condition),
+            'cas_domain_condition':encode(condition) if condition is not sp.true else None,
             'scope':'Se aplicaron linealidad, desplazamiento y pares de secuencias geométricas. La ROC decide el soporte derecho o izquierdo. La fórmula conserva exponenciales y coeficientes exactos; las muestras sólo cubren el intervalo elegido.'}

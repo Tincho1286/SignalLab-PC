@@ -4,6 +4,7 @@ from collections import deque
 from contextlib import ExitStack, nullcontext
 from dataclasses import dataclass, replace
 import math
+import os
 from threading import Event, Lock, Thread
 from time import monotonic
 
@@ -26,6 +27,8 @@ from .sigmf_storage import DEFAULT_MAX_BYTES, SigmfWriter
 MAX_MEMORY_SAMPLES = 4_194_304
 MAX_WATERFALL_CELLS = 2_097_152
 WIDEBAND_MONITOR_RATE = 10_000_000
+AUTO_FFT_MAX_POINTS = 32_768
+RECENT_SPECTRUM_WINDOWS = 16
 
 
 @dataclass(frozen=True, slots=True)
@@ -70,6 +73,15 @@ class AcquisitionOptions:
         return min(self.samples, count) if self.samples is not None else count
 
 
+def virtual_noise_source(request, *, playback='nominal'):
+    """A virtual receiver whose center labels the RF axis of white I/Q noise."""
+    from .sdr_virtual import VirtualSdr
+    from .stream_generation import ContinuousGenerator
+
+    return VirtualSdr(ContinuousGenerator('noise', request.sample_rate_hz, request.center_hz,
+        representation='iq', amplitude=.25), playback=playback)
+
+
 def virtual_tone_source(request, options, *, playback='accelerated'):
     """Give both frontends the same virtual source and respect the capture length."""
     from .experimental_generation import GeneratorPlan
@@ -97,6 +109,7 @@ class DisplayOptions:
     processor: StreamingFilter | ConversionPlan | LiveWorkflow | None = None
     average_windows: int | None = None
     full_live_spectrum: bool = False
+    automatic_fft: bool = False
 
     def __post_init__(self):
         if isinstance(self.processor,LiveWorkflow) and self.processor.analysis is not None and self.processor.analysis.spectrum is not None:
@@ -105,7 +118,7 @@ class DisplayOptions:
                 object.__setattr__(self,'average_windows',self.processor.analysis.average_windows)
         if not isinstance(self.spectrum, StreamingSpectrumPlan):
             raise TypeError('Se requiere el plan FFT del visor.')
-        if type(self.full_live_spectrum) is not bool:
+        if type(self.full_live_spectrum) is not bool or type(self.automatic_fft) is not bool:
             raise TypeError('Elegí el modo de análisis del visor.')
         fps = _finite(self.frames_per_second, 'Frecuencia de dibujo', positive=True)
         if self.average_windows is not None and (type(self.average_windows) is not int or not 1 <= self.average_windows <= 1024):
@@ -122,6 +135,24 @@ class DisplayOptions:
     def retained_rows(self):
         return max(self.waterfall_rows, self.average_windows or 0)
 
+    @property
+    def fft_point_limit(self):
+        if not self.automatic_fft:
+            return self.spectrum.nfft
+        budget = min(AUTO_FFT_MAX_POINTS, MAX_WATERFALL_CELLS//self.retained_rows)
+        return 1 << (budget.bit_length()-1)
+
+    def spectrum_for_rate(self, rate):
+        if not self.automatic_fft:
+            return self.spectrum
+        # Seek about 1 kHz or finer while respecting the live history budget.
+        bins = int(math.ceil(min(self.fft_point_limit, max(4096., rate/1000.))))
+        size = 1 << (bins-1).bit_length()
+        if self.spectrum.length == self.spectrum.nfft == size:
+            return self.spectrum
+        overlap = size*self.spectrum.overlap//self.spectrum.length
+        return replace(self.spectrum, length=size, nfft=size, overlap=overlap)
+
 
 @dataclass(frozen=True, slots=True)
 class DisplayFrame:
@@ -136,6 +167,9 @@ class DisplayFrame:
     measurements: dict
     receiver_context: ExperimentalContext | None = None
     dft_frame: LiveDftFrame | None = None
+    _waterfall_rows: tuple[np.ndarray, ...] = ()
+    trace_average: np.ndarray | None = None
+    trace_peak: np.ndarray | None = None
 
 
 class DisplayMailbox:
@@ -153,8 +187,12 @@ class DisplayMailbox:
 
     def take(self):
         with self._lock:
-            value, self._pending = self._pending, None
-            return value
+            frame, self._pending = self._pending, None
+        # Retained rows are owned by the analyzer. Assemble the raster only
+        # for the frame the display actually takes out of the mailbox.
+        if frame is not None and frame._waterfall_rows:
+            return replace(frame, waterfall=np.stack(frame._waterfall_rows), _waterfall_rows=())
+        return frame
 
     def update_status(self, telemetry, continuity, queue):
         with self._lock:
@@ -172,7 +210,8 @@ class DisplayMailbox:
 
 
 class _LiveAnalyzer:
-    def __init__(self, options, mailbox, ctx, *, snapshot_monitor=False):
+    def __init__(self, options, mailbox, ctx, *, snapshot_monitor=False, temporal_only=False, analysis=None,
+                 paced_history=False):
         self.options = options
         self.mailbox = mailbox
         self.ctx = ctx
@@ -188,12 +227,45 @@ class _LiveAnalyzer:
         self.block = None
         self.receiver_context = None
         self.sampled_spectrum = snapshot_monitor
+        self.temporal_only = temporal_only
+        self.analysis = options.processor.analysis if isinstance(options.processor, LiveWorkflow) else analysis
         self.snapshot_tail = np.empty(0,dtype=complex)
         self.snapshot_index = None
+        self.requested_display = options
+        self.spectrum_rate = None
+        self.paced_history = paced_history
+        self.history = deque(maxlen=max(options.waterfall_rows,RECENT_SPECTRUM_WINDOWS))
+        self.history_geometry = None
+        self.pending_history = None
 
-    def analyze(self, block):
-        receiver_context = block.context
-        if block.discontinuity != 'continuous':
+    def _flush_history(self):
+        if self.pending_history is not None:
+            self.history.append(self.pending_history)
+            self.pending_history = None
+
+    def _history_context(self, block, discontinuity):
+        context = block.context
+        geometry = (context.clock.sample_rate_hz,context.center_hz,context.full_scale,
+                    context.representation,context.amplitude_units,self.options.spectrum.nfft)
+        if geometry != self.history_geometry:
+            self.history.clear()
+            self.pending_history = None
+            self.history_geometry = geometry
+        elif discontinuity:
+            self._flush_history()
+            if self.history and block.first_index <= self.history[-1][0]:
+                self.history.clear()
+            elif self.history:
+                # No FFT may bridge a gap. The blank row distinguishes missing
+                # input from a genuinely quiet period of reception.
+                blank = np.full(self.options.spectrum.nfft,np.nan)
+                if self.history[-1][3]:
+                    self.history.append((block.first_index,blank,blank,0))
+
+    def analyze(self, block, *, receiver_context=None):
+        receiver_context = receiver_context or block.context
+        discontinuity = block.discontinuity != 'continuous'
+        if discontinuity:
             self.state = self.dsp_state = self.statistics = self.dft_frame = None
             self.measurement_tail = np.empty(0,dtype=complex)
             self.rows.clear()
@@ -208,7 +280,13 @@ class _LiveAnalyzer:
             block, self.dsp_state = convert_frequency(processor, block, self.dsp_state, execution=self.ctx)
         if block is None:
             return
-        analysis = processor.analysis if isinstance(processor,LiveWorkflow) else None
+        rate = block.context.clock.sample_rate_hz
+        if self.options.automatic_fft and self.spectrum_rate != rate:
+            self.spectrum_rate = rate
+            self.options = replace(self.options, spectrum=self.requested_display.spectrum_for_rate(rate))
+        if self.paced_history:
+            self._history_context(block,discontinuity)
+        analysis = self.analysis
         if analysis is not None:
             analysis.validate_clock(block.context)
             if analysis.operation in ('measure','exp_measure'):
@@ -218,6 +296,9 @@ class _LiveAnalyzer:
                 self.measurement_tail=(block.values[-width:].copy() if len(block.values)>=width else
                                        np.concatenate((self.measurement_tail[-(width-len(block.values)):],block.values)))
         self.block, self.receiver_context = block, receiver_context
+        if self.temporal_only:
+            self.publish()
+            return
         if self.sampled_spectrum:
             self.analyze_snapshot(block)
         else:
@@ -266,22 +347,43 @@ class _LiveAnalyzer:
         from .experimental_stream_analysis import MAX_FRAME_CELLS
         budget_frames = MAX_FRAME_CELLS//spectrum.nfft
         size = max(1, budget_frames*spectrum.hop)
-        for start in range(0, len(block.values), size):
-            piece = block if not start and len(block.values) <= size else SampleBlock(
-                block.values[start:start+size], block.first_index+start, block.context,
-                block.discontinuity if not start else 'continuous', block.lost_before if not start else 0)
-            batch, self.state = process_spectrum(spectrum, piece, self.state, execution=self.ctx)
-            self.add_frames(batch)
+        from scipy.fft import get_workers,set_workers
+        # Parallelize native batches for high-throughput monitoring, while
+        # keeping the general scientific/finite-capture execution unchanged.
+        workers = min(4,os.cpu_count() or 1) if self.paced_history and len(block.values)>=65_536 else get_workers()
+        with set_workers(workers):
+            for start in range(0, len(block.values), size):
+                piece = block if not start and len(block.values) <= size else SampleBlock(
+                    block.values[start:start+size], block.first_index+start, block.context,
+                    block.discontinuity if not start else 'continuous', block.lost_before if not start else 0)
+                batch, self.state = process_spectrum(spectrum, piece, self.state, execution=self.ctx)
+                self.add_frames(batch)
 
     def add_frames(self, batch):
-        retain = self.options.retained_rows
-        for index, density in zip(batch.frame_starts[-retain:], batch.densities[-retain:]):
-            self.rows.append((index,density.copy()))
+        retain = (self.options.average_windows or 0) if self.paced_history else self.options.retained_rows
+        if retain:
+            for index, density in zip(batch.frame_starts[-retain:], batch.densities[-retain:]):
+                self.rows.append((index,density.copy()))
         if batch.frame_starts:
+            if self.paced_history:
+                # One waterfall row per published update, combining every
+                # computed window in linear power. Do not discard early
+                # windows of a burst just because the FFT runs much faster
+                # than the monitor's screen refresh.
+                count = len(batch.frame_starts)
+                peak = batch.densities.max(axis=0)
+                mean = (batch.densities.mean(axis=0) if peak.max() <= np.finfo(float).max/count
+                        else np.add.reduce(batch.densities/count,axis=0))
+                if self.pending_history is not None:
+                    _,previous,previous_peak,previous_count = self.pending_history
+                    total = count+previous_count
+                    mean = previous+(mean-previous)*(count/total)
+                    peak = np.maximum(peak,previous_peak)
+                    count = total
+                self.pending_history = (batch.frame_starts[-1],mean,peak,count)
             self.frequency = batch.frequencies_hz
             self.fft = batch.coefficients[-1].copy()
-            processor=self.options.processor
-            analysis=processor.analysis if isinstance(processor,LiveWorkflow) else None
+            analysis = self.analysis
             if analysis is not None and analysis.operation=='dft':
                 start=batch.frame_starts[-1]
                 values=analysis.dft_coefficients(self.fft,start)
@@ -299,6 +401,16 @@ class _LiveAnalyzer:
         measurement = {}
         rows = tuple(self.rows)
         waterfall_rows = rows[-self.options.waterfall_rows:]
+        trace_average = trace_peak = None
+        if self.paced_history:
+            self._flush_history()
+            waterfall_rows = tuple((index,mean) for index,mean,_,_ in self.history)[-self.options.waterfall_rows:]
+            recent = [entry for entry in tuple(self.history)[-RECENT_SPECTRUM_WINDOWS:] if entry[3]]
+            if recent and self.fft.size:
+                count = sum(entry[3] for entry in recent)
+                trace_average = np.add.reduce([entry[1]*(entry[3]/count) for entry in recent],axis=0)
+                trace_peak = np.maximum.reduce([entry[2] for entry in recent],axis=0)
+                measurement['trace_windows'] = count
         mean = np.empty(0)
         if self.fft.size:
             average_count = min(self.state.frame_count, self.options.average_windows or self.state.frame_count)
@@ -310,13 +422,20 @@ class _LiveAnalyzer:
                     mean += (frame_density-mean)/index
             peak = int(np.argmax(np.abs(self.fft)))
             offset = float(self.frequency[peak])
-            bandwidth = block.context.clock.sample_rate_hz/self.options.spectrum.nfft
+            plan = self.options.spectrum
+            bandwidth = block.context.clock.sample_rate_hz/plan.nfft
             peak_density = float(np.max(mean))
             power = 0.
             log_power = None
-            measurement = {'peak_offset_hz': offset, 'fft_bin_spacing_hz': bandwidth, 'average_windows': average_count}
+            measurement.update({'peak_offset_hz': offset, 'fft_bin_spacing_hz': bandwidth,
+                           'fft_length': plan.nfft, 'fft_window': plan.window,
+                           'fft_enbw_hz': block.context.clock.sample_rate_hz * (plan.energy / plan.gain**2),
+                           'average_windows': average_count})
             if self.sampled_spectrum:
                 measurement['sampled_spectrum'] = True
+            if self.paced_history:
+                measurement['waterfall_paced'] = True
+                measurement['waterfall_capacity'] = self.options.waterfall_rows
             if peak_density:
                 cumulative = np.cumsum(mean/peak_density)
                 log_power = math.log(float(cumulative[-1])) + math.log(peak_density) + math.log(bandwidth)
@@ -330,10 +449,14 @@ class _LiveAnalyzer:
                     measurement['peak_rf_hz'] = rf_peak
             if log_power is not None and block.context.full_scale is not None:
                 measurement['digital_power_dbfs'] = 10*log_power/math.log(10)-20*math.log10(block.context.full_scale)
+                median = float(np.median(mean))
+                if median > 0:
+                    floor = 10*math.log10(median)-20*math.log10(block.context.full_scale)
+                    measurement['median_density_dbfs_hz'] = floor
+                    measurement['median_bin_dbfs'] = floor + 10*math.log10(measurement['fft_enbw_hz'])
             if log_power is not None and block.context.calibrated_watts_per_unit2 is not None:
                 measurement['power_dbm'] = 30+10*(log_power/math.log(10)+math.log10(block.context.calibrated_watts_per_unit2))
-        processor=self.options.processor
-        analysis=processor.analysis if isinstance(processor,LiveWorkflow) else None
+        analysis = self.analysis
         if analysis is not None and analysis.operation in ('exp_measure','stat_fit'):
             samples=self.measurement_tail
             piece=SampleBlock(samples,block.next_index-len(samples),block.context).to_signal()
@@ -353,12 +476,49 @@ class _LiveAnalyzer:
             stats = self.statistics.measurements()
             measurement['samples']=stats['samples']
             measurement.update({key:stats[key]['text'] for key in ('energy','power','rms')})
-        waterfall = np.stack(tuple(row[1] for row in waterfall_rows)) if waterfall_rows else np.empty((0, len(self.frequency)))
+        waterfall = np.empty((0, len(self.frequency)))
         self.mailbox.publish(DisplayFrame(block.next_index-length, block.values[-length:].copy(), block.context,
                                           self.frequency.copy(), self.fft.copy(), mean,
                                           waterfall, tuple(row[0] for row in waterfall_rows), measurement,
-                                          self.receiver_context,self.dft_frame))
+                                          self.receiver_context, self.dft_frame,
+                                          _waterfall_rows=tuple(row[1] for row in waterfall_rows) if self.fft.size else (),
+                                          trace_average=trace_average, trace_peak=trace_peak))
         self.last_published = now
+
+
+class _MonitorGroup:
+    """Process the shared streaming graph once and fan out bounded snapshots."""
+
+    def __init__(self, options, mailboxes, context):
+        self.flow = options.processor
+        self.context = context
+        self.state = None
+        self.displays = []
+        self.retained_bytes = 0
+        if set(mailboxes) != {monitor.name for monitor in self.flow.monitors}:
+            raise ValueError('Cada visor del flujo requiere su propio buzón de cuadros.')
+        for monitor in self.flow.monitors:
+            spectrum = monitor.spectrum or options.spectrum
+            rows = min(options.waterfall_rows, MAX_WATERFALL_CELLS//spectrum.nfft) if monitor.view == 'waterfall' else 1
+            average = monitor.analysis.average_windows if monitor.analysis is not None else None
+            config = replace(options, processor=None, spectrum=spectrum, waterfall_rows=rows, average_windows=average)
+            analyzer = _LiveAnalyzer(config, mailboxes[monitor.name], context,
+                                     snapshot_monitor=monitor.analysis is None, temporal_only=monitor.spectrum is None,
+                                     analysis=monitor.analysis)
+            self.displays.append((monitor.source, analyzer))
+            self.retained_bytes += config.temporal_samples*16
+            if monitor.spectrum is not None:
+                self.retained_bytes += spectrum.nfft*(64+24*config.retained_rows)
+
+    def analyze(self, block):
+        values, self.state = self.flow.process_outputs(block, self.state, execution=self.context)
+        for source, analyzer in self.displays:
+            if values[source] is not None:
+                analyzer.analyze(values[source], receiver_context=block.context)
+
+    def publish(self, *, final=False):
+        for _, analyzer in self.displays:
+            analyzer.publish(final=final)
 
 
 @dataclass(frozen=True, slots=True)
@@ -376,6 +536,7 @@ class AcquisitionResult:
     source_reference: dict | None = None
     input_encoding: str | None = None
     recoveries: int = 0
+    rx_refill: dict | None = None
 
 
 def _run_receiver(device, request, options, queue, stop, ctx, outcome, memory_limit, overflow_policy, monitor=False):
@@ -504,6 +665,8 @@ def _run_receiver(device, request, options, queue, stop, ctx, outcome, memory_li
     finally:
         if opened:
             try:
+                if (measure := getattr(device, 'rx_refill_statistics', None)) is not None:
+                    outcome['rx_refill'] = measure()
                 device.close()
             except Exception as error:
                 outcome.setdefault('error', error)
@@ -533,6 +696,7 @@ def _receive(queue, stop, options, ctx):
 
 
 def acquire(device, request, options: AcquisitionOptions, *, path=None, encoding=None, display=None,
+            monitor_mailboxes=None,
             mailbox=None, stop=None, execution=None, monitor=False, on_block=None):
     """Receive through a bounded queue, optionally processing blocks without recording.
 
@@ -563,9 +727,17 @@ def acquire(device, request, options: AcquisitionOptions, *, path=None, encoding
     if (bind_acquisition:=getattr(device,'bind_acquisition',None)) is not None:
         bind_acquisition(ctx,abort)
     box = mailbox if mailbox is not None else DisplayMailbox()
-    analyzer = (_LiveAnalyzer(display,box,ctx,snapshot_monitor=monitor and not device.descriptor.virtual
-                              and not display.full_live_spectrum)
-                if display is not None else None)
+    if display is not None and isinstance(display.processor, LiveWorkflow) and display.processor.monitors:
+        analyzer = _MonitorGroup(display, monitor_mailboxes or {}, ctx)
+        retained = analyzer.retained_bytes
+    else:
+        paced = monitor and not device.descriptor.virtual
+        analyzer = (_LiveAnalyzer(display,box,ctx,snapshot_monitor=paced
+                                  and not display.full_live_spectrum,paced_history=paced)
+                    if display is not None else None)
+        retained = 0 if display is None else display.retained_rows*display.fft_point_limit*24
+        if display is not None and paced:
+            retained += max(display.waterfall_rows,RECENT_SPECTRUM_WINDOWS)*display.fft_point_limit*24
     queue = BoundedBlockQueue(max_blocks=options.queue_blocks, max_bytes=options.queue_bytes)
     tracker = StreamContinuity()
     sink = SigmfWriter(path, encoding, max_bytes=options.data_bytes, execution=ctx) if path is not None else nullcontext()
@@ -574,7 +746,6 @@ def acquire(device, request, options: AcquisitionOptions, *, path=None, encoding
     worker = Thread(target=_run_receiver, args=(device, request, options, queue, stop, ctx, outcome, memory_limit,
                                                overflow_policy, monitor),
                     name='SignalLab SDR RX', daemon=True)
-    retained = 0 if display is None else display.retained_rows*display.spectrum.nfft*24
     reserved = options.queue_bytes + retained
     with ctx.reserve(reserved), sink as writer, ExitStack() as memory:
         capture = None
@@ -635,4 +806,4 @@ def acquire(device, request, options: AcquisitionOptions, *, path=None, encoding
     source_reference=source.reference() if isinstance(source,SigmfRecording) else None
     return AcquisitionResult(outcome['configuration'], outcome['telemetry'], tracker.progress, queue.progress,
                              finish, target, outcome['elapsed_s'], box.replaced, tuple(records), reference,source_reference,
-                             outcome.get('input_encoding'),outcome.get('recoveries',0))
+                             outcome.get('input_encoding'),outcome.get('recoveries',0),outcome.get('rx_refill'))

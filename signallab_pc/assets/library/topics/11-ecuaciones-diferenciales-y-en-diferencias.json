@@ -14,11 +14,11 @@
         ],
         [
           "Cómo preparar el cálculo",
-          "En Expresión ingresá sólo f(t), no la ecuación completa. Cargá los coeficientes en orden ascendente de derivadas y las condiciones y(0−), y′(0−),… que correspondan. Un impulso en el origen puede cambiar el valor posterior en 0+."
+          "En Expresión ingresá el término f(t). Cargá los coeficientes en orden ascendente de derivadas y los datos y(0−), y′(0−),… que correspondan. Un impulso en el origen puede cambiar el valor posterior en 0+."
         ],
         [
           "Cómo interpretar la salida",
-          "Por ejemplo, la lista 1,2,1 representa y+2y′+y″. La solución se muestra con las condiciones y el estado de evaluación del cálculo."
+          "La lista 1,2,1 representa y+2y′+y″. La solución vale desde t=0. Si queda abierta la vía de Laplace, el motor puede integrar en el tiempo entre 0 y t. En CAS podés reproducir una ecuación con ode_solve([1,1],3*Dirac(t),[2])."
         ],
         [
           "Qué tener en cuenta",
@@ -48,7 +48,7 @@
         ],
         [
           "Cómo interpretar la salida",
-          "El informe presenta la solución en función de n y separa entrada cero de estado cero. La tabla y el gráfico muestran N valores desde n₀; aumentar N no cambia la fórmula. La solución y su transferencia con condiciones nulas quedan en Resultados y pueden enviarse al CAS u otras herramientas."
+          "El informe presenta y[n] y separa el aporte del historial del aporte de la entrada. La tabla y el gráfico muestran N valores desde n₀. Aumentar N amplía la vista y la fórmula sigue siendo la misma. La solución y su transferencia con condiciones nulas quedan en Resultados. En CAS podés calcular el mismo problema con recurrence([1,-1/2],1,4,[4])."
         ],
         [
           "Inspeccionar una iteración",

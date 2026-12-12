@@ -206,6 +206,15 @@ def signal_summary(value,operation=None):
     sections=[]
     for signal in signals:
         meta=signal.metadata
+        op=meta.get('operation','')
+        transformed=signal.full_definition and op in ('time_shift','time_reversal','scale','even_odd_decomposition','continuous_time_transform')
+        if transformed:
+            component=meta.get('component','impar' if signal.name.endswith('impar') else 'par')
+            section_title='Definición de la parte '+component if op=='even_odd_decomposition' else 'Definición de la señal transformada'
+            symbol=('p' if component=='par' else 'q') if op=='even_odd_decomposition' else 'y'
+            lhs=symbol+'[n]' if signal.domain=='discrete' else symbol+'(t)'
+            equation=lhs+' = '+signal.full_definition
+            sections.append(Section(section_title,paragraphs=['La fórmula describe la señal en todo su eje; el gráfico muestra la ventana evaluada.'],formulas=[Formula(equation,equation)]))
         from .finite_formula import sections as calculated_sections
         calculated=calculated_sections(signal)
         sections.extend(calculated)
@@ -213,9 +222,9 @@ def signal_summary(value,operation=None):
         from .temporal_formula import sections as temporal_sections
         if not calculated:
             sections.extend(temporal_sections(signal))
-        if signal.expression and signal.expression!='lista ingresada':
+        if signal.expression and signal.expression!='lista ingresada' and not transformed:
             sections.append(Section('Expresión de origen',formulas=[Formula(signal.expression,signal.expression)]))
-        op=meta.get('operation','');reading=[];formulas=[]
+        reading=[];formulas=[]
         if op=='DFT':
             from .fourier_phase import dft_reference
 
@@ -254,8 +263,11 @@ def signal_summary(value,operation=None):
             rows=[('Multiplicador L',str(meta['up'])),('Divisor M',str(meta['down'])),('Fs de entrada',number(meta['input_rate_hz'])+' muestras/s'),('Coeficientes del filtro',str(meta['filter_taps']))]
             sections.append(Section('Conversión de tasa',rows=rows))
         elif op=='even_odd_decomposition':
-            formulas=[Formula('p[n] = (x[n]+x[-n])/2','Parte par: p[n] = (x[n]+x[−n])/2'),Formula('q[n] = (x[n]-x[-n])/2','Parte impar: q[n] = (x[n]−x[−n])/2')]
-            reading=['La suma de las dos partes recupera la señal extendida con ceros.']
+            if signal.domain=='continuous':
+                formulas=[Formula('p(t) = (x(t)+x(-t))/2','Parte par: p(t) = (x(t)+x(−t))/2'),Formula('q(t) = (x(t)-x(-t))/2','Parte impar: q(t) = (x(t)−x(−t))/2')]
+            else:
+                formulas=[Formula('p[n] = (x[n]+x[-n])/2','Parte par: p[n] = (x[n]+x[−n])/2'),Formula('q[n] = (x[n]-x[-n])/2','Parte impar: q[n] = (x[n]−x[−n])/2')]
+            reading=[meta.get('scope','La suma de las partes recupera la señal dentro del intervalo de cálculo.')]
         if reading or formulas:sections.append(Section('Cómo leer el resultado',paragraphs=reading,formulas=formulas))
         from .inverse_fourier_report import numeric_section,stored_model
         inverse=stored_model(signal)
@@ -452,6 +464,27 @@ def alias_summary(value):
     sections.append(Section('Cómo se obtiene el alias',paragraphs=['Sumá o restá múltiplos de 2πFs hasta ubicar el tono en la banda principal [−πFs, πFs).'],
                             formulas=[Formula('Omega_a = Mod(Omega+pi*Fs,2*pi*Fs)-pi*Fs','Ωa = (Ω + πFs) módulo (2πFs) − πFs')]))
     return Summary('Nyquist y aliasing',sections)
+
+
+def quantization_summary(result):
+    first,last=result.signal.metadata['snr_rows_inclusive']
+    if result.snr_db is None:
+        snr='Indefinida con señal y error nulos'
+    elif result.snr_db==float('inf'):
+        snr='+∞ dB con error nulo'
+    elif result.snr_db==-float('inf'):
+        snr='−∞ dB con señal nula'
+    else:
+        snr=number(result.snr_db)+' dB'
+    return Summary('Cuantización y ruido',[
+        Section('Resultado',rows=[('SNR',snr),('Muestras saturadas',str(result.clipped_samples)),
+                                  ('Niveles',str(result.levels)),('Paso Δ',format(result.step,'.17g')),
+                                  ('Rango efectivo',f'{result.effective_min:.17g} a {result.effective_max:.17g}'),
+                                  ('Filas incluidas en SNR',f'{first} a {last} · {result.selected_samples} muestras')]),
+        Section('Interpretación',paragraphs=[
+            'El gráfico, la tabla y las acciones de resultado incluyen la señal cuantizada y el error firmado, definido como valor cuantizado menos valor de entrada.',
+            'La SNR compara la energía de la señal y la del error en las mismas filas. Incluye el error de saturación y conserva la componente media.'],
+            formulas=[Formula('e(n) = x_q(n) - x(n)','e[n] = xq[n] − x[n]')])])
 
 
 def transform_summary(request,result):

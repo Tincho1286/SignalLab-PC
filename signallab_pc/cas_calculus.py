@@ -49,6 +49,21 @@ def characteristic(matrix,variable):
     return result.as_expr().subs(result.gen,variable)
 
 
+def eigenvectors(matrix):
+    if not isinstance(matrix,sp.MatrixBase) or not matrix.rows or matrix.rows!=matrix.cols:
+        raise ValueError('Usá eigenvectors(A) con una matriz cuadrada no vacía.')
+    if matrix.free_symbols or any(entry.is_finite is not True for entry in matrix):
+        raise ValueError('Asigná valores finitos a la matriz antes de obtener las bases de sus autoespacios.')
+    ensure_working_set(matrix.rows**2,bytes_per_sample=2048,live_arrays=12)
+    from .jobs import checkpoint
+    checkpoint()
+    modes=matrix.eigenvects()
+    checkpoint()
+    if sum(multiplicity for _,multiplicity,_ in modes)!=matrix.rows:
+        raise ValueError('El motor no determinó todas las multiplicidades. Probá con coeficientes exactos.')
+    return modes
+
+
 def linear_solve(matrix,rhs):
     if isinstance(rhs,(list,tuple,sp.Tuple)):rhs=sp.Matrix(rhs)
     if (not isinstance(matrix,sp.MatrixBase) or not isinstance(rhs,sp.MatrixBase)

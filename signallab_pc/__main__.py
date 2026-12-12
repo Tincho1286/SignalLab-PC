@@ -77,7 +77,7 @@ def main(argv=None):
     if args[:1] == ['--install-linux']:
         from .linux_installer_ui import main as install
         return install(args[1:])
-    from .ui import main as desktop
+    from .desktop_startup import main as desktop
     return desktop()
 
 

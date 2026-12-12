@@ -1,0 +1,206 @@
+{
+  "source": {
+    "commit": "8dd7dd4be01c998ad0d24fd726dcfd1ffcc1bc0e",
+    "patch_sha256": "536788a0bfdd6848709a65a94cd99426d1d99d623d9fa1aa3e470cbd5fcc6145",
+    "untracked_source": {
+      "tests/test_phase11_cas_reference.py": "cae5a5f2074944ec97b9a2b4a8b236d67e903fd10249d38c11d0b1655dae93da"
+    }
+  },
+  "backend": "offscreen",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "python": "3.14.10",
+  "scope": "Desktop execution and publication smoke audit; individual mathematical oracles remain required.",
+  "counts": {
+    "records-delivered": 4
+  },
+  "cases": [
+    {
+      "route": [
+        "transform_numeric",
+        0
+      ],
+      "case": "transform-evaluate",
+      "conditions": {
+        "operation": "evaluate"
+      },
+      "open_ms": 239.35,
+      "fixture": "evaluar-transferencia-plano",
+      "calculate_ms": 2188.31,
+      "largest_gap_ms": 31.87,
+      "records": [
+        {
+          "kind": "system",
+          "title": "Sistema definido por fórmula",
+          "operation": "Transformada racional",
+          "parents": 0,
+          "domain": "analog",
+          "numerator": 1,
+          "denominator": 2
+        },
+        {
+          "kind": "calculation",
+          "title": "Transformada numérica",
+          "operation": "evaluate",
+          "parents": 1
+        }
+      ],
+      "outcome": "records-delivered",
+      "figure_before_open": {
+        "axes": 2,
+        "window": false
+      },
+      "figure_open_ms": 411.73,
+      "figure_axes": 2,
+      "alerts": []
+    },
+    {
+      "route": [
+        "transform_numeric",
+        0
+      ],
+      "case": "transform-invert",
+      "conditions": {
+        "operation": "inverse"
+      },
+      "open_ms": 117.57,
+      "fixture": "Referencia explícita para transform-invert",
+      "calculate_ms": 3234.37,
+      "largest_gap_ms": 491.13,
+      "records": [
+        {
+          "kind": "system",
+          "title": "Sistema definido por fórmula",
+          "operation": "Transformada racional",
+          "parents": 0,
+          "domain": "analog",
+          "numerator": 1,
+          "denominator": 2
+        },
+        {
+          "kind": "calculation",
+          "title": "Transformada numérica",
+          "operation": "inverse",
+          "parents": 1
+        },
+        {
+          "kind": "signal",
+          "title": "Laplace inversa numérica",
+          "operation": "Muestras verificadas de transformada inversa",
+          "parents": 1,
+          "samples": 4,
+          "origin": 0.25,
+          "step": 0.25,
+          "domain": "continuous",
+          "units": "s",
+          "sample_rate": null
+        }
+      ],
+      "outcome": "records-delivered",
+      "figure_before_open": {
+        "axes": 2,
+        "window": false
+      },
+      "figure_open_ms": 278.17,
+      "figure_axes": 2,
+      "alerts": []
+    },
+    {
+      "route": [
+        "transform_numeric",
+        "laplace"
+      ],
+      "case": "transform-invert",
+      "conditions": {},
+      "open_ms": 120.04,
+      "fixture": "laplace-inversa-exponencial-numerica",
+      "calculate_ms": 2743.71,
+      "largest_gap_ms": 119.04,
+      "records": [
+        {
+          "kind": "system",
+          "title": "Sistema definido por fórmula",
+          "operation": "Transformada racional",
+          "parents": 0,
+          "domain": "analog",
+          "numerator": 1,
+          "denominator": 2
+        },
+        {
+          "kind": "calculation",
+          "title": "Transformada numérica",
+          "operation": "inverse",
+          "parents": 1
+        },
+        {
+          "kind": "signal",
+          "title": "Laplace inversa numérica",
+          "operation": "Muestras verificadas de transformada inversa",
+          "parents": 1,
+          "samples": 4,
+          "origin": 0.25,
+          "step": 0.25,
+          "domain": "continuous",
+          "units": "s",
+          "sample_rate": null
+        }
+      ],
+      "outcome": "records-delivered",
+      "figure_before_open": {
+        "axes": 2,
+        "window": false
+      },
+      "figure_open_ms": 289.26,
+      "figure_axes": 2,
+      "alerts": []
+    },
+    {
+      "route": [
+        "transform_numeric",
+        "z"
+      ],
+      "case": "transform-invert",
+      "conditions": {},
+      "open_ms": 119.18,
+      "fixture": "z-inversa-roc-interior-numero",
+      "calculate_ms": 2306.76,
+      "largest_gap_ms": 45.68,
+      "records": [
+        {
+          "kind": "system",
+          "title": "Sistema definido por fórmula",
+          "operation": "Transformada racional",
+          "parents": 0,
+          "domain": "digital",
+          "numerator": 2,
+          "denominator": 2
+        },
+        {
+          "kind": "calculation",
+          "title": "Transformada numérica",
+          "operation": "inverse",
+          "parents": 1
+        },
+        {
+          "kind": "signal",
+          "title": "Inversa Z numérica",
+          "operation": "Muestras verificadas de transformada inversa",
+          "parents": 1,
+          "samples": 7,
+          "origin": -3,
+          "step": 1,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        }
+      ],
+      "outcome": "records-delivered",
+      "figure_before_open": {
+        "axes": 2,
+        "window": false
+      },
+      "figure_open_ms": 420.11,
+      "figure_axes": 2,
+      "alerts": []
+    }
+  ]
+}

@@ -1,0 +1,920 @@
+{
+  "version": 1,
+  "field_sets": {
+    "precision-core": {
+      "fields": {
+        "study": "Elegí representar un valor, convertir coeficientes, filtrar, operar con palabras exactas o medir la cuantización de una secuencia."
+      },
+      "field_labels": {
+        "study": "Estudio"
+      }
+    },
+    "precision-format": {
+      "fields": {
+        "format": "Elegí punto fijo IQ o un formato flotante IEEE 754. El flotante tiene resolución relativa dependiente de la magnitud.",
+        "integer_bits": "Cantidad de bits de la izquierda del punto. En IQ se incluye el bit de signo.",
+        "fractional_bits": "Cantidad de bits a la derecha del punto. La resolución es 2⁻ᶠ.",
+        "rounding": "Elegí cómo convertir valores que quedan entre niveles. Los modos de empate sólo actúan a mitad exacta."
+      },
+      "field_labels": {
+        "format": "Formato de almacenamiento",
+        "integer_bits": "Bits enteros",
+        "fractional_bits": "Bits fraccionarios",
+        "rounding": "Conversión en punto fijo"
+      }
+    },
+    "precision-system": {
+      "fields": {
+        "system_coefficients": "Cargá el numerador y el denominador por separado.",
+        "system_formula": "Cargá una función de transferencia racional en z.",
+        "system_formula_input": "Expresión racional antes de cuantizar. Los coeficientes se convierten después de calcular la transferencia.",
+        "b": "Lista en potencias sucesivas de z⁻¹. Incluí los ceros entre coeficientes.",
+        "a": "Lista desde el término constante en potencias de z⁻¹, con a₀ distinto de cero.",
+        "structure": "Conservá las secciones de segundo orden si el filtro las tiene o estudiá el polinomio completo. El orden de la ejecución afecta el error de redondeo."
+      },
+      "field_labels": {
+        "system_coefficients": "Coeficientes",
+        "system_formula": "Fórmula H",
+        "system_formula_input": "H(z)",
+        "b": "Numerador b",
+        "a": "Denominador a",
+        "structure": "Representación de H(z)"
+      }
+    },
+    "precision-simulation": {
+      "fields": {
+        "operation_rounding": "Elegí qué operaciones se representan con precisión finita. Los formatos por etapa permiten separar productos, acumulador, estados y salidas.",
+        "guard_bits": "Amplía el rango del acumulador sin cambiar los bits fraccionarios. Sólo se usa al convertir productos y sumas en el modo simplificado.",
+        "overflow": "Saturación recorta al mínimo o al máximo. Complemento a dos cíclico envuelve el código.",
+        "initial": "Estado de las memorias al inicio del registro. Un valor se replica. Una lista usa el orden que indica la realización.",
+        "tail": "Número de muestras nulas después de la entrada para observar el transitorio restante."
+      },
+      "field_labels": {
+        "operation_rounding": "Cálculo y redondeo",
+        "guard_bits": "Bits enteros extra en las sumas",
+        "overflow": "Desborde durante la ejecución",
+        "initial": "Memoria inicial · un valor o lista",
+        "tail": "Ceros agregados al final"
+      }
+    },
+    "precision-input": {
+      "fields": {
+        "input_source_formula": "Generá una secuencia discreta usando la variable n.",
+        "input_source_samples": "Usá una lista ordenada desde el índice de origen.",
+        "input_source_file": "Cargá una señal temporal discreta de un archivo.",
+        "input_source_results": "Elegí una secuencia temporal del proyecto.",
+        "input_formula_mode": "La expresión se evalúa en cada índice del registro.",
+        "input_pieces_mode": "Ingresá fórmulas y condiciones sobre n por separado.",
+        "input_pieces": "La primera condición verdadera fija el valor de la muestra.",
+        "input_other": "Valor fuera de los tramos declarados.",
+        "input_formula": "Definí la entrada discreta en n.",
+        "input_samples": "Una muestra por índice, en el orden del registro.",
+        "input_origin": "Primer índice entero. El estado inicial del filtro corresponde a ese instante.",
+        "input_count": "Cantidad de índices que se evalúan para una fórmula.",
+        "input_preview": "Comprobá los tramos y la fórmula.",
+        "input_recent": "Seleccioná un registro temporal compatible."
+      },
+      "field_labels": {
+        "input_source_formula": "Expresión",
+        "input_source_samples": "Muestras",
+        "input_source_file": "Archivo",
+        "input_source_results": "Resultados",
+        "input_formula_mode": "Fórmula",
+        "input_pieces_mode": "Por tramos",
+        "input_pieces": "Valor y Cuando",
+        "input_other": "En los demás casos",
+        "input_formula": "Expresión de x[n]",
+        "input_samples": "Valores separados por coma",
+        "input_origin": "Índice inicial n₀",
+        "input_count": "Muestras N",
+        "input_preview": "Vista previa",
+        "input_recent": "Reutilizar señal"
+      }
+    },
+    "precision-quant-input": {
+      "fields": {
+        "quant_source_formula": "Generá una secuencia discreta usando la variable n.",
+        "quant_source_samples": "Usá una lista ordenada desde el índice de origen.",
+        "quant_source_file": "Cargá una señal temporal discreta de un archivo.",
+        "quant_source_results": "Elegí una secuencia temporal del proyecto.",
+        "quant_formula_mode": "La expresión se evalúa en cada índice del registro.",
+        "quant_pieces_mode": "Ingresá fórmulas y condiciones sobre n por separado.",
+        "quant_pieces": "La primera condición verdadera fija el valor de la muestra.",
+        "quant_other": "Valor fuera de los tramos declarados.",
+        "quant_formula": "Definí la entrada discreta en n.",
+        "quant_samples": "Una muestra por índice, en el orden del registro.",
+        "quant_origin": "Primer índice entero. El estado inicial del filtro corresponde a ese instante.",
+        "quant_count": "Cantidad de índices que se evalúan para una fórmula.",
+        "quant_preview": "Comprobá los tramos y la fórmula.",
+        "quant_recent": "Seleccioná un registro temporal compatible."
+      },
+      "field_labels": {
+        "quant_source_formula": "Expresión",
+        "quant_source_samples": "Muestras",
+        "quant_source_file": "Archivo",
+        "quant_source_results": "Resultados",
+        "quant_formula_mode": "Fórmula",
+        "quant_pieces_mode": "Por tramos",
+        "quant_pieces": "Valor y Cuando",
+        "quant_other": "En los demás casos",
+        "quant_formula": "Expresión de x[n]",
+        "quant_samples": "Valores separados por coma",
+        "quant_origin": "Índice inicial n₀",
+        "quant_count": "Muestras N",
+        "quant_preview": "Vista previa",
+        "quant_recent": "Reutilizar señal"
+      }
+    },
+    "precision-exact": {
+      "fields": {
+        "fixed_operation": "Elegí convertir, sumar, restar, multiplicar, dividir, desplazar o realizar una multiplicación y acumulación.",
+        "fixed_overflow": "Después del redondeo, saturá, aplicá complemento a dos cíclico o detené el cálculo.",
+        "fixed_a_value": "Valor racional o patrón 0b/0x. En operaciones aritméticas debe ser exactamente representable en su formato.",
+        "fixed_b_value": "Segundo operando exacto, en el formato de salida o en el propio si lo activás.",
+        "fixed_accumulator_value": "Valor almacenado que se agrega al producto exacto o convertido.",
+        "fixed_a_custom": "Permite expresar el patrón de A con bits distintos de los del resultado.",
+        "fixed_b_custom": "Permite expresar el patrón de B con bits distintos de los del resultado.",
+        "fixed_bits": "Positivo multiplica por dos elevado a esa cantidad. Negativo divide.",
+        "fixed_round_product": "Activa el formato intermedio y su redondeo. El resultado final se convierte después de la suma.",
+        "fixed_output_signed": "IQ incluye signo. UIQ usa el rango no negativo.",
+        "fixed_output_integer": "Bits antes del punto. Para IQ cuenta el signo.",
+        "fixed_output_fraction": "Bits a la derecha del punto. Cada unidad del código representa 2⁻ᶠ.",
+        "fixed_output_rounding": "Modo de redondeo antes de aplicar el límite del formato.",
+        "fixed_a_signed": "IQ incluye signo. UIQ usa el rango no negativo.",
+        "fixed_a_integer": "Bits antes del punto. Para IQ cuenta el signo.",
+        "fixed_a_fraction": "Bits a la derecha del punto. Cada unidad del código representa 2⁻ᶠ.",
+        "fixed_b_signed": "IQ incluye signo. UIQ usa el rango no negativo.",
+        "fixed_b_integer": "Bits antes del punto. Para IQ cuenta el signo.",
+        "fixed_b_fraction": "Bits a la derecha del punto. Cada unidad del código representa 2⁻ᶠ.",
+        "fixed_accumulator_signed": "IQ incluye signo. UIQ usa el rango no negativo.",
+        "fixed_accumulator_integer": "Bits antes del punto. Para IQ cuenta el signo.",
+        "fixed_accumulator_fraction": "Bits a la derecha del punto. Cada unidad del código representa 2⁻ᶠ.",
+        "fixed_accumulator_rounding": "Modo de redondeo antes de aplicar el límite del formato.",
+        "fixed_product_signed": "IQ incluye signo. UIQ usa el rango no negativo.",
+        "fixed_product_integer": "Bits antes del punto. Para IQ cuenta el signo.",
+        "fixed_product_fraction": "Bits a la derecha del punto. Cada unidad del código representa 2⁻ᶠ.",
+        "fixed_product_rounding": "Modo de redondeo antes de aplicar el límite del formato."
+      },
+      "field_labels": {
+        "fixed_operation": "Operación",
+        "fixed_overflow": "Si el valor desborda",
+        "fixed_a_value": "Entrada A",
+        "fixed_b_value": "Entrada B",
+        "fixed_accumulator_value": "Acumulador C",
+        "fixed_a_custom": "Usar su propio formato · A",
+        "fixed_b_custom": "Usar su propio formato · B",
+        "fixed_bits": "Desplazamiento en bits",
+        "fixed_round_product": "Convertir el producto antes de sumar",
+        "fixed_output_signed": "Representación · Resultado",
+        "fixed_output_integer": "Bits enteros · Resultado",
+        "fixed_output_fraction": "Bits fraccionarios · Resultado",
+        "fixed_output_rounding": "Redondeo · Resultado",
+        "fixed_a_signed": "Representación · Entrada A",
+        "fixed_a_integer": "Bits enteros · Entrada A",
+        "fixed_a_fraction": "Bits fraccionarios · Entrada A",
+        "fixed_b_signed": "Representación · Entrada B",
+        "fixed_b_integer": "Bits enteros · Entrada B",
+        "fixed_b_fraction": "Bits fraccionarios · Entrada B",
+        "fixed_accumulator_signed": "Representación · Acumulador C",
+        "fixed_accumulator_integer": "Bits enteros · Acumulador C",
+        "fixed_accumulator_fraction": "Bits fraccionarios · Acumulador C",
+        "fixed_accumulator_rounding": "Redondeo · Acumulador C",
+        "fixed_product_signed": "Representación · Producto intermedio",
+        "fixed_product_integer": "Bits enteros · Producto intermedio",
+        "fixed_product_fraction": "Bits fraccionarios · Producto intermedio",
+        "fixed_product_rounding": "Redondeo · Producto intermedio"
+      }
+    },
+    "precision-staged": {
+      "fields": {
+        "filter_structure": "Forma directa I, II o II transpuesta. Cambia dónde va cada memoria y cómo se propagan los errores.",
+        "filter_policy": "Política aplicada en la etapa afectada. Detener permite identificar el primer desborde.",
+        "filter_cast_products": "Redondea los resultados de las multiplicaciones con el formato intermedio seleccionado.",
+        "filter_cast_sums": "Convierte cada suma al formato del acumulador. Habilita la comparación de longitudes.",
+        "filter_trace": "Registra las palabras exactas de memorias y salida para inspeccionar o exportar.",
+        "filter_sweep": "Hasta ocho longitudes enteras totales. Se mantiene la fracción indicada para el acumulador.",
+        "filter_input_integer": "Incluye el signo si es IQ. Vacío usa el formato base.",
+        "filter_input_fraction": "Fija el paso de esta etapa. Vacío usa los bits fraccionarios del formato base.",
+        "filter_input_unsigned": "Usa una palabra UIQ para esta etapa.",
+        "filter_coefficient_integer": "Incluye el signo si es IQ. Vacío usa el formato base.",
+        "filter_coefficient_fraction": "Fija el paso de esta etapa. Vacío usa los bits fraccionarios del formato base.",
+        "filter_coefficient_unsigned": "Usa una palabra UIQ para esta etapa.",
+        "filter_state_integer": "Incluye el signo si es IQ. Vacío usa el formato base.",
+        "filter_state_fraction": "Fija el paso de esta etapa. Vacío usa los bits fraccionarios del formato base.",
+        "filter_state_unsigned": "Usa una palabra UIQ para esta etapa.",
+        "filter_output_integer": "Incluye el signo si es IQ. Vacío usa el formato base.",
+        "filter_output_fraction": "Fija el paso de esta etapa. Vacío usa los bits fraccionarios del formato base.",
+        "filter_output_unsigned": "Usa una palabra UIQ para esta etapa.",
+        "filter_product_integer": "Incluye el signo si es IQ. Vacío usa el formato base.",
+        "filter_product_fraction": "Fija el paso de esta etapa. Vacío usa los bits fraccionarios del formato base.",
+        "filter_product_unsigned": "Usa una palabra UIQ para esta etapa.",
+        "filter_accumulator_integer": "Incluye el signo si es IQ. Vacío usa el formato base.",
+        "filter_accumulator_fraction": "Fija el paso de esta etapa. Vacío usa los bits fraccionarios del formato base.",
+        "filter_accumulator_unsigned": "Usa una palabra UIQ para esta etapa."
+      },
+      "field_labels": {
+        "filter_structure": "Estructura de la realización",
+        "filter_policy": "Si una etapa desborda",
+        "filter_cast_products": "Convertir productos",
+        "filter_cast_sums": "Convertir las sumas al acumulador",
+        "filter_trace": "Guardar códigos de cada estado por muestra",
+        "filter_sweep": "Longitudes del acumulador separadas por coma",
+        "filter_input_integer": "Entrada · bits enteros",
+        "filter_input_fraction": "Entrada · bits fraccionarios",
+        "filter_input_unsigned": "Entrada · sin signo",
+        "filter_coefficient_integer": "Coeficientes · bits enteros",
+        "filter_coefficient_fraction": "Coeficientes · bits fraccionarios",
+        "filter_coefficient_unsigned": "Coeficientes · sin signo",
+        "filter_state_integer": "Estados · bits enteros",
+        "filter_state_fraction": "Estados · bits fraccionarios",
+        "filter_state_unsigned": "Estados · sin signo",
+        "filter_output_integer": "Salida de sección · bits enteros",
+        "filter_output_fraction": "Salida de sección · bits fraccionarios",
+        "filter_output_unsigned": "Salida de sección · sin signo",
+        "filter_product_integer": "Producto · bits enteros",
+        "filter_product_fraction": "Producto · bits fraccionarios",
+        "filter_product_unsigned": "Producto · sin signo",
+        "filter_accumulator_integer": "Acumulador · bits enteros",
+        "filter_accumulator_fraction": "Acumulador · bits fraccionarios",
+        "filter_accumulator_unsigned": "Acumulador · sin signo"
+      }
+    },
+    "precision-quant": {
+      "fields": {
+        "quantization_unsigned": "Convierte al rango no negativo y permite cero bits enteros.",
+        "quantization_amplitude": "Factor de escala aplicado antes de cuantizar. Los errores se calculan contra la entrada multiplicada.",
+        "quantization_float": "Formato flotante opcional para comparar contra la misma entrada escalada.",
+        "quantization_overflow": "Saturar, envolver o detener si alguna amplitud excede el rango.",
+        "quantization_sweep": "Crea varios perfiles con la misma entrada. Seleccioná longitud, fracción, amplitud, redondeo o desborde.",
+        "quantization_values": "Valores de la magnitud elegida para el barrido. En barridos categóricos se usan las opciones disponibles.",
+        "_quantization_selection": "Elegí qué perfil se muestra en las curvas y tablas."
+      },
+      "field_labels": {
+        "quantization_unsigned": "Palabra sin signo · UIQ",
+        "quantization_amplitude": "Multiplicar la entrada por",
+        "quantization_float": "Comparar con",
+        "quantization_overflow": "Política de desborde",
+        "quantization_sweep": "Variar",
+        "quantization_values": "Valores separados por coma",
+        "_quantization_selection": "Perfil de cuantización mostrado"
+      }
+    }
+  },
+  "guides": [
+    {
+      "procedure": "Cargá la señal, los coeficientes y los formatos de muestras, memorias y acumulador. Podés usar una sola longitud para todas las etapas o una por etapa. Dejá la memoria inicial en cero si el sistema parte en reposo.",
+      "reading": "Compará la salida cuantizada con la referencia y revisá dónde hubo redondeo o desborde. Las memorias finales permiten continuar el cálculo con otro tramo de la señal.",
+      "limits": "Un mismo filtro ideal puede dar salidas distintas en dos estructuras cuantizadas. Compará con la misma entrada, estados iniciales y política de desborde.",
+      "example": "Cargá H(z)=1/2 y la secuencia [1, 0.5, −1]. Elegí realización directa con estado inicial cero, I2Q2 en entradas, coeficientes, productos, estados y salida, y acumulador suficiente. Los valores esperados son [0.5,0.25,−0.5], idénticos a la referencia flotante.",
+      "route": [
+        "sampling",
+        5
+      ],
+      "id": "realizacion-q",
+      "title": "Realización con formatos por etapa",
+      "summary": "Cada memoria y cada etapa usa su propia precisión cuando la configurás.",
+      "when": {
+        "study": 2,
+        "operation_rounding": 2
+      },
+      "blocks": [
+        [
+          "Estado inicial",
+          "Usá una constante para todos los estados o una lista siguiendo el orden que indica el informe. En directa I van primero las entradas pasadas, después las salidas pasadas."
+        ],
+        [
+          "Acumulador",
+          "Activá convertir sumas y asigná sus bits. Una lista de longitudes permite medir si las mismas operaciones desbordan con menos bits."
+        ],
+        [
+          "Comparación",
+          "La referencia original usa la entrada y los coeficientes en coma flotante. La segunda referencia usa los valores cuantizados y deja de redondear durante la ejecución. Comparalas con la salida fija para distinguir el efecto de almacenar los valores del efecto de redondear cada operación."
+        ],
+        [
+          "Reutilización",
+          "En Resultados quedan el filtro cuantizado, la salida y las referencias finitas. «Exportar resultado…» sobre Códigos y estados guarda las palabras exactas. La tabla CSV contiene los códigos con signo y sus patrones, y el archivo hexadecimal guarda el vector que elijas."
+        ]
+      ],
+      "references": [
+        [
+          "Realización de biquads de Arm",
+          "https://arm-software.github.io/CMSIS-DSP/latest/group__BiquadCascadeDF1.html"
+        ]
+      ],
+      "field_sets": [
+        "precision-core",
+        "precision-format",
+        "precision-system",
+        "precision-simulation",
+        "precision-input",
+        "precision-staged"
+      ]
+    },
+    {
+      "procedure": "Elegí una señal y el formato de salida. Ajustá el factor de escala antes de cuantizar si querés acercar la entrada al rango del convertidor.",
+      "reading": "El error se calcula muestra a muestra. Revisá el RMS del error junto con los desbordes para distinguir redondeo de saturación.",
+      "limits": "La resolución ideal solo explica el error de redondeo. Las muestras fuera del rango se comportan según la política de desborde elegida.",
+      "example": "Cargá [0.2,0.5,−0.2], formato I2Q2 con signo, factor de escala 1, redondeo al par y saturación. El paso es 1/4. La salida vale [0.25,0.5,−0.25], con errores [0.05,0,−0.05].",
+      "route": [
+        "sampling",
+        5
+      ],
+      "id": "cuantizacion-registro",
+      "title": "Cuantización y comparación de señales",
+      "summary": "Medí el error sobre las muestras y compará perfiles sin editar la entrada.",
+      "when": {
+        "study": 4
+      },
+      "blocks": [
+        [
+          "Error",
+          "El error es la muestra almacenada menos la entrada escalada. Los ceros de la entrada no se incluyen en el error relativo."
+        ],
+        [
+          "Perfil",
+          "Variar cambia la longitud, los bits fraccionarios, la escala, el redondeo o la política de desborde. Los demás campos se conservan."
+        ]
+      ],
+      "references": [
+        [
+          "Transferencias y cuantización",
+          "https://www.analog.com/media/en/training-seminars/tutorials/MT-010.pdf"
+        ]
+      ],
+      "field_sets": [
+        "precision-core",
+        "precision-format",
+        "precision-quant-input",
+        "precision-quant"
+      ]
+    },
+    {
+      "route": [
+        "sampling",
+        5
+      ],
+      "id": "valor-fixed",
+      "title": "Representar un número · Punto fijo IQ",
+      "summary": "El código entero multiplica el paso fijo 2⁻ᶠ.",
+      "when": {
+        "study": 0,
+        "format": "fixed"
+      },
+      "field_sets": [
+        "precision-core",
+        "precision-format"
+      ],
+      "fields": {
+        "value": "Ingresá una constante real finita, como 1/3 o π/4. Las fracciones racionales se conservan de forma exacta antes de convertir."
+      },
+      "field_labels": {
+        "value": "Valor o expresión constante"
+      },
+      "references": [
+        [
+          "Analog Devices · Conversión de datos",
+          "https://www.analog.com/media/en/training-seminars/tutorials/MT-010.pdf"
+        ]
+      ],
+      "blocks": [
+        [
+          "Relación matemática",
+          "x_q=q*2^(-F)"
+        ],
+        [
+          "Qué cambia con la precisión",
+          "El código entero multiplica el paso fijo 2⁻ᶠ. En I2Q2 se incluyen dos bits enteros con signo y dos de fracción."
+        ]
+      ],
+      "procedure": "Elegí el formato y cargá la constante. En punto fijo, asigná bits y redondeo. Calculá y revisá el error.",
+      "reading": "Compará el valor original, el representado y el código. Para una constante no racional, el informe indica la precisión usada como referencia.",
+      "limits": "La palabra limita el rango. En IQ el extremo positivo queda un paso por debajo de la magnitud del extremo negativo.",
+      "example": "Entrada 1+3/(4*4). La representación queda en 1+1/4."
+    },
+    {
+      "route": [
+        "sampling",
+        5
+      ],
+      "id": "valor-float16",
+      "title": "Representar un número · IEEE 754 binary16",
+      "summary": "La precisión del significando normal es 11 bits, incluido el bit implícito.",
+      "when": {
+        "study": 0,
+        "format": "float16"
+      },
+      "field_sets": [
+        "precision-core",
+        "precision-format"
+      ],
+      "fields": {
+        "value": "Ingresá una constante real finita, como 1/3 o π/4. Las fracciones racionales se conservan de forma exacta antes de convertir."
+      },
+      "field_labels": {
+        "value": "Valor o expresión constante"
+      },
+      "references": [
+        [
+          "Analog Devices · Conversión de datos",
+          "https://www.analog.com/media/en/training-seminars/tutorials/MT-010.pdf"
+        ]
+      ],
+      "blocks": [
+        [
+          "Relación matemática",
+          "x_q=(-1)^s*m*2^e"
+        ],
+        [
+          "Qué cambia con la precisión",
+          "La precisión del significando normal es 11 bits, incluido el bit implícito. Entre 1 y 2 la separación es 2⁻¹⁰. El exponente cambia la separación fuera de ese intervalo."
+        ]
+      ],
+      "procedure": "Elegí el formato y cargá la constante. En punto fijo, asigná bits y redondeo. Calculá y revisá el error.",
+      "reading": "Compará el valor original, el representado y el código. Para una constante no racional, el informe indica la precisión usada como referencia.",
+      "limits": "El ancho y exponente del formato limitan los valores finitos. Se distinguen números normales, subnormales y desbordes.",
+      "example": "Entrada 1+3/(4*1024). La representación queda en 1+1/1024."
+    },
+    {
+      "route": [
+        "sampling",
+        5
+      ],
+      "id": "valor-float32",
+      "title": "Representar un número · IEEE 754 binary32",
+      "summary": "La precisión del significando normal es 24 bits, incluido el bit implícito.",
+      "when": {
+        "study": 0,
+        "format": "float32"
+      },
+      "field_sets": [
+        "precision-core",
+        "precision-format"
+      ],
+      "fields": {
+        "value": "Ingresá una constante real finita, como 1/3 o π/4. Las fracciones racionales se conservan de forma exacta antes de convertir."
+      },
+      "field_labels": {
+        "value": "Valor o expresión constante"
+      },
+      "references": [
+        [
+          "Analog Devices · Conversión de datos",
+          "https://www.analog.com/media/en/training-seminars/tutorials/MT-010.pdf"
+        ]
+      ],
+      "blocks": [
+        [
+          "Relación matemática",
+          "x_q=(-1)^s*m*2^e"
+        ],
+        [
+          "Qué cambia con la precisión",
+          "La precisión del significando normal es 24 bits, incluido el bit implícito. Entre 1 y 2 la separación es 2⁻²³. El exponente cambia la separación fuera de ese intervalo."
+        ]
+      ],
+      "procedure": "Elegí el formato y cargá la constante. En punto fijo, asigná bits y redondeo. Calculá y revisá el error.",
+      "reading": "Compará el valor original, el representado y el código. Para una constante no racional, el informe indica la precisión usada como referencia.",
+      "limits": "El ancho y exponente del formato limitan los valores finitos. Se distinguen números normales, subnormales y desbordes.",
+      "example": "Entrada 1+3/(4*8388608). La representación queda en 1+1/8388608."
+    },
+    {
+      "route": [
+        "sampling",
+        5
+      ],
+      "id": "valor-float64",
+      "title": "Representar un número · IEEE 754 binary64",
+      "summary": "La precisión del significando normal es 53 bits, incluido el bit implícito.",
+      "when": {
+        "study": 0,
+        "format": "float64"
+      },
+      "field_sets": [
+        "precision-core",
+        "precision-format"
+      ],
+      "fields": {
+        "value": "Ingresá una constante real finita, como 1/3 o π/4. Las fracciones racionales se conservan de forma exacta antes de convertir."
+      },
+      "field_labels": {
+        "value": "Valor o expresión constante"
+      },
+      "references": [
+        [
+          "Analog Devices · Conversión de datos",
+          "https://www.analog.com/media/en/training-seminars/tutorials/MT-010.pdf"
+        ]
+      ],
+      "blocks": [
+        [
+          "Relación matemática",
+          "x_q=(-1)^s*m*2^e"
+        ],
+        [
+          "Qué cambia con la precisión",
+          "La precisión del significando normal es 53 bits, incluido el bit implícito. Entre 1 y 2 la separación es 2⁻⁵². El exponente cambia la separación fuera de ese intervalo."
+        ]
+      ],
+      "procedure": "Elegí el formato y cargá la constante. En punto fijo, asigná bits y redondeo. Calculá y revisá el error.",
+      "reading": "Compará el valor original, el representado y el código. Para una constante no racional, el informe indica la precisión usada como referencia.",
+      "limits": "El ancho y exponente del formato limitan los valores finitos. Se distinguen números normales, subnormales y desbordes.",
+      "example": "Entrada 1+3/(4*4503599627370496). La representación queda en 1+1/4503599627370496."
+    },
+    {
+      "route": [
+        "sampling",
+        5
+      ],
+      "id": "coeficientes",
+      "title": "Cuantizar los coeficientes",
+      "summary": "El filtro conserva su estructura y sustituye cada coeficiente por el valor que admite el formato.",
+      "when": {
+        "study": 1
+      },
+      "field_sets": [
+        "precision-core",
+        "precision-format",
+        "precision-system"
+      ],
+      "fields": {},
+      "field_labels": {},
+      "references": [
+        [
+          "Analog Devices · Conversión de datos",
+          "https://www.analog.com/media/en/training-seminars/tutorials/MT-010.pdf"
+        ]
+      ],
+      "blocks": [
+        [
+          "Relación matemática",
+          "H_q(z)=B_q(z)/A_q(z)"
+        ],
+        [
+          "Qué cambia con la precisión",
+          "El filtro conserva su estructura y sustituye cada coeficiente por el valor que admite el formato. La posición de polos y ceros puede cambiar."
+        ]
+      ],
+      "procedure": "Cargá H(z), elegí el formato y seleccioná si se conservan las secciones. Calculá y consultá los coeficientes y polos.",
+      "reading": "El error en un coeficiente puede tener efecto distinto según su posición. Revisá la estabilidad y la respuesta del filtro representado.",
+      "limits": "La cuantización del coeficiente supone operaciones posteriores ideales. Filtrar con precisión finita incluye el efecto de la ejecución.",
+      "example": "H(z)=0.6 en I2Q2 con redondeo al par. Se representa como Hq(z)=0,5."
+    },
+    {
+      "route": [
+        "sampling",
+        5
+      ],
+      "id": "productos-sumas",
+      "title": "Filtrar · Productos, sumas, salida y memorias",
+      "summary": "El modelo convierte productos, sumas, salida y memorias.",
+      "when": {
+        "study": 2,
+        "operation_rounding": 0
+      },
+      "field_sets": [
+        "precision-core",
+        "precision-format",
+        "precision-system",
+        "precision-simulation",
+        "precision-input"
+      ],
+      "fields": {},
+      "field_labels": {},
+      "references": [
+        [
+          "Analog Devices · Conversión de datos",
+          "https://www.analog.com/media/en/training-seminars/tutorials/MT-010.pdf"
+        ]
+      ],
+      "blocks": [
+        [
+          "Relación matemática",
+          "y_q[n]=Q(y[n])"
+        ],
+        [
+          "Qué cambia con la precisión",
+          "El modelo convierte productos, sumas, salida y memorias. Los bits enteros extra se aplican a las sumas."
+        ]
+      ],
+      "procedure": "Cargá H(z), una entrada discreta y el formato. Indicá el historial y si hay ceros adicionales. Calculá y compará la salida ideal con la representada.",
+      "reading": "La diferencia puede aparecer incluso con coeficientes exactamente representables. Revisá la cuenta de desbordes y el transitorio de la realización.",
+      "limits": "La estructura y los puntos de redondeo cambian los errores. La misma H(z) ideal no determina por sí sola el comportamiento bajo precisión finita.",
+      "example": "H(z)=1/2, I2Q2 y x=[1,0.5,−1] desde reposo. Salida [0.5,0.25,−0.5]."
+    },
+    {
+      "route": [
+        "sampling",
+        5
+      ],
+      "id": "salida-y-memorias",
+      "title": "Filtrar · Sólo salida y memorias",
+      "summary": "El modelo convierte salida y memorias.",
+      "when": {
+        "study": 2,
+        "operation_rounding": 1
+      },
+      "field_sets": [
+        "precision-core",
+        "precision-format",
+        "precision-system",
+        "precision-simulation",
+        "precision-input"
+      ],
+      "fields": {},
+      "field_labels": {},
+      "references": [
+        [
+          "Analog Devices · Conversión de datos",
+          "https://www.analog.com/media/en/training-seminars/tutorials/MT-010.pdf"
+        ]
+      ],
+      "blocks": [
+        [
+          "Relación matemática",
+          "y_q[n]=Q(y[n])"
+        ],
+        [
+          "Qué cambia con la precisión",
+          "El modelo convierte salida y memorias. Los productos y sumas internos conservan mayor precisión durante la evaluación."
+        ]
+      ],
+      "procedure": "Cargá H(z), una entrada discreta y el formato. Indicá el historial y si hay ceros adicionales. Calculá y compará la salida ideal con la representada.",
+      "reading": "La diferencia puede aparecer incluso con coeficientes exactamente representables. Revisá la cuenta de desbordes y el transitorio de la realización.",
+      "limits": "La estructura y los puntos de redondeo cambian los errores. La misma H(z) ideal no determina por sí sola el comportamiento bajo precisión finita.",
+      "example": "H(z)=1/2, I2Q2 y x=[1,0.5,−1] desde reposo. Salida [0.5,0.25,−0.5]."
+    },
+    {
+      "route": [
+        "sampling",
+        5
+      ],
+      "id": "palabras-q",
+      "title": "Convertir un valor o patrón",
+      "summary": "Cada entrada se interpreta en su formato.",
+      "when": {
+        "study": 3,
+        "fixed_operation": "convert"
+      },
+      "field_sets": [
+        "precision-core",
+        "precision-exact"
+      ],
+      "fields": {},
+      "field_labels": {},
+      "references": [
+        [
+          "Analog Devices · Conversión de datos",
+          "https://www.analog.com/media/en/training-seminars/tutorials/MT-010.pdf"
+        ]
+      ],
+      "blocks": [
+        [
+          "Relación matemática",
+          "x_q=Q(A)"
+        ],
+        [
+          "Qué cambia con la precisión",
+          "Cada entrada se interpreta en su formato. La salida se redondea al paso elegido y aplica la política de desborde."
+        ]
+      ],
+      "procedure": "Seleccioná la operación y definí el formato de salida. Cargá los operandos como valores exactos o patrones válidos.",
+      "reading": "Compará el código antes y después de aplicar el límite, el valor exacto y su patrón. El punto binario separa enteros de fracción.",
+      "limits": "El resultado sigue la política de desborde elegida. Los operandos de una operación deben ser representables en sus formatos.",
+      "example": "I2Q2. A=-1/2. Resultado -1/2, con patrón 11.10."
+    },
+    {
+      "route": [
+        "sampling",
+        5
+      ],
+      "id": "palabras-add",
+      "title": "Sumar palabras",
+      "summary": "Cada entrada se interpreta en su formato.",
+      "when": {
+        "study": 3,
+        "fixed_operation": "add"
+      },
+      "field_sets": [
+        "precision-core",
+        "precision-exact"
+      ],
+      "fields": {},
+      "field_labels": {},
+      "references": [
+        [
+          "Analog Devices · Conversión de datos",
+          "https://www.analog.com/media/en/training-seminars/tutorials/MT-010.pdf"
+        ]
+      ],
+      "blocks": [
+        [
+          "Relación matemática",
+          "x_q=Q(A+B)"
+        ],
+        [
+          "Qué cambia con la precisión",
+          "Cada entrada se interpreta en su formato. La salida se redondea al paso elegido y aplica la política de desborde."
+        ]
+      ],
+      "procedure": "Seleccioná la operación y definí el formato de salida. Cargá los operandos como valores exactos o patrones válidos.",
+      "reading": "Compará el código antes y después de aplicar el límite, el valor exacto y su patrón. El punto binario separa enteros de fracción.",
+      "limits": "El resultado sigue la política de desborde elegida. Los operandos de una operación deben ser representables en sus formatos.",
+      "example": "I2Q2. A=1/4 y B=1/2. Resultado 3/4, con patrón 00.11."
+    },
+    {
+      "route": [
+        "sampling",
+        5
+      ],
+      "id": "palabras-subtract",
+      "title": "Restar palabras",
+      "summary": "Cada entrada se interpreta en su formato.",
+      "when": {
+        "study": 3,
+        "fixed_operation": "subtract"
+      },
+      "field_sets": [
+        "precision-core",
+        "precision-exact"
+      ],
+      "fields": {},
+      "field_labels": {},
+      "references": [
+        [
+          "Analog Devices · Conversión de datos",
+          "https://www.analog.com/media/en/training-seminars/tutorials/MT-010.pdf"
+        ]
+      ],
+      "blocks": [
+        [
+          "Relación matemática",
+          "x_q=Q(A-B)"
+        ],
+        [
+          "Qué cambia con la precisión",
+          "Cada entrada se interpreta en su formato. La salida se redondea al paso elegido y aplica la política de desborde."
+        ]
+      ],
+      "procedure": "Seleccioná la operación y definí el formato de salida. Cargá los operandos como valores exactos o patrones válidos.",
+      "reading": "Compará el código antes y después de aplicar el límite, el valor exacto y su patrón. El punto binario separa enteros de fracción.",
+      "limits": "El resultado sigue la política de desborde elegida. Los operandos de una operación deben ser representables en sus formatos.",
+      "example": "I2Q2. A=1/4 y B=1/2. Resultado -1/4, con patrón 11.11."
+    },
+    {
+      "route": [
+        "sampling",
+        5
+      ],
+      "id": "palabras-multiply",
+      "title": "Multiplicar palabras",
+      "summary": "Cada entrada se interpreta en su formato.",
+      "when": {
+        "study": 3,
+        "fixed_operation": "multiply"
+      },
+      "field_sets": [
+        "precision-core",
+        "precision-exact"
+      ],
+      "fields": {},
+      "field_labels": {},
+      "references": [
+        [
+          "Analog Devices · Conversión de datos",
+          "https://www.analog.com/media/en/training-seminars/tutorials/MT-010.pdf"
+        ]
+      ],
+      "blocks": [
+        [
+          "Relación matemática",
+          "x_q=Q(A*B)"
+        ],
+        [
+          "Qué cambia con la precisión",
+          "Cada entrada se interpreta en su formato. La salida se redondea al paso elegido y aplica la política de desborde."
+        ]
+      ],
+      "procedure": "Seleccioná la operación y definí el formato de salida. Cargá los operandos como valores exactos o patrones válidos.",
+      "reading": "Compará el código antes y después de aplicar el límite, el valor exacto y su patrón. El punto binario separa enteros de fracción.",
+      "limits": "El resultado sigue la política de desborde elegida. Los operandos de una operación deben ser representables en sus formatos.",
+      "example": "I2Q2. A=1 y B=1/2. Resultado 1/2, con patrón 00.10."
+    },
+    {
+      "route": [
+        "sampling",
+        5
+      ],
+      "id": "palabras-divide",
+      "title": "Dividir palabras",
+      "summary": "Cada entrada se interpreta en su formato.",
+      "when": {
+        "study": 3,
+        "fixed_operation": "divide"
+      },
+      "field_sets": [
+        "precision-core",
+        "precision-exact"
+      ],
+      "fields": {},
+      "field_labels": {},
+      "references": [
+        [
+          "Analog Devices · Conversión de datos",
+          "https://www.analog.com/media/en/training-seminars/tutorials/MT-010.pdf"
+        ]
+      ],
+      "blocks": [
+        [
+          "Relación matemática",
+          "x_q=Q(A/B)"
+        ],
+        [
+          "Qué cambia con la precisión",
+          "Cada entrada se interpreta en su formato. La salida se redondea al paso elegido y aplica la política de desborde."
+        ]
+      ],
+      "procedure": "Seleccioná la operación y definí el formato de salida. Cargá los operandos como valores exactos o patrones válidos.",
+      "reading": "Compará el código antes y después de aplicar el límite, el valor exacto y su patrón. El punto binario separa enteros de fracción.",
+      "limits": "El divisor debe ser distinto de cero y ambos operandos deben ser representables en sus formatos.",
+      "example": "I2Q2. A=1/4 y B=1/2. Resultado 1/2, con patrón 00.10."
+    },
+    {
+      "route": [
+        "sampling",
+        5
+      ],
+      "id": "palabras-shift",
+      "title": "Desplazar una palabra",
+      "summary": "Cada entrada se interpreta en su formato.",
+      "when": {
+        "study": 3,
+        "fixed_operation": "shift"
+      },
+      "field_sets": [
+        "precision-core",
+        "precision-exact"
+      ],
+      "fields": {},
+      "field_labels": {},
+      "references": [
+        [
+          "Analog Devices · Conversión de datos",
+          "https://www.analog.com/media/en/training-seminars/tutorials/MT-010.pdf"
+        ]
+      ],
+      "blocks": [
+        [
+          "Relación matemática",
+          "x_q=Q(A*2^k)"
+        ],
+        [
+          "Qué cambia con la precisión",
+          "Cada entrada se interpreta en su formato. La salida se redondea al paso elegido y aplica la política de desborde."
+        ]
+      ],
+      "procedure": "Seleccioná la operación y definí el formato de salida. Cargá los operandos como valores exactos o patrones válidos.",
+      "reading": "Compará el código antes y después de aplicar el límite, el valor exacto y su patrón. El punto binario separa enteros de fracción.",
+      "limits": "El resultado sigue la política de desborde elegida. Los operandos de una operación deben ser representables en sus formatos.",
+      "example": "I2Q2. A=1/2. Desplazamiento 1. Resultado 1, con patrón 01.00."
+    },
+    {
+      "route": [
+        "sampling",
+        5
+      ],
+      "id": "palabras-mac",
+      "title": "Multiplicar y acumular",
+      "summary": "Cada entrada se interpreta en su formato.",
+      "when": {
+        "study": 3,
+        "fixed_operation": "mac"
+      },
+      "field_sets": [
+        "precision-core",
+        "precision-exact"
+      ],
+      "fields": {},
+      "field_labels": {},
+      "references": [
+        [
+          "Analog Devices · Conversión de datos",
+          "https://www.analog.com/media/en/training-seminars/tutorials/MT-010.pdf"
+        ]
+      ],
+      "blocks": [
+        [
+          "Relación matemática",
+          "x_q=Q(A*B+C)"
+        ],
+        [
+          "Qué cambia con la precisión",
+          "Cada entrada se interpreta en su formato. La salida se redondea al paso elegido y aplica la política de desborde."
+        ]
+      ],
+      "procedure": "Seleccioná la operación y definí el formato de salida. Cargá los operandos como valores exactos o patrones válidos.",
+      "reading": "Compará el código antes y después de aplicar el límite, el valor exacto y su patrón. El punto binario separa enteros de fracción.",
+      "limits": "El resultado sigue la política de desborde elegida. Los operandos de una operación deben ser representables en sus formatos.",
+      "example": "I2Q2. A=1 y B=1/2. Acumulador C=1/4. Resultado 3/4, con patrón 00.11."
+    }
+  ]
+}

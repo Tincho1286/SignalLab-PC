@@ -14,7 +14,7 @@ class SignalProductPanel(QWidget):
         super().__init__();self.window=window;self.result=None;self.operation=operation;product=operation=='product'
         from .toolbox import LocalInput,ResultView
         root=QHBoxLayout(self);root.setContentsMargins(6,6,6,6);controls=QWidget();layout=QVBoxLayout(controls);layout.setContentsMargins(4,4,4,4)
-        self.domain=QComboBox();self.domain.addItems(['Discreta','Continua']);layout.addWidget(ChoiceButtons(self.domain))
+        self.domain=QComboBox();self.domain.addItems(['Discreta','Continua']);domains=ChoiceButtons(self.domain);layout.addWidget(domains)
         self.swap_button=QPushButton('Intercambiar entradas');self.swap_button.setToolTip('Intercambia las dos definiciones completas sin calcular. El producto conserva el intervalo de la nueva primera señal.');self.swap_button.clicked.connect(self.swap_inputs);layout.addWidget(self.swap_button)
         note=QLabel('El producto conserva el intervalo de x; la ventana o segunda señal se alinea con él y vale cero fuera de sus datos.' if product else 'La suma cubre ambos registros y sus huecos. Cada entrada vale cero fuera de sus datos. En continuo se interpola linealmente.');note.setWordWrap(True);layout.addWidget(note)
         self.inputs=[];self.input_tabs=[];self.input_stack=ActiveStack();layout.addWidget(self.input_stack)
@@ -36,6 +36,9 @@ class SignalProductPanel(QWidget):
         self.state=ResultState([self.domain],self.calculate_button,[field for pair in self.inputs for field in pair]);layout.insertWidget(1,self.state)
         def change(*_):
             selected=self.domain.currentIndex();self.input_stack.setCurrentIndex(selected);self.first,self.second=self.inputs[selected]
+            self.help_fields = {'discrete_domain': domains.buttons[0], 'continuous_domain': domains.buttons[1]}
+            for prefix, source in (('first_', self.first), ('second_', self.second)):
+                self.help_fields.update({prefix+name: field for name, field in source.guide_controls().items()})
             self.state.sources=[self.first,self.second];self.state.widgets=[self.domain]
             for field in self.state.sources:self.state.widgets.extend([field.mode,field.expression,field.samples,field.origin,field.count,field.step])
             self.state.refresh()

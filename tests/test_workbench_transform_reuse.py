@@ -14,6 +14,91 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class TransformReuseContracts(DesktopSessionFixture):
+    def test_fresh_algebraic_transforms_preserve_negative_time_and_index(self):
+        from signallab_pc.symbolic import S,W,execute
+        window=self.window()
+        for route,source,expected in (
+            (('transform_lab','laplace'),'Dirac(t+2)',sp.exp(2*S)),
+            (('transform_lab','z'),'Impulse(n+2)',Z**2),
+            (('dtft_symbolic',0),'Impulse(n+2)',sp.exp(2*sp.I*W)),
+            (('fourier_symbolic',0),'Dirac(t+2)',sp.exp(2*sp.I*W)),
+        ):
+            with self.subTest(route=route):
+                window.open_tool(ROUTES[route])
+                panel=window.pages[ROUTES[route]].panel
+                if route[1]=='laplace':
+                    self.assertEqual(panel.interpretation.currentIndex(),1)
+                    initial=execute(dict(operation='laplace',expression=panel.expression.text(),interpretation='bilateral'))
+                    self.assertEqual(sp.simplify(restore(initial['cas_encoded'])-1/(S+1)),0)
+                elif route[0] in ('transform_lab','dtft_symbolic'):
+                    self.assertEqual((panel.lower.text(),panel.upper.text()),('-oo','oo'))
+                    if route[1]=='z':
+                        initial=execute(dict(operation='z_expression',expression=panel.expression.text(),lower='-oo',upper='oo'))
+                        self.assertEqual(sp.simplify(restore(initial['cas_encoded'])-Z/(Z-sp.S.Half)),0)
+                        self.assertEqual(initial['inverse_roc_spec'],{'mode':'right'})
+                panel.expression.setText(source)
+                window.calculate_active();self.wait_for_calculation(window)
+                result=panel.last if route[0]=='transform_lab' else panel.last[1]
+                self.assertTrue(result['evaluated'])
+                value=restore(result['cas_encoded']) if 'cas_encoded' in result else parse(result['result'])
+                self.assertEqual(sp.simplify(value-expected),0)
+                if route[1]=='z':
+                    panel.lower.setText('0')
+                    window.calculate_active();self.wait_for_calculation(window)
+                    self.assertEqual(parse(panel.last['result']),0)
+                elif route[1]=='laplace':
+                    panel.interpretation.setCurrentIndex(0)
+                    window.calculate_active();self.wait_for_calculation(window)
+                    self.assertEqual(parse(panel.last['result']),0)
+
+    def test_global_measures_and_bilateral_products_are_initial_workflows(self):
+        from signallab_pc.tool_catalog import BY_KEY
+        from signallab_pc.symbolic import T,TAU
+        window=self.window()
+        entry=BY_KEY['expression_measures','interval']
+        window.open_workflow(entry)
+        self.assertEqual(window.current_operation,ROUTES['expression_measures','global'])
+        panel=window.pages[window.current_operation].panel
+        self.assertEqual((panel.request()['lower'],panel.request()['upper']),('-oo','oo'))
+        window.calculate_active();self.wait_for_calculation(window)
+        record=window.project.get(window.project.headers('calculation')[-1]['id'])
+        self.assertEqual(record['result']['energy']['exact'],'1')
+        self.assertEqual(record['request']['mode'],'global')
+        window.open_tool(ROUTES['expression_measures','interval'])
+        panel=window.pages[window.current_operation].panel
+        self.assertEqual((panel.lower.text(),panel.upper.text()),('-5','5'))
+        for route in (('convolution_algebra',0),('correlation_algebra',0)):
+            with self.subTest(route=route):
+                window.open_tool(ROUTES[route]);panel=window.pages[window.current_operation].panel
+                self.assertEqual(panel.support.currentIndex(),1)
+                if route[0]=='convolution_algebra':
+                    panel.left.setText('2*Dirac(t+2)');panel.right.setText('3*Dirac(t+1)')
+                else:
+                    self.assertEqual(panel.model.currentIndex(),2)
+                    self.assertTrue(panel.period.isHidden())
+                    panel.left.setText('Step(t+2)-Step(t+1)')
+                    panel.right.setText('Step(t)-Step(t-1)')
+                window.calculate_active();self.wait_for_calculation(window,timeout_ms=20000)
+                record=window.project.get(panel.result.expression_key)
+                self.assertFalse(record['request']['causal'])
+                self.assertTrue(record['result']['evaluated'])
+                expression=restore(record['result']['cas_encoded'])
+                if route[0]=='convolution_algebra':
+                    self.assertEqual(sp.simplify(expression-6*sp.DiracDelta(T+3)),0)
+                else:
+                    self.assertIsNone(record['result']['period'])
+                    # Both intervals have width one. For tau=-2 they overlap
+                    # fully; at either end of the overlap the integral is zero.
+                    for lag,expected in ((-3,0),(-2,1),(-1,0),(0,0)):
+                        self.assertEqual(sp.simplify(expression.subs(TAU,lag)),expected)
+                    panel.model.setCurrentIndex(1)
+                    self.assertFalse(panel.period.isHidden())
+                    panel.left.setText('cos(2*pi*t)');panel.right.setText('cos(2*pi*t)')
+                    window.calculate_active();self.wait_for_calculation(window,timeout_ms=20000)
+                    record=window.project.get(panel.result.expression_key)
+                    self.assertEqual(record['result']['period'],'1')
+                    self.assertEqual(sp.simplify(restore(record['result']['cas_encoded']).subs(TAU,0)),sp.S.Half)
+
     def test_algebraic_correlation_displays_its_exact_formula_and_plot(self):
         window = self.window()
         window.show()
@@ -33,11 +118,13 @@ class TransformReuseContracts(DesktopSessionFixture):
         self.assertLess(plotted.axis[0], -1)
         self.assertGreater(plotted.axis[-1], 1)
         np.testing.assert_allclose(plotted.values, np.maximum(0, 1-abs(plotted.axis)), atol=1e-12)
-        self.assertEqual(view.figure.axes[-1].get_xlabel(), 'Retardo τ (s)')
-        self.assertTrue(view.canvas._signallab_has_plot_result)
+        self.assertTrue(view._plot_pending)
+        self.assertEqual(len(view.figure.axes),0)
         graph = window.desktop_keys.workspace().results.action_dock.graph
         self.assertTrue(graph.isEnabled())
         graph.click()
+        self.assertEqual(view.figure.axes[-1].get_xlabel(), 'Retardo τ (s)')
+        self.assertTrue(view.canvas._signallab_has_plot_result)
         self.assertTrue(view.canvas._signallab_window.isVisible())
         view.canvas._signallab_window.close()
         graph_key = window.published_signal_id(plotted)
@@ -45,8 +132,41 @@ class TransformReuseContracts(DesktopSessionFixture):
         formula = window.project.get(view.expression_key)['result']
         self.assertEqual(formula['output_variable'], 'tau')
         self.assertIn('Max(', formula['result'])
+        self.assertIn(formula['display_result'], view.text.toPlainText())
+        self.assertNotIn('Max(', view.text.toPlainText())
+        self.assertNotIn('Min(', view.text.toPlainText())
+        self.assertIn('R(tau) = Integral(x(v)*conjugate(y(v-tau)),(v,-oo,oo))', view.development.toPlainText())
+        self.assertNotIn('Definición integral', view.development.document().toPlainText())
+        view.views.setCurrentIndex(view.development_index)
+        self.app.processEvents()
+        self.assertIn('Definición integral', view.development.document().toPlainText())
         self.assertTrue(view.cas_button.isEnabled())
         self.assertTrue(view.send.isEnabled())
+
+    def test_manual_plot_interval_keeps_the_equation_and_reveals_an_incomplete_bound(self):
+        window = self.window()
+        window.show()
+        route = ROUTES['convolution_algebra', 0]
+        window.open_tool(route)
+        page = window.pages[route]
+        panel = page.panel
+        self.assertFalse(panel.plot_options.button.isChecked())
+        panel.plot_options.button.setChecked(True)
+        panel.plot_start.setText('1/2')
+        panel.plot_options.button.setChecked(False)
+        window.calculate_active()
+        self.assertFalse(window._workers)
+        self.assertIs(page.workspace.input_issue.field(), panel.plot_stop)
+        self.assertTrue(panel.plot_options.button.isChecked())
+        self.assertEqual(panel.plot_start.text(), '1/2')
+        panel.plot_stop.setText('2')
+        self.assertFalse(panel.plot_stop.property('inputError'))
+        window.calculate_active()
+        self.wait_for_calculation(window, timeout_ms=20000)
+        signal = panel.result.result
+        self.assertAlmostEqual(signal.axis[0], 0.5)
+        self.assertAlmostEqual(signal.axis[-1], 2)
+        np.testing.assert_allclose(signal.values, np.exp(-signal.axis)-np.exp(-2*signal.axis), atol=1e-12)
 
     def test_loading_library_transform_examples_replaces_stale_input_mode_and_bounds(self):
         from signallab_pc.library_catalog import example_records

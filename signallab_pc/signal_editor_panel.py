@@ -35,6 +35,9 @@ class SignalEditorPanel(QWidget):
         left.addWidget(ChoiceButtons(self.domain));self.sources=ActiveStack();left.addWidget(self.sources)
         for kind in ('discrete','continuous'):
             source=LocalInput('Señal para editar',kind);source.bind_project(window);self.sources.addWidget(source)
+        self.example_fields={kind+'_input':self.sources.widget(index) for index,kind in enumerate(('discrete','continuous'))}
+        self.help_fields={f'{source.kind}_{name}':control for source in self.example_fields.values()
+                          for name,control in source.guide_controls().items()}
         self.domain.currentIndexChanged.connect(self.sources.setCurrentIndex)
         self.load_button=QPushButton('Abrir en tabla');self.load_button.setObjectName('primary')
         self.load_button.clicked.connect(self.load);left.addWidget(self.load_button)
@@ -209,7 +212,7 @@ class SignalEditorPanel(QWidget):
 
     def extract_segment(self,low,high):
         from .signal_segment import extract
-        result=extract(self.staged_signal(),low,high);key=self.window.publish(result,operation='Extraer tramo editado',parents=[self.parent_id] if self.parent_id else []);self.segment_output.show_result(result);self.segment_output.result_ids=[key];self.tabs.setTabVisible(self.segment_tab,True);self.tabs.setCurrentIndex(self.segment_tab);return result
+        result=extract(self.staged_signal(),low,high);key=self.window.publish(result,operation='Extraer tramo editado',parents=[self.parent_id] if self.parent_id else []);self.segment_output.show_result(result);self.segment_output.result_ids=[key];self.segment_output.present_report();self.tabs.setTabVisible(self.segment_tab,True);self.tabs.setCurrentIndex(self.segment_tab);return result
 
     def median_dialog(self):
         from .dsp_application import MedianRequest,apply_median,stage_signal
@@ -272,6 +275,7 @@ class SignalEditorPanel(QWidget):
         key=self.window.publish(result,operation='Edición de muestras y eje',parents=[self.parent_id] if self.parent_id else [])
         self.parent_id=key;self.current=result.copy_with();self.applied=result;self.pending=False;self.changed_rows=set();self.history.checkpoint()
         self.render();self.output.show_result(result);self.output.result_ids=[key];self.tabs.setTabVisible(self.result_tab,True)
+        self.output.present_report()
         if show:self.tabs.setCurrentIndex(self.result_tab)
         return result
 

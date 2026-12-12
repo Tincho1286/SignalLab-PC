@@ -1,0 +1,1832 @@
+{
+  "version": 1,
+  "reference_sets": {
+    "senales": [
+      [
+        "A. V. Oppenheim · Señales y sistemas, MIT OpenCourseWare",
+        "https://ocw.mit.edu/courses/res-6-007-signals-and-systems-spring-2011/"
+      ]
+    ]
+  },
+  "field_sets": {
+    "discreta": {
+      "fields": {
+        "source_formula": "Cargá una fórmula de n y elegí el intervalo que querés observar.",
+        "source_samples": "Ingresá valores en orden de índice. Los puntos fuera de ese registro se consideran cero.",
+        "source_file": "Abrí una secuencia discreta desde un archivo. Se conserva el eje almacenado.",
+        "source_results": "Seleccioná una secuencia temporal discreta del proyecto con el eje que querés transformar.",
+        "formula_mode": "Escribí una expresión de una sola variable. Para representar retardo o soporte, usá n y condiciones explícitas.",
+        "pieces_mode": "Agregá una fila por expresión y condición de índices.",
+        "pieces": "Se aplica la primera condición verdadera. Por ejemplo, n>=0 and n<3 incluye 0, 1 y 2.",
+        "other": "Indicá 0 si la señal vale cero fuera de los tramos. Dejalo vacío si fuera de ellos no está definida.",
+        "preview": "Revisá la definición y las condiciones antes de modificar el eje.",
+        "formula": "Definí la entrada en la variable entera n. La gráfica muestra la ventana que elijas.",
+        "samples": "Lista de muestras reales o complejas. Cada valor avanza un índice.",
+        "origin": "Primer índice entero que se asigna a la lista o a la ventana de una fórmula.",
+        "count": "Cantidad entera positiva de índices a evaluar con una fórmula. En los registros se usa su longitud guardada.",
+        "recent": "Lista de registros del proyecto que cumplen el dominio temporal discreto."
+      },
+      "field_labels": {
+        "source_formula": "Expresión",
+        "source_samples": "Muestras",
+        "source_file": "Archivo",
+        "source_results": "Resultados",
+        "formula_mode": "Fórmula",
+        "pieces_mode": "Por tramos",
+        "pieces": "Valor y Cuando",
+        "other": "En los demás casos",
+        "preview": "Vista previa",
+        "formula": "x[n] · Fórmula",
+        "samples": "Valores separados por coma",
+        "origin": "Índice inicial n₀",
+        "count": "Muestras N",
+        "recent": "Reutilizar señal"
+      }
+    },
+    "continua": {
+      "fields": {
+        "source_formula": "Cargá una fórmula de t. El tiempo inicial, el paso y la cantidad determinan la ventana que observás.",
+        "source_samples": "Ingresá los valores y sus coordenadas iniciales. El modelo de registro interpola linealmente entre puntos ordinarios.",
+        "source_file": "Abrí un registro temporal continuo con su rejilla almacenada.",
+        "source_results": "Elegí una señal temporal continua del proyecto.",
+        "formula_mode": "Cargá una expresión en t, medido en segundos.",
+        "pieces_mode": "Cargá expresiones e intervalos definidos en segundos.",
+        "pieces": "Se aplica la primera condición verdadera. Por ejemplo, t>=0 and t<1 incluye un segundo desde el origen.",
+        "other": "Indicá 0 si la señal vale cero fuera de los tramos. Dejalo vacío si fuera de ellos no está definida.",
+        "preview": "Revisá la definición y las condiciones antes de modificar el eje.",
+        "formula": "Definí la señal en t, en segundos. La ventana de muestras se elige con los controles del eje.",
+        "samples": "Lista de valores reales o complejos separados por el paso temporal.",
+        "origin": "Tiempo físico de la primera muestra o evaluación de la fórmula, en segundos.",
+        "count": "Cantidad entera positiva que se evalúa con una fórmula. El último instante es t₀+(N−1)Δt.",
+        "recent": "Lista de señales temporales continuas disponibles en el proyecto.",
+        "step": "Separación positiva en segundos entre puntos vecinos. Es el recíproco de la tasa física."
+      },
+      "field_labels": {
+        "source_formula": "Expresión",
+        "source_samples": "Muestras",
+        "source_file": "Archivo",
+        "source_results": "Resultados",
+        "formula_mode": "Fórmula",
+        "pieces_mode": "Por tramos",
+        "pieces": "Valor y Cuando",
+        "other": "En los demás casos",
+        "preview": "Vista previa",
+        "formula": "x(t) · Fórmula",
+        "samples": "Valores separados por coma",
+        "origin": "Inicio t₀ (s)",
+        "count": "Puntos N",
+        "recent": "Reutilizar señal",
+        "step": "Paso Δt (s)"
+      }
+    },
+    "amplitud": {
+      "fields": {
+        "amplitude": "Número real o complejo por el que se multiplican los valores. A=1 conserva la escala. A=−1 invierte el signo.",
+        "offset": "Constante real o compleja que se suma después de multiplicar. Para conservar la media salvo por la escala, usá B=0."
+      },
+      "field_labels": {
+        "amplitude": "Factor de amplitud A",
+        "offset": "Desplazamiento vertical B"
+      }
+    },
+    "dos-discretas": {
+      "fields": {
+        "first_source_formula": "Cargá una fórmula de n y elegí el intervalo que querés observar.",
+        "first_source_samples": "Ingresá valores en orden de índice. Los puntos fuera de ese registro se consideran cero.",
+        "first_source_file": "Abrí una secuencia discreta desde un archivo. Se conserva el eje almacenado.",
+        "first_source_results": "Seleccioná una secuencia temporal discreta del proyecto con el eje que querés transformar.",
+        "first_formula_mode": "Escribí una expresión de una sola variable. Para representar retardo o soporte, usá n y condiciones explícitas.",
+        "first_pieces_mode": "Agregá una fila por expresión y condición de índices.",
+        "first_pieces": "Se aplica la primera condición verdadera. Por ejemplo, n>=0 and n<3 incluye 0, 1 y 2.",
+        "first_other": "Indicá 0 si la señal vale cero fuera de los tramos. Dejalo vacío si fuera de ellos no está definida.",
+        "first_preview": "Revisá la definición y las condiciones antes de modificar el eje.",
+        "first_formula": "Definí la entrada en la variable entera n. La gráfica muestra la ventana que elijas.",
+        "first_samples": "Lista de muestras reales o complejas. Cada valor avanza un índice.",
+        "first_origin": "Primer índice entero que se asigna a la lista o a la ventana de una fórmula.",
+        "first_count": "Cantidad entera positiva de índices a evaluar con una fórmula. En los registros se usa su longitud guardada.",
+        "first_recent": "Lista de registros del proyecto que cumplen el dominio temporal discreto.",
+        "second_source_formula": "Cargá una fórmula de n y elegí el intervalo que querés observar.",
+        "second_source_samples": "Ingresá valores en orden de índice. Los puntos fuera de ese registro se consideran cero.",
+        "second_source_file": "Abrí una secuencia discreta desde un archivo. Se conserva el eje almacenado.",
+        "second_source_results": "Seleccioná una secuencia temporal discreta del proyecto con el eje que querés transformar.",
+        "second_formula_mode": "Escribí una expresión de una sola variable. Para representar retardo o soporte, usá n y condiciones explícitas.",
+        "second_pieces_mode": "Agregá una fila por expresión y condición de índices.",
+        "second_pieces": "Se aplica la primera condición verdadera. Por ejemplo, n>=0 and n<3 incluye 0, 1 y 2.",
+        "second_other": "Indicá 0 si la señal vale cero fuera de los tramos. Dejalo vacío si fuera de ellos no está definida.",
+        "second_preview": "Revisá la definición y las condiciones antes de modificar el eje.",
+        "second_formula": "Definí la entrada en la variable entera n. La gráfica muestra la ventana que elijas.",
+        "second_samples": "Lista de muestras reales o complejas. Cada valor avanza un índice.",
+        "second_origin": "Primer índice entero que se asigna a la lista o a la ventana de una fórmula.",
+        "second_count": "Cantidad entera positiva de índices a evaluar con una fórmula. En los registros se usa su longitud guardada.",
+        "second_recent": "Lista de registros del proyecto que cumplen el dominio temporal discreto."
+      },
+      "field_labels": {
+        "first_source_formula": "Primera señal · Expresión",
+        "first_source_samples": "Primera señal · Muestras",
+        "first_source_file": "Primera señal · Archivo",
+        "first_source_results": "Primera señal · Resultados",
+        "first_formula_mode": "Primera señal · Fórmula",
+        "first_pieces_mode": "Primera señal · Por tramos",
+        "first_pieces": "Primera señal · Valor y Cuando",
+        "first_other": "Primera señal · En los demás casos",
+        "first_preview": "Primera señal · Vista previa",
+        "first_formula": "Primera señal · x[n] · Fórmula",
+        "first_samples": "Primera señal · Valores separados por coma",
+        "first_origin": "Primera señal · Índice inicial n₀",
+        "first_count": "Primera señal · Muestras N",
+        "first_recent": "Primera señal · Reutilizar señal",
+        "second_source_formula": "Segunda señal · Expresión",
+        "second_source_samples": "Segunda señal · Muestras",
+        "second_source_file": "Segunda señal · Archivo",
+        "second_source_results": "Segunda señal · Resultados",
+        "second_formula_mode": "Segunda señal · Fórmula",
+        "second_pieces_mode": "Segunda señal · Por tramos",
+        "second_pieces": "Segunda señal · Valor y Cuando",
+        "second_other": "Segunda señal · En los demás casos",
+        "second_preview": "Segunda señal · Vista previa",
+        "second_formula": "Segunda señal · x[n] · Fórmula",
+        "second_samples": "Segunda señal · Valores separados por coma",
+        "second_origin": "Segunda señal · Índice inicial n₀",
+        "second_count": "Segunda señal · Muestras N",
+        "second_recent": "Segunda señal · Reutilizar señal"
+      }
+    },
+    "dos-continuas": {
+      "fields": {
+        "first_source_formula": "Cargá una fórmula de t. El tiempo inicial, el paso y la cantidad determinan la ventana que observás.",
+        "first_source_samples": "Ingresá los valores y sus coordenadas iniciales. El modelo de registro interpola linealmente entre puntos ordinarios.",
+        "first_source_file": "Abrí un registro temporal continuo con su rejilla almacenada.",
+        "first_source_results": "Elegí una señal temporal continua del proyecto.",
+        "first_formula_mode": "Cargá una expresión en t, medido en segundos.",
+        "first_pieces_mode": "Cargá expresiones e intervalos definidos en segundos.",
+        "first_pieces": "Se aplica la primera condición verdadera. Por ejemplo, t>=0 and t<1 incluye un segundo desde el origen.",
+        "first_other": "Indicá 0 si la señal vale cero fuera de los tramos. Dejalo vacío si fuera de ellos no está definida.",
+        "first_preview": "Revisá la definición y las condiciones antes de modificar el eje.",
+        "first_formula": "Definí la señal en t, en segundos. La ventana de muestras se elige con los controles del eje.",
+        "first_samples": "Lista de valores reales o complejos separados por el paso temporal.",
+        "first_origin": "Tiempo físico de la primera muestra o evaluación de la fórmula, en segundos.",
+        "first_count": "Cantidad entera positiva que se evalúa con una fórmula. El último instante es t₀+(N−1)Δt.",
+        "first_recent": "Lista de señales temporales continuas disponibles en el proyecto.",
+        "first_step": "Separación positiva en segundos entre puntos vecinos. Es el recíproco de la tasa física.",
+        "second_source_formula": "Cargá una fórmula de t. El tiempo inicial, el paso y la cantidad determinan la ventana que observás.",
+        "second_source_samples": "Ingresá los valores y sus coordenadas iniciales. El modelo de registro interpola linealmente entre puntos ordinarios.",
+        "second_source_file": "Abrí un registro temporal continuo con su rejilla almacenada.",
+        "second_source_results": "Elegí una señal temporal continua del proyecto.",
+        "second_formula_mode": "Cargá una expresión en t, medido en segundos.",
+        "second_pieces_mode": "Cargá expresiones e intervalos definidos en segundos.",
+        "second_pieces": "Se aplica la primera condición verdadera. Por ejemplo, t>=0 and t<1 incluye un segundo desde el origen.",
+        "second_other": "Indicá 0 si la señal vale cero fuera de los tramos. Dejalo vacío si fuera de ellos no está definida.",
+        "second_preview": "Revisá la definición y las condiciones antes de modificar el eje.",
+        "second_formula": "Definí la señal en t, en segundos. La ventana de muestras se elige con los controles del eje.",
+        "second_samples": "Lista de valores reales o complejos separados por el paso temporal.",
+        "second_origin": "Tiempo físico de la primera muestra o evaluación de la fórmula, en segundos.",
+        "second_count": "Cantidad entera positiva que se evalúa con una fórmula. El último instante es t₀+(N−1)Δt.",
+        "second_recent": "Lista de señales temporales continuas disponibles en el proyecto.",
+        "second_step": "Separación positiva en segundos entre puntos vecinos. Es el recíproco de la tasa física."
+      },
+      "field_labels": {
+        "first_source_formula": "Primera señal · Expresión",
+        "first_source_samples": "Primera señal · Muestras",
+        "first_source_file": "Primera señal · Archivo",
+        "first_source_results": "Primera señal · Resultados",
+        "first_formula_mode": "Primera señal · Fórmula",
+        "first_pieces_mode": "Primera señal · Por tramos",
+        "first_pieces": "Primera señal · Valor y Cuando",
+        "first_other": "Primera señal · En los demás casos",
+        "first_preview": "Primera señal · Vista previa",
+        "first_formula": "Primera señal · x(t) · Fórmula",
+        "first_samples": "Primera señal · Valores separados por coma",
+        "first_origin": "Primera señal · Inicio t₀ (s)",
+        "first_count": "Primera señal · Puntos N",
+        "first_recent": "Primera señal · Reutilizar señal",
+        "first_step": "Primera señal · Paso Δt (s)",
+        "second_source_formula": "Segunda señal · Expresión",
+        "second_source_samples": "Segunda señal · Muestras",
+        "second_source_file": "Segunda señal · Archivo",
+        "second_source_results": "Segunda señal · Resultados",
+        "second_formula_mode": "Segunda señal · Fórmula",
+        "second_pieces_mode": "Segunda señal · Por tramos",
+        "second_pieces": "Segunda señal · Valor y Cuando",
+        "second_other": "Segunda señal · En los demás casos",
+        "second_preview": "Segunda señal · Vista previa",
+        "second_formula": "Segunda señal · x(t) · Fórmula",
+        "second_samples": "Segunda señal · Valores separados por coma",
+        "second_origin": "Segunda señal · Inicio t₀ (s)",
+        "second_count": "Segunda señal · Puntos N",
+        "second_recent": "Segunda señal · Reutilizar señal",
+        "second_step": "Segunda señal · Paso Δt (s)"
+      }
+    },
+    "dominio-suma-producto": {
+      "fields": {
+        "discrete_domain": "Las dos señales se cargan en índices enteros n y se alinean por índice.",
+        "continuous_domain": "Las dos señales se cargan en t, en segundos. Los registros ordinarios se interpretan por interpolación lineal.",
+        "swap_button": "Cambia ambas definiciones completas de lugar y conserva sus ejes. El producto pasa a usar el intervalo de la nueva primera señal."
+      },
+      "field_labels": {
+        "discrete_domain": "Discreta",
+        "continuous_domain": "Continua",
+        "swap_button": "Intercambiar entradas"
+      }
+    }
+  },
+  "guides": [
+    {
+      "route": [
+        "basic",
+        "generate"
+      ],
+      "id": "generar-discreta",
+      "title": "Crear una señal discreta",
+      "summary": "Definí x[n] mediante una expresión, lista, archivo o resultado anterior.",
+      "when": {
+        "source_domain": 0
+      },
+      "field_sets": [
+        "discreta"
+      ],
+      "fields": {
+        "discrete_domain": "Trabajá con índices enteros. La lista conserva el origen y cada valor avanza un índice.",
+        "continuous_domain": "Trabajá con tiempos reales. El registro utiliza un paso positivo en segundos.",
+        "repeat_period": "Activalo cuando la entrada represente un ciclo que deba repetirse.",
+        "period": "Longitud entera positiva del ciclo en muestras.",
+        "period_origin": "Coordenada donde empieza el ciclo que se repite."
+      },
+      "field_labels": {
+        "discrete_domain": "Discreta · x[n]",
+        "continuous_domain": "Continua · x(t)",
+        "repeat_period": "Repetir un período en todo el eje",
+        "period": "Período N (muestras)",
+        "period_origin": "Inicio del período"
+      },
+      "field_details": {
+        "repeat_period": "Desactivado por defecto. Una fórmula periódica reconocida permite obtener el período automáticamente. Para una lista se utiliza su longitud.",
+        "period": "Si el programa detecta un período de una fórmula, se propone automáticamente. En una lista se obtiene de la longitud y, en continuo, del paso.",
+        "period_origin": "Este origen fija la fase de la repetición. El inicio del gráfico se carga por separado."
+      },
+      "diagram": "Dos dominios temporales",
+      "figure_sections": {
+        "Dos dominios temporales": "De la definición al registro"
+      },
+      "references": "senales",
+      "blocks": [
+        [
+          "Qué representa la señal",
+          "Una secuencia asigna valores a índices enteros. El origen sitúa los valores de la lista en n sin cambiar su amplitud."
+        ],
+        [
+          "Relación matemática",
+          "x[n] = cos(pi*n/2)"
+        ],
+        [
+          "De la definición al registro",
+          "La fórmula se evalúa en n=n₀,…,n₀+N−1. Una lista finita se extiende con cero, mientras que la fórmula puede continuar fuera de la vista."
+        ],
+        [
+          "Repetición periódica",
+          "Una señal periódica cumple x[n+N]=x[n]. N debe ser entero positivo. Para una senoide, la frecuencia angular dividida por 2π debe ser racional."
+        ]
+      ],
+      "procedure": "Elegí el dominio y el modo de entrada. Completá el intervalo visible. Activá la repetición sólo si corresponde. Calculá y reutilizá el resultado.",
+      "reading": "El informe distingue el registro de su definición algebraica. La fórmula sirve para transformadas algebraicas y el registro para procedimientos numéricos.",
+      "limits": "Los índices deben ser enteros. La cantidad N debe ser positiva y la fórmula debe ser evaluable en esos índices.",
+      "example": "cos(pi*n/2), n₀=−1, N=5 da [0,1,0,−1,0] en −1,…,3."
+    },
+    {
+      "route": [
+        "basic",
+        "measures"
+      ],
+      "id": "registro-discreta",
+      "title": "Medir un registro discreta",
+      "summary": "Calculá media, energía, promedio cuadrático, RMS y cruces de nivel en un intervalo observado.",
+      "when": {
+        "domain": 0
+      },
+      "field_sets": [
+        "discreta"
+      ],
+      "fields": {
+        "discrete_domain": "Trabajá con índices enteros. La lista conserva el origen y cada valor avanza un índice.",
+        "continuous_domain": "Trabajá con tiempos reales. El registro utiliza un paso positivo en segundos.",
+        "low": "Extremo inicial del intervalo. Vacío: primer punto.",
+        "high": "Extremo final del intervalo. Vacío: último punto.",
+        "fraction": "Porcentaje de energía total a conservar en un intervalo central con energía descartada en ambas colas.",
+        "component": "Módulo: amplitud compleja sin signo. Parte real o imaginaria: componente con signo.",
+        "level": "Umbral para encontrar cruces, contactos y tramos constantes."
+      },
+      "field_labels": {
+        "discrete_domain": "Discreta · x[n]",
+        "continuous_domain": "Continua · x(t)",
+        "low": "Desde · índice n",
+        "high": "Hasta · índice n",
+        "fraction": "Energía del intervalo central (%)",
+        "component": "Componente para cruces de nivel",
+        "level": "Nivel de amplitud"
+      },
+      "field_details": {
+        "low": "Usá la misma unidad del eje y un valor dentro del registro.",
+        "high": "Debe ser mayor o igual al inicial; en continuo el intervalo requiere dos puntos.",
+        "fraction": "Entre 0 y 100; por defecto 90. El intervalo central no necesariamente es el más corto.",
+        "component": "El selector afecta los cruces, mientras que la energía siempre usa |x|².",
+        "level": "Por defecto 0.5; utiliza la unidad de amplitud de la señal."
+      },
+      "diagram": "Intervalo, distribución y componentes",
+      "figure_sections": {
+        "Intervalo, distribución y componentes": "Media y alterna"
+      },
+      "references": "senales",
+      "blocks": [
+        [
+          "Energía y distribución",
+          "E = ∑ desde n=a a b |x[n]|². En un intervalo finito el promedio cuadrático es E/(b−a+1)."
+        ],
+        [
+          "Relación matemática",
+          "E = Sum(abs(x(n))^2,(n,a,b))\nP = E/(b-a+1)"
+        ],
+        [
+          "Media y alterna",
+          "La media es la suma de amplitudes dividida por la cantidad de muestras. La parte alterna se obtiene restando la media."
+        ],
+        [
+          "Potencia observada y cruces",
+          "RMS es la raíz del promedio cuadrático. La distribución acumulada permite localizar el intervalo central. Los cruces indican cuándo la componente elegida atraviesa el nivel."
+        ]
+      ],
+      "procedure": "Cargá una señal discreta o continua según el dominio y completá los límites opcionales. Calculá y consultá el informe, la gráfica y Cruces y contactos.",
+      "reading": "La lista de resultados permite consultar el registro seleccionado, su componente continua, la alterna y la distribución de energía acumulada. La tabla de cruces se puede exportar en CSV.",
+      "limits": "Las medidas se limitan al registro. Para clasificar una fórmula de soporte infinito usá Medir en todo el eje. Las medidas de un período se calculan mediante la herramienta periódica.",
+      "example": "[1,2,3] desde n=0: E=14, media=2, promedio cuadrático=14/3, RMS=√(14/3)."
+    },
+    {
+      "route": [
+        "basic",
+        "generate"
+      ],
+      "id": "generar-continua",
+      "title": "Crear una señal continua",
+      "summary": "Definí x(t) mediante una expresión, lista, archivo o resultado anterior.",
+      "when": {
+        "source_domain": 1
+      },
+      "field_sets": [
+        "continua"
+      ],
+      "fields": {
+        "discrete_domain": "Trabajá con índices enteros. La lista conserva el origen y cada valor avanza un índice.",
+        "continuous_domain": "Trabajá con tiempos reales. El registro utiliza un paso positivo en segundos.",
+        "repeat_period": "Activalo cuando la entrada represente un ciclo que deba repetirse.",
+        "period": "Duración positiva de un ciclo en segundos.",
+        "period_origin": "Coordenada donde empieza el ciclo que se repite."
+      },
+      "field_labels": {
+        "discrete_domain": "Discreta · x[n]",
+        "continuous_domain": "Continua · x(t)",
+        "repeat_period": "Repetir un período en todo el eje",
+        "period": "Período T (s)",
+        "period_origin": "Inicio del período"
+      },
+      "field_details": {
+        "repeat_period": "Desactivado por defecto. Una fórmula periódica reconocida permite obtener el período automáticamente. Para una lista se utiliza su longitud.",
+        "period": "Si el programa detecta un período de una fórmula, se propone automáticamente. En una lista se obtiene de la longitud y, en continuo, del paso.",
+        "period_origin": "Este origen fija la fase de la repetición. El inicio del gráfico se carga por separado."
+      },
+      "diagram": "Dos dominios temporales",
+      "figure_sections": {
+        "Dos dominios temporales": "De la definición al registro"
+      },
+      "references": "senales",
+      "blocks": [
+        [
+          "Qué representa la señal",
+          "Una función en t asigna un valor a todo instante donde está definida. El registro guarda puntos para el gráfico y los métodos numéricos."
+        ],
+        [
+          "Relación matemática",
+          "x(t) = cos(pi*t/2)"
+        ],
+        [
+          "De la definición al registro",
+          "Se guardan N puntos t=t₀+kΔt, k=0,…,N−1. Una fórmula conserva además su definición algebraica."
+        ],
+        [
+          "Repetición periódica",
+          "Una señal periódica cumple x(t+T)=x(t). Si se repite una lista, el modelo usa un ciclo de longitud NΔt."
+        ]
+      ],
+      "procedure": "Elegí el dominio y el modo de entrada. Completá el intervalo visible. Activá la repetición sólo si corresponde. Calculá y reutilizá el resultado.",
+      "reading": "El informe distingue el registro de su definición algebraica. La fórmula sirve para transformadas algebraicas y el registro para procedimientos numéricos.",
+      "limits": "Un paso grande puede omitir variaciones entre puntos. Un Dirac ideal conserva su peso como distribución.",
+      "example": "cos(pi*t/2) desde t=0, Δt=0,5 s y N=5 da [1,√2/2,0,−√2/2,−1]."
+    },
+    {
+      "route": [
+        "basic",
+        "measures"
+      ],
+      "id": "registro-continua",
+      "title": "Medir un registro continua",
+      "summary": "Calculá media, energía, promedio cuadrático, RMS y cruces de nivel en un intervalo observado.",
+      "when": {
+        "domain": 1
+      },
+      "field_sets": [
+        "continua"
+      ],
+      "fields": {
+        "discrete_domain": "Trabajá con índices enteros. La lista conserva el origen y cada valor avanza un índice.",
+        "continuous_domain": "Trabajá con tiempos reales. El registro utiliza un paso positivo en segundos.",
+        "low": "Extremo inicial del intervalo. Vacío: primer punto.",
+        "high": "Extremo final del intervalo. Vacío: último punto.",
+        "fraction": "Porcentaje de energía total a conservar en un intervalo central con energía descartada en ambas colas.",
+        "component": "Módulo: amplitud compleja sin signo. Parte real o imaginaria: componente con signo.",
+        "level": "Umbral para encontrar cruces, contactos y tramos constantes."
+      },
+      "field_labels": {
+        "discrete_domain": "Discreta · x[n]",
+        "continuous_domain": "Continua · x(t)",
+        "low": "Desde · tiempo en la unidad de entrada",
+        "high": "Hasta · tiempo en la unidad de entrada",
+        "fraction": "Energía del intervalo central (%)",
+        "component": "Componente para cruces de nivel",
+        "level": "Nivel de amplitud"
+      },
+      "field_details": {
+        "low": "Usá la misma unidad del eje y un valor dentro del registro.",
+        "high": "Debe ser mayor o igual al inicial; en continuo el intervalo requiere dos puntos.",
+        "fraction": "Entre 0 y 100; por defecto 90. El intervalo central no necesariamente es el más corto.",
+        "component": "El selector afecta los cruces, mientras que la energía siempre usa |x|².",
+        "level": "Por defecto 0.5; utiliza la unidad de amplitud de la señal."
+      },
+      "diagram": "Intervalo, distribución y componentes",
+      "figure_sections": {
+        "Intervalo, distribución y componentes": "Media y alterna"
+      },
+      "references": "senales",
+      "blocks": [
+        [
+          "Energía y distribución",
+          "E = ∫ de a a b |x(t)|² dt. Para datos ordinarios se integra el modelo lineal entre puntos."
+        ],
+        [
+          "Relación matemática",
+          "E = Integral(abs(x(t))^2,(t,a,b))\nP = E/(b-a)"
+        ],
+        [
+          "Media y alterna",
+          "La media es la integral de x dividida por la duración b−a. La parte alterna se obtiene restando la media."
+        ],
+        [
+          "Potencia observada y cruces",
+          "RMS es la raíz del promedio cuadrático. La distribución acumulada permite localizar el intervalo central. Los cruces indican cuándo la componente elegida atraviesa el nivel."
+        ]
+      ],
+      "procedure": "Cargá una señal discreta o continua según el dominio y completá los límites opcionales. Calculá y consultá el informe, la gráfica y Cruces y contactos.",
+      "reading": "La lista de resultados permite consultar el registro seleccionado, su componente continua, la alterna y la distribución de energía acumulada. La tabla de cruces se puede exportar en CSV.",
+      "limits": "Las medidas se limitan al registro. Para clasificar una fórmula de soporte infinito usá Medir en todo el eje. Las medidas de un período se calculan mediante la herramienta periódica.",
+      "example": "[1,1] desde 0 s con Δt=2 s: E=2, media=1, promedio cuadrático=1."
+    },
+    {
+      "route": [
+        "expression_measures",
+        "global"
+      ],
+      "id": "global-discreta",
+      "title": "Energía y potencia en todo el eje · discreta",
+      "summary": "Calculá medidas algebraicas de la definición completa con el alcance temporal elegido.",
+      "when": {
+        "domain": 1
+      },
+      "field_sets": [],
+      "fields": {
+        "domain": "Elegí Continua · x(t) para integrar con respecto a t o Discreta · x[n] para sumar índices n.",
+        "formula": "Expresión completa en n. Usá exp, sin, abs, Step y demás funciones de referencia.",
+        "formula_mode": "Escribí una expresión que represente toda la definición.",
+        "pieces_mode": "Definí valores y condiciones en intervalos o conjuntos de índices.",
+        "pieces": "Aplica la primera condición verdadera. Usá la variable del dominio.",
+        "other": "Indicá el valor fuera de los tramos. Para soporte finito ordinario suele ser 0.",
+        "preview": "Revisá la fórmula renderizada y sus condiciones.",
+        "start": "Límite inferior de la ventana numérica disponible después del resultado algebraico.",
+        "stop": "Límite superior de la ventana numérica. La ventana no altera las medidas algebraicas."
+      },
+      "field_labels": {
+        "domain": "Dominio",
+        "formula": "Fórmula",
+        "formula_mode": "Fórmula",
+        "pieces_mode": "Por tramos",
+        "pieces": "Valor y Cuando",
+        "other": "En los demás casos",
+        "preview": "Vista previa",
+        "start": "Primer índice n",
+        "stop": "Último índice n"
+      },
+      "field_details": {},
+      "diagram": "Energía y potencia en todo el eje",
+      "figure_sections": {
+        "Energía y potencia en todo el eje": "Diferencia entre energía y potencia"
+      },
+      "references": "senales",
+      "blocks": [
+        [
+          "Relación matemática",
+          "E = Sum(abs(x(n))^2,(n,-oo,oo))\nP = Limit(Sum(abs(x(n))^2,(n,-M,M))/(2*M+1),M,oo)"
+        ],
+        [
+          "Diferencia entre energía y potencia",
+          "La energía acumula |x|². La potencia es su promedio temporal en un intervalo o en el límite especificado. Los ejemplos de la figura distinguen el decaimiento de una señal sostenida."
+        ],
+        [
+          "Alcance del cálculo",
+          "La clasificación depende de las colas en ambas direcciones. Una integral no resuelta queda indicada como pendiente."
+        ]
+      ],
+      "procedure": "Elegí el dominio, definí x[n]. Calculá y leé los estados de las medidas antes de generar una ventana numérica.",
+      "reading": "El informe incluye valores exactos, aproximaciones y sus estados. Distingue la divergencia de la evaluación pendiente. La ventana gráfica genera un registro independiente que podés reutilizar.",
+      "limits": "Se trabaja con funciones ordinarias. En continuo el cuadrado de Dirac ideal no está definido. Las condiciones de parámetros libres forman parte del resultado. Una aproximación de ventana no certifica una integral infinita.",
+      "example": "(1/2)^abs(n): E=1+2∑(1/4)^n=5/3 y P=0."
+    },
+    {
+      "route": [
+        "expression_measures",
+        "interval"
+      ],
+      "id": "interval-discreta",
+      "title": "Medidas de un intervalo · discreta",
+      "summary": "Calculá medidas algebraicas de la definición completa con el alcance temporal elegido.",
+      "when": {
+        "domain": 1
+      },
+      "field_sets": [],
+      "fields": {
+        "domain": "Elegí Continua · x(t) para integrar con respecto a t o Discreta · x[n] para sumar índices n.",
+        "formula": "Expresión completa en n. Usá exp, sin, abs, Step y demás funciones de referencia.",
+        "formula_mode": "Escribí una expresión que represente toda la definición.",
+        "pieces_mode": "Definí valores y condiciones en intervalos o conjuntos de índices.",
+        "pieces": "Aplica la primera condición verdadera. Usá la variable del dominio.",
+        "other": "Indicá el valor fuera de los tramos. Para soporte finito ordinario suele ser 0.",
+        "preview": "Revisá la fórmula renderizada y sus condiciones.",
+        "start": "Límite inferior de la ventana numérica disponible después del resultado algebraico.",
+        "stop": "Límite superior de la ventana numérica. La ventana no altera las medidas algebraicas.",
+        "lower": "Primer índice entero finito a.",
+        "upper": "Último índice entero b, mayor o igual que a, inclusive."
+      },
+      "field_labels": {
+        "domain": "Dominio",
+        "formula": "Fórmula",
+        "formula_mode": "Fórmula",
+        "pieces_mode": "Por tramos",
+        "pieces": "Valor y Cuando",
+        "other": "En los demás casos",
+        "preview": "Vista previa",
+        "start": "Primer índice n",
+        "stop": "Último índice n",
+        "lower": "Límite inicial",
+        "upper": "Límite final"
+      },
+      "field_details": {},
+      "diagram": "Energía y potencia en todo el eje",
+      "figure_sections": {
+        "Energía y potencia en todo el eje": "Diferencia entre energía y potencia"
+      },
+      "references": "senales",
+      "blocks": [
+        [
+          "Relación matemática",
+          "E = Sum(abs(x(n))^2,(n,a,b))\nP = E/(b-a+1)"
+        ],
+        [
+          "Diferencia entre energía y potencia",
+          "La energía acumula |x|². La potencia es su promedio temporal en un intervalo o en el límite especificado. Los ejemplos de la figura distinguen el decaimiento de una señal sostenida."
+        ],
+        [
+          "Alcance del cálculo",
+          "El promedio de un intervalo no clasifica toda la señal. Un recorte de una señal periódica tiene energía finita aunque la señal completa no."
+        ]
+      ],
+      "procedure": "Elegí el dominio, definí x[n], ingresá ambos límites. Calculá y leé los estados de las medidas antes de generar una ventana numérica.",
+      "reading": "El informe incluye valores exactos, aproximaciones y sus estados. Distingue la divergencia de la evaluación pendiente. La ventana gráfica genera un registro independiente que podés reutilizar.",
+      "limits": "Se trabaja con funciones ordinarias. En continuo el cuadrado de Dirac ideal no está definido. Las condiciones de parámetros libres forman parte del resultado. Una aproximación de ventana no certifica una integral infinita.",
+      "example": "x[n]=n, a=−1, b=1: E=2 y promedio cuadrático=2/3."
+    },
+    {
+      "route": [
+        "expression_measures",
+        "periodic"
+      ],
+      "id": "periodic-discreta",
+      "title": "Medir un período · discreta",
+      "summary": "Calculá medidas algebraicas de la definición completa con el alcance temporal elegido.",
+      "when": {
+        "domain": 1
+      },
+      "field_sets": [],
+      "fields": {
+        "domain": "Elegí Continua · x(t) para integrar con respecto a t o Discreta · x[n] para sumar índices n.",
+        "formula": "Expresión completa en n. Usá exp, sin, abs, Step y demás funciones de referencia.",
+        "formula_mode": "Escribí una expresión que represente toda la definición.",
+        "pieces_mode": "Definí valores y condiciones en intervalos o conjuntos de índices.",
+        "pieces": "Aplica la primera condición verdadera. Usá la variable del dominio.",
+        "other": "Indicá el valor fuera de los tramos. Para soporte finito ordinario suele ser 0.",
+        "preview": "Revisá la fórmula renderizada y sus condiciones.",
+        "start": "Límite inferior de la ventana numérica disponible después del resultado algebraico.",
+        "stop": "Límite superior de la ventana numérica. La ventana no altera las medidas algebraicas.",
+        "period": "Cantidad entera positiva de muestras de un ciclo."
+      },
+      "field_labels": {
+        "domain": "Dominio",
+        "formula": "Fórmula",
+        "formula_mode": "Fórmula",
+        "pieces_mode": "Por tramos",
+        "pieces": "Valor y Cuando",
+        "other": "En los demás casos",
+        "preview": "Vista previa",
+        "start": "Primer índice n",
+        "stop": "Último índice n",
+        "period": "Período N (muestras)"
+      },
+      "field_details": {
+        "period": "Se detecta el período si la fórmula lo permite. Si el campo queda vacío, cargá un período conocido."
+      },
+      "diagram": "Energía y potencia en todo el eje",
+      "figure_sections": {
+        "Energía y potencia en todo el eje": "Diferencia entre energía y potencia"
+      },
+      "references": "senales",
+      "blocks": [
+        [
+          "Relación matemática",
+          "P = Sum(abs(x(n))^2,(n,0,N-1))/N"
+        ],
+        [
+          "Diferencia entre energía y potencia",
+          "La energía acumula |x|². La potencia es su promedio temporal en un intervalo o en el límite especificado. Los ejemplos de la figura distinguen el decaimiento de una señal sostenida."
+        ],
+        [
+          "Alcance del cálculo",
+          "El promedio de un ciclo se extiende a toda la señal si la expresión es realmente periódica con ese período o con un divisor suyo."
+        ]
+      ],
+      "procedure": "Elegí el dominio, definí x[n], verificá el período detectado o ingresalo. Calculá y leé los estados de las medidas antes de generar una ventana numérica.",
+      "reading": "El informe incluye valores exactos, aproximaciones y sus estados. Distingue la divergencia de la evaluación pendiente. La ventana gráfica genera un registro independiente que podés reutilizar.",
+      "limits": "Se trabaja con funciones ordinarias. En continuo el cuadrado de Dirac ideal no está definido. Las condiciones de parámetros libres forman parte del resultado. Una aproximación de ventana no certifica una integral infinita.",
+      "example": "sin(pi*n/2), N=4: energía infinita y potencia 1/2."
+    },
+    {
+      "route": [
+        "expression_measures",
+        "global"
+      ],
+      "id": "global-continua",
+      "title": "Energía y potencia en todo el eje · continua",
+      "summary": "Calculá medidas algebraicas de la definición completa con el alcance temporal elegido.",
+      "when": {
+        "domain": 0
+      },
+      "field_sets": [],
+      "fields": {
+        "domain": "Elegí Continua · x(t) para integrar con respecto a t o Discreta · x[n] para sumar índices n.",
+        "formula": "Expresión completa en t. Usá exp, sin, abs, Step y demás funciones de referencia.",
+        "formula_mode": "Escribí una expresión que represente toda la definición.",
+        "pieces_mode": "Definí valores y condiciones en intervalos o conjuntos de índices.",
+        "pieces": "Aplica la primera condición verdadera. Usá la variable del dominio.",
+        "other": "Indicá el valor fuera de los tramos. Para soporte finito ordinario suele ser 0.",
+        "preview": "Revisá la fórmula renderizada y sus condiciones.",
+        "start": "Límite inferior de la ventana numérica disponible después del resultado algebraico.",
+        "stop": "Límite superior de la ventana numérica. La ventana no altera las medidas algebraicas.",
+        "count": "Cantidad de puntos en la ventana, al menos dos."
+      },
+      "field_labels": {
+        "domain": "Dominio",
+        "formula": "Fórmula",
+        "formula_mode": "Fórmula",
+        "pieces_mode": "Por tramos",
+        "pieces": "Valor y Cuando",
+        "other": "En los demás casos",
+        "preview": "Vista previa",
+        "start": "Inicio (s)",
+        "stop": "Final (s)",
+        "count": "Puntos"
+      },
+      "field_details": {},
+      "diagram": "Energía y potencia en todo el eje",
+      "figure_sections": {
+        "Energía y potencia en todo el eje": "Diferencia entre energía y potencia"
+      },
+      "references": "senales",
+      "blocks": [
+        [
+          "Relación matemática",
+          "E = Integral(abs(x(t))^2,(t,-oo,oo))\nP = Limit(Integral(abs(x(t))^2,(t,-R,R))/(2*R),R,oo)"
+        ],
+        [
+          "Diferencia entre energía y potencia",
+          "La energía acumula |x|². La potencia es su promedio temporal en un intervalo o en el límite especificado. Los ejemplos de la figura distinguen el decaimiento de una señal sostenida."
+        ],
+        [
+          "Alcance del cálculo",
+          "La clasificación depende de las colas en ambas direcciones. Una integral no resuelta queda indicada como pendiente."
+        ]
+      ],
+      "procedure": "Elegí el dominio, definí x(t). Calculá y leé los estados de las medidas antes de generar una ventana numérica.",
+      "reading": "El informe incluye valores exactos, aproximaciones y sus estados. Distingue la divergencia de la evaluación pendiente. La ventana gráfica genera un registro independiente que podés reutilizar.",
+      "limits": "Se trabaja con funciones ordinarias. En continuo el cuadrado de Dirac ideal no está definido. Las condiciones de parámetros libres forman parte del resultado. Una aproximación de ventana no certifica una integral infinita.",
+      "example": "exp(-abs(t)): E=1 y P=0."
+    },
+    {
+      "route": [
+        "expression_measures",
+        "interval"
+      ],
+      "id": "interval-continua",
+      "title": "Medidas de un intervalo · continua",
+      "summary": "Calculá medidas algebraicas de la definición completa con el alcance temporal elegido.",
+      "when": {
+        "domain": 0
+      },
+      "field_sets": [],
+      "fields": {
+        "domain": "Elegí Continua · x(t) para integrar con respecto a t o Discreta · x[n] para sumar índices n.",
+        "formula": "Expresión completa en t. Usá exp, sin, abs, Step y demás funciones de referencia.",
+        "formula_mode": "Escribí una expresión que represente toda la definición.",
+        "pieces_mode": "Definí valores y condiciones en intervalos o conjuntos de índices.",
+        "pieces": "Aplica la primera condición verdadera. Usá la variable del dominio.",
+        "other": "Indicá el valor fuera de los tramos. Para soporte finito ordinario suele ser 0.",
+        "preview": "Revisá la fórmula renderizada y sus condiciones.",
+        "start": "Límite inferior de la ventana numérica disponible después del resultado algebraico.",
+        "stop": "Límite superior de la ventana numérica. La ventana no altera las medidas algebraicas.",
+        "count": "Cantidad de puntos en la ventana, al menos dos.",
+        "lower": "Tiempo real finito a, en segundos.",
+        "upper": "Tiempo real finito b, mayor que a."
+      },
+      "field_labels": {
+        "domain": "Dominio",
+        "formula": "Fórmula",
+        "formula_mode": "Fórmula",
+        "pieces_mode": "Por tramos",
+        "pieces": "Valor y Cuando",
+        "other": "En los demás casos",
+        "preview": "Vista previa",
+        "start": "Inicio (s)",
+        "stop": "Final (s)",
+        "count": "Puntos",
+        "lower": "Límite inicial",
+        "upper": "Límite final"
+      },
+      "field_details": {},
+      "diagram": "Energía y potencia en todo el eje",
+      "figure_sections": {
+        "Energía y potencia en todo el eje": "Diferencia entre energía y potencia"
+      },
+      "references": "senales",
+      "blocks": [
+        [
+          "Relación matemática",
+          "E = Integral(abs(x(t))^2,(t,a,b))\nP = E/(b-a)"
+        ],
+        [
+          "Diferencia entre energía y potencia",
+          "La energía acumula |x|². La potencia es su promedio temporal en un intervalo o en el límite especificado. Los ejemplos de la figura distinguen el decaimiento de una señal sostenida."
+        ],
+        [
+          "Alcance del cálculo",
+          "El promedio de un intervalo no clasifica toda la señal. Un recorte de una señal periódica tiene energía finita aunque la señal completa no."
+        ]
+      ],
+      "procedure": "Elegí el dominio, definí x(t), ingresá ambos límites. Calculá y leé los estados de las medidas antes de generar una ventana numérica.",
+      "reading": "El informe incluye valores exactos, aproximaciones y sus estados. Distingue la divergencia de la evaluación pendiente. La ventana gráfica genera un registro independiente que podés reutilizar.",
+      "limits": "Se trabaja con funciones ordinarias. En continuo el cuadrado de Dirac ideal no está definido. Las condiciones de parámetros libres forman parte del resultado. Una aproximación de ventana no certifica una integral infinita.",
+      "example": "x(t)=t, a=0, b=2: E=8/3 y promedio cuadrático=4/3."
+    },
+    {
+      "route": [
+        "expression_measures",
+        "periodic"
+      ],
+      "id": "periodic-continua",
+      "title": "Medir un período · continua",
+      "summary": "Calculá medidas algebraicas de la definición completa con el alcance temporal elegido.",
+      "when": {
+        "domain": 0
+      },
+      "field_sets": [],
+      "fields": {
+        "domain": "Elegí Continua · x(t) para integrar con respecto a t o Discreta · x[n] para sumar índices n.",
+        "formula": "Expresión completa en t. Usá exp, sin, abs, Step y demás funciones de referencia.",
+        "formula_mode": "Escribí una expresión que represente toda la definición.",
+        "pieces_mode": "Definí valores y condiciones en intervalos o conjuntos de índices.",
+        "pieces": "Aplica la primera condición verdadera. Usá la variable del dominio.",
+        "other": "Indicá el valor fuera de los tramos. Para soporte finito ordinario suele ser 0.",
+        "preview": "Revisá la fórmula renderizada y sus condiciones.",
+        "start": "Límite inferior de la ventana numérica disponible después del resultado algebraico.",
+        "stop": "Límite superior de la ventana numérica. La ventana no altera las medidas algebraicas.",
+        "count": "Cantidad de puntos en la ventana, al menos dos.",
+        "period": "Duración positiva del ciclo en segundos."
+      },
+      "field_labels": {
+        "domain": "Dominio",
+        "formula": "Fórmula",
+        "formula_mode": "Fórmula",
+        "pieces_mode": "Por tramos",
+        "pieces": "Valor y Cuando",
+        "other": "En los demás casos",
+        "preview": "Vista previa",
+        "start": "Inicio (s)",
+        "stop": "Final (s)",
+        "count": "Puntos",
+        "period": "Período T (s)"
+      },
+      "field_details": {
+        "period": "Se detecta el período si la fórmula lo permite. Si el campo queda vacío, cargá un período conocido."
+      },
+      "diagram": "Energía y potencia en todo el eje",
+      "figure_sections": {
+        "Energía y potencia en todo el eje": "Diferencia entre energía y potencia"
+      },
+      "references": "senales",
+      "blocks": [
+        [
+          "Relación matemática",
+          "P = Integral(abs(x(t))^2,(t,0,T))/T"
+        ],
+        [
+          "Diferencia entre energía y potencia",
+          "La energía acumula |x|². La potencia es su promedio temporal en un intervalo o en el límite especificado. Los ejemplos de la figura distinguen el decaimiento de una señal sostenida."
+        ],
+        [
+          "Alcance del cálculo",
+          "El promedio de un ciclo se extiende a toda la señal si la expresión es realmente periódica con ese período o con un divisor suyo."
+        ]
+      ],
+      "procedure": "Elegí el dominio, definí x(t), verificá el período detectado o ingresalo. Calculá y leé los estados de las medidas antes de generar una ventana numérica.",
+      "reading": "El informe incluye valores exactos, aproximaciones y sus estados. Distingue la divergencia de la evaluación pendiente. La ventana gráfica genera un registro independiente que podés reutilizar.",
+      "limits": "Se trabaja con funciones ordinarias. En continuo el cuadrado de Dirac ideal no está definido. Las condiciones de parámetros libres forman parte del resultado. Una aproximación de ventana no certifica una integral infinita.",
+      "example": "sin(t), T=2π: energía infinita y potencia 1/2."
+    },
+    {
+      "route": [
+        "basic",
+        "convolve"
+      ],
+      "id": "lineal",
+      "title": "Convolución lineal discreta",
+      "summary": "Convolucioná dos registros temporales con la convención elegida.",
+      "field_sets": [
+        "dos-discretas"
+      ],
+      "fields": {
+        "second_formula": "Definí la segunda entrada que se refleja y desplaza. Elegí su ventana de evaluación o cargá las muestras.",
+        "second_origin": "Coordenada inicial del segundo registro. En la convolución lineal se suma al origen de la primera entrada."
+      },
+      "field_labels": {
+        "second_formula": "h[n] · Fórmula",
+        "second_origin": "h · Índice inicial n₀"
+      },
+      "field_details": {},
+      "diagram": "Sumar productos desplazados",
+      "figure_sections": {
+        "Sumar productos desplazados": "Cómo se obtiene la salida"
+      },
+      "references": "senales",
+      "blocks": [
+        [
+          "Relación matemática",
+          "y[n] = Sum(x(k)*h(n-k),(k,-oo,oo))"
+        ],
+        [
+          "Cómo se obtiene la salida",
+          "Se refleja h respecto a cero, se desplaza a n y se suma la multiplicación con x en los índices coincidentes. Para longitudes Nx y Nh, la salida tiene Nx+Nh−1 puntos desde nx₀+nh₀."
+        ],
+        [
+          "Modelo de los registros",
+          "Los valores complejos se multiplican y suman sin conjugarlos. La convolución ordinaria es conmutativa."
+        ]
+      ],
+      "procedure": "Cargá la entrada x y la segunda entrada h. Revisá sus ejes. Calculá y compará origen, longitud y valores de salida.",
+      "reading": "Paso a paso permite elegir un índice de salida y consultar los factores y productos de cada suma.",
+      "limits": "Los relojes físicos deben ser compatibles si las entradas los incluyen. El modelo finito extiende ambas señales con ceros.",
+      "example": "[1,2] desde n=−1 con [1,1] desde n=2 produce [1,3,2] desde n=1."
+    },
+    {
+      "route": [
+        "basic",
+        "circular"
+      ],
+      "id": "circular",
+      "title": "Convolución circular discreta",
+      "summary": "Convolucioná dos registros temporales con la convención elegida.",
+      "field_sets": [
+        "dos-discretas"
+      ],
+      "fields": {
+        "second_formula": "Definí la segunda entrada que se refleja y desplaza. Elegí su ventana de evaluación o cargá las muestras.",
+        "second_origin": "Coordenada inicial del segundo registro. En la convolución lineal se suma al origen de la primera entrada."
+      },
+      "field_labels": {
+        "second_formula": "h[n] · Fórmula",
+        "second_origin": "h · Índice inicial n₀"
+      },
+      "field_details": {},
+      "diagram": "Plegar en un período",
+      "figure_sections": {
+        "Plegar en un período": "Cómo se obtiene la salida"
+      },
+      "references": "senales",
+      "blocks": [
+        [
+          "Relación matemática",
+          "y[n] = Sum(x(k)*h(Mod(n-k,N)),(k,0,N-1))"
+        ],
+        [
+          "Cómo se obtiene la salida",
+          "La aplicación toma N=max(Nx,Nh), rellena la lista más corta con ceros y calcula sobre desplazamientos almacenados desde cero. Un aporte fuera del período vuelve por módulo N."
+        ],
+        [
+          "Modelo de los registros",
+          "Los valores complejos se multiplican y suman sin conjugarlos. La convolución ordinaria es conmutativa."
+        ]
+      ],
+      "procedure": "Cargá la entrada x y la segunda entrada h. Revisá sus ejes. Calculá y compará origen, longitud y valores de salida.",
+      "reading": "La salida contiene N muestras desde n=0. El informe conserva los orígenes originales; para preservar el soporte absoluto se utiliza la convolución lineal.",
+      "limits": "Se utiliza un período de N muestras. Para otro período, armá los registros con esa longitud antes de calcular. Las colas pueden plegarse sobre el índice cero.",
+      "example": "[1,2,3] y [1,1] desde n=0 dan [4,3,5]."
+    },
+    {
+      "route": [
+        "basic",
+        "continuous_convolve"
+      ],
+      "id": "numerica",
+      "title": "Convolución continua numérica",
+      "summary": "Convolucioná dos registros temporales con la convención elegida.",
+      "field_sets": [
+        "dos-continuas"
+      ],
+      "fields": {
+        "second_formula": "Definí la segunda entrada que se refleja y desplaza. Elegí su ventana de evaluación o cargá las muestras.",
+        "second_origin": "Coordenada inicial del segundo registro. En la convolución lineal se suma al origen de la primera entrada."
+      },
+      "field_labels": {
+        "second_formula": "h(t) · Fórmula",
+        "second_origin": "h · Tiempo inicial t₀ (s)"
+      },
+      "field_details": {},
+      "diagram": "Solapamiento de pulsos",
+      "figure_sections": {
+        "Solapamiento de pulsos": "Cómo se obtiene la salida"
+      },
+      "references": "senales",
+      "blocks": [
+        [
+          "Relación matemática",
+          "y(t) = Integral(x(v)*h(t-v),(v,-oo,oo))"
+        ],
+        [
+          "Cómo se obtiene la salida",
+          "Para registros ordinarios se integra el producto de los modelos lineales por tramos de cada entrada. La cuadratura calcula exactamente la integral de ese modelo en la rejilla de salida salvo redondeo."
+        ],
+        [
+          "Modelo de los registros",
+          "Los pasos de las dos señales deben coincidir. Fuera de cada intervalo ordinario se considera cero."
+        ]
+      ],
+      "procedure": "Cargá la entrada x y la segunda entrada h. Revisá sus ejes. Calculá y compará origen, longitud y valores de salida.",
+      "reading": "El registro conserva el paso común. Las contribuciones de impulsos ideales se representan según su peso y sus coordenadas, junto con la respuesta ordinaria.",
+      "limits": "La interpolación y el paso son parte del modelo numérico. Para integrar la expresión completa de una señal, usá Convolución continua algebraica.",
+      "example": "Dos listas [1,1] desde t=0 s con paso 1 s producen [0,1,0] en 0,1,2 s."
+    },
+    {
+      "route": [
+        "convolution_algebra",
+        0
+      ],
+      "id": "convolucion-0",
+      "title": "Convolución causal algebraica",
+      "summary": "Obtené una expresión del tiempo de salida mediante una integral de convolución.",
+      "when": {
+        "support": 0
+      },
+      "field_sets": [],
+      "fields": {
+        "first_formula": "Expresión en t, segundos, con el soporte incorporado mediante Step o tramos.",
+        "first_formula_mode": "Escribí la expresión completa.",
+        "first_pieces_mode": "Agregá condiciones en t y sus valores.",
+        "first_pieces": "Cada fila determina una expresión en un intervalo temporal.",
+        "first_other": "Para un pulso de soporte finito definí 0 fuera de los tramos.",
+        "first_preview": "Revisá los soportes y la expresión renderizada.",
+        "second_formula": "Expresión en t, segundos, con el soporte incorporado mediante Step o tramos.",
+        "second_formula_mode": "Escribí la expresión completa.",
+        "second_pieces_mode": "Agregá condiciones en t y sus valores.",
+        "second_pieces": "Cada fila determina una expresión en un intervalo temporal.",
+        "second_other": "Para un pulso de soporte finito definí 0 fuera de los tramos.",
+        "second_preview": "Revisá los soportes y la expresión renderizada.",
+        "plot_start": "Extremo inicial de la ventana gráfica. Vacío: intervalo automático.",
+        "plot_stop": "Extremo final. Si ingresás un extremo completá ambos y verificá que el final sea mayor.",
+        "support": "Bilateral respeta el soporte de las fórmulas. Entradas causales impone cero antes de t=0 a ambas."
+      },
+      "field_labels": {
+        "first_formula": "x(t) · Fórmula",
+        "first_formula_mode": "x(t) · Fórmula",
+        "first_pieces_mode": "x(t) · Por tramos",
+        "first_pieces": "x(t) · Valor y Cuando",
+        "first_other": "x(t) · En los demás casos",
+        "first_preview": "x(t) · Vista previa",
+        "second_formula": "h(t) · Fórmula",
+        "second_formula_mode": "h(t) · Fórmula",
+        "second_pieces_mode": "h(t) · Por tramos",
+        "second_pieces": "h(t) · Valor y Cuando",
+        "second_other": "h(t) · En los demás casos",
+        "second_preview": "h(t) · Vista previa",
+        "plot_start": "Tiempo inicial del gráfico (s)",
+        "plot_stop": "Tiempo final del gráfico (s)",
+        "support": "Soporte"
+      },
+      "field_details": {},
+      "diagram": "Solapamiento de pulsos",
+      "figure_sections": {
+        "Solapamiento de pulsos": "Efecto del desplazamiento"
+      },
+      "references": "senales",
+      "blocks": [
+        [
+          "Relación matemática",
+          "y(t) = Integral(x(v)*h(t-v),(v,-oo,oo))"
+        ],
+        [
+          "Efecto del desplazamiento",
+          "El pulso desplazado h(t−v) se superpone con el soporte de x(v). Dos pulsos unitarios de 1 s producen un triángulo en [0,2] s."
+        ],
+        [
+          "Modo de operación",
+          "Causal fuerza ambas entradas a cero antes de t=0; por ello su salida es nula en tiempos negativos."
+        ]
+      ],
+      "procedure": "Cargá ambas expresiones. Seleccioná el modo y completá el período si corresponde. Elegí un intervalo gráfico si lo necesitás. Calculá y consultá la expresión y condiciones.",
+      "reading": "La expresión y su definición integral aparecen en el informe. La gráfica evalúa la expresión finita si existe. Podés enviar el resultado al CAS o reutilizarlo en otra herramienta.",
+      "limits": "Si la integral no converge o queda pendiente, revisá los soportes y considerá el procedimiento numérico sobre registros finitos.",
+      "example": "Dos pulsos Step(t)-Step(t-1): y(t)=t para 0≤t≤1, 2−t para 1<t≤2 y cero fuera."
+    },
+    {
+      "route": [
+        "convolution_algebra",
+        0
+      ],
+      "id": "convolucion-1",
+      "title": "Convolución bilateral algebraica",
+      "summary": "Obtené una expresión del tiempo de salida mediante una integral de convolución.",
+      "when": {
+        "support": 1
+      },
+      "field_sets": [],
+      "fields": {
+        "first_formula": "Expresión en t, segundos, con el soporte incorporado mediante Step o tramos.",
+        "first_formula_mode": "Escribí la expresión completa.",
+        "first_pieces_mode": "Agregá condiciones en t y sus valores.",
+        "first_pieces": "Cada fila determina una expresión en un intervalo temporal.",
+        "first_other": "Para un pulso de soporte finito definí 0 fuera de los tramos.",
+        "first_preview": "Revisá los soportes y la expresión renderizada.",
+        "second_formula": "Expresión en t, segundos, con el soporte incorporado mediante Step o tramos.",
+        "second_formula_mode": "Escribí la expresión completa.",
+        "second_pieces_mode": "Agregá condiciones en t y sus valores.",
+        "second_pieces": "Cada fila determina una expresión en un intervalo temporal.",
+        "second_other": "Para un pulso de soporte finito definí 0 fuera de los tramos.",
+        "second_preview": "Revisá los soportes y la expresión renderizada.",
+        "plot_start": "Extremo inicial de la ventana gráfica. Vacío: intervalo automático.",
+        "plot_stop": "Extremo final. Si ingresás un extremo completá ambos y verificá que el final sea mayor.",
+        "support": "Bilateral respeta el soporte de las fórmulas. Entradas causales impone cero antes de t=0 a ambas."
+      },
+      "field_labels": {
+        "first_formula": "x(t) · Fórmula",
+        "first_formula_mode": "x(t) · Fórmula",
+        "first_pieces_mode": "x(t) · Por tramos",
+        "first_pieces": "x(t) · Valor y Cuando",
+        "first_other": "x(t) · En los demás casos",
+        "first_preview": "x(t) · Vista previa",
+        "second_formula": "h(t) · Fórmula",
+        "second_formula_mode": "h(t) · Fórmula",
+        "second_pieces_mode": "h(t) · Por tramos",
+        "second_pieces": "h(t) · Valor y Cuando",
+        "second_other": "h(t) · En los demás casos",
+        "second_preview": "h(t) · Vista previa",
+        "plot_start": "Tiempo inicial del gráfico (s)",
+        "plot_stop": "Tiempo final del gráfico (s)",
+        "support": "Soporte"
+      },
+      "field_details": {},
+      "diagram": "Solapamiento de pulsos",
+      "figure_sections": {
+        "Solapamiento de pulsos": "Efecto del desplazamiento"
+      },
+      "references": "senales",
+      "blocks": [
+        [
+          "Relación matemática",
+          "y(t) = Integral(x(v)*h(t-v),(v,-oo,oo))"
+        ],
+        [
+          "Efecto del desplazamiento",
+          "El pulso desplazado h(t−v) se superpone con el soporte de x(v). Dos pulsos unitarios de 1 s producen un triángulo en [0,2] s."
+        ],
+        [
+          "Modo de operación",
+          "Las fórmulas definen por sí solas el soporte."
+        ]
+      ],
+      "procedure": "Cargá ambas expresiones. Seleccioná el modo y completá el período si corresponde. Elegí un intervalo gráfico si lo necesitás. Calculá y consultá la expresión y condiciones.",
+      "reading": "La expresión y su definición integral aparecen en el informe. La gráfica evalúa la expresión finita si existe. Podés enviar el resultado al CAS o reutilizarlo en otra herramienta.",
+      "limits": "Si la integral no converge o queda pendiente, revisá los soportes y considerá el procedimiento numérico sobre registros finitos.",
+      "example": "Dos pulsos Step(t)-Step(t-1): y(t)=t para 0≤t≤1, 2−t para 1<t≤2 y cero fuera."
+    },
+    {
+      "route": [
+        "correlation_algebra",
+        0
+      ],
+      "id": "correlacion-0",
+      "title": "Correlación automática algebraica",
+      "summary": "Obtené una expresión de retardo que mide el producto de señales al desplazarlas.",
+      "when": {
+        "model": 0
+      },
+      "field_sets": [],
+      "fields": {
+        "first_formula": "Expresión en t, segundos, con el soporte incorporado mediante Step o tramos.",
+        "first_formula_mode": "Escribí la expresión completa.",
+        "first_pieces_mode": "Agregá condiciones en t y sus valores.",
+        "first_pieces": "Cada fila determina una expresión en un intervalo temporal.",
+        "first_other": "Para un pulso de soporte finito definí 0 fuera de los tramos.",
+        "first_preview": "Revisá los soportes y la expresión renderizada.",
+        "second_formula": "Expresión en t, segundos, con el soporte incorporado mediante Step o tramos.",
+        "second_formula_mode": "Escribí la expresión completa.",
+        "second_pieces_mode": "Agregá condiciones en t y sus valores.",
+        "second_pieces": "Cada fila determina una expresión en un intervalo temporal.",
+        "second_other": "Para un pulso de soporte finito definí 0 fuera de los tramos.",
+        "second_preview": "Revisá los soportes y la expresión renderizada.",
+        "plot_start": "Extremo inicial de la ventana gráfica. Vacío: intervalo automático.",
+        "plot_stop": "Extremo final. Si ingresás un extremo completá ambos y verificá que el final sea mayor.",
+        "model": "Bilateral integra todo el eje. Periódica integra un período común sin normalizar. Automática intenta detectarlo y, si no existe, integra todo el eje.",
+        "period": "Duración positiva de un ciclo común a las dos funciones. Se puede proponer automáticamente."
+      },
+      "field_labels": {
+        "first_formula": "x(t) · Fórmula",
+        "first_formula_mode": "x(t) · Fórmula",
+        "first_pieces_mode": "x(t) · Por tramos",
+        "first_pieces": "x(t) · Valor y Cuando",
+        "first_other": "x(t) · En los demás casos",
+        "first_preview": "x(t) · Vista previa",
+        "second_formula": "y(t) · Fórmula",
+        "second_formula_mode": "y(t) · Fórmula",
+        "second_pieces_mode": "y(t) · Por tramos",
+        "second_pieces": "y(t) · Valor y Cuando",
+        "second_other": "y(t) · En los demás casos",
+        "second_preview": "y(t) · Vista previa",
+        "plot_start": "Retardo inicial del gráfico (s)",
+        "plot_stop": "Retardo final del gráfico (s)",
+        "model": "Correlación",
+        "period": "Período común T (s)"
+      },
+      "field_details": {},
+      "diagram": "Solapamiento de pulsos",
+      "figure_sections": {
+        "Solapamiento de pulsos": "Efecto del desplazamiento"
+      },
+      "references": "senales",
+      "blocks": [
+        [
+          "Relación matemática",
+          "R(tau) = Integral(x(v)*conjugate(y(v-tau)),(v,0,T))\nR(tau) = Integral(x(v)*conjugate(y(v-tau)),(v,-oo,oo))"
+        ],
+        [
+          "Efecto del desplazamiento",
+          "En la integral bilateral de dos pulsos unitarios de 1 s, el solapamiento es 1−|τ| cuando |τ|≤1. Cuando las entradas son idénticas se trata de autocorrelación."
+        ],
+        [
+          "Modo de operación",
+          "Automática intenta determinar si las entradas comparten período. Confirmá en el informe si la salida es un integral sobre un período o la integral bilateral."
+        ]
+      ],
+      "procedure": "Cargá ambas expresiones. Seleccioná el modo y completá el período si corresponde. Elegí un intervalo gráfico si lo necesitás. Calculá y consultá la expresión y condiciones.",
+      "reading": "La expresión y su definición integral aparecen en el informe. La gráfica evalúa la expresión finita si existe. Podés enviar el resultado al CAS o reutilizarlo en otra herramienta.",
+      "limits": "Para señales sostenidas, la integral bilateral puede divergir. Si comparten un período, corresponde el integral sobre un período. El retardo tiene signo y el segundo operando se conjuga.",
+      "example": "x(t)=y(t)=cos(t), T=2*pi: R(τ)=π cos(τ)."
+    },
+    {
+      "route": [
+        "correlation_algebra",
+        0
+      ],
+      "id": "correlacion-1",
+      "title": "Correlación periódica algebraica",
+      "summary": "Obtené una expresión de retardo que mide el producto de señales al desplazarlas.",
+      "when": {
+        "model": 1
+      },
+      "field_sets": [],
+      "fields": {
+        "first_formula": "Expresión en t, segundos, con el soporte incorporado mediante Step o tramos.",
+        "first_formula_mode": "Escribí la expresión completa.",
+        "first_pieces_mode": "Agregá condiciones en t y sus valores.",
+        "first_pieces": "Cada fila determina una expresión en un intervalo temporal.",
+        "first_other": "Para un pulso de soporte finito definí 0 fuera de los tramos.",
+        "first_preview": "Revisá los soportes y la expresión renderizada.",
+        "second_formula": "Expresión en t, segundos, con el soporte incorporado mediante Step o tramos.",
+        "second_formula_mode": "Escribí la expresión completa.",
+        "second_pieces_mode": "Agregá condiciones en t y sus valores.",
+        "second_pieces": "Cada fila determina una expresión en un intervalo temporal.",
+        "second_other": "Para un pulso de soporte finito definí 0 fuera de los tramos.",
+        "second_preview": "Revisá los soportes y la expresión renderizada.",
+        "plot_start": "Extremo inicial de la ventana gráfica. Vacío: intervalo automático.",
+        "plot_stop": "Extremo final. Si ingresás un extremo completá ambos y verificá que el final sea mayor.",
+        "model": "Bilateral integra todo el eje. Periódica integra un período común sin normalizar. Automática intenta detectarlo y, si no existe, integra todo el eje.",
+        "period": "Duración positiva de un ciclo común a las dos funciones. Se puede proponer automáticamente."
+      },
+      "field_labels": {
+        "first_formula": "x(t) · Fórmula",
+        "first_formula_mode": "x(t) · Fórmula",
+        "first_pieces_mode": "x(t) · Por tramos",
+        "first_pieces": "x(t) · Valor y Cuando",
+        "first_other": "x(t) · En los demás casos",
+        "first_preview": "x(t) · Vista previa",
+        "second_formula": "y(t) · Fórmula",
+        "second_formula_mode": "y(t) · Fórmula",
+        "second_pieces_mode": "y(t) · Por tramos",
+        "second_pieces": "y(t) · Valor y Cuando",
+        "second_other": "y(t) · En los demás casos",
+        "second_preview": "y(t) · Vista previa",
+        "plot_start": "Retardo inicial del gráfico (s)",
+        "plot_stop": "Retardo final del gráfico (s)",
+        "model": "Correlación",
+        "period": "Período común T (s)"
+      },
+      "field_details": {},
+      "diagram": "Solapamiento de pulsos",
+      "figure_sections": {
+        "Solapamiento de pulsos": "Efecto del desplazamiento"
+      },
+      "references": "senales",
+      "blocks": [
+        [
+          "Relación matemática",
+          "R(tau) = Integral(x(v)*conjugate(y(v-tau)),(v,0,T))"
+        ],
+        [
+          "Efecto del desplazamiento",
+          "En la integral bilateral de dos pulsos unitarios de 1 s, el solapamiento es 1−|τ| cuando |τ|≤1. Cuando las entradas son idénticas se trata de autocorrelación."
+        ],
+        [
+          "Modo de operación",
+          "El período debe ser común a ambas entradas. La integral se extiende por un ciclo y conserva la escala temporal; para obtener una correlación media dividí el resultado por T."
+        ]
+      ],
+      "procedure": "Cargá ambas expresiones. Seleccioná el modo y completá el período si corresponde. Elegí un intervalo gráfico si lo necesitás. Calculá y consultá la expresión y condiciones.",
+      "reading": "La expresión y su definición integral aparecen en el informe. La gráfica evalúa la expresión finita si existe. Podés enviar el resultado al CAS o reutilizarlo en otra herramienta.",
+      "limits": "Para señales sostenidas, la integral bilateral puede divergir. Si comparten un período, corresponde el integral sobre un período. El retardo tiene signo y el segundo operando se conjuga.",
+      "example": "x(t)=y(t)=cos(t), T=2*pi: R(τ)=π cos(τ)."
+    },
+    {
+      "route": [
+        "correlation_algebra",
+        0
+      ],
+      "id": "correlacion-2",
+      "title": "Correlación bilateral algebraica",
+      "summary": "Obtené una expresión de retardo que mide el producto de señales al desplazarlas.",
+      "when": {
+        "model": 2
+      },
+      "field_sets": [],
+      "fields": {
+        "first_formula": "Expresión en t, segundos, con el soporte incorporado mediante Step o tramos.",
+        "first_formula_mode": "Escribí la expresión completa.",
+        "first_pieces_mode": "Agregá condiciones en t y sus valores.",
+        "first_pieces": "Cada fila determina una expresión en un intervalo temporal.",
+        "first_other": "Para un pulso de soporte finito definí 0 fuera de los tramos.",
+        "first_preview": "Revisá los soportes y la expresión renderizada.",
+        "second_formula": "Expresión en t, segundos, con el soporte incorporado mediante Step o tramos.",
+        "second_formula_mode": "Escribí la expresión completa.",
+        "second_pieces_mode": "Agregá condiciones en t y sus valores.",
+        "second_pieces": "Cada fila determina una expresión en un intervalo temporal.",
+        "second_other": "Para un pulso de soporte finito definí 0 fuera de los tramos.",
+        "second_preview": "Revisá los soportes y la expresión renderizada.",
+        "plot_start": "Extremo inicial de la ventana gráfica. Vacío: intervalo automático.",
+        "plot_stop": "Extremo final. Si ingresás un extremo completá ambos y verificá que el final sea mayor.",
+        "model": "Bilateral integra todo el eje. Periódica integra un período común sin normalizar. Automática intenta detectarlo y, si no existe, integra todo el eje."
+      },
+      "field_labels": {
+        "first_formula": "x(t) · Fórmula",
+        "first_formula_mode": "x(t) · Fórmula",
+        "first_pieces_mode": "x(t) · Por tramos",
+        "first_pieces": "x(t) · Valor y Cuando",
+        "first_other": "x(t) · En los demás casos",
+        "first_preview": "x(t) · Vista previa",
+        "second_formula": "y(t) · Fórmula",
+        "second_formula_mode": "y(t) · Fórmula",
+        "second_pieces_mode": "y(t) · Por tramos",
+        "second_pieces": "y(t) · Valor y Cuando",
+        "second_other": "y(t) · En los demás casos",
+        "second_preview": "y(t) · Vista previa",
+        "plot_start": "Retardo inicial del gráfico (s)",
+        "plot_stop": "Retardo final del gráfico (s)",
+        "model": "Correlación"
+      },
+      "field_details": {},
+      "diagram": "Solapamiento de pulsos",
+      "figure_sections": {
+        "Solapamiento de pulsos": "Efecto del desplazamiento"
+      },
+      "references": "senales",
+      "blocks": [
+        [
+          "Relación matemática",
+          "R(tau) = Integral(x(v)*conjugate(y(v-tau)),(v,-oo,oo))"
+        ],
+        [
+          "Efecto del desplazamiento",
+          "En la integral bilateral de dos pulsos unitarios de 1 s, el solapamiento es 1−|τ| cuando |τ|≤1. Cuando las entradas son idénticas se trata de autocorrelación."
+        ],
+        [
+          "Modo de operación",
+          "Bilateral necesita que la integral en todo el eje exista para cada retardo."
+        ]
+      ],
+      "procedure": "Cargá ambas expresiones. Seleccioná el modo y completá el período si corresponde. Elegí un intervalo gráfico si lo necesitás. Calculá y consultá la expresión y condiciones.",
+      "reading": "La expresión y su definición integral aparecen en el informe. La gráfica evalúa la expresión finita si existe. Podés enviar el resultado al CAS o reutilizarlo en otra herramienta.",
+      "limits": "Para señales sostenidas, la integral bilateral puede divergir. Si comparten un período, corresponde el integral sobre un período. El retardo tiene signo y el segundo operando se conjuga.",
+      "example": "Dos pulsos Step(t)-Step(t-1): R(τ)=max(0,1−|τ|)."
+    },
+    {
+      "route": [
+        "basic",
+        "shift"
+      ],
+      "id": "desplazar",
+      "title": "Desplazar una señal",
+      "summary": "Cambiá la posición de la señal en el eje mientras conservás sus valores.",
+      "field_sets": [
+        "discreta"
+      ],
+      "fields": {
+        "delay": "Número entero de muestras. Si m es positivo, mueve los valores hacia índices mayores. Con m negativo los adelanta."
+      },
+      "field_labels": {
+        "delay": "Desplazamiento m (muestras enteras)"
+      },
+      "diagram": "Transformación del eje y los valores",
+      "figure_sections": {
+        "Transformación del eje y los valores": "Efecto sobre la señal"
+      },
+      "references": "senales",
+      "blocks": [
+        [
+          "Relación matemática",
+          "y[n] = x[n-m]"
+        ],
+        [
+          "Efecto sobre la señal",
+          "Si una muestra estaba en n=a, se muestra en a+m. Los valores permanecen en el mismo orden."
+        ]
+      ],
+      "procedure": "Cargá la señal desde una fórmula o registro. Indicá los ajustes visibles y calculá. Alterná entre Señal transformada y Señal original para comprobar qué cambió.",
+      "reading": "La pestaña de salida permite recuperar el registro y, cuando se publica, la definición para usarla en otras herramientas.",
+      "limits": "El desplazamiento discreto requiere un entero. Si querés retardar una fracción de muestra, usá la herramienta de retardo del registro.",
+      "example": "Cargá [1,3] desde índice −1 y m=2. Los valores [1,3] quedan en los índices 1 y 2."
+    },
+    {
+      "route": [
+        "basic",
+        "reverse"
+      ],
+      "id": "reflejar",
+      "title": "Reflejar una señal",
+      "summary": "Obtené la imagen de la señal alrededor del origen del eje.",
+      "field_sets": [
+        "discreta"
+      ],
+      "fields": {},
+      "field_labels": {},
+      "diagram": "Transformación del eje y los valores",
+      "figure_sections": {
+        "Transformación del eje y los valores": "Efecto sobre la señal"
+      },
+      "references": "senales",
+      "blocks": [
+        [
+          "Relación matemática",
+          "y[n] = x[-n]"
+        ],
+        [
+          "Efecto sobre la señal",
+          "Se transforma el índice n en −n. El último valor pasa a estar en el primer punto de la rejilla reflejada."
+        ]
+      ],
+      "procedure": "Cargá la entrada y calculá. Compará los dos extremos de la salida con los extremos del registro original.",
+      "reading": "El origen de salida es el negativo del último punto de entrada. Cada amplitud conserva su valor en el punto reflejado.",
+      "limits": "La reflexión cambia el orden de las muestras y sus coordenadas. Revisá el eje antes de sumar la salida a otro registro.",
+      "example": "Cargá [1,3,2] en los índices −1,0,1. El eje queda igual y los valores pasan a [2,3,1]."
+    },
+    {
+      "route": [
+        "basic",
+        "scale"
+      ],
+      "id": "ajustar-amplitud",
+      "title": "Ajustar la amplitud",
+      "summary": "Aplicá ganancia y desplazamiento vertical conservando el eje.",
+      "field_sets": [
+        "discreta",
+        "amplitud"
+      ],
+      "fields": {},
+      "field_labels": {},
+      "diagram": "Transformación del eje y los valores",
+      "figure_sections": {
+        "Transformación del eje y los valores": "Efecto sobre la señal"
+      },
+      "references": "senales",
+      "blocks": [
+        [
+          "Relación matemática",
+          "y[n] = A*x[n]+B"
+        ],
+        [
+          "Efecto sobre la señal",
+          "Primero se aplican los cambios de escala y fase de A. Después se suma B. Para un A real negativo, se invierte el signo de la parte escalada."
+        ]
+      ],
+      "procedure": "Cargá la señal desde una fórmula o registro. Indicá los ajustes visibles y calculá. Alterná entre Señal transformada y Señal original para comprobar qué cambió.",
+      "reading": "La pestaña de salida permite recuperar el registro y, cuando se publica, la definición para usarla en otras herramientas.",
+      "limits": "En un registro finito, B se suma dentro de su intervalo. En una definición de eje completo, la salida conserva la fórmula obtenida también fuera de la ventana mostrada.",
+      "example": "Ingresá [1,3] desde n=0, A=2 y B=−1. Los valores resultantes son [1,5] sobre los mismos índices."
+    },
+    {
+      "route": [
+        "basic",
+        "parity"
+      ],
+      "id": "par-impar",
+      "title": "Separar las partes par e impar",
+      "summary": "Descomponé la señal en una parte simétrica y una antisimétrica.",
+      "field_sets": [
+        "discreta"
+      ],
+      "fields": {},
+      "field_labels": {},
+      "diagram": "Transformación del eje y los valores",
+      "figure_sections": {
+        "Transformación del eje y los valores": "Efecto sobre la señal"
+      },
+      "references": "senales",
+      "blocks": [
+        [
+          "Relación matemática",
+          "x_par[n] = (x[n]+x[-n])/2\nx_impar[n] = (x[n]-x[-n])/2"
+        ],
+        [
+          "Efecto sobre la señal",
+          "La parte par conserva su valor al reflejar el eje. La parte impar cambia de signo. Su suma reproduce la señal original. Para señales complejas la reflexión conserva las amplitudes complejas sin conjugarlas."
+        ]
+      ],
+      "procedure": "Cargá la entrada y calculá. En el gráfico examiná las coordenadas de ambos lados del origen y sumá las dos partes para verificar el resultado.",
+      "reading": "En el origen, la parte impar vale cero para valores ordinarios. Si partís de un registro unilateral, los puntos reflejados permiten inspeccionar ambos lados.",
+      "limits": "Si la definición es finita se usa su extensión por cero. Cuando la fórmula define todo el eje, la expresión resultante conserva esa definición.",
+      "example": "Cargá [1,3] desde n=0. Sobre los índices −1,0,1, la salida par es [1,5;1;1,5] y la impar es [−1,5;0;1,5]."
+    },
+    {
+      "route": [
+        "time_transform",
+        1
+      ],
+      "id": "desplazar",
+      "title": "Desplazar una señal",
+      "summary": "Cambiá la posición de la señal en el eje mientras conservás sus valores.",
+      "field_sets": [
+        "continua"
+      ],
+      "fields": {
+        "delay": "Tiempo en segundos, real. Un valor positivo mueve los rasgos de la señal hacia tiempos posteriores."
+      },
+      "field_labels": {
+        "delay": "Desplazamiento t₀ (s)"
+      },
+      "diagram": "Transformación del eje y los valores",
+      "figure_sections": {
+        "Transformación del eje y los valores": "Efecto sobre la señal"
+      },
+      "references": "senales",
+      "blocks": [
+        [
+          "Relación matemática",
+          "y(t) = x(t-t_0)"
+        ],
+        [
+          "Efecto sobre la señal",
+          "Un punto en τ de la entrada aparece a t=τ+t₀. El paso temporal y la forma permanecen. En continuo, un impulso se desplaza conservando su peso."
+        ]
+      ],
+      "procedure": "Cargá la señal desde una fórmula o registro. Indicá los ajustes visibles y calculá. Alterná entre Señal transformada y Señal original para comprobar qué cambió.",
+      "reading": "La pestaña de salida permite recuperar el registro y, cuando se publica, la definición para usarla en otras herramientas.",
+      "limits": "Revisá los tiempos del gráfico. Un desplazamiento muy pequeño puede quedar por debajo de la precisión de la coordenada cuando los tiempos de entrada son muy grandes.",
+      "example": "Cargá [1,3] desde t=−0,5 s con paso 0,5 s y desplazamiento de 0,75 s. La salida conserva [1,3] en t=0,25 y 0,75 s."
+    },
+    {
+      "route": [
+        "time_transform",
+        2
+      ],
+      "id": "reflejar",
+      "title": "Reflejar una señal",
+      "summary": "Obtené la imagen de la señal alrededor del origen del eje.",
+      "field_sets": [
+        "continua"
+      ],
+      "fields": {},
+      "field_labels": {},
+      "diagram": "Transformación del eje y los valores",
+      "figure_sections": {
+        "Transformación del eje y los valores": "Efecto sobre la señal"
+      },
+      "references": "senales",
+      "blocks": [
+        [
+          "Relación matemática",
+          "y(t) = x(-t)"
+        ],
+        [
+          "Efecto sobre la señal",
+          "Cada instante original cambia de signo. Los valores se muestran en orden temporal creciente sobre el eje reflejado."
+        ]
+      ],
+      "procedure": "Cargá la entrada y calculá. Compará los dos extremos de la salida con los extremos del registro original.",
+      "reading": "El origen de salida es el negativo del último punto de entrada. Cada amplitud conserva su valor en el punto reflejado.",
+      "limits": "La reflexión cambia el orden de las muestras y sus coordenadas. Revisá el eje antes de sumar la salida a otro registro.",
+      "example": "Cargá [1,3,2] desde −0,5 s con paso 0,5 s. En los tres instantes del eje reflejado se obtienen [2,3,1]."
+    },
+    {
+      "route": [
+        "time_transform",
+        3
+      ],
+      "id": "ajustar-amplitud",
+      "title": "Ajustar la amplitud",
+      "summary": "Aplicá ganancia y desplazamiento vertical conservando el eje.",
+      "field_sets": [
+        "continua",
+        "amplitud"
+      ],
+      "fields": {},
+      "field_labels": {},
+      "diagram": "Transformación del eje y los valores",
+      "figure_sections": {
+        "Transformación del eje y los valores": "Efecto sobre la señal"
+      },
+      "references": "senales",
+      "blocks": [
+        [
+          "Relación matemática",
+          "y(t) = A*x(t)+B"
+        ],
+        [
+          "Efecto sobre la señal",
+          "Primero se aplican los cambios de escala y fase de A. Después se suma B. Para un A real negativo, se invierte el signo de la parte escalada."
+        ]
+      ],
+      "procedure": "Cargá la señal desde una fórmula o registro. Indicá los ajustes visibles y calculá. Alterná entre Señal transformada y Señal original para comprobar qué cambió.",
+      "reading": "La pestaña de salida permite recuperar el registro y, cuando se publica, la definición para usarla en otras herramientas.",
+      "limits": "En una definición continua completa se conserva la fórmula en todo el eje. En un registro numérico, la operación describe su intervalo y B se agrega a la parte ordinaria.",
+      "example": "Ingresá [1,3] desde t=0 s con paso 1 s, A=2 y B=−1. Se obtiene [1,5] sobre los tiempos 0 y 1 s."
+    },
+    {
+      "route": [
+        "time_transform",
+        4
+      ],
+      "id": "par-impar",
+      "title": "Separar las partes par e impar",
+      "summary": "Descomponé la señal en una parte simétrica y una antisimétrica.",
+      "field_sets": [
+        "continua"
+      ],
+      "fields": {},
+      "field_labels": {},
+      "diagram": "Transformación del eje y los valores",
+      "figure_sections": {
+        "Transformación del eje y los valores": "Efecto sobre la señal"
+      },
+      "references": "senales",
+      "blocks": [
+        [
+          "Relación matemática",
+          "x_par(t) = (x(t)+x(-t))/2\nx_impar(t) = (x(t)-x(-t))/2"
+        ],
+        [
+          "Efecto sobre la señal",
+          "La parte par conserva su valor al reflejar el eje. La parte impar cambia de signo. Su suma reproduce la señal original. Para señales complejas la reflexión conserva las amplitudes complejas sin conjugarlas."
+        ]
+      ],
+      "procedure": "Cargá la entrada y calculá. En el gráfico examiná las coordenadas de ambos lados del origen y sumá las dos partes para verificar el resultado.",
+      "reading": "En el origen, la parte impar vale cero para valores ordinarios. Si partís de un registro unilateral, los puntos reflejados permiten inspeccionar ambos lados.",
+      "limits": "En un registro continuo, la parte ordinaria se interpola linealmente sobre una rejilla simétrica. Una fórmula completa se evalúa en los dos signos de t. Las áreas de Dirac se combinan por separado.",
+      "example": "Cargá [1,3] desde t=0 con paso 1 s. En [−1,0,1] s se obtiene parte par [1,5;1;1,5] e impar [−1,5;0;1,5]."
+    },
+    {
+      "route": [
+        "time_transform",
+        0
+      ],
+      "id": "afine",
+      "title": "Transformar el tiempo y la amplitud",
+      "summary": "Aplicá la transformación afín del argumento y ajustá la amplitud.",
+      "field_sets": [
+        "continua",
+        "amplitud"
+      ],
+      "fields": {
+        "scale": "Número real distinto de cero. Si |a|>1, el eje se comprime. Si 0<|a|<1, se expande. Si a<0, también se refleja.",
+        "delay": "Tiempo en segundos que se suma al eje después de dividir la coordenada original por a."
+      },
+      "field_labels": {
+        "scale": "Escala temporal a",
+        "delay": "Desplazamiento t₀ (s)"
+      },
+      "diagram": "Transformación del eje y los valores",
+      "figure_sections": {
+        "Transformación del eje y los valores": "Efecto sobre la señal"
+      },
+      "references": "senales",
+      "blocks": [
+        [
+          "Relación matemática",
+          "y(t) = A*x(a*(t-t_0))+B"
+        ],
+        [
+          "Efecto sobre la señal",
+          "Resolvé τ=a·(t−t₀) para saber dónde cae cada rasgo de la entrada. El nuevo tiempo es t=t₀+τ/a. Si a es negativo, se invierte el orden de los puntos."
+        ],
+        [
+          "Desplazar la amplitud",
+          "Cada valor se multiplica por A. B se suma al final. El ajuste vertical deja intacta la posición resultante de los puntos."
+        ]
+      ],
+      "procedure": "Cargá x(t), elegí a y t₀, e indicá A y B. Verificá los nuevos extremos del eje antes de reutilizar la salida.",
+      "reading": "El informe muestra la relación matemática del resultado y el paso efectivo. Si hay un Dirac, el área cambia con 1/|a| y con la ganancia A.",
+      "limits": "La escala temporal debe ser distinta de cero. Si la expresión se define en todo el eje, su ventana de salida depende del intervalo transformado. Un registro queda limitado a sus extremos. Fuera del registro se considera cero.",
+      "example": "Cargá muestras [0,1,3] desde 0 s con paso 1 s. Usá a=−2, t₀=1 s, A=2 y B=−1. Los tiempos de salida son [0,0.5,1] s y los valores [5,1,−1]."
+    },
+    {
+      "route": [
+        "basic",
+        "sum"
+      ],
+      "id": "suma-discreta",
+      "title": "Sumar secuencias",
+      "summary": "Alineá dos señales y sumá sus amplitudes sobre una rejilla común.",
+      "when": {
+        "domain": 0
+      },
+      "field_sets": [
+        "dominio-suma-producto",
+        "dos-discretas"
+      ],
+      "references": "senales",
+      "diagram": "Sumar en el mismo índice",
+      "figure_sections": {
+        "Sumar en el mismo índice": "Alineación de entradas"
+      },
+      "blocks": [
+        [
+          "Aplicaciones",
+          "Combiná entradas para estudiar interferencia, verificar linealidad o reconstruir una señal por la suma de sus componentes."
+        ],
+        [
+          "Relación matemática",
+          "y[n] = x[n] + v[n]"
+        ],
+        [
+          "Alineación de entradas",
+          "Se cubren ambos intervalos y los huecos. Un registro aporta cero fuera de sus propios datos. En continuo se usa una rejilla uniforme que abarca ambos extremos, con una resolución basada en el menor paso de entrada."
+        ]
+      ],
+      "procedure": "Elegí Discreta y cargá las dos señales en sus pestañas. Confirmá sus ejes. Calculá y revisá Operación por muestra para ver los valores alineados.",
+      "reading": "La tabla compara los dos operandos y la salida en la misma coordenada n. El informe explica el intervalo y cómo se resolvió la extensión de los datos.",
+      "limits": "Comprobá que los relojes guardados sean compatibles y que las señales usen coordenadas comunes. Si necesitás unificar el paso, remuestreá primero.",
+      "example": "Con x=[1,2,3] desde 0 y v=[2,−1] desde 1, la suma de los valores alineados es [1,4,2]."
+    },
+    {
+      "route": [
+        "basic",
+        "sum"
+      ],
+      "id": "suma-continua",
+      "title": "Sumar señales continuas",
+      "summary": "Alineá dos señales y sumá sus amplitudes sobre una rejilla común.",
+      "when": {
+        "domain": 1
+      },
+      "field_sets": [
+        "dominio-suma-producto",
+        "dos-continuas"
+      ],
+      "references": "senales",
+      "diagram": "Sumar en el mismo índice",
+      "figure_sections": {
+        "Sumar en el mismo índice": "Alineación de entradas"
+      },
+      "blocks": [
+        [
+          "Aplicaciones",
+          "Combiná entradas para estudiar interferencia, verificar linealidad o reconstruir una señal por la suma de sus componentes."
+        ],
+        [
+          "Relación matemática",
+          "y(t) = x(t) + v(t)"
+        ],
+        [
+          "Alineación de entradas",
+          "Se cubren ambos intervalos y los huecos. Un registro aporta cero fuera de sus propios datos. En continuo se usa una rejilla uniforme que abarca ambos extremos, con una resolución basada en el menor paso de entrada."
+        ]
+      ],
+      "procedure": "Elegí Continua y cargá las dos señales en sus pestañas. Confirmá sus ejes. Calculá y revisá Operación por muestra para ver los valores alineados.",
+      "reading": "La tabla compara los dos operandos y la salida en la misma coordenada t. El informe explica el intervalo y cómo se resolvió la extensión de los datos.",
+      "limits": "Las partes regulares se interpretan con interpolación lineal y extensión nula. Si hay impulsos de Dirac, se suman sus pesos en la misma posición por separado.",
+      "example": "Con x=[1,2,3] desde 0 y v=[2,−1] desde 1, la suma de los valores alineados es [1,4,2]. Usá un paso de 1 s para cada registro, con tiempos iniciales 0 s y 1 s."
+    },
+    {
+      "route": [
+        "signal_product",
+        0
+      ],
+      "id": "producto-discreta",
+      "title": "Multiplicar secuencias",
+      "summary": "Aplicá una ventana o multiplicá las amplitudes en cada coordenada.",
+      "when": {
+        "domain": 0
+      },
+      "field_sets": [
+        "dominio-suma-producto",
+        "dos-discretas"
+      ],
+      "references": "senales",
+      "diagram": "Enventanado punto a punto",
+      "figure_sections": {
+        "Enventanado punto a punto": "Alineación de entradas"
+      },
+      "blocks": [
+        [
+          "Aplicaciones",
+          "Aplicá una envolvente temporal, recortá una observación con una ventana o medí el efecto de ponderar sus muestras antes de Fourier."
+        ],
+        [
+          "Relación matemática",
+          "y[n] = x[n] * w[n]"
+        ],
+        [
+          "Alineación de entradas",
+          "La salida ocupa el intervalo de x. La segunda señal se evalúa sobre sus coordenadas y, como registro, se toma nula fuera de sus datos. Para un producto de dos registros, intercambiar entradas puede cambiar la ventana conservada."
+        ]
+      ],
+      "procedure": "Elegí Discreta y cargá las dos señales en sus pestañas. Confirmá sus ejes. Calculá y revisá Operación por muestra para ver los valores alineados.",
+      "reading": "La tabla compara los dos operandos y la salida en la misma coordenada n. El informe explica el intervalo y cómo se resolvió la extensión de los datos.",
+      "limits": "Comprobá que los relojes guardados sean compatibles y que las señales usen coordenadas comunes. Si necesitás unificar el paso, remuestreá primero.",
+      "example": "Con x=[1,2,3] desde 0 y w=[0.5,1] desde 1, los valores de la ventana en el eje de x son [0,0.5,1]. La salida es [0,1,3]."
+    },
+    {
+      "route": [
+        "signal_product",
+        0
+      ],
+      "id": "producto-continua",
+      "title": "Multiplicar señales continuas",
+      "summary": "Aplicá una ventana o multiplicá las amplitudes en cada coordenada.",
+      "when": {
+        "domain": 1
+      },
+      "field_sets": [
+        "dominio-suma-producto",
+        "dos-continuas"
+      ],
+      "references": "senales",
+      "diagram": "Enventanado punto a punto",
+      "figure_sections": {
+        "Enventanado punto a punto": "Alineación de entradas"
+      },
+      "blocks": [
+        [
+          "Aplicaciones",
+          "Aplicá una envolvente temporal, recortá una observación con una ventana o medí el efecto de ponderar sus muestras antes de Fourier."
+        ],
+        [
+          "Relación matemática",
+          "y(t) = x(t) * w(t)"
+        ],
+        [
+          "Alineación de entradas",
+          "La salida ocupa el intervalo de x. La segunda señal se evalúa sobre sus coordenadas y, como registro, se toma nula fuera de sus datos. Para un producto de dos registros, intercambiar entradas puede cambiar la ventana conservada."
+        ]
+      ],
+      "procedure": "Elegí Continua y cargá las dos señales en sus pestañas. Confirmá sus ejes. Calculá y revisá Operación por muestra para ver los valores alineados.",
+      "reading": "La tabla compara los dos operandos y la salida en la misma coordenada t. El informe explica el intervalo y cómo se resolvió la extensión de los datos.",
+      "limits": "En registros ordinarios, los valores intermedios se obtienen por interpolación. El producto de distribuciones que no está definido, por ejemplo dos Dirac coincidentes, queda fuera del modelo.",
+      "example": "Con x=[1,2,3] desde 0 y w=[0.5,1] desde 1, los valores de la ventana en el eje de x son [0,0.5,1]. La salida es [0,1,3]. Usá un paso de 1 s para cada registro, con tiempos iniciales 0 s y 1 s."
+    }
+  ]
+}

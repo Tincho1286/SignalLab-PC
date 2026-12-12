@@ -45,6 +45,12 @@ class DspExtensionsPanel(QWidget):
                 settings.set_relevant(self.fields['beta'],self.taper.currentData()=='kaiser')
             self.taper.currentIndexChanged.connect(update_window);update_window()
         note=QLabel({'hilbert':'La entrada debe ser real. La FFT supone repetición periódica del registro; los bordes pueden verse afectados.','blocks':'La salida incluye la cola de la convolución. El inspector permite comprobar qué muestras se suman o descartan por bloque.','stft':'Para reconstruir por STFT inversa, elegí completar ambos extremos si la ventana tiene ceros en sus bordes.'}[action]);note.setWordWrap(True);form.addRow(note)
+        self.example_fields={source.kind+'_input':source for source in self.sources}
+        named_sources=[(source.kind,source) for source in self.sources]
+        if self.kernel is not None:
+            named_sources.append(('kernel',self.kernel))
+        self.help_fields={f'{prefix}_{name}':control for prefix,source in named_sources
+                          for name,control in source.guide_controls().items()}
         self.button=QPushButton('Calcular');self.button.setObjectName('primary');self.button.clicked.connect(self.calculate);column.addWidget(self.button)
         scroll=QScrollArea();scroll.setWidgetResizable(True);scroll.setWidget(controls);column.addWidget(scroll,1);root.addWidget(left,1)
         right=QWidget();out=QVBoxLayout(right);root.addWidget(right,2)
@@ -58,6 +64,8 @@ class DspExtensionsPanel(QWidget):
         else:
             self.selector=QComboBox();self.selector.setProperty('sessionTransient',True);self.selector.currentIndexChanged.connect(self.display);out.addWidget(self.selector);self.selector.hide()
             self.view=ResultView();self.report=self.view.text;out.addWidget(self.view,1)
+            from .figure_representation import register_choices
+            register_choices(self.view.canvas, ('Resultado', self.selector))
             if action=='blocks':
                 from .block_inspection_view import BlockInspector
                 self.inspector=BlockInspector(window);self.inspector_index=self.view.views.addTab(self.inspector,'Inspeccionar bloques');self.view.views.setTabVisible(self.inspector_index,False)
@@ -68,10 +76,10 @@ class DspExtensionsPanel(QWidget):
 
     def calculate(self):
         try:
-            local=self.sources[self.domain.currentIndex() if len(self.sources)>1 else 0];source=local.read();parents=[local.reference_id];snapshot=self.state.snapshot()
+            local=self.sources[self.domain.currentIndex() if len(self.sources)>1 else 0];source,register_source=local.capture_input();registrations=[register_source];snapshot=self.state.snapshot()
             if self.action=='hilbert':job=lambda:calc.analytic_signal(source)
             elif self.action=='blocks':
-                kernel=self.kernel.read();parents.append(self.kernel.reference_id)
+                kernel,register_kernel=self.kernel.capture_input();registrations.append(register_kernel)
                 length=integer_field(self.fields['length'],minimum=1,default=min(32,len(source.values)))
                 method='ola' if self.method.currentIndex()==0 else 'ols'
                 def job():
@@ -85,8 +93,8 @@ class DspExtensionsPanel(QWidget):
                 beta=real_field(self.fields['beta'],minimum=0,default=5) if taper=='kaiser' else 5
                 args=(source,length,overlap,nfft,taper,beta)
                 boundary='centered' if self.padding.isChecked() else 'tail';job=lambda:calc.time_frequency(*args,boundary=boundary)
-            parents=[key for key in parents if key]
             def accept(calculated):
+                parents=[key for register in registrations if (key:=register())]
                 self.parents=parents
                 if self.action=='stft':
                     self.result=calculated;self.explorer.show();self.empty_output.hide();self.explorer.set_data(calculated,parents)

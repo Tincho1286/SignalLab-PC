@@ -40,12 +40,12 @@ QToolBar,QMenuBar {background:@chrome@;border:0;spacing:4px;padding:4px;}
 QToolBar {border-bottom:1px solid @rule@;}
 QToolBar#mainToolbar {padding:5px 10px;spacing:5px;}
 QMenuBar::item {padding:4px 8px;border-radius:5px;}
-QMenu {background:@panel@;border:1px solid @border@;border-radius:9px;padding:5px;}
-QMenu::item {padding:7px 24px 7px 12px;border-radius:5px;}
+QMenu {background:@panel@;border:1px solid @border@;border-radius:3px;padding:3px;}
+QMenu::item {padding:5px 22px 5px 11px;border-radius:2px;}
 QMenu::item:selected,QMenuBar::item:selected {background:@selected@;color:@text@;}
 QMenu::separator {height:1px;background:@border@;margin:5px 8px;}
 QToolButton {background:transparent;border:1px solid transparent;border-radius:8px;padding:5px 7px;}
-QToolButton:hover {background:@hover@;border-color:@border@;}
+QToolButton:hover:enabled {background:@hover@;border-color:@accent@;}
 QToolButton:focus,QPushButton:focus {border-color:@accent@;}
 QToolButton#plotLauncher,QPushButton#plotLauncher {background:@selected@;border:1px solid @accent@;border-radius:8px;color:@text@;padding:6px 12px;font-weight:600;}
 QToolButton#plotLauncher:hover,QPushButton#plotLauncher:hover {background:@hover@;border-color:@text@;}
@@ -54,6 +54,7 @@ QToolButton#plotLauncher[hasPlotChoices="true"] {padding-right:40px;}
 QToolButton#plotLauncher::menu-button {subcontrol-origin:border;subcontrol-position:top right;width:30px;border-left:1px solid @accent@;border-top-right-radius:8px;border-bottom-right-radius:8px;background:@panel@;}
 QToolButton#plotLauncher::menu-button:hover {background:@hover@;}
 QToolButton#contextHelp {background:@panel@;border:1px solid @border@;color:@green@;padding:7px 10px;}
+QToolButton#contextHelp:hover:enabled {background:@hover@;border-color:@green@;}
 QPushButton {background:@panel@;border:1px solid @border@;border-radius:9px;padding:6px 11px;}
 QPushButton:hover {background:@hover@;border-color:@accent@;}
 QPushButton:pressed {background:@selected@;}
@@ -75,6 +76,7 @@ QComboBox QAbstractItemView {background:@panel@;color:@text@;border:1px solid @b
 QGroupBox {background:@panel@;border:1px solid @border@;border-radius:12px;margin-top:12px;padding:11px;}
 QGroupBox::title {subcontrol-origin:margin;left:12px;padding:0 5px;color:@accent@;font-weight:500;}
 QScrollArea {background:transparent;border:0;}
+QWidget#documentStack,QScrollArea[desktopDocument="true"] > QWidget#qt_scrollarea_viewport {background:@window@;}
 QScrollArea > QWidget > QWidget {background:@window@;}
 QTreeWidget,QListWidget,QTableWidget,QTableView,QPlainTextEdit,QTextBrowser {background:@input@;color:@text@;border:1px solid @border@;border-radius:9px;alternate-background-color:@panel@;selection-background-color:@selected@;selection-color:@text@;padding:4px;}
 QTextBrowser#resultReport {background:@report@;color:@text@;font-family:'Cambria';font-size:11pt;border:1px solid @border@;border-radius:12px;padding:9px;}

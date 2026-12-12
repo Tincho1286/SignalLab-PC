@@ -35,6 +35,42 @@ def _draw_flow(texts):
             p.setPen(QPen(QColor(C['green']),2));p.drawLine(QLineF(x+290,115,x+315,115));p.drawLine(QLineF(x+308,109,x+315,115));p.drawLine(QLineF(x+308,121,x+315,115))
     p.end();return image
 
+
+def _sdr_receive_chain():
+    image = QImage(960, 320, QImage.Format.Format_ARGB32)
+    image.fill(QColor(C['report']))
+    painter = QPainter(image)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    align = Qt.AlignmentFlag.AlignCenter | Qt.TextFlag.TextWordWrap
+    boxes = ((24, 87, 'Entrada RF', 'Puerto, ganancia y filtro', C['amber']),
+             (260, 87, 'Receptor', 'Oscilador Fc, ADC y diezmado', C['blue']),
+             (500, 87, 'Transporte', 'Pares I/Q por USB o red', C['green']),
+             (745, 35, 'Vista', 'Ventana y FFT', C['blue']),
+             (745, 160, 'Registro', 'Muestras y reloj en SigMF', C['green']))
+    for x, y, title, body, color in boxes:
+        painter.setPen(QPen(QColor(color), 2))
+        painter.setBrush(QColor(C['panel']))
+        painter.drawRoundedRect(QRectF(x, y, 190, 96), 8, 8)
+        painter.setFont(QFont('Segoe UI', 16))
+        painter.drawText(QRectF(x+10, y+8, 170, 31), align, title)
+        painter.setFont(QFont('Segoe UI', 12))
+        painter.setPen(QColor(C['text']))
+        painter.drawText(QRectF(x+10, y+39, 170, 50), align, body)
+    painter.setPen(QPen(QColor(C['muted']), 2))
+    for x1, y, x2 in ((214, 135, 260), (450, 135, 500), (690, 135, 715),
+                      (715, 83, 745), (715, 208, 745)):
+        painter.drawLine(QLineF(x1, y, x2, y))
+        if x2 != 715:
+            painter.drawLine(QLineF(x2-8, y-5, x2, y))
+            painter.drawLine(QLineF(x2-8, y+5, x2, y))
+    painter.drawLine(QLineF(715, 83, 715, 208))
+    painter.setFont(QFont('Segoe UI', 13))
+    painter.setPen(QColor(C['text']))
+    painter.drawText(QRectF(30, 255, 900, 52), align,
+                     'Cada par I/Q representa una muestra. El reloj Fs fija la separación entre muestras: 1/Fs.')
+    painter.end()
+    return image
+
 def _diagrams_for(section):
     from .workflow_examples import HELP_ARTICLE
     if section.get('article_id') == HELP_ARTICLE:
@@ -51,6 +87,46 @@ def _diagrams_for(section):
             caption='Azul: parte ordinaria de la señal. Verde: posición y peso del impulso ideal. La flecha indica área, no una altura finita ni una muestra de la rejilla.' if section['illustration']=='dirac' else 'Esquema de la función elemental. Los tallos representan muestras independientes.'
         return [('Representación',reference_diagram(section['illustration']),caption)]
     route=section['route']
+    if route and route[1:3]==('fourier',7):
+        from .spectral_guide_visuals import irregular_diagram, segment_diagram
+        return [segment_diagram(), irregular_diagram()]
+    if route and route[1:3]==('estimation','adaptive'):
+        from .adaptive_guide_visuals import adaptation_diagram
+        return [adaptation_diagram()]
+    if route and route[1]=='statistical_experiment':
+        from .resampling_guide_visuals import bootstrap_diagram, campaign_diagram
+        return [(campaign_diagram if route[2]=='campaign' else bootstrap_diagram)()]
+    if route and route[1:3]==('rational_resampling',0):
+        from .rate_guide_visuals import clock_diagram
+        return [clock_diagram()]
+    if route and route[1]=='systems' and route[2] in (0,1,2,8):
+        from .filter_guide_visuals import fir_diagram, iir_diagram, rc_diagram, second_order_diagram
+        return [{0:fir_diagram,1:iir_diagram,2:rc_diagram,8:second_order_diagram}[route[2]]()]
+    if route and route[1:3]==('course_tools','gain'):
+        from .filter_guide_visuals import gain_diagram
+        return [gain_diagram()]
+    if route and route[1]=='state_space' and route[2] in ('frequency','discretize','transfer'):
+        from .system_guide_visuals import state_diagram
+        return [state_diagram()]
+    if route and route[1:3]==('interconnection',0):
+        from .system_guide_visuals import interconnection_diagram
+        return [interconnection_diagram()]
+    if route and route[1:3]==('multirate_cascade',0):
+        from .system_guide_visuals import cascade_diagram
+        return [cascade_diagram()]
+    if route and route[1:3]==('symbolic',4):
+        from .system_guide_visuals import ode_diagram
+        return [ode_diagram()]
+    if route and route[1:3]==('basic','generate'):
+        from .signal_analysis_help import definition_diagram
+        return [definition_diagram()]
+    if route and route[1]=='expression_measures':
+        from .signal_analysis_help import measure_diagram
+        return [measure_diagram()]
+    if route and (route[1:3] in (('basic','convolve'),('basic','circular'),('basic','continuous_convolve')) or route[1] in ('convolution_algebra','correlation_algebra')):
+        from .signal_analysis_help import convolution_diagram
+        task = route[2] if route[1]=='basic' else route[1]
+        return [convolution_diagram(task)]
     if route and route[1:3]==('sampling',3):
         from .reconstruction_studies_help import image
         return [('Núcleos, reloj y aportes',image(),'Los marcadores señalan las muestras compartidas. Azul: retención de orden cero. Verde: interpolación lineal. Ámbar: interpolación sinc del registro finito extendido por cero. El inspector compara en una rejilla común. Para verificar la recuperación entre muestras, compará las curvas con la señal de referencia.')]
@@ -64,14 +140,20 @@ def _diagrams_for(section):
         from .temporal_response_help import image
         return [('Entrada, transitorio e historial',image(),'Azul: datos cargados y cruces de nivel. Ámbar: ceros agregados y memoria anterior. Verde: respuesta calculada. La extensión no reevalúa una fórmula fuera del registro; en continuo respeta la interpolación elegida. La banda observada no demuestra que todos los instantes futuros permanezcan dentro de ella.')]
     if route and route[1]=='window_signal':
-        from .window_signal_help import window_signal_image
-        return [('Longitud e índices de una ventana',window_signal_image(),'Azul: rectangular. Verde: Hann. Ámbar: Hamming. Las tres tienen L=17 muestras sobre n=−8…8. Las muestras no se conectan. La ventana generada es simétrica y finita; no se repite automáticamente fuera de ese intervalo.')]
+        from .window_signal_help import window_grid_diagram, window_signal_image
+        return [window_grid_diagram(), ('Longitud e índices de una ventana',window_signal_image(),'Azul: rectangular. Verde: Hann. Ámbar: Hamming. Las tres tienen L=17 muestras sobre n=−8…8. Las muestras no se conectan. La ventana generada es simétrica y finita; no se repite automáticamente fuera de ese intervalo.')]
     if route and route[1:3]==('systems',6):
         from .root_entry_help import root_entry_image
         return [('Cargar una raíz exacta',root_entry_image(),'Azul: parte real e imaginaria. Ámbar: el mismo punto por módulo y ángulo en radianes. Verde: conjugado opcional. Agregar incorpora filas; Calcular actualiza el sistema. El selector de ejes del gráfico no cambia el formato del formulario.')]
     if route and route[1]=='difference_equation':
         from .difference_help import difference_image
         return [('Coeficientes, historial y solución',difference_image(),'Azul: ecuación y comienzo n₀. Ámbar: valores anteriores conocidos. Verde: valores calculados. La primera condición es y[n₀−1], no y[n₀]. La longitud del gráfico no limita la solución algebraica.')]
+    if route and route[1:3]==('random','statistics'):
+        from .random_guide_visuals import distribution_diagram, inference_diagram
+        return [distribution_diagram(), inference_diagram()]
+    if route and route[1:3]==('random','generate'):
+        from .random_guide_visuals import probability_diagram, trajectory_diagram, noise_diagram
+        return [probability_diagram(), trajectory_diagram(), noise_diagram()]
     if route and route[1] in ('random_model','random_correlation'):
         if route[1:3]==('random_model','fit'):
             from .ar_estimation_help import image
@@ -79,7 +161,11 @@ def _diagrams_for(section):
         from .random_model_help import model_image
         cross=route[1]=='random_correlation';fit=route[2]=='fit'
         caption='Azul: x[n]. Verde: y[n]. Se comparan sólo índices observados en ambos registros. El retardo k indica qué muestra de x se multiplica por y; la correlación cruzada no tiene por qué ser par.' if cross else 'Azul: entrada o registro. Ámbar: modelo o ecuaciones de estimación. Verde: proceso y estadísticas obtenidas. El ejemplo AR(1) aclara el signo de a[1]; no reemplaza tus datos.'
-        return [('Correlación de dos registros' if cross else 'Leer el modelo y sus coeficientes',model_image(cross=cross,fit=fit),caption)]
+        diagrams=[('Correlación de dos registros' if cross else 'Leer el modelo y sus coeficientes',model_image(cross=cross,fit=fit),caption)]
+        if cross:
+            from .random_guide_visuals import covariance_diagram
+            diagrams.append(covariance_diagram())
+        return diagrams
     if route and ((route[1]=='basic' and route[2] in ('shift','reverse','scale','parity')) or route[1]=='time_transform'):
         from .transform_help import transform_help_image
         operation=route[2] if route[1]=='basic' else {0:'affine',1:'shift',2:'reverse',3:'scale',4:'parity'}[route[2]]
@@ -89,7 +175,12 @@ def _diagrams_for(section):
         return [('Sumar en el mismo índice',windowing_help_image(sum_mode=True),'Azul: primera señal x[n]. Ámbar: segunda señal v[n]. Verde: suma de los valores correspondientes. Las tres figuras usan la misma escala de amplitud. La salida cubre ambos registros y cada entrada vale cero fuera de sus datos. En continuo se aplica la misma suma temporal sobre una rejilla interpolada; los impulsos Dirac se mantienen separados de las muestras.') ]
     if route and route[1:3] in (('signal_product',0),('fir_window',0)):
         from .windowing_help import windowing_help_image
-        return [('Enventanado punto a punto',windowing_help_image(),'Azul: señal o h[n] cargada. Ámbar: ventana alineada sobre los mismos índices. Verde: producto de los valores de cada índice. En este ejemplo n₀=−2 y N=5; retardar dos muestras lleva el registro resultante a n=0…4. En FIR, L se elige independientemente de h[n]; el ejemplo usa L=5 y n_w=−2. La fórmula se evalúa en ese intervalo; un registro finito vale cero fuera de sus datos.')]
+        caption = ('Azul: señal de entrada. Ámbar: ventana alineada por índice. Verde: producto de ambas '
+                   'amplitudes. La salida usa el intervalo de la señal azul. La ventana aporta cero en las posiciones '
+                   'fuera de su registro.' if route[1]=='signal_product' else
+                   'Azul: h[n]. Ámbar: ventana de L=5 desde n=−2. Verde: producto. Un retardo de dos muestras '
+                   'lo lleva a n=0…4. El largo L de la ventana se elige independientemente de h[n].')
+        return [('Enventanado punto a punto', windowing_help_image(), caption)]
     if route and route[1:3] in (('inverse_dtft',0),('dtft_symbolic',1)):
         from .inverse_dtft_help import inverse_dtft_help_image
         return [('Un período y sus muestras',inverse_dtft_help_image(),'Azul: X(ω) durante un período de 2π, en rad/muestra. Verde: la secuencia resultante en índices enteros, también negativos. En el ejemplo, la banda |ω|≤π/3 produce x[0]=1/3 y x[n]=sin(πn/3)/(πn) para n≠0. El intervalo de salida no recorta la secuencia teórica.')]
@@ -136,15 +227,24 @@ def illustrated_diagrams(section):
     route=section['route'];kind=route[1];task=route[2]
     if kind=='rf':
         from .rf_guide_images import diagram
-        return [diagram(task),('Recorrido de esta herramienta',flow_image(route,section['purpose']),
-                               GUIDES[kind,task]['reading'])]
+        diagrams = [diagram(task),('Recorrido de esta herramienta',flow_image(route,section['purpose']),
+                                  GUIDES[kind,task]['reading'])]
+        if task=='link':
+            from .rf_link_guide_visuals import device_products_diagram, receiver_noise_diagram
+            diagrams.extend((receiver_noise_diagram(),device_products_diagram()))
+        if task=='line':
+            diagrams.insert(0,diagram('line-planes'))
+        if task=='spectral':
+            from .z_contour_guide_visuals import contour_diagram
+            diagrams.append(contour_diagram())
+        return diagrams
     if route[1:3]==('course_tools','band'):
         from .spectral_measurements_help import image
         return [('Bandas, distribución y picos',image(),'Azul: peso integrado, que depende del tipo de entrada. Ámbar: banda seleccionada. Verde: fracción acumulada. X mide energía; una PSD mide potencia; H se interpreta como un área de respuesta, sin confundirla con energía de una señal.')]
     if kind=='dsp_extensions' and task in ('stft','blocks'):
         from .dsp_help import image
         return [('Ventanas y reconstrucción' if task=='stft' else 'Historia, colas y descartes',image(task),'Los colores separan etapas del cálculo. La STFT analiza registros finitos y su inversa necesita cobertura suficiente.' if task=='stft' else 'El inspector conserva los índices originales. OLA suma contribuciones; OLS descarta la parte circular contaminada y conserva la salida nueva.')]
-    if route[1:3]==('course_tools','convert'):
+    if route[1:3] in (('course_tools','convert'),('course_tools','mapping')):
         from .conversion_help import conversion_help_image
         return [('Mapeo y corte efectivo',conversion_help_image(),'Ω se expresa en rad/s, T en segundos y ω en rad/muestra. El producto ΩT es un ángulo en radianes. La curva azul corresponde a la sustitución bilineal. La verde muestra una frecuencia principal de la invarianza al impulso: al superar π aparece plegado. La frecuencia efectiva de media potencia se mide sobre la transferencia obtenida y puede diferir de esa referencia.')]
     if route[1:3]==('transform_lab','laplace'):
@@ -356,12 +456,39 @@ def diagrams_for(section):
     if section.get('article_id')==ARTICLE_ID:return [('Ubicación de los controles',workspace_image(),'Verde: definición de entrada. Azul: resultado. La barra mantiene el mismo orden de acciones; su disponibilidad depende del resultado calculado.')]
     diagrams=_diagrams_for(section);route=section.get('route')
     if route:
-        from .calculation_help_images import transform_diagram,loop_diagram,methods_diagram
+        from .calculation_help_images import transform_diagram,loop_diagram,methods_diagram,sampling_diagram
         kind,task=route[1:3]
-        if kind=='transform_numeric':
+        if kind=='experimental_generate':
+            from .generator_guide_visuals import chirp_laws, gate_width, mls_states
+            diagrams.extend((chirp_laws(), gate_width(), mls_states()))
+        elif kind=='converter':
+            from .converter_guide_visuals import conversion_diagram, converter_spectral_diagram, noise_shaping_diagram
+            diagrams = [conversion_diagram(), converter_spectral_diagram(), noise_shaping_diagram()]
+        elif kind=='transform_numeric':
             diagrams=[transform_diagram(task)]
+        elif (kind,task)==('fourier',6):
+            from .calculation_help_images import energy_band_diagram
+            diagrams=[energy_band_diagram()]
+        elif kind=='correlation':
+            from .calculation_help_images import correlation_lag_diagram
+            diagrams=[correlation_lag_diagram(continuous=task==1)]
+        elif kind == 'sampling' and task in (0, 1, 2, 4):
+            diagrams.append(sampling_diagram(task))
         elif (kind,task)==('system_analysis',0):
-            diagrams.append(loop_diagram())
+            from .calculation_help_images import system_boundaries_diagram
+            diagrams.extend((system_boundaries_diagram(),loop_diagram()))
+        elif kind=='numerical_ode':
+            from .ode_guide_visuals import event_diagram
+            diagrams=[methods_diagram(kind,task), event_diagram()]
+        elif kind=='numerical_field':
+            from .field_guide_visuals import boundary_diagram
+            diagrams=[methods_diagram(kind,task), boundary_diagram()]
+        elif kind=='numerical_methods':
+            from .calculus_guide_visuals import derivative_diagram, quadrature_diagram, residual_diagram
+            diagrams=[residual_diagram()] if task=='roots' else [derivative_diagram(),quadrature_diagram()]
+        elif kind=='numerical_optimization':
+            from .calculation_help_images import optimization_diagram
+            diagrams=[optimization_diagram()]
         elif kind.startswith('numerical_'):
             diagrams=[methods_diagram(kind,task)]
         from .tool_catalog import locate
@@ -381,4 +508,33 @@ def diagrams_for(section):
                        'El ejemplo empieza en n=0 con seis muestras. Con N=4 se usan las primeras cuatro. '
                        'Con N=8 se conservan las seis y se agregan dos ceros. La separación es 2π/N rad/muestra.')
             diagrams.insert(0, ('Muestras de entrada y puntos de la DFT', dft_length_image(windows=windows), caption))
+        if route[1:3] == ('basic', 'dft'):
+            from .fourier_choice_help import dft_grid_image
+            diagrams.append(('La misma DTFT sobre dos rejillas', dft_grid_image(),
+                             'Verde: módulo de la DTFT de [1, 1, 1, 1] desde n=0. Azul: los cuatro bins de N=4. '
+                             'Ámbar: los doce bins adicionales de N=16. El máximo permanece en 4 y los primeros ceros '
+                             'del lóbulo permanecen en ±π/2 rad/muestra.'))
+        if route[1:3] == ('basic', 'idft'):
+            from .fourier_choice_help import idft_cancellation_image
+            diagrams.append(('Sumar los fasores de la inversa', idft_cancellation_image(),
+                             'Cada trazo azul es un término X[k]·exp(j·2πkm/N) antes de dividir por N=4. '
+                             'En m=0 los cuatro términos coinciden en +1. En m=1 sus extremos están en '
+                             '+1, +j, −1 y −j. El promedio es cero. Los ejes representan las partes real e imaginaria.'))
+        if route[1:3] == ('dtft_symbolic', 0):
+            from .fourier_choice_help import dtft_lines_image
+            diagrams.append(('Tono bilateral y sus líneas', dtft_lines_image(),
+                             'Verde: las líneas de peso π en ±π/4 rad/muestra. Azul: las mismas líneas desplazadas '
+                             '±2π. Las flechas representan pesos de Dirac. Un tono de duración finita usaría una curva '
+                             'espectral en lugar de estas líneas.'))
+        if kind == 'sdr_capture':
+            diagrams.append(('Del puerto RF a la FFT y al archivo', _sdr_receive_chain(),
+                             'El oscilador Fc determina el centro de sintonía. La tasa Fs del par I/Q determina '
+                             'el ancho de la vista de banda base. La FFT consume ventanas de muestras para el gráfico. '
+                             'La ruta de grabación conserva las muestras originales y sus metadatos de reloj.'))
+        if kind == 'fourier_symbolic':
+            from .fourier_choice_help import gaussian_fourier_image
+            diagrams.append(('El par gaussiano en tiempo y frecuencia', gaussian_fourier_image(),
+                             'Azul: exp(−t²), con máximo 1 en t=0. Verde: √π·exp(−ω²/4), con máximo √π en ω=0. '
+                             'Cada panel usa sus propias unidades y su propia escala vertical. Las curvas muestran '
+                             'el par exacto de la convención angular.'))
     return diagrams

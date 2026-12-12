@@ -195,6 +195,11 @@ class CommunicationsPanel(QWidget):
         rows.addLayout(self.form)
         getattr(self, f'_build_{mode}')()
         self.advanced_options = AdvancedOptions(self.form, (self.fields[key] for key in _ADVANCED if key in self.fields))
+        self.help_fields = {
+            f'input{position}_{key}': control
+            for position, source in enumerate(self.sources, 1)
+            for key, control in source.guide_controls().items()
+        }
         from .operation_guides import bind_operation_help
         bind_operation_help(('communications', mode), self)
         rows.addStretch()
@@ -369,7 +374,7 @@ class CommunicationsPanel(QWidget):
         self._visible(editor, False)
 
     def _build_sweep(self):
-        self._line('directory', 'Carpeta del barrido')
+        self._line('directory', 'Carpeta del barrido',tip='Elegí una carpeta para guardar y reanudar corridas. No se mezclan barridos con configuraciones distintas.').setPlaceholderText('Elegí una carpeta para las corridas')
         select = QPushButton('Elegir carpeta…')
         select.clicked.connect(self._choose_sweep_folder)
         self.form.addRow(select)
@@ -377,7 +382,7 @@ class CommunicationsPanel(QWidget):
         restore.clicked.connect(self._open_sweep)
         self.form.addRow(restore)
         axis = self._combo('axis', 'Parámetro que varía', [(caption, name) for name, caption in AXES.items()])
-        self._line('axis_values', 'Valores separados por coma', '0, 2, 4, 6, 8', 'Para decimales usá punto.')
+        self._line('axis_values', 'Valores del parámetro', '0, 2, 4, 6, 8', 'Separá por comas. Admite números y expresiones constantes como 2^3 o 1/2; los parámetros enteros requieren resultados enteros.')
         extra = QPlainTextEdit()
         extra.setMaximumHeight(78)
         extra.setPlaceholderText('Opcional · un parámetro=valores por línea')
@@ -599,13 +604,17 @@ class CommunicationsPanel(QWidget):
         self._line('valid_bits', 'Bits útiles', '', 'Opcional. Si la señal registra relleno, conserva la longitud útil.')
 
     def _build_measure(self):
-        self._line('order', 'Orden de las etiquetas M', 4)
+        self._line('order', 'Orden de las etiquetas M', 4,'Cantidad de símbolos posibles; debe ser una potencia de dos. Las etiquetas manuales van de 0 a M−1.')
         for side, label in (('tx', 'Transmitidas'), ('rx', 'Recibidas')):
             choose = self._set(side+'_record', label+' del proyecto', _SymbolChoice(self.window))
             manual = self._line(side+'_labels', 'Etiquetas '+label.lower(), '', 'Ingresá enteros separados por espacios o comas.')
             choose.currentIndexChanged.connect(lambda _, a=choose, b=manual: self._visible(b, a.currentData() is None))
-            self._line(side+'_start', 'Primer símbolo '+('TX' if side == 'tx' else 'RX'), 0)
-        self._line('count', 'Símbolos a comparar')
+            self._line(side+'_start', 'Primer símbolo '+('TX' if side == 'tx' else 'RX'), 0,'Posición dentro de la lista, contando desde cero.')
+        self._line('count', 'Símbolos a comparar',tip='Vacío: usa la longitud común disponible después de alinear TX y RX.').setPlaceholderText('Automático · longitud común')
+        def update_order(*_):
+            self._visible(self.fields['order'],any(self.fields[side+'_record'].currentData() is None for side in ('tx','rx')))
+        for side in ('tx','rx'):self.fields[side+'_record'].currentIndexChanged.connect(update_order)
+        update_order()
         enabled = self._check('measure_evm', 'Incluir EVM con referencias I/Q')
         self.reference, self.observation = self._source('Símbolos I/Q de referencia'), self._source('Símbolos I/Q observados')
         for widget in (self.reference, self.observation):
@@ -691,7 +700,8 @@ class CommunicationsPanel(QWidget):
     def _campaign_directory(self):
         text = self.fields['directory'].text().strip()
         if not text:
-            raise ValueError('Elegí una carpeta para los archivos del barrido.')
+            from .validation import invalid
+            invalid(self.fields['directory'],'elegí una carpeta para los archivos del barrido.','Usá Elegir carpeta… para continuar.',value=text)
         return Path(text).expanduser()
 
     def _choose_sweep_folder(self):
@@ -707,15 +717,18 @@ class CommunicationsPanel(QWidget):
             show_input_error(self, 'Revisá la carpeta', exc)
 
     def _run_sweep(self):
+        from .validation import invalid
         directory = self._campaign_directory()
-        axis = axis_from_text(self._choice('axis'), self.fields['axis_values'].text())
+        try:axis=axis_from_text(self._choice('axis'),self.fields['axis_values'].text())
+        except ValueError as error:invalid(self.fields['axis_values'],str(error),'Ingresá los valores correspondientes al parámetro seleccionado.',value=self.fields['axis_values'].text())
         axes = [axis]
         for line in self.fields['extra_axes'].toPlainText().splitlines():
             if line.strip():
                 name, separator, values = line.partition('=')
                 if not separator:
-                    raise ValueError('Usá parámetro=valor1,valor2 para cada eje adicional.')
-                axes.append(axis_from_text(name.strip(), values))
+                    invalid(self.fields['extra_axes'],'falta el signo =.','Usá parámetro=valor1,valor2 para cada eje adicional.',value=line)
+                try:axes.append(axis_from_text(name.strip(),values))
+                except ValueError as error:invalid(self.fields['extra_axes'],str(error),'Revisá el nombre del parámetro y sus valores.',value=line)
         experiment = self._experiment_spec(self._int('bit_count'))
         external = self._pipeline_sources() if experiment.channel_pipeline is not None else {}
         plan = SweepSpec(experiment, tuple(axes), self._choice('seed_policy'), self._int('repetitions', 1))
@@ -1305,22 +1318,37 @@ class CommunicationsPanel(QWidget):
         return task, accept
 
     def _run_measure(self):
-        order = self._int('order')
-        chosen, parents = [], []
+        from .validation import invalid
+        manual=any(self._choice(side+'_record') is None for side in ('tx','rx'))
+        order=integer_field(self.fields['order'],minimum=2,maximum=2**32) if manual else None
+        if manual and order & (order-1):invalid(self.fields['order'],'M debe ser una potencia de dos.','Por ejemplo, 2, 4, 8 o 16.',value=self.fields['order'].text())
+        chosen, parents,manual_labels = [], [], []
         for side in ('tx', 'rx'):
             identifier = self._choice(side+'_record')
             if identifier is not None:
                 chosen.append(decode_symbols(self.window.project.get(identifier)))
                 parents.append(identifier)
             else:
-                text = self.fields[side+'_labels'].text().replace(',', ' ')
-                chosen.append(SymbolSequence([int(value) for value in text.split()], order))
-        spec = QualitySpec(self._int('tx_start'), self._int('rx_start'), self._int('count'))
+                field=self.fields[side+'_labels'];text=field.text().replace(',', ' ')
+                expected=f'Ingresá una lista de etiquetas enteras de 0 a {order-1}, separadas por coma o espacio.'
+                tokens=text.split()
+                if not tokens:invalid(field,'la lista está vacía.',expected,value=field.text())
+                labels=[]
+                for index,token in enumerate(tokens,1):
+                    try:value=int(token)
+                    except ValueError:invalid(field,f'la etiqueta {index} no es un entero decimal.',expected,value=token)
+                    if not 0<=value<order:invalid(field,f'la etiqueta {index} está fuera del intervalo 0…{order-1}.',expected,value=token)
+                    labels.append(value)
+                sequence=SymbolSequence(labels,order)
+                manual_labels.append((len(parents),side,sequence));parents.append(None);chosen.append(sequence)
+        spec = QualitySpec(integer_field(self.fields['tx_start'],minimum=0,default=0),integer_field(self.fields['rx_start'],minimum=0,default=0),integer_field(self.fields['count'],minimum=1) if self.fields['count'].text().strip() else None)
         capture = self.fields['measure_evm'].isChecked()
         reference, register_ref = self.reference.capture_input() if capture else (None, None)
         observation, register_obs = self.observation.capture_input() if capture else (None, None)
 
         def accept(metrics):
+            for index,side,sequence in manual_labels:
+                parents[index]=self.window.publish(encode_symbols(sequence),title='Etiquetas transmitidas' if side=='tx' else 'Etiquetas recibidas',operation='Entrada de medición BER/SER')
             axes = {_ALIGNED_RATES: (figures.quality_rates_figure, partial(quality_error_trace, *chosen, metrics))}
             if capture:
                 parents.extend((register_ref(), register_obs()))

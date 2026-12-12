@@ -24,13 +24,15 @@ def example_records():
 
 @lru_cache(maxsize=1)
 def guided_example_records():
+    from .campaign_guides import campaign_examples
     from .workspaces import ROUTES
 
     document = json.loads((data_root()/'guided-examples.json').read_text(encoding='utf-8'))
     if document.get('version') != 1:
         raise ValueError('Versión de ejemplos de formulario no compatible.')
     seen = {example['id'] for example in example_records()}
-    for example in document['examples']:
+    examples = (*document['examples'], *campaign_examples())
+    for example in examples:
         names = ('id', 'title', 'category', 'statement', 'objective', 'data', 'procedure',
                  'expected', 'conditions', 'interpretation')
         if (any(not isinstance(example.get(name), str) or not example[name].strip() for name in names)
@@ -39,7 +41,29 @@ def guided_example_records():
                 or not re.fullmatch('[a-z0-9-]+', example['id']) or example['id'] in seen):
             raise ValueError('Ejemplo de formulario inválido o duplicado.')
         seen.add(example['id'])
-    return tuple(document['examples'])
+    return examples
+
+
+def example_operation(example, operations):
+    """Link a complete example to the same variant as its form."""
+    requested = example.get('guide',example['id'])
+    for operation in operations:
+        if operation.key == requested:
+            return operation.key
+    if 'guide' in example:
+        raise ValueError(f'El ejemplo {example["id"]} apunta a una guía que no existe en su herramienta.')
+
+    settings = example.get('form',{})
+    compatible = [operation for operation in operations
+                  if all(name not in settings or settings[name] == value
+                         for name,value in operation.when.items())]
+    if not compatible:
+        return None
+    specificity = max(len(operation.when) for operation in compatible)
+    most_specific = [operation for operation in compatible if len(operation.when) == specificity]
+    if len(most_specific) == 1 and most_specific[0].when.keys() <= settings.keys():
+        return most_specific[0].key
+    return None
 
 
 def category(section):
@@ -101,6 +125,7 @@ def sections():
     from .operation_guides import operation_guides
     guides = operation_guides()
     values=desktop()+cas_sections()+function_sections()+concept_sections()+tools()
+    tool_sections = {}
     for section in values:
         route=section.get('route')
         section.setdefault('article_id','tool:'+str(route[1])+':'+str(route[2]) if route else 'reference:'+section['title'])
@@ -109,6 +134,7 @@ def sections():
         if section['content_kind']=='tool':
             section.setdefault('related',[]).extend([(ARTICLE_ID,'Interfaz de trabajo'),(FIGURES_ID,'Gráficos y cursores')])
             section['operations'] = guides.get(tuple(route[1:3]), ())
+            tool_sections[route] = section
             if not section.get('references'):
                 section['references'] = tuple(dict.fromkeys(reference for guide in section['operations']
                                                              for reference in guide.references))
@@ -119,8 +145,12 @@ def sections():
         procedure = 'Procedimiento' if guided else 'Procedimiento verificado'
         result = 'Resultado esperado' if guided else 'Relación matemática'
         values.append(dict(title='Ejemplo: '+example['title'],article_id='example:'+example['id'],category=example['category'],route=route,content_kind='example',example=example,blocks=[('Enunciado',example['statement']),('Objetivo',example['objective']),('Datos',inputs),(procedure,example['procedure']),(result,example['expected']),('Condiciones',example['conditions']),('Interpretación',example['interpretation'])]))
-        for section in values:
-            if section.get('content_kind')=='tool' and section.get('route')==route:section.setdefault('examples',[]).append((example['id'],example['title']))
+        if section := tool_sections.get(route):
+            identifier = example['id']
+            section.setdefault('examples',[]).append((identifier,example['title']))
+            guide_key = example_operation(example,section['operations'])
+            if guide_key:
+                section.setdefault('examples_by_operation',{}).setdefault(guide_key,[]).append(identifier)
     from .workflow_examples import sections as studies
     values.extend(studies())
     from .workflow_help import sections as workflow_guides

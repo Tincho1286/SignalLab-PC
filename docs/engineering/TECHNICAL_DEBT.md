@@ -1,5 +1,9 @@
 # Deuda técnica priorizada
 
+## Tratamiento previsto en Fases 11 y 12
+
+En WP00 de Fase 11 se verificará la deuda relativa a formularios, presentación matemática, duplicaciones CAS, navegación y rendimiento. Cada hallazgo tendrá un recorrido reproducible, impacto y condición de salida. WP01–WP08 resolverán y verificarán los defectos que correspondan al alcance autorizado. Los riesgos y las excepciones se registrarán con su evidencia y decisión. La Fase 12 conserva la consolidación del conjunto y la reevaluación de los riesgos residuales. [Plan de Fase 11](phase_11/README.md) · [Plan de Fase 12](phase_12/README.md)
+
 ## Decisiones de alcance de Fase 08
 
 - El compilador resuelve lazos algebraicos lineales de reloj común. Las cascadas de reloj racional ejecutan etapas con orden explícito. Un planificador general de eventos o una red con lazos no lineales requiere formular su causalidad, su criterio de existencia y su presupuesto antes de incorporar nuevos bloques.
@@ -9,7 +13,7 @@
 
 ## Prioridades activas posteriores a Fase 05
 
-Los expedientes históricos conservan sus recuentos. Para el estado vigente se utilizan la matriz y el grafo del código integrado. Este registro asigna a cada fase el trabajo que modifica su propio contrato y deja Fase 11 para la calificación del conjunto. [Auditoría de arquitectura](ARCHITECTURE_AS_IS.md#línea-base-posterior-a-fase-05) · [Riesgos vigentes](RISK_REGISTER.md#situación-posterior-a-fase-05)
+Los expedientes históricos conservan sus recuentos. Para el estado vigente se utilizan la matriz y el grafo del código integrado. Este registro asigna a cada fase el trabajo que modifica su propio contrato y reserva la Fase 12 para la calificación del conjunto. [Auditoría de arquitectura](ARCHITECTURE_AS_IS.md#línea-base-posterior-a-fase-05) · [Riesgos vigentes](RISK_REGISTER.md#situación-posterior-a-fase-05)
 
 | Área | Evidencia y efecto | Tratamiento y salida |
 | --- | --- | --- |
@@ -18,7 +22,7 @@ Los expedientes históricos conservan sus recuentos. Para el estado vigente se u
 | Catálogo y alias · D05 | Se observaron 51 herramientas y 25 rutas internas o de compatibilidad fuera de las canónicas. El rótulo de identificación AR cubre ahora MA/ARMA/ARIMA. | **09** alinea rótulos y navegación con métodos reales. Conservar sesiones, destinos y favoritos. Probar búsqueda y reapertura antes de retirar un alias. |
 | Recursos y persistencia · D08 | Los límites aplican al perfil medido. La recuperación de campaña entre procesos está acreditada en almacenamiento local. | **06** dimensiona lectura Touchstone. **09** califica archivos y proyectos multidisciplinarios. Criterios de aceptación sobre memoria, rechazo temprano, recuperación y cancelación. |
 | Condiciones de inferencia | Intervalos avanzados de PSD, kernels gaussianos adicionales y estimadores no lineales requieren evidencia propia. | Preservar alcance y documentación. Una ampliación exige hipótesis, oráculos y calibración específicos en su fase autorizada. [Deuda de Fase 05](phase_05/TECHNICAL_DEBT_REGISTER.md) |
-| Calificación y distribución · D10 | Gate acumulado 2.3.x aprobado. Los contratos de versiones futuras y el objetivo terminal aún requieren instrumentación por fase. | **06** planifica el gate de 2.4.x. Cada fase resuelve sus brechas antes de cerrar. **11** califica líneas, ramas y funciones con denominadores auditables. [Validación](VALIDATION_MATRIX.md) |
+| Calificación y distribución · D10 | Gate acumulado 2.3.x aprobado. Los contratos de versiones futuras y el objetivo terminal requieren instrumentación por fase. | **06** planificó el gate de 2.4.x. Cada fase resuelve sus brechas antes de cerrar. **12** califica líneas, ramas y funciones con denominadores auditables. [Validación](VALIDATION_MATRIX.md#calificación-de-fase-12) |
 
 ## Auditoría histórica
 

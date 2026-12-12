@@ -10,6 +10,7 @@ class FIRBandEditor(MatrixEditor):
     def __init__(self):
         super().__init__('0.1*pi, 0.35*pi, 1, 1, 1; 0.45*pi, pi, 0, 1, 0',
                          dimension_titles=('Bandas','Columnas'),
+                         accessible_name='Bandas del diseño FIR',
                          hint='Usá rad/muestra en los bordes y dejá un intervalo libre entre bandas. '
                               'Un peso mayor da prioridad a esa banda. Podés pegar celdas de una planilla.')
         self.rows.setRange(1,MAX_BANDS)
@@ -18,7 +19,6 @@ class FIRBandEditor(MatrixEditor):
         self.model.column_labels=('Inicio ω','Fin ω','Ganancia','Peso','Ganancia final')
         self.model.column_defaults={3:'1'}
         self.table.horizontalHeader().setDefaultSectionSize(100)
-        self.table.setAccessibleName('Bandas del diseño FIR')
         self.set_mode('equiripple')
 
     def set_mode(self,method):

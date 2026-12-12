@@ -168,6 +168,7 @@ class CommunicationsDesktopTests(unittest.TestCase):
 
     def test_workbench_link_matches_python_and_has_reopenable_figures(self):
         page, panel = self.open('link')
+        self.assertTrue(all(getattr(canvas, '_signallab_window', None) is None for canvas, _ in panel.canvas.values()))
         panel.fields['bit_count'].setText('160')
         panel.fields['seed'].setText('15')
         self.window.resize(640, 420)
@@ -195,6 +196,20 @@ class CommunicationsDesktopTests(unittest.TestCase):
         self.assertEqual(set(entries), {
             'Constelación', 'I/Q', 'Ojo', 'Espectro', 'PSD', 'Impulso del filtro', 'Respuesta del filtro', 'Tasas de error',
         })
+        launcher.open_entry(entries['Constelación'])
+        self.wait()
+        self.app.processEvents()
+        first_canvas = entries['Constelación'][0]()
+        second_canvas = entries['I/Q'][0]()
+        figure = first_canvas._signallab_window
+        self.assertTrue(figure.isVisible())
+        self.assertIsNone(getattr(second_canvas, '_signallab_window', None))
+        next(action for action in figure.alternatives.menu().actions() if action.text() == 'I/Q').trigger()
+        self.wait()
+        self.app.processEvents()
+        self.assertFalse(figure.isVisible())
+        self.assertTrue(second_canvas._signallab_window.isVisible())
+        second_canvas._signallab_window.hide()
         for name in (*entries, 'Espectro'):
             launcher.open_entry(entries[name])
             self.wait()

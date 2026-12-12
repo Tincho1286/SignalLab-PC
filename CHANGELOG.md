@@ -2,6 +2,103 @@
 
 La versión LTS es la [2.0.0](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.0.0). Los objetivos pendientes se consultan en la [hoja de ruta](docs/roadmap.md).
 
+## 2.9.10 · Preview
+
+- **Gráficos.** La figura permite elegir las representaciones y resultados disponibles en la herramienta. El selector del gráfico y el de la herramienta comparten la selección. En una ventana baja se pueden desplegar los controles sin quitar espacio al gráfico por defecto.
+
+[Novedades](docs/releases/v2.9.10.md) · [Descargas](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.9.10)
+
+## 2.9.9 · Preview
+
+- **Fourier.** Inicio y Final controlan la rejilla de evaluación y el intervalo visible. DFT / FFT muestra el método Numérico como opción fija.
+- **Registros numéricos.** Las series de Fourier reúnen todos los coeficientes calculados en una pestaña de la herramienta. Las transformadas con salida numérica enlazan el informe con su registro completo.
+- **Álgebra.** Z, Fourier, Laplace, las series y otras herramientas comparten la expansión exacta de productos y potencias trigonométricas e hiperbólicas cuando sus tablas pueden resolverlos. Se preservan el soporte, las regiones de convergencia y los espectros de líneas.
+
+[Novedades](docs/releases/v2.9.9.md) · [Descargas](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.9.9)
+
+## 2.9.8 · Preview
+
+- **Transformadas.** Método y dirección comparten el encabezado. Laplace y Z ahora permiten evaluar la transformada directa numéricamente.
+- **Resultados.** Los informes resumen los coeficientes y las muestras calculadas. La tabla Valores conserva el registro completo.
+- **Biblioteca.** Las guías explican Automático, Algebraico y Numérico en las herramientas que los ofrecen.
+
+[Novedades](docs/releases/v2.9.8.md) · [Descargas](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.9.8)
+
+## 2.9.7 · Preview
+
+- **Escritorio.** Las herramientas se crean al abrirlas y conservan el formulario para las siguientes aperturas. La transición prepara la vista nueva dentro del escritorio y pinta el fondo con el color del tema.
+- **Temas.** Se corrigió el error de repintado que afectaba a Monte Carlo y Bootstrap al cambiar de tema.
+- **Flujos.** El constructor se puede maximizar y conserva ese estado al recuperarlo después de minimizarlo.
+
+- **Métodos de cálculo.** Las herramientas compatibles ofrecen Automático, Algebraico y Numérico. Automático intenta resolver algebraicamente durante 30 segundos y señala la aproximación si recurre al método numérico.
+
+[Novedades](docs/releases/v2.9.7.md) · [Descargas](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.9.7)
+
+## 2.9.6 · Preview
+
+- **Biblioteca.** Guías por herramienta y variante, ayuda de los campos mediante F1, ejemplos cargables y referencias del CAS y Flujos.
+- **Escritorio.** La pantalla de carga prepara todos los formularios y el escritorio los reutiliza desde la primera apertura.
+- **SDR.** Rango vertical automático estable o manual en todas las vistas, historial continuo del waterfall y trazas legibles en espectros densos.
+
+[Novedades](docs/releases/v2.9.6.md) · [Descargas](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.9.6) · [Guía de revisión](docs/engineering/phase_11/OWNER_ACCEPTANCE_2.9.6.md)
+
+## 2.9.5 · Preview
+
+- **Recepción Pluto.** Un anillo de memoria compartida reduce las copias de bloques CS8 y CS16. El informe distingue desbordamientos, descartes en la aplicación y actualizaciones gráficas omitidas.
+- **Espectro SDR.** Mayor resolución automática en banda ancha, escala dBFS para fuentes que declaran su escala completa y trazas instantánea, promediada y de pico reciente. La Biblioteca describe los ajustes de cada campo.
+- **Escritorio.** Menor carga al arrancar y al actualizar catálogos, con mejoras de repintado de cursores y manejo de gráficas extensas.
+
+[Novedades](docs/releases/v2.9.5.md) · [Descargas](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.9.5) · [Guía de revisión](docs/engineering/phase_11/OWNER_ACCEPTANCE_2.9.5.md)
+
+## 2.9.4 · Preview
+
+- **Formularios.** Títulos encima de los editores compuestos, distribución de ancho completo y revisión de campos de entrada.
+- **Resultados.** Tiempo de cálculo junto al contador inferior derecho, asociado al documento y omitido en las ejecuciones en vivo.
+- **Escritorio.** Preparación de la primera presentación de cada herramienta durante el arranque y transición de documentos con el tema aplicado.
+
+- **SDR.** Frecuencias con prefijos SI, navegador de banda completa, estabilidad del lienzo y recepción Pluto por memoria compartida.
+- **Flujos.** Visores simultáneos accesibles y controles del eje temporal y la amplitud.
+- **Resultados.** Renombrado directo, menú contextual y F2 sin alterar la procedencia.
+
+[Novedades](docs/releases/v2.9.4.md) · [Descargas](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.9.4) · [Guía de revisión](docs/engineering/phase_11/OWNER_ACCEPTANCE_2.9.4.md)
+
+## 2.9.3 · Preview
+
+- **Flujos y SDR.** Generadores continuos, visores de tiempo, espectro e I/Q y SDR virtual de ruido.
+- **Escritorio.** Precarga con progreso, resaltado de botones, transparencia de paneles e informe primero.
+- **Cálculo y ayuda.** Tiempo de ejecución, nombres e íconos de resultados, guías completas y coeficientes de Fourier por tramos.
+
+[Novedades](docs/releases/v2.9.3.md) · [Descargas](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.9.3)
+
+## 2.9.2 · Preview
+
+- **Escritorio.** Navegación compacta, selector de documentos abiertos y parámetros de operación agrupados.
+- **Herramientas.** Formularios con mayor espacio útil, informe inicial al calcular y figuras independientes con controles más compactos.
+- **CAS, Flujos y SDR.** Hoja de cálculo con entradas y salidas diferenciadas, propiedades de bloques y configuración de recepción más claras.
+- **Calificación.** 2364 pruebas integrales aprobadas en cada plataforma, con instaladores y portables verificados.
+
+[Novedades](docs/releases/v2.9.2.md) · [Descargas](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.9.2)
+
+## 2.9.1 · Preview
+
+- **Fourier.** Período e inicio automáticos en las series algebraicas y numéricas.
+- **Soporte de las expresiones.** El análisis bilateral es el valor inicial de Z, DTFT, Laplace, Fourier continua, convolución, correlación y energía/potencia. Se conservan las opciones especializadas y las regiones de convergencia.
+- **Gráficos.** Corrección de deformaciones del repintado de cursores en escalas fraccionarias, sin recalcular las curvas.
+- **Correlación.** Los productos de armónicos con períodos comunes se evalúan exactamente mediante ortogonalidad.
+- **Calificación.** 2.357 pruebas aprobadas por plataforma, con distribución y transición desde 2.9.0 verificadas.
+
+[Novedades](docs/releases/v2.9.1.md) · [Descargas](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.9.1)
+
+## 2.9.0 · Preview
+
+- **Fourier y álgebra.** Coeficientes exactos de Fourier discreta, espectros DTFT de tonos bilaterales por propiedades y correcciones de periodicidad, deltas y valores principales.
+- **CAS.** Sintaxis, argumentos, ejemplos y alias documentados; raíces extensas legibles con acceso a la forma exacta.
+- **Escritorio.** Inicio, navegación, validación contextual y preparación diferida de gráficos e informes; revisión de las variantes de cada herramienta.
+- **SDR y Flujos.** Cursores persistentes, constelación de escala simétrica y filtrado por ventanas mediante FFT, respuesta compleja e IFFT.
+- **Calificación.** 2.351 pruebas aprobadas por plataforma; instaladores, portables y actualizador verificados.
+
+[Novedades](docs/releases/v2.9.0.md) · [Descargas](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.9.0)
+
 ## 2.8.8 · Preview
 
 - **Flujos** permite cargar resultados previos directamente en los puertos compatibles, buscar operaciones por concepto y distinguir recursos preparados del procesamiento en vivo. Se agregan siete operaciones sobre señales y ventanas.

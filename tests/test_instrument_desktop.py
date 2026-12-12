@@ -21,11 +21,16 @@ class InstrumentDesktopTests(DesktopSessionFixture):
             self.fail(self.errors.call_args.kwargs.get('details') or str(self.errors.call_args.args[2]))
 
     def test_simulated_scope_capture_preserves_clock_through_figure_and_dft_handoff(self):
+        from PySide6.QtCore import QUrl
         from signallab_pc.plot_actions import PlotLauncher
 
         window = self.window()
         window.show()
-        window.open_tool(self.route)
+        window.show_menu('Biblioteca')
+        library = window.pages['menu', 'Biblioteca']
+        library.follow_reference(QUrl('library:example/osciloscopio-virtual-codigos-a-voltios'))
+        library.open_button.click()
+        self.assertEqual(window.current_operation, self.route)
         page = window.pages[self.route]
         panel = page.panel
         panel.calculate()
@@ -35,6 +40,7 @@ class InstrumentDesktopTests(DesktopSessionFixture):
         expected = read_scope(ScopeRequest()).signal
         self.assertEqual(value.domain, 'discrete')
         np.testing.assert_array_equal(value.values, expected.values)
+        np.testing.assert_allclose(value.values, [.125, .375, -.125, .15, .1575, .75], atol=1e-15)
         self.assertEqual(value.metadata['instrument_payload_sha256'], expected.metadata['instrument_payload_sha256'])
         self.assertEqual(value.metadata['sample_rate_hz'], 4000.)
         self.assertIn('Simulada', panel.report.toPlainText())

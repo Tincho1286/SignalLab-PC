@@ -51,8 +51,9 @@ class MatrixTable(QTableView):
 
 class MatrixEditor(QWidget):
     def __init__(self,value='',parent=None,*,editable_dimensions=True,dimension_titles=('Filas','Columnas'),
-                 hint=None,fixed_columns=(),initial_rows=0,maximum_rows=2147483647):
+                 hint=None,fixed_columns=(),initial_rows=0,maximum_rows=2147483647,accessible_name=None):
         super().__init__(parent);self._loading=False
+        self.setProperty('fullWidthParameter', True)
         self.editable_dimensions = editable_dimensions
         self.fixed_columns = tuple(fixed_columns)
         box=QVBoxLayout(self);box.setContentsMargins(0,0,0,0)
@@ -60,6 +61,8 @@ class MatrixEditor(QWidget):
         dimensions=QWidget();bar=WrappedControls(dimensions);policy=dimensions.sizePolicy();policy.setHeightForWidth(True);dimensions.setSizePolicy(policy);box.addWidget(dimensions)
         self.rows=QSpinBox();self.columns=QSpinBox()
         for index,(title,field) in enumerate(zip(dimension_titles,(self.rows,self.columns))):
+            if accessible_name:
+                field.setAccessibleName(f'{title} · {accessible_name}')
             field.setRange(0,2147483647);field.setKeyboardTracking(False);field.setMinimumHeight(44)
             if index==1 and self.fixed_columns:
                 field.setRange(len(self.fixed_columns),len(self.fixed_columns))
@@ -69,6 +72,9 @@ class MatrixEditor(QWidget):
             pair=QWidget();row=QHBoxLayout(pair);row.setContentsMargins(0,0,0,0);row.addWidget(QLabel(title));row.addWidget(field);bar.addWidget(pair)
         dimensions.setVisible(editable_dimensions)
         self.model=MatrixCells(self);self.table=MatrixTable(self);self.table.setSelectionMode(QAbstractItemView.SelectionMode.ContiguousSelection);self.table.setModel(self.model);self.table.setMinimumHeight(160);self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Interactive);self.table.horizontalHeader().setDefaultSectionSize(145);box.addWidget(self.table)
+        if accessible_name:
+            self.table.setAccessibleName(accessible_name)
+        self.setFocusProxy(self.table)
         self.rows.setMaximum(maximum_rows)
         self.model.column_labels=self.fixed_columns
         if self.fixed_columns:
@@ -79,7 +85,21 @@ class MatrixEditor(QWidget):
         self.rows.valueChanged.connect(self.resize_matrix);self.columns.valueChanged.connect(self.resize_matrix);self.setText(value)
         if not value and initial_rows:self.rows.setValue(initial_rows)
     def resize_matrix(self):
-        if not self._loading:self.model.resize(self.rows.value(),self.columns.value())
+        if not self._loading:
+            self.model.resize(self.rows.value(),self.columns.value())
+            self.fit_visible_rows()
+
+    def fit_visible_rows(self):
+        if self.fixed_columns:
+            header = self.table.horizontalHeader().sizeHint().height()
+            rows = min(7, max(2, self.model.rows))
+            height = header + rows*self.table.verticalHeader().defaultSectionSize()
+            self.table.setFixedHeight(height + 2*self.table.frameWidth() + 8)
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        self.fit_visible_rows()
+
     def setText(self,value):
         value=str(value).strip();rows=[row.strip().split(',') for row in value.split(';')] if value else []
         columns=len(rows[0]) if rows else 0
@@ -105,6 +125,7 @@ class MatrixEditor(QWidget):
         finally:
             self._loading = False
             self.model.endResetModel()
+        self.fit_visible_rows()
     def paste_text(self,value):
         value=value.strip('\r\n')
         if not value.strip():return
@@ -119,6 +140,7 @@ class MatrixEditor(QWidget):
             raise ValueError('El bloque excede las dimensiones admitidas por la tabla.')
         self._loading=True;self.rows.setValue(max(self.rows.value(),top+len(rows)));self.columns.setValue(max(self.columns.value(),left+columns));self._loading=False
         self.model.resize(self.rows.value(),self.columns.value())
+        self.fit_visible_rows()
         for r,row in enumerate(rows):
             for c,cell in enumerate(row):
                 column=left+c

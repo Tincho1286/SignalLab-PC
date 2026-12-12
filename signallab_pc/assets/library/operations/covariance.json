@@ -1,0 +1,288 @@
+{
+  "version": 1,
+  "reference_sets": {
+    "serial": [
+      [
+        "NIST · Autocorrelación",
+        "https://itl.nist.gov/div898/handbook/eda/section3/eda35c.htm"
+      ]
+    ],
+    "joint": [
+      [
+        "Penn State · Covarianza de varias variables",
+        "https://online.stat.psu.edu/stat505/Lesson01"
+      ]
+    ]
+  },
+  "field_sets": {
+    "first": {
+      "fields": {
+        "first_source_formula": "Evaluá x[n] en índices enteros.",
+        "first_source_samples": "Cargá x[n] como lista ordenada, con un valor por índice.",
+        "first_source_file": "Importá un registro temporal discreto para x[n].",
+        "first_source_results": "Elegí x[n] entre las secuencias temporales guardadas en el proyecto.",
+        "first_formula_mode": "Escribí la regla matemática en n.",
+        "first_pieces_mode": "Asigná un valor a cada intervalo o condición.",
+        "first_pieces": "En cada índice se usa el valor de la primera condición verdadera.",
+        "first_other": "Valor que se evalúa cuando ninguna condición coincide.",
+        "first_preview": "Comprobá la expresión completa antes de calcular.",
+        "first_formula": "Podés usar n, constantes y funciones discretas.",
+        "first_samples": "Ingresá muestras reales o complejas en orden creciente de índice.",
+        "first_origin": "Es el índice entero de la primera muestra. Determina cómo se alinean dos registros.",
+        "first_count": "Cantidad de índices a evaluar en la modalidad por fórmula.",
+        "first_recent": "Seleccioná un resultado reciente que tenga índices temporales enteros."
+      },
+      "field_labels": {
+        "first_source_formula": "Expresión · x[n]",
+        "first_source_samples": "Muestras · x[n]",
+        "first_source_file": "Archivo · x[n]",
+        "first_source_results": "Resultados · x[n]",
+        "first_formula_mode": "Fórmula · x[n]",
+        "first_pieces_mode": "Por tramos · x[n]",
+        "first_pieces": "Valor y Cuando · x[n]",
+        "first_other": "En los demás casos · x[n]",
+        "first_preview": "Vista previa · x[n]",
+        "first_formula": "Fórmula de x[n] · x[n]",
+        "first_samples": "Valores separados por coma · x[n]",
+        "first_origin": "Índice inicial n₀ · x[n]",
+        "first_count": "Muestras N · x[n]",
+        "first_recent": "Reutilizar señal · x[n]"
+      }
+    },
+    "second": {
+      "fields": {
+        "second_source_formula": "Evaluá y[n] en índices enteros.",
+        "second_source_samples": "Cargá y[n] como lista ordenada, con un valor por índice.",
+        "second_source_file": "Importá un registro temporal discreto para y[n].",
+        "second_source_results": "Elegí y[n] entre las secuencias temporales guardadas en el proyecto.",
+        "second_formula_mode": "Escribí la regla matemática en n.",
+        "second_pieces_mode": "Asigná un valor a cada intervalo o condición.",
+        "second_pieces": "En cada índice se usa el valor de la primera condición verdadera.",
+        "second_other": "Valor que se evalúa cuando ninguna condición coincide.",
+        "second_preview": "Comprobá la expresión completa antes de calcular.",
+        "second_formula": "Podés usar n, constantes y funciones discretas.",
+        "second_samples": "Ingresá muestras reales o complejas en orden creciente de índice.",
+        "second_origin": "Es el índice entero de la primera muestra. Determina cómo se alinean dos registros.",
+        "second_count": "Cantidad de índices a evaluar en la modalidad por fórmula.",
+        "second_recent": "Seleccioná un resultado reciente que tenga índices temporales enteros."
+      },
+      "field_labels": {
+        "second_source_formula": "Expresión · y[n]",
+        "second_source_samples": "Muestras · y[n]",
+        "second_source_file": "Archivo · y[n]",
+        "second_source_results": "Resultados · y[n]",
+        "second_formula_mode": "Fórmula · y[n]",
+        "second_pieces_mode": "Por tramos · y[n]",
+        "second_pieces": "Valor y Cuando · y[n]",
+        "second_other": "En los demás casos · y[n]",
+        "second_preview": "Vista previa · y[n]",
+        "second_formula": "Fórmula de y[n] · y[n]",
+        "second_samples": "Valores separados por coma · y[n]",
+        "second_origin": "Índice inicial n₀ · y[n]",
+        "second_count": "Muestras N · y[n]",
+        "second_recent": "Reutilizar señal · y[n]"
+      }
+    },
+    "estimator": {
+      "fields": {
+        "mode": "Elegí una medida sobre retardos, sobre canales simultáneos o sobre realizaciones independientes.",
+        "mean": "Centra cada registro en el intervalo común. El resultado pasa de ser correlación a ser covarianza.",
+        "lag": "Entero entre 0 y N−1. Vacío toma el menor entre 50 y N−1. La salida incluye ambos signos del retardo.",
+        "divisor": "N es la cantidad común observada. N−|k| cuenta los pares que coinciden después de desplazar.",
+        "method": "Automático usa suma directa para hasta ocho retardos positivos. FFT resulta práctica en rangos amplios. Ambos métodos calculan la misma suma con diferencias de redondeo."
+      },
+      "field_labels": {
+        "mode": "Modo",
+        "mean": "Restar la media",
+        "lag": "Retardo máximo (muestras)",
+        "divisor": "Divisor de la suma",
+        "method": "Método"
+      }
+    }
+  },
+  "guides": [
+    {
+      "route": [
+        "random_correlation",
+        0
+      ],
+      "id": "auto",
+      "title": "Autocorrelación y autocovarianza",
+      "summary": "Medí cuánto se parece un registro a una copia desplazada.",
+      "when": {
+        "mode": "auto"
+      },
+      "field_sets": [
+        "first",
+        "estimator"
+      ],
+      "fields": {
+        "normalized": "Divide por la potencia o varianza observada en k=0. La referencia debe ser mayor que cero."
+      },
+      "field_labels": {
+        "normalized": "Normalizar en retardo cero"
+      },
+      "diagram": "Correlación de dos registros",
+      "figure_sections": {
+        "Correlación de dos registros": "Pares observados"
+      },
+      "references": "serial",
+      "blocks": [
+        [
+          "Relación matemática",
+          "R_xx[k] = Sum(x[n+k]*conjugate(x[n]), (n, n_1, n_2))/D_k"
+        ],
+        [
+          "Pares observados",
+          "En cada retardo se conservan los pares que caen dentro del registro. Los límites n₁ y n₂ identifican esos pares y Dₖ es el divisor elegido."
+        ],
+        [
+          "Potencia y varianza",
+          "El valor en cero es el promedio de |x[n]|². Cuando se resta la media, el valor en cero es la varianza con divisor N. Para una señal compleja, los retardos opuestos son conjugados."
+        ]
+      ],
+      "procedure": "Cargá x[n], elegí el retardo máximo y el divisor. Marcá Restar la media para estimar covarianza. Si buscás una medida adimensional, activá la normalización.",
+      "reading": "Revisá primero el valor en cero. Buscá retardos donde la curva conserve magnitud. Con N−|k| y normalización en cero pueden aparecer valores de magnitud mayor a uno.",
+      "limits": "Usá muestras equiespaciadas. Un registro finito sólo estima la relación. Los retardos grandes tienen pocos pares; descontar una media estimada con el mismo registro puede introducir sesgo.",
+      "example": "Cargá [1, 2, 3], centrado, hasta k=1, con divisor N. Los valores en −1, 0 y 1 son [0, 2/3, 0]."
+    },
+    {
+      "route": [
+        "random_correlation",
+        0
+      ],
+      "id": "cross",
+      "title": "Correlación cruzada y covarianza cruzada",
+      "summary": "Compará dos registros, cuantificá su coincidencia y localizá desplazamientos.",
+      "when": {
+        "mode": "cross"
+      },
+      "field_sets": [
+        "first",
+        "second",
+        "estimator"
+      ],
+      "fields": {
+        "normalized": "Divide por la raíz cuadrada del producto de las potencias medias de ambos registros. Con Restar la media, el divisor es el producto de las desviaciones estándar."
+      },
+      "field_labels": {
+        "normalized": "Dividir por √(Px·Py)"
+      },
+      "diagram": "Correlación de dos registros",
+      "figure_sections": {
+        "Correlación de dos registros": "Signo del retardo"
+      },
+      "references": "serial",
+      "blocks": [
+        [
+          "Relación matemática",
+          "R_xy[k] = Sum(x[n+k]*conjugate(y[n]), (n, n_1, n_2))/D_k"
+        ],
+        [
+          "Signo del retardo",
+          "Un k positivo compara el valor posterior de x con y. Si un patrón aparece en y y una muestra después en x, la coincidencia se observa en k=1."
+        ],
+        [
+          "Alineación",
+          "Ambos registros se recortan primero a su intervalo de índices en común. Dentro de él, cada k determina qué pares participan y Dₖ fija la escala."
+        ]
+      ],
+      "procedure": "Cargá x[n] e y[n] con sus índices de origen reales. Elegí el retardo y decidí si querés comparar las amplitudes crudas o sus variaciones alrededor de la media.",
+      "reading": "Compará el módulo, la fase y el signo del retardo de los picos. En general Rxy[k] puede ser compleja y asimétrica. El máximo normalizado puede superar uno con divisor N−|k|.",
+      "limits": "Usá muestras equiespaciadas. Un registro finito sólo estima la relación. Los retardos grandes tienen pocos pares; descontar una media estimada con el mismo registro puede introducir sesgo. Si ambos relojes se conocen deben ser compatibles. La normalización exige potencias positivas.",
+      "example": "x=[0,1,0] e y=[1,0,0] desde n=0. Usá N=3, k máximo 1 y sin restar medias. El pico tiene valor 1/3 en k=1."
+    },
+    {
+      "route": [
+        "random_correlation",
+        0
+      ],
+      "id": "matrix",
+      "title": "Matrices de covarianza y correlación",
+      "summary": "Estimá la covarianza y la correlación entre canales simultáneos.",
+      "when": {
+        "mode": "matrix"
+      },
+      "fields": {
+        "mode": "Cada registro seleccionado aporta un canal de la matriz.",
+        "select": "Elegí los canales por sus nombres. Deben representar observaciones simultáneas sobre índices compatibles.",
+        "sample": "Con dos o más observaciones, usá el divisor muestral N−1. Al desactivarlo se usa N."
+      },
+      "field_labels": {
+        "mode": "Modo",
+        "select": "Elegir registros del proyecto…",
+        "sample": "Dividir por N−1"
+      },
+      "diagram": "Canales y realizaciones",
+      "figure_sections": {
+        "Canales y realizaciones": "Canales y observaciones"
+      },
+      "references": "joint",
+      "blocks": [
+        [
+          "Relación matemática",
+          "C_ij = Sum((x_i[n]-mu_i)*conjugate(x_j[n]-mu_j), (n, n_1, n_2))/D\nrho_ij = C_ij/sqrt(C_ii*C_jj)"
+        ],
+        [
+          "Canales y observaciones",
+          "Cada canal ocupa una fila y columna de la matriz resultante. Cada índice común aporta una observación conjunta. μᵢ es la media del canal i en ese intervalo. D vale N o N−1."
+        ],
+        [
+          "Señales complejas",
+          "La covarianza conjuga el segundo factor. La pseudocovarianza usa el mismo producto sin conjugación. Una pseudocovarianza no nula señala una relación adicional entre las partes real e imaginaria."
+        ]
+      ],
+      "procedure": "Publicá o importá los registros del mismo experimento. Elegí la modalidad Matrices, seleccioná los canales y confirmá el divisor.",
+      "reading": "Las diagonales de C son varianzas. Leé el par de canales en el orden registrado. Un canal constante tiene varianza cero y su correlación normalizada aparece como N/D.",
+      "limits": "Sólo se usan observaciones de los índices comunes. Para interpretar la matriz como estimación poblacional, justificá el modelo de muestreo. Los canales pueden tener unidades diferentes.",
+      "example": "Elegí x=[1,2,3] e y=[2,4,6], ambos desde 0. Con N−1, C tiene filas [1,2] y [2,4]; todos los coeficientes normalizados son 1."
+    },
+    {
+      "route": [
+        "random_correlation",
+        0
+      ],
+      "id": "ensemble",
+      "title": "Momentos entre realizaciones",
+      "summary": "Compará un proceso aleatorio en dos instantes usando trayectorias independientes.",
+      "when": {
+        "mode": "ensemble"
+      },
+      "fields": {
+        "mode": "Cada registro representa una trayectoria, con el mismo eje y las mismas unidades que las otras.",
+        "select": "Elegí realizaciones independientes del mismo proceso. Deben coincidir los índices, el reloj, el inicio y las unidades cuando estén definidos.",
+        "first_offset": "Índice relativo al primer punto disponible. Cero elige la primera muestra de todas las trayectorias.",
+        "second_offset": "Desde 0 hasta N−1. Se resta la amplitud de la primera posición a la de la segunda en cada realización.",
+        "independent": "Confirmá que los registros se obtuvieron de ensayos independientes. Copiar o recortar varios tramos de una misma realización requiere justificar la independencia.",
+        "sample": "Usá R−1 con dos o más realizaciones para la covarianza y la varianza del incremento. Desactivado usa R."
+      },
+      "field_labels": {
+        "mode": "Modo",
+        "select": "Elegir registros del proyecto…",
+        "first_offset": "Primera posición desde el inicio",
+        "second_offset": "Segunda posición desde el inicio",
+        "independent": "Las trayectorias son realizaciones independientes",
+        "sample": "Dividir por R−1"
+      },
+      "diagram": "Canales y realizaciones",
+      "figure_sections": {
+        "Canales y realizaciones": "Realizaciones y posiciones"
+      },
+      "references": "joint",
+      "blocks": [
+        [
+          "Relación matemática",
+          "delta_r = x_r[n_2]-x_r[n_1]\nmu_delta = Sum(delta_r, (r, 1, R))/R"
+        ],
+        [
+          "Realizaciones y posiciones",
+          "Para estimar la media en un instante, promediá todas las trayectorias en la misma posición. Para medir un incremento, calculá primero la resta dentro de cada trayectoria y después sus estadísticas en conjunto."
+        ]
+      ],
+      "procedure": "Generá réplicas independientes o cargá realizaciones del mismo ensayo. Elegí dos posiciones y confirmá independencia y divisor.",
+      "reading": "Compará las medias, covarianza y varianza del incremento. Si los registros provienen del mismo modelo de proceso con procedencia registrada, el informe añade su referencia teórica. Las trayectorias cortas del ejemplo se proporcionan como datos de ensayo.",
+      "limits": "Los puntos se comparan sobre una rejilla compartida. La independencia requiere respaldo del experimento. El divisor R−1 exige al menos dos realizaciones.",
+      "example": "Usá [1,4], [2,4] y [3,7] en posiciones 0 y 1. Las diferencias son 3, 2 y 4; su media es 3 y su varianza muestral es 1."
+    }
+  ]
+}

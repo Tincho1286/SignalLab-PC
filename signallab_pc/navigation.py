@@ -14,7 +14,7 @@ MENUS['Operaciones']=[('Correlación continua algebraica','correlation_algebra',
 
 
 MENUS['Señales'].insert(1,('Generar ventanas','window_signal',0,None))
-MENUS['Señales'][2:2]=[('Energía algebraica por intervalo','expression_measures','interval',None),('Energía y potencia globales','expression_measures','global',None),('Energía y potencia periódicas','expression_measures','periodic',None)]
+MENUS['Señales'][2:2]=[('Energía y potencia globales','expression_measures','global',None),('Energía algebraica por intervalo','expression_measures','interval',None),('Energía y potencia periódicas','expression_measures','periodic',None)]
 
 MENUS['Señales aleatorias']=[('Generar ruido y realizaciones','random','generate',None),('Estadísticas e histograma','random','statistics','discrete')]
 

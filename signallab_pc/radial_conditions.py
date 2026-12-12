@@ -3,6 +3,18 @@ import sympy as sp
 from sympy.core.relational import Relational
 
 
+def inversion_radius(request):
+    if request.get('roc')!='radius':
+        return sp.S.One
+    from .symbolic import parse
+
+    source = request.get('radius','1')
+    radius = sp.simplify(source if isinstance(source,sp.Expr) else parse(source))
+    if radius.free_symbols or radius.is_positive is not True or radius.is_finite is not True:
+        raise ValueError('El radio de la ROC debe ser real, positivo y finito.')
+    return radius
+
+
 def simplify_radial(condition, coordinate):
     radius = sp.Dummy('radius', nonnegative=True)
     radial = condition.subs(sp.Abs(coordinate), radius)
@@ -29,3 +41,32 @@ def simplify_radial(condition, coordinate):
                                  for part in parts if part not in radial_parts))
 
     return reduce(radial).xreplace({radius: sp.Abs(coordinate)})
+
+
+def radius_interval(condition, coordinate):
+    """Return a single numerically bounded annulus on positive radii, if proved."""
+    radius = sp.Dummy('radius', real=True)
+    radial = condition.xreplace({sp.Abs(coordinate):radius})
+    if radial.free_symbols - {radius}:
+        return None
+    try:
+        domain = radial.as_set().intersect(sp.Interval.open(0,sp.oo))
+    except (TypeError, ValueError, NotImplementedError):
+        return None
+    return domain if isinstance(domain,sp.Interval) else None
+
+
+def inverse_selector(condition, coordinate):
+    interval = radius_interval(condition,coordinate)
+    if interval is None:
+        return None
+    if interval.end == sp.oo:
+        return {'mode':'right'}
+    if interval.start == 0:
+        return {'mode':'left'}
+    # The desktop selector uses decimal numbers. Check its actual decimal
+    # representation before offering it for a narrow annulus.
+    radius = float((interval.start+interval.end)/2)
+    if 0 < radius < float('inf') and interval.contains(sp.Rational(str(radius))) is sp.true:
+        return {'mode':'radius','radius':radius}
+    return None

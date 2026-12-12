@@ -9,6 +9,45 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class RFWorkbenchTests(DesktopSessionFixture):
+    def test_library_network_examples_use_the_packaged_touchstone_and_known_matrices(self):
+        from signallab_pc.guide_context import configured_guide
+        from signallab_pc.library_actions import apply_example
+        from signallab_pc.library_catalog import guided_example_records
+
+        window=self.window()
+        route=ROUTES['rf','network']
+        cases=[case for case in guided_example_records() if case['id'].startswith('red-atenuador-')]
+        self.assertEqual(len(cases),6)
+        for case in cases:
+            with self.subTest(example=case['id']):
+                apply_example(window,case)
+                page=window.pages[route]
+                panel=page.panel
+                self.assertEqual(configured_guide(route,page).operation.key,case['guide'])
+                previous=panel.active_result
+                window.calculate_active()
+                self.wait_for_calculation(window)
+                result=panel.active_result
+                self.assertIsNot(result,previous)
+                network=result.network
+                mode=case['form']['mode']
+                if mode=='convert':
+                    expected=np.array([[250,200],[200,250]])/3
+                    self.assertEqual(network.representation,'Z')
+                elif mode=='renormalize':
+                    expected=np.array([[-5,16],[16,-5]])/33
+                    assert_allclose(network.reference_ohm,75)
+                elif mode=='cascade':
+                    expected=np.array([[0,.25],[.25,0]])
+                elif mode=='terminate':
+                    expected=np.zeros((1,1))
+                else:
+                    expected=np.array([[0,.5],[.5,0]])
+                assert_allclose(network.values,np.broadcast_to(expected,network.values.shape),atol=1e-12)
+                if mode=='interpolate':
+                    assert_allclose(network.frequencies_hz,[99998500,100000500])
+        self.warning.assert_not_called()
+
     def panel(self,window,task):
         route=ROUTES['rf',task]
         window.open_tool(route)
@@ -191,6 +230,82 @@ class RFWorkbenchTests(DesktopSessionFixture):
         curve,=panel.figure.axes[0].lines
         self.assertEqual(len(curve.get_xdata()),5)
 
+    def test_library_line_examples_match_transmission_and_circuit_equations(self):
+        from signallab_pc.guide_context import configured_guide, field_in_focus
+        from signallab_pc.library_actions import apply_example
+        from signallab_pc.library_catalog import guided_example_records
+
+        def transform_line(load, impedance, phase):
+            cosine, sine = np.cos(phase), np.sin(phase)
+            return (load*cosine + 1j*impedance*sine)/(cosine + 1j*load*sine/impedance)
+
+        window = self.window()
+        route = ROUTES['rf','line']
+        cases = [item for item in guided_example_records() if item['id'].startswith('rf-line-')]
+        self.assertEqual(len(cases),10)
+        for example in cases:
+            with self.subTest(case=example['id']):
+                apply_example(window,example)
+                page = window.pages[route]
+                panel = page.panel
+                guide = configured_guide(route,page).operation
+                self.assertEqual(guide.key,example['guide'])
+                self.assertEqual(field_in_focus(page,panel.editors['load'],guide),guide.field_labels['load'])
+                previous = panel.active_result
+                window.calculate_active()
+                self.wait_for_calculation(window)
+                self.assertIsNot(panel.active_result,previous)
+                self.assertTrue(panel.canvas._signallab_has_plot_result)
+                request = panel.active_result.request
+                data = panel.active_result.data
+                mode = example['form']['mode']
+                self.assertEqual(request.operation,mode)
+                if mode == 'line':
+                    assert_allclose(abs(data.input_reference_reflection),32/132)
+                    assert_allclose(data.input_reference_vswr,82/50)
+                    assert_allclose(data.intrinsic_loss_db,0)
+                elif mode == 'rlgc':
+                    assert_allclose(data.phase_velocity_m_s,2e8)
+                    assert_allclose(data.characteristic_ohm,50)
+                    assert_allclose(data.input_reference_vswr,1)
+                elif mode == 'match':
+                    for design,response in zip(data['designs'],data['responses'],strict=True):
+                        center = response.network.frequencies_hz.tolist().index(1e9)
+                        assert_allclose(response.input_impedance_ohm[center],50,atol=1e-12)
+                        assert_allclose(response.delivered_power_fraction[center],1,atol=1e-12)
+                        parts = dict(design.elements)
+                        if design.method == 'quarter_wave':
+                            self.assertAlmostEqual(parts['line_ohm'],np.sqrt(5000))
+                            self.assertAlmostEqual(parts['line_m'],.8*299792458/4e9)
+                        if design.method == 'l' and design is data['designs'][0]:
+                            self.assertAlmostEqual(parts['series_L_H']*2*np.pi*1e9,50)
+                            self.assertAlmostEqual(parts['shunt_C_F']*2*np.pi*1e9,.01)
+                else:
+                    f, values = data.frequencies_hz, data.values[:,None]
+                    method = example['form']['method']
+                    if method == 'quarter_wave':
+                        zin = transform_line(values,np.sqrt(5000),np.pi*f/2e9)
+                    elif method == 'l':
+                        omega = 2*np.pi*f
+                        zin = 1/(.01 + 1j*.01*f/1e9) + 1j*omega*values
+                    else:
+                        beta = 2*np.pi*f/(.8*299792458)
+                        # At the first solution the line rotates Γ by arg(-1/9+j√8/9).
+                        theta = np.angle(complex(-1,np.sqrt(8)))
+                        length = (2*np.pi-theta)*.8*299792458/(4*np.pi*1e9)
+                        if example['form']['stub'] == 'open':
+                            line_input = transform_line(100,50,beta*length)
+                            stub_admittance = 1j*np.tan(beta*values)/50
+                        else:
+                            line_input = transform_line(100,50,beta*values)
+                            normalized_y = (1-complex(-1,np.sqrt(8))/9)/(1+complex(-1,np.sqrt(8))/9)
+                            beta_length = np.arctan2(1,normalized_y.imag) % np.pi
+                            stub_admittance = -1j/np.tan(beta_length*f/1e9)/50
+                        zin = 1/(1/line_input+stub_admittance)
+                    assert_allclose(data.reflection,(zin-50)/(zin+50),atol=2e-14)
+                    assert_allclose(data.delivered_power_fraction,1-abs(data.reflection)**2,atol=2e-14)
+        self.warning.assert_not_called()
+
     def test_zoom_preserves_origin_and_bessel_control_is_contextual(self):
         window=self.window()
         panel=self.panel(window,'spectral')
@@ -213,6 +328,73 @@ class RFWorkbenchTests(DesktopSessionFixture):
         designer.calculate()
         self.wait_for_calculation(window)
         self.assertIn('Bessel',designer.report.toPlainText())
+
+    def test_library_spectral_cases_preserve_origin_window_and_contour(self):
+        from signallab_pc.guide_context import configured_guide, field_in_focus
+        from signallab_pc.library_actions import apply_example
+        from signallab_pc.library_catalog import guided_example_records
+
+        route=ROUTES['rf','spectral']
+        window=self.window()
+        cases=[item for item in guided_example_records() if item['id'].startswith('espectro-rf-')]
+        self.assertEqual(len(cases),13)
+        time=np.arange(9)
+        phase=np.pi*time/4
+        hann=.5-.5*np.cos(phase)
+        tapers={
+            'hann':hann, 'hamming':.54-.46*np.cos(phase),
+            'blackman':.42-.5*np.cos(phase)+.08*np.cos(2*phase),
+            'bartlett':1-np.abs(time-4)/4,
+            'kaiser':np.i0(4*np.sqrt(1-((time-4)/4)**2))/np.i0(4),
+            'tukey':hann,
+            'flattop':sum(coefficient*np.cos(order*phase) for order,coefficient in enumerate(
+                (.21557895,-.41663158,.277263158,-.083578947,.006947368))),
+            'nuttall':sum(coefficient*np.cos(order*phase) for order,coefficient in enumerate(
+                (.3635819,-.4891775,.1365995,-.0106411))),
+        }
+        half_band=2/9
+        concentration=2*half_band*np.sinc(2*half_band*(time[:,None]-time))
+        taper=np.linalg.eigh(concentration)[1][:,-1]
+        tapers['dpss']=taper/taper[4]
+        argument=np.cosh(np.arccosh(1000)/8)*np.cos(np.pi*time/9)
+        response=np.polynomial.chebyshev.chebval(argument,[0]*8+[1])
+        coeffs=np.array([sum(response*np.cos(2*np.pi*time*k/9)) for k in range(5)])
+        tapers['chebwin']=np.r_[coeffs[1:][::-1],coeffs]/coeffs[0]
+        for example in cases:
+            with self.subTest(example=example['id']):
+                apply_example(window,example)
+                page=window.pages[route]
+                panel=getattr(page,'panel',page)
+                guide=configured_guide(route,page).operation
+                self.assertEqual(guide.key,example['guide'])
+                self.assertEqual(field_in_focus(page,panel.source.origin,guide),guide.field_labels['origin'])
+                self.assertEqual(field_in_focus(page,panel.editors['count'],guide),guide.field_labels['count'])
+                previous=panel.active_result
+                window.calculate_active()
+                self.wait_for_calculation(window)
+                result=panel.active_result
+                self.assertIsNot(previous,result)
+                form=example['form']
+                if form['mode']=='czt':
+                    k=np.arange(5)
+                    radii=2*1.25**k if form['angle_step_rad'] else np.ones(5)
+                    angle=k*np.pi/4 if form['angle_step_rad'] else k*2*np.pi/5
+                    points=radii*np.exp(1j*angle)
+                    assert_allclose(result.data.z,points,atol=1e-12)
+                    assert_allclose(result.signal.values,points+2,atol=1e-12)
+                elif form['window']=='boxcar':
+                    delta=2*np.pi*result.signal.axis/9600-.33*np.pi
+                    expected=np.exp(-1j*np.outer(delta,time-4)).sum(axis=1)
+                    assert_allclose(result.signal.values,expected,atol=1e-12)
+                    self.assertAlmostEqual(result.data.nominal_dft_spacing,9600/9)
+                    peak,=result.data.peaks
+                    self.assertAlmostEqual(peak.refined_frequency,1584.)
+                    self.assertAlmostEqual(peak.amplitude,1.)
+                    assert_allclose(result.data.dft_bins,[0,9600/9,2*9600/9])
+                else:
+                    first,second=tapers[form['window']][4:6]
+                    assert_allclose(result.signal.values,first+second*np.exp(-1j*result.signal.axis),atol=1e-12)
+        self.warning.assert_not_called()
 
     def test_library_has_context_for_every_rf_tool(self):
         from PySide6.QtCore import QUrl
@@ -282,6 +464,70 @@ class RFWorkbenchTests(DesktopSessionFixture):
         self.assertTrue((self.path/'rf'/'monte-carlo.json').is_file())
         saved=window.project.get(panel.active_record)
         self.assertEqual(len(saved['replicate_summaries']),8)
+
+    def test_library_link_cases_follow_physical_reference_levels(self):
+        from math import erf, log10, pi, sqrt
+        from signallab_pc.guide_context import configured_guide, field_in_focus
+        from signallab_pc.library_actions import apply_example
+        from signallab_pc.library_catalog import guided_example_records
+
+        window=self.window()
+        route=ROUTES['rf','link']
+        cases=[item for item in guided_example_records() if item['id'].startswith('rf-link-')]
+        self.assertEqual(len(cases),9)
+        thermal=30+10*log10(1.380649e-23*290*1e6)
+        path=20*log10(4*pi*100*1e9/299792458)
+        margin=-path-(thermal+3+10)
+        for example in cases:
+            with self.subTest(example=example['id']):
+                apply_example(window,example)
+                page=window.pages[route]
+                panel=getattr(page,'panel',page)
+                guide=configured_guide(route,page).operation
+                self.assertEqual(guide.key,example['guide'])
+                self.assertEqual(field_in_focus(page,panel.mode,guide),guide.field_labels['mode'])
+                form=example['form']
+                mode=form['mode']
+                folder=self.path/guide.key
+                if mode=='link_campaign':
+                    panel.editors['directory'].setText(str(folder))
+                previous=panel.active_result
+                window.calculate_active()
+                self.wait_for_calculation(window)
+                self.assertIsNot(panel.active_result,previous)
+                self.assertEqual(panel.active_result.request.operation,mode)
+                data=panel.active_result.data
+                self.assertTrue(panel.canvas._signallab_has_plot_result)
+                if mode=='link':
+                    self.assertAlmostEqual(data.path_loss_db,path)
+                    self.assertAlmostEqual(data.received_at_antenna_dbm,-path)
+                    self.assertAlmostEqual(data.receiver_output_dbm,-path+15)
+                    self.assertAlmostEqual(data.margin_db,margin)
+                elif mode=='noise':
+                    self.assertAlmostEqual(data.noise_figure_db,6)
+                    self.assertAlmostEqual(data.input_noise_dbm,thermal+6)
+                    self.assertAlmostEqual(data.output_noise_dbm,thermal+18)
+                    self.assertAlmostEqual(data.sensitivity_dbm,thermal+16)
+                elif mode=='noise_sweep':
+                    assert_allclose([row.sensitivity_dbm for row in data['noise']], thermal+10+np.array([1,3,6]))
+                elif mode=='device':
+                    self.assertIn(form['calibration'],panel.active_result.request.parameters)
+                    self.assertAlmostEqual(data.iip3_dbm,0)
+                    self.assertAlmostEqual(data.fundamental_per_tone_dbm,-15+20*log10(1-(2*form['tones']-1)*.001))
+                    self.assertAlmostEqual(data.third_harmonic_dbm,-75-20*log10(3))
+                    if form['tones']==2:
+                        self.assertAlmostEqual(data.im3_per_product_dbm,-75)
+                    else:
+                        self.assertIsNone(data.im3_per_product_dbm)
+                else:
+                    self.assertTrue((folder/'monte-carlo.json').is_file())
+                    nominal=0 if form['metric']=='probability' else margin
+                    scenario,=data.spec.scenarios
+                    self.assertAlmostEqual(scenario.distribution.parameters['std'],sqrt(5))
+                    self.assertAlmostEqual(scenario.distribution.parameters['mean'],nominal)
+                    reference=.5*(1+erf(nominal/sqrt(10))) if form['metric']=='probability' else nominal
+                    self.assertAlmostEqual(data.report['summaries'][0]['theory']['value'],reference)
+        self.warning.assert_not_called()
 
     def test_noise_device_and_link_views_make_plots_available(self):
         window=self.window()

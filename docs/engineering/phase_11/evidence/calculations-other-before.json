@@ -1,0 +1,4509 @@
+{
+  "source": {
+    "commit": "373001b1033278bda046c624c62e743dea3cbe28",
+    "patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "untracked_source": {}
+  },
+  "backend": "offscreen",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "python": "3.14.10",
+  "scope": "Desktop execution and publication smoke audit; individual mathematical oracles remain required.",
+  "counts": {
+    "records-delivered": 93,
+    "rejected": 19,
+    "internal": 1
+  },
+  "cases": [
+    {
+      "route": [
+        "basic",
+        "generate"
+      ],
+      "case": "defaults",
+      "open_ms": 530.73,
+      "calculate_ms": 313.98,
+      "largest_gap_ms": 278.01,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Entrada: Entrada x[n]",
+          "parents": 0,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Crear una señal",
+          "parents": 1,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "window_signal",
+        0
+      ],
+      "case": "defaults",
+      "open_ms": 166.23,
+      "calculate_ms": 447.93,
+      "largest_gap_ms": 422.39,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "Ventana Hamming · L=51",
+          "operation": "Generación de ventana",
+          "parents": 0,
+          "samples": 51,
+          "origin": 0,
+          "step": 1,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "calculation",
+          "title": "Ventana Hamming · L=51 · definición",
+          "operation": "Informe de ventana",
+          "parents": 1
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "signal_editor",
+        0
+      ],
+      "case": "defaults",
+      "open_ms": 365.94,
+      "calculate_ms": 14.57,
+      "largest_gap_ms": 14.57,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Entrada: Señal para editar",
+          "parents": 0,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "basic",
+        "shift"
+      ],
+      "case": "defaults",
+      "open_ms": 305.51,
+      "calculate_ms": 222.25,
+      "largest_gap_ms": 210.04,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Entrada: Señal x[n]",
+          "parents": 0,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Desplazar señal",
+          "parents": 1,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "basic",
+        "reverse"
+      ],
+      "case": "defaults",
+      "open_ms": 318.36,
+      "calculate_ms": 370.86,
+      "largest_gap_ms": 358.53,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Entrada: Señal x[n]",
+          "parents": 0,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "x[-n]",
+          "operation": "Invertir señal",
+          "parents": 1,
+          "samples": 64,
+          "origin": -63,
+          "step": 1,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "basic",
+        "scale"
+      ],
+      "case": "defaults",
+      "open_ms": 305.83,
+      "calculate_ms": 250.34,
+      "largest_gap_ms": 250.33,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Entrada: Señal x[n]",
+          "parents": 0,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Ajustar amplitud",
+          "parents": 1,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "basic",
+        "parity"
+      ],
+      "case": "defaults",
+      "open_ms": 310.32,
+      "calculate_ms": 371.3,
+      "largest_gap_ms": 371.29,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Entrada: Señal x[n]",
+          "parents": 0,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "x_par",
+          "operation": "Obtener partes par e impar",
+          "parents": 1,
+          "samples": 127,
+          "origin": -63,
+          "step": 1,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "x_impar",
+          "operation": "Obtener partes par e impar",
+          "parents": 1,
+          "samples": 127,
+          "origin": -63,
+          "step": 1,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "basic",
+        "sum"
+      ],
+      "case": "defaults",
+      "open_ms": 504.49,
+      "calculate_ms": 216.31,
+      "largest_gap_ms": 198.91,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Entrada: Primera señal x[n]",
+          "parents": 0,
+          "samples": 33,
+          "origin": -16,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Entrada: Segunda señal v[n]",
+          "parents": 0,
+          "samples": 33,
+          "origin": -16,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "x+x",
+          "operation": "Suma de señales",
+          "parents": 2,
+          "samples": 33,
+          "origin": -16,
+          "step": 1,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "calculation",
+          "title": "Fórmula · x+x",
+          "operation": "Suma de señales",
+          "parents": 1
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "time_transform",
+        0
+      ],
+      "case": "defaults",
+      "open_ms": 317.29,
+      "calculate_ms": 187.21,
+      "largest_gap_ms": 169.24,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "x(t)",
+          "operation": "Entrada: Señal x(t)",
+          "parents": 0,
+          "samples": 64,
+          "origin": 0.0,
+          "step": 0.01,
+          "domain": "continuous",
+          "units": "s",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Señal transformada y(t)",
+          "operation": "Transformación afín",
+          "parents": 1,
+          "samples": 64,
+          "origin": 0.0,
+          "step": 0.01,
+          "domain": "continuous",
+          "units": "s",
+          "sample_rate": 100.0
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "time_transform",
+        1
+      ],
+      "case": "defaults",
+      "open_ms": 284.19,
+      "calculate_ms": 128.06,
+      "largest_gap_ms": 128.05,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "x(t)",
+          "operation": "Entrada: Señal x(t)",
+          "parents": 0,
+          "samples": 64,
+          "origin": 0.0,
+          "step": 0.01,
+          "domain": "continuous",
+          "units": "s",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Señal transformada y(t)",
+          "operation": "Desplazar señal",
+          "parents": 1,
+          "samples": 64,
+          "origin": 0.0,
+          "step": 0.01,
+          "domain": "continuous",
+          "units": "s",
+          "sample_rate": 100.0
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "time_transform",
+        2
+      ],
+      "case": "defaults",
+      "open_ms": 311.99,
+      "calculate_ms": 124.07,
+      "largest_gap_ms": 113.08,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "x(t)",
+          "operation": "Entrada: Señal x(t)",
+          "parents": 0,
+          "samples": 64,
+          "origin": 0.0,
+          "step": 0.01,
+          "domain": "continuous",
+          "units": "s",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Señal transformada y(t)",
+          "operation": "Invertir señal",
+          "parents": 1,
+          "samples": 64,
+          "origin": -0.63,
+          "step": 0.01,
+          "domain": "continuous",
+          "units": "s",
+          "sample_rate": 100.0
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "time_transform",
+        3
+      ],
+      "case": "defaults",
+      "open_ms": 275.62,
+      "calculate_ms": 117.25,
+      "largest_gap_ms": 117.24,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "x(t)",
+          "operation": "Entrada: Señal x(t)",
+          "parents": 0,
+          "samples": 64,
+          "origin": 0.0,
+          "step": 0.01,
+          "domain": "continuous",
+          "units": "s",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Señal transformada y(t)",
+          "operation": "Ajustar amplitud",
+          "parents": 1,
+          "samples": 64,
+          "origin": 0.0,
+          "step": 0.01,
+          "domain": "continuous",
+          "units": "s",
+          "sample_rate": 100.0
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "time_transform",
+        4
+      ],
+      "case": "defaults",
+      "open_ms": 303.27,
+      "calculate_ms": 456.55,
+      "largest_gap_ms": 445.81,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "x(t)",
+          "operation": "Entrada: Señal x(t)",
+          "parents": 0,
+          "samples": 64,
+          "origin": 0.0,
+          "step": 0.01,
+          "domain": "continuous",
+          "units": "s",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "x(t) · par",
+          "operation": "Obtener partes par e impar",
+          "parents": 1,
+          "samples": 127,
+          "origin": -0.63,
+          "step": 0.01,
+          "domain": "continuous",
+          "units": "s",
+          "sample_rate": 100.0
+        },
+        {
+          "kind": "signal",
+          "title": "x(t) · impar",
+          "operation": "Obtener partes par e impar",
+          "parents": 1,
+          "samples": 127,
+          "origin": -0.63,
+          "step": 0.01,
+          "domain": "continuous",
+          "units": "s",
+          "sample_rate": 100.0
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "basic",
+        "measures"
+      ],
+      "case": "defaults",
+      "open_ms": 357.98,
+      "calculate_ms": 336.59,
+      "largest_gap_ms": 317.71,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Entrada: Entrada x[n]",
+          "parents": 0,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "x · intervalo",
+          "operation": "Medidas de registro: x · intervalo",
+          "parents": 1,
+          "samples": 64,
+          "origin": 0,
+          "step": 1,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Componente continua · x",
+          "operation": "Medidas de registro: Componente continua · x",
+          "parents": 1,
+          "samples": 64,
+          "origin": 0,
+          "step": 1,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Componente alterna · x",
+          "operation": "Medidas de registro: Componente alterna · x",
+          "parents": 1,
+          "samples": 64,
+          "origin": 0,
+          "step": 1,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Fracción de energía acumulada",
+          "operation": "Medidas de registro: Fracción de energía acumulada",
+          "parents": 1,
+          "samples": 64,
+          "origin": 0,
+          "step": 1,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "calculation",
+          "title": "Medidas del registro",
+          "operation": "Medir un registro",
+          "parents": 5
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "expression_measures",
+        "interval"
+      ],
+      "case": "defaults",
+      "open_ms": 292.88,
+      "calculate_ms": 2061.81,
+      "largest_gap_ms": 95.84,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Energía y potencia · exp(-abs(t))",
+          "operation": "Medidas algebraicas de señal",
+          "parents": 0
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "expression_measures",
+        "global"
+      ],
+      "case": "defaults",
+      "open_ms": 259.45,
+      "calculate_ms": 1844.76,
+      "largest_gap_ms": 17.73,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Energía y potencia · exp(-abs(t))",
+          "operation": "Medidas algebraicas de señal",
+          "parents": 0
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "expression_measures",
+        "periodic"
+      ],
+      "case": "defaults",
+      "open_ms": 462.56,
+      "calculate_ms": 1917.57,
+      "largest_gap_ms": 61.62,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Energía y potencia · sin(t)",
+          "operation": "Medidas algebraicas de señal",
+          "parents": 0
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "system_analysis",
+        0
+      ],
+      "case": "defaults",
+      "open_ms": 491.97,
+      "calculate_ms": 1864.44,
+      "largest_gap_ms": 115.26,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Definición algebraica del sistema",
+          "operation": "Análisis numérico y algebraico",
+          "parents": 0
+        },
+        {
+          "kind": "system",
+          "title": "Sistema analizado",
+          "operation": "Aproximación numérica de la definición",
+          "parents": 1,
+          "domain": "analog",
+          "numerator": 1,
+          "denominator": 2
+        },
+        {
+          "kind": "calculation",
+          "title": "Análisis numérico y algebraico",
+          "operation": "Análisis numérico y algebraico",
+          "parents": 2
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "systems",
+        9
+      ],
+      "case": "defaults",
+      "open_ms": 749.07,
+      "calculate_ms": 2154.9,
+      "largest_gap_ms": 326.31,
+      "records": [
+        {
+          "kind": "system",
+          "title": "Sistema de respuesta temporal",
+          "operation": "Definición local de respuesta temporal",
+          "parents": 0,
+          "domain": "analog",
+          "numerator": 1,
+          "denominator": 2
+        },
+        {
+          "kind": "signal",
+          "title": "Entrada escalón",
+          "operation": "Entrada usada de respuesta temporal",
+          "parents": 0,
+          "samples": 501,
+          "origin": 0.0,
+          "step": 0.02,
+          "domain": "continuous",
+          "units": "s",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Respuesta al escalón",
+          "operation": "Respuesta al escalón",
+          "parents": 2,
+          "samples": 501,
+          "origin": 0.0,
+          "step": 0.02,
+          "domain": "continuous",
+          "units": "s",
+          "sample_rate": null
+        },
+        {
+          "kind": "calculation",
+          "title": "Expresión temporal · Respuesta al escalón",
+          "operation": "Respuesta al escalón",
+          "parents": 2
+        },
+        {
+          "kind": "calculation",
+          "title": "Medidas del escalón",
+          "operation": "Medidas del escalón",
+          "parents": 4
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "interconnection",
+        0
+      ],
+      "case": "defaults",
+      "open_ms": 384.98,
+      "calculate_ms": 40.52,
+      "largest_gap_ms": 36.04,
+      "records": [
+        {
+          "kind": "system",
+          "title": "H1",
+          "operation": "Definición local de H1",
+          "parents": 0,
+          "domain": "analog",
+          "numerator": 1,
+          "denominator": 2
+        },
+        {
+          "kind": "system",
+          "title": "H2",
+          "operation": "Definición local de H2",
+          "parents": 0,
+          "domain": "analog",
+          "numerator": 1,
+          "denominator": 2
+        },
+        {
+          "kind": "system",
+          "title": "Cascada H₁·H₂",
+          "operation": "Cascada H₁·H₂",
+          "parents": 2,
+          "domain": "analog",
+          "numerator": 1,
+          "denominator": 3
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "multirate_cascade",
+        0
+      ],
+      "case": "defaults",
+      "open_ms": 145.46,
+      "calculate_ms": 5.39,
+      "largest_gap_ms": 5.39,
+      "input_issue": "Cargá un modelo discreto para cada etapa.",
+      "records": [],
+      "outcome": "rejected",
+      "alerts": []
+    },
+    {
+      "route": [
+        "basic",
+        "convolve"
+      ],
+      "case": "defaults",
+      "open_ms": 412.96,
+      "calculate_ms": 359.72,
+      "largest_gap_ms": 327.17,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Entrada: Entrada x[n]",
+          "parents": 0,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Entrada: Entrada h[n]",
+          "parents": 0,
+          "samples": 3,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "x*x",
+          "operation": "Convolución lineal",
+          "parents": 2,
+          "samples": 66,
+          "origin": 0,
+          "step": 1,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "calculation",
+          "title": "Fórmula · x*x",
+          "operation": "Convolución lineal",
+          "parents": 1
+        },
+        {
+          "kind": "calculation",
+          "title": "Convolución lineal",
+          "operation": "Convolución lineal",
+          "parents": 4
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "basic",
+        "circular"
+      ],
+      "case": "defaults",
+      "open_ms": 305.42,
+      "calculate_ms": 574.38,
+      "largest_gap_ms": 574.37,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Entrada: Entrada x[n]",
+          "parents": 0,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Entrada: Entrada h[n]",
+          "parents": 0,
+          "samples": 3,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "x*cx",
+          "operation": "Convolución circular",
+          "parents": 2,
+          "samples": 64,
+          "origin": 0,
+          "step": 1,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "calculation",
+          "title": "Fórmula · x*cx",
+          "operation": "Convolución circular",
+          "parents": 1
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "dsp_extensions",
+        "blocks"
+      ],
+      "case": "defaults",
+      "open_ms": 387.09,
+      "calculate_ms": 237.85,
+      "largest_gap_ms": 237.84,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Entrada: Entrada x[n]",
+          "parents": 0,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Entrada: Respuesta al impulso h[n]",
+          "parents": 0,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Convolución por solapamiento-suma",
+          "operation": "Convolución por solapamiento-suma",
+          "parents": 2,
+          "samples": 127,
+          "origin": 0,
+          "step": 1,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "calculation",
+          "title": "Fórmula · Convolución por solapamiento-suma",
+          "operation": "Convolución por solapamiento-suma",
+          "parents": 1
+        },
+        {
+          "kind": "calculation",
+          "title": "Cálculo",
+          "operation": "Convolución por bloques",
+          "parents": 4
+        },
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Convolución por bloques",
+          "parents": 3,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Convolución por bloques",
+          "parents": 4,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Convolución por solapamiento-suma",
+          "operation": "Convolución por bloques",
+          "parents": 5,
+          "samples": 127,
+          "origin": 0,
+          "step": 1,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "basic",
+        "continuous_convolve"
+      ],
+      "case": "defaults",
+      "open_ms": 338.31,
+      "calculate_ms": 143.52,
+      "largest_gap_ms": 143.51,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "x(t)",
+          "operation": "Entrada: Entrada x(t)",
+          "parents": 0,
+          "samples": 64,
+          "origin": 0.0,
+          "step": 0.01,
+          "domain": "continuous",
+          "units": "s",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "x(t)",
+          "operation": "Entrada: Entrada h(t)",
+          "parents": 0,
+          "samples": 3,
+          "origin": 0.0,
+          "step": 0.01,
+          "domain": "continuous",
+          "units": "s",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "x(t) * x(t)",
+          "operation": "Convolución continua",
+          "parents": 2,
+          "samples": 66,
+          "origin": 0.0,
+          "step": 0.01,
+          "domain": "continuous",
+          "units": "s",
+          "sample_rate": null
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "convolution_algebra",
+        0
+      ],
+      "case": "defaults",
+      "open_ms": 234.94,
+      "calculate_ms": 3647.24,
+      "largest_gap_ms": 123.95,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Convolución algebraica",
+          "operation": "continuous_convolution",
+          "parents": 0
+        },
+        {
+          "kind": "signal",
+          "title": "Convolución algebraica · gráfico",
+          "operation": "continuous_convolution",
+          "parents": 1,
+          "samples": 1001,
+          "origin": -1.0,
+          "step": 0.01,
+          "domain": "continuous",
+          "units": "s",
+          "sample_rate": null
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "correlation",
+        0
+      ],
+      "case": "defaults",
+      "open_ms": 323.62,
+      "calculate_ms": 258.22,
+      "largest_gap_ms": 246.16,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Entrada: Entrada x[n]",
+          "parents": 0,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "r_xx",
+          "operation": "Correlación discreta",
+          "parents": 1,
+          "samples": 127,
+          "origin": -63,
+          "step": 1,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "calculation",
+          "title": "Fórmula · r_xx",
+          "operation": "Correlación discreta",
+          "parents": 1
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "correlation",
+        1
+      ],
+      "case": "defaults",
+      "open_ms": 278.43,
+      "calculate_ms": 154.11,
+      "largest_gap_ms": 142.17,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "x(t)",
+          "operation": "Entrada: Entrada x(t)",
+          "parents": 0,
+          "samples": 64,
+          "origin": 0.0,
+          "step": 0.01,
+          "domain": "continuous",
+          "units": "s",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "r(x(t),x(t))",
+          "operation": "Correlación continua",
+          "parents": 1,
+          "samples": 127,
+          "origin": -0.63,
+          "step": 0.01,
+          "domain": "continuous",
+          "units": "s",
+          "sample_rate": null
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "correlation_algebra",
+        0
+      ],
+      "case": "defaults",
+      "open_ms": 265.51,
+      "calculate_ms": 4009.86,
+      "largest_gap_ms": 137.94,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Correlación algebraica",
+          "operation": "continuous_correlation",
+          "parents": 0
+        },
+        {
+          "kind": "signal",
+          "title": "Correlación algebraica · gráfico",
+          "operation": "continuous_correlation",
+          "parents": 1,
+          "samples": 1001,
+          "origin": -5.0,
+          "step": 0.01,
+          "domain": "continuous",
+          "units": "s",
+          "sample_rate": null
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "state_space",
+        "analysis"
+      ],
+      "case": "defaults",
+      "open_ms": 401.65,
+      "calculate_ms": 118.5,
+      "largest_gap_ms": 103.05,
+      "records": [
+        {
+          "kind": "state_space",
+          "title": "Sistema de estados",
+          "operation": "Modelo de entrada",
+          "parents": 0,
+          "states": 2,
+          "inputs": 1,
+          "outputs": 2
+        },
+        {
+          "kind": "calculation",
+          "title": "Análisis de estados",
+          "operation": "Análisis de estados",
+          "parents": 1
+        },
+        {
+          "kind": "calculation",
+          "title": "Estructura y estabilidad del modelo",
+          "operation": "Informe de estados",
+          "parents": 2
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "state_space",
+        "simulation"
+      ],
+      "case": "defaults",
+      "open_ms": 376.18,
+      "calculate_ms": 170.69,
+      "largest_gap_ms": 138.92,
+      "records": [
+        {
+          "kind": "state_space",
+          "title": "Sistema de estados",
+          "operation": "Modelo para simulación",
+          "parents": 0,
+          "states": 2,
+          "inputs": 1,
+          "outputs": 2
+        },
+        {
+          "kind": "signal",
+          "title": "x(t)",
+          "operation": "Entrada de la simulación",
+          "parents": 0,
+          "samples": 501,
+          "origin": 0.0,
+          "step": 0.01,
+          "domain": "continuous",
+          "units": "s",
+          "sample_rate": null
+        },
+        {
+          "kind": "state_space",
+          "title": "Sistema de estados discreto",
+          "operation": "Realización ZOH de estados",
+          "parents": 1,
+          "states": 2,
+          "inputs": 1,
+          "outputs": 2
+        },
+        {
+          "kind": "calculation",
+          "title": "Simulación de estados",
+          "operation": "Simulación MIMO",
+          "parents": 3
+        },
+        {
+          "kind": "signal",
+          "title": "y1",
+          "operation": "Trayectoria de simulación",
+          "parents": 1,
+          "samples": 501,
+          "origin": 0.0,
+          "step": 0.01,
+          "domain": "continuous",
+          "units": "s",
+          "sample_rate": 100.0
+        },
+        {
+          "kind": "signal",
+          "title": "y2",
+          "operation": "Trayectoria de simulación",
+          "parents": 1,
+          "samples": 501,
+          "origin": 0.0,
+          "step": 0.01,
+          "domain": "continuous",
+          "units": "s",
+          "sample_rate": 100.0
+        },
+        {
+          "kind": "signal",
+          "title": "x1",
+          "operation": "Trayectoria de simulación",
+          "parents": 1,
+          "samples": 501,
+          "origin": 0.0,
+          "step": 0.01,
+          "domain": "continuous",
+          "units": "s",
+          "sample_rate": 100.0
+        },
+        {
+          "kind": "signal",
+          "title": "x2",
+          "operation": "Trayectoria de simulación",
+          "parents": 1,
+          "samples": 501,
+          "origin": 0.0,
+          "step": 0.01,
+          "domain": "continuous",
+          "units": "s",
+          "sample_rate": 100.0
+        },
+        {
+          "kind": "signal",
+          "title": "u1",
+          "operation": "Trayectoria de simulación",
+          "parents": 1,
+          "samples": 501,
+          "origin": 0.0,
+          "step": 0.01,
+          "domain": "continuous",
+          "units": "s",
+          "sample_rate": 100.0
+        },
+        {
+          "kind": "calculation",
+          "title": "Informe de simulación de estados",
+          "operation": "Simulación MIMO",
+          "parents": 6
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "state_space",
+        "frequency"
+      ],
+      "case": "defaults",
+      "open_ms": 247.94,
+      "calculate_ms": 223.28,
+      "largest_gap_ms": 151.34,
+      "records": [
+        {
+          "kind": "state_space",
+          "title": "Sistema de estados",
+          "operation": "Modelo para respuesta MIMO",
+          "parents": 0,
+          "states": 2,
+          "inputs": 1,
+          "outputs": 2
+        },
+        {
+          "kind": "signal",
+          "title": "H1,1",
+          "operation": "Respuesta de canal MIMO",
+          "parents": 1,
+          "samples": 501,
+          "origin": 0.0,
+          "step": 0.02,
+          "domain": "frequency",
+          "units": "rad/s",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "H2,1",
+          "operation": "Respuesta de canal MIMO",
+          "parents": 1,
+          "samples": 501,
+          "origin": 0.0,
+          "step": 0.02,
+          "domain": "frequency",
+          "units": "rad/s",
+          "sample_rate": null
+        },
+        {
+          "kind": "calculation",
+          "title": "Ganancias por valores singulares",
+          "operation": "Respuesta MIMO",
+          "parents": 3
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "state_space",
+        "discretize"
+      ],
+      "case": "defaults",
+      "open_ms": 226.97,
+      "calculate_ms": 34.55,
+      "largest_gap_ms": 34.54,
+      "records": [
+        {
+          "kind": "state_space",
+          "title": "Sistema de estados",
+          "operation": "Modelo de entrada",
+          "parents": 0,
+          "states": 2,
+          "inputs": 1,
+          "outputs": 2
+        },
+        {
+          "kind": "state_space",
+          "title": "Sistema de estados discreto",
+          "operation": "Discretización zoh",
+          "parents": 1,
+          "states": 2,
+          "inputs": 1,
+          "outputs": 2
+        },
+        {
+          "kind": "calculation",
+          "title": "Discretización zoh",
+          "operation": "Discretización zoh",
+          "parents": 2
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "state_space",
+        "transfer"
+      ],
+      "case": "defaults",
+      "open_ms": 227.23,
+      "calculate_ms": 32.27,
+      "largest_gap_ms": 14.59,
+      "records": [
+        {
+          "kind": "state_space",
+          "title": "Sistema de estados",
+          "operation": "Modelo de entrada: transfer",
+          "parents": 0,
+          "states": 2,
+          "inputs": 1,
+          "outputs": 2
+        },
+        {
+          "kind": "system",
+          "title": "Sistema de estados: y1/u1",
+          "operation": "Canal de estados a transferencia",
+          "parents": 1,
+          "domain": "analog",
+          "numerator": 1,
+          "denominator": 2
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "course_tools",
+        "fir"
+      ],
+      "case": "defaults",
+      "open_ms": 294.94,
+      "calculate_ms": 322.87,
+      "largest_gap_ms": 267.0,
+      "records": [
+        {
+          "kind": "system",
+          "title": "FIR kaiser · amplitudes por banda",
+          "operation": "FIR por especificaciones",
+          "parents": 0,
+          "domain": "digital",
+          "numerator": 47,
+          "denominator": 1
+        },
+        {
+          "kind": "signal",
+          "title": "Respuesta ideal truncada",
+          "operation": "FIR por especificaciones",
+          "parents": 0,
+          "samples": 47,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Ventana kaiser",
+          "operation": "FIR por especificaciones",
+          "parents": 0,
+          "samples": 47,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Respuesta FIR h[n]",
+          "operation": "FIR por especificaciones",
+          "parents": 0,
+          "samples": 47,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "calculation",
+          "title": "FIR por especificaciones",
+          "operation": "Informe de FIR por especificaciones",
+          "parents": 4
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "course_tools",
+        "iir"
+      ],
+      "case": "defaults",
+      "open_ms": 223.36,
+      "calculate_ms": 267.91,
+      "largest_gap_ms": 156.31,
+      "records": [
+        {
+          "kind": "system",
+          "title": "Butterworth digital",
+          "operation": "IIR por especificaciones",
+          "parents": 0,
+          "domain": "digital",
+          "numerator": 17,
+          "denominator": 17
+        },
+        {
+          "kind": "calculation",
+          "title": "IIR por especificaciones",
+          "operation": "Informe de IIR por especificaciones",
+          "parents": 1
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "course_tools",
+        "analog"
+      ],
+      "case": "defaults",
+      "open_ms": 246.7,
+      "calculate_ms": 247.13,
+      "largest_gap_ms": 224.34,
+      "records": [
+        {
+          "kind": "system",
+          "title": "Butterworth analógico",
+          "operation": "Filtro analógico por especificaciones",
+          "parents": 0,
+          "domain": "analog",
+          "numerator": 1,
+          "denominator": 9
+        },
+        {
+          "kind": "calculation",
+          "title": "Filtro analógico por especificaciones",
+          "operation": "Informe de Filtro analógico por especificaciones",
+          "parents": 1
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "systems",
+        6
+      ],
+      "case": "defaults",
+      "open_ms": 561.83,
+      "calculate_ms": 151.28,
+      "largest_gap_ms": 151.2,
+      "records": [
+        {
+          "kind": "system",
+          "title": "Diseño polos/ceros",
+          "operation": "Diseñar por polos y ceros",
+          "parents": 0,
+          "domain": "digital",
+          "numerator": 1,
+          "denominator": 1
+        },
+        {
+          "kind": "calculation",
+          "title": "Diseñar por polos y ceros",
+          "operation": "Diseñar por polos y ceros",
+          "parents": 1
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "systems",
+        0
+      ],
+      "case": "defaults",
+      "open_ms": 366.71,
+      "calculate_ms": 261.16,
+      "largest_gap_ms": 261.15,
+      "records": [
+        {
+          "kind": "system",
+          "title": "FIR lowpass",
+          "operation": "Filtro FIR",
+          "parents": 0,
+          "domain": "digital",
+          "numerator": 51,
+          "denominator": 1
+        },
+        {
+          "kind": "calculation",
+          "title": "Filtro FIR",
+          "operation": "Filtro FIR",
+          "parents": 1
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "systems",
+        1
+      ],
+      "case": "defaults",
+      "open_ms": 380.78,
+      "calculate_ms": 154.82,
+      "largest_gap_ms": 154.81,
+      "records": [
+        {
+          "kind": "system",
+          "title": "Biquad lowpass",
+          "operation": "Filtro IIR biquad",
+          "parents": 0,
+          "domain": "digital",
+          "numerator": 3,
+          "denominator": 3
+        },
+        {
+          "kind": "calculation",
+          "title": "Filtro IIR biquad",
+          "operation": "Filtro IIR biquad",
+          "parents": 1
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "systems",
+        2
+      ],
+      "case": "defaults",
+      "open_ms": 387.58,
+      "calculate_ms": 314.66,
+      "largest_gap_ms": 314.65,
+      "records": [
+        {
+          "kind": "system",
+          "title": "RC lowpass",
+          "operation": "Circuito RC",
+          "parents": 0,
+          "domain": "analog",
+          "numerator": 1,
+          "denominator": 2
+        },
+        {
+          "kind": "calculation",
+          "title": "Circuito RC",
+          "operation": "Circuito RC",
+          "parents": 1
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "systems",
+        8
+      ],
+      "case": "defaults",
+      "open_ms": 374.97,
+      "calculate_ms": 314.34,
+      "largest_gap_ms": 314.33,
+      "records": [
+        {
+          "kind": "system",
+          "title": "Segundo orden",
+          "operation": "Sistema de segundo orden",
+          "parents": 0,
+          "domain": "analog",
+          "numerator": 1,
+          "denominator": 3
+        },
+        {
+          "kind": "calculation",
+          "title": "Sistema de segundo orden",
+          "operation": "Sistema de segundo orden",
+          "parents": 1
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "frequency_filter",
+        0
+      ],
+      "case": "defaults",
+      "open_ms": 761.4,
+      "calculate_ms": 4.4,
+      "largest_gap_ms": 4.4,
+      "input_issue": "H(ω) en función de w (rad/muestra): ingresá la fórmula de la señal.",
+      "records": [],
+      "outcome": "rejected",
+      "alerts": []
+    },
+    {
+      "route": [
+        "course_tools",
+        "convert"
+      ],
+      "case": "defaults",
+      "open_ms": 340.77,
+      "calculate_ms": 216.6,
+      "largest_gap_ms": 182.07,
+      "records": [
+        {
+          "kind": "system",
+          "title": "Sistema de entrada",
+          "operation": "Definición local de Conversión de sistemas",
+          "parents": 0,
+          "domain": "analog",
+          "numerator": 1,
+          "denominator": 2
+        },
+        {
+          "kind": "system",
+          "title": "Conversión impulse",
+          "operation": "Conversión de sistemas",
+          "parents": 1,
+          "domain": "digital",
+          "numerator": 2,
+          "denominator": 2
+        },
+        {
+          "kind": "calculation",
+          "title": "Conversión de sistemas",
+          "operation": "Informe de Conversión de sistemas",
+          "parents": 2
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "course_tools",
+        "gain"
+      ],
+      "case": "defaults",
+      "open_ms": 237.44,
+      "calculate_ms": 230.05,
+      "largest_gap_ms": 230.04,
+      "records": [
+        {
+          "kind": "system",
+          "title": "Sistema de entrada",
+          "operation": "Definición local de Normalización de ganancia",
+          "parents": 0,
+          "domain": "analog",
+          "numerator": 1,
+          "denominator": 2
+        },
+        {
+          "kind": "system",
+          "title": "Sistema normalizado",
+          "operation": "Normalización de ganancia",
+          "parents": 1,
+          "domain": "analog",
+          "numerator": 1,
+          "denominator": 2
+        },
+        {
+          "kind": "calculation",
+          "title": "Normalización de ganancia",
+          "operation": "Informe de Normalización de ganancia",
+          "parents": 2
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "course_tools",
+        "phase"
+      ],
+      "case": "defaults",
+      "open_ms": 376.43,
+      "calculate_ms": 249.31,
+      "largest_gap_ms": 249.29,
+      "records": [
+        {
+          "kind": "system",
+          "title": "Sistema de entrada",
+          "operation": "Definición local de Fase y compensación",
+          "parents": 0,
+          "domain": "digital",
+          "numerator": 1,
+          "denominator": 2
+        },
+        {
+          "kind": "system",
+          "title": "Fase mínima Hmin(z)",
+          "operation": "Fase y compensación",
+          "parents": 1,
+          "domain": "digital",
+          "numerator": 1,
+          "denominator": 2
+        },
+        {
+          "kind": "system",
+          "title": "Pasa todo A(z)",
+          "operation": "Fase y compensación",
+          "parents": 1,
+          "domain": "digital",
+          "numerator": 1,
+          "denominator": 1
+        },
+        {
+          "kind": "system",
+          "title": "Complemento Cmin(z) = 1/A(z)",
+          "operation": "Fase y compensación",
+          "parents": 1,
+          "domain": "digital",
+          "numerator": 1,
+          "denominator": 1
+        },
+        {
+          "kind": "calculation",
+          "title": "Fase y compensación",
+          "operation": "Informe de Fase y compensación",
+          "parents": 4
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "fourier",
+        0
+      ],
+      "case": "defaults",
+      "open_ms": 414.43,
+      "calculate_ms": 94.87,
+      "largest_gap_ms": 94.86,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Entrada: Datos de entrada de esta herramienta",
+          "parents": 0,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "DTFT_x",
+          "operation": "DTFT y comparación con DFT",
+          "parents": 1,
+          "samples": 1025,
+          "origin": -3.141592653589793,
+          "step": 0.006135923151542565,
+          "domain": "frequency",
+          "units": "rad/muestra",
+          "sample_rate": null
+        },
+        {
+          "kind": "calculation",
+          "title": "Fórmula · DTFT_x",
+          "operation": "DTFT y comparación con DFT",
+          "parents": 1
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "basic",
+        "dft"
+      ],
+      "case": "defaults",
+      "open_ms": 293.25,
+      "calculate_ms": 156.88,
+      "largest_gap_ms": 156.87,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Entrada: Entrada x[n]",
+          "parents": 0,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "DFT X[k]",
+          "operation": "DFT",
+          "parents": 1,
+          "samples": 64,
+          "origin": -3.141592653589793,
+          "step": 0.09817477042468103,
+          "domain": "frequency",
+          "units": "rad/muestra",
+          "sample_rate": null
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "basic",
+        "idft"
+      ],
+      "case": "defaults",
+      "open_ms": 248.91,
+      "calculate_ms": 190.3,
+      "largest_gap_ms": 178.9,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Entrada: Coeficientes del espectro X[k]",
+          "parents": 0,
+          "samples": 4,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "x_idft[n]",
+          "operation": "DFT inversa",
+          "parents": 1,
+          "samples": 4,
+          "origin": 0,
+          "step": 1,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "course_tools",
+        "fft"
+      ],
+      "case": "defaults",
+      "open_ms": 270.18,
+      "calculate_ms": 200.71,
+      "largest_gap_ms": 164.21,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Entrada: Entrada local",
+          "parents": 0,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "DFT de la señal enventanada",
+          "operation": "Ventanas y FFT",
+          "parents": 1,
+          "samples": 1024,
+          "origin": -3.141592653589793,
+          "step": 0.006135923151542565,
+          "domain": "frequency",
+          "units": "rad/muestra",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "DTFT_Señal enventanada",
+          "operation": "Ventanas y FFT",
+          "parents": 1,
+          "samples": 2049,
+          "origin": -3.141592653589793,
+          "step": 0.0030679615757712823,
+          "domain": "frequency",
+          "units": "rad/muestra",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Señal enventanada",
+          "operation": "Ventanas y FFT",
+          "parents": 1,
+          "samples": 64,
+          "origin": 0,
+          "step": 1,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Ventana boxcar",
+          "operation": "Ventanas y FFT",
+          "parents": 1,
+          "samples": 64,
+          "origin": 0,
+          "step": 1,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "DTFT_Ventana boxcar",
+          "operation": "Ventanas y FFT",
+          "parents": 1,
+          "samples": 2049,
+          "origin": -3.141592653589793,
+          "step": 0.0030679615757712823,
+          "domain": "frequency",
+          "units": "rad/muestra",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Índices k de la DFT (0 a N−1)",
+          "operation": "Ventanas y FFT",
+          "parents": 1,
+          "samples": 1024,
+          "origin": 0,
+          "step": 1,
+          "domain": "discrete",
+          "units": "k",
+          "sample_rate": null
+        },
+        {
+          "kind": "calculation",
+          "title": "Ventanas y FFT",
+          "operation": "Informe de Ventanas y FFT",
+          "parents": 7
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "rf",
+        "spectral"
+      ],
+      "case": "defaults",
+      "open_ms": 252.66,
+      "calculate_ms": 63.77,
+      "largest_gap_ms": 35.5,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Entrada RF",
+          "parents": 0,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Zoom FFT · x",
+          "operation": "RF · zoom",
+          "parents": 1,
+          "samples": 1025,
+          "origin": -3.141592653589793,
+          "step": 0.006135923151542565,
+          "domain": "frequency",
+          "units": "rad/muestra",
+          "sample_rate": null
+        },
+        {
+          "kind": "calculation",
+          "title": "RF · zoom",
+          "operation": "RF · zoom",
+          "parents": 2
+        },
+        {
+          "kind": "signal",
+          "title": "Zoom FFT · x",
+          "operation": "Zoom FFT y Chirp-Z",
+          "parents": 0,
+          "samples": 1025,
+          "origin": -3.141592653589793,
+          "step": 0.006135923151542565,
+          "domain": "frequency",
+          "units": "rad/muestra",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Zoom FFT y Chirp-Z",
+          "parents": 1,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "calculation",
+          "title": "Zoom FFT y Chirp-Z",
+          "operation": "Zoom FFT y Chirp-Z",
+          "parents": 2
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "dtft_symbolic",
+        0
+      ],
+      "case": "defaults",
+      "open_ms": 364.78,
+      "calculate_ms": 2015.06,
+      "largest_gap_ms": 41.52,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "DTFT algebraica",
+          "operation": "dtft_expression",
+          "parents": 0
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "fourier",
+        1
+      ],
+      "case": "defaults",
+      "open_ms": 413.53,
+      "calculate_ms": 94.03,
+      "largest_gap_ms": 94.02,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "x(t)",
+          "operation": "Entrada: Datos de entrada de esta herramienta",
+          "parents": 0,
+          "samples": 64,
+          "origin": 0.0,
+          "step": 0.01,
+          "domain": "continuous",
+          "units": "s",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "CTFT_x(t)",
+          "operation": "Fourier continua",
+          "parents": 1,
+          "samples": 1025,
+          "origin": -3.141592653589793,
+          "step": 0.006135923151542565,
+          "domain": "frequency",
+          "units": "rad/s",
+          "sample_rate": null
+        },
+        {
+          "kind": "calculation",
+          "title": "Fórmula · CTFT_x(t)",
+          "operation": "Fourier continua",
+          "parents": 1
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "fourier",
+        3
+      ],
+      "case": "defaults",
+      "open_ms": 442.91,
+      "calculate_ms": 53.2,
+      "largest_gap_ms": 40.03,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "X(ω)",
+          "operation": "Entrada: Espectro de entrada",
+          "parents": 0,
+          "samples": 64,
+          "origin": 0.0,
+          "step": 0.01,
+          "domain": "frequency",
+          "units": "rad/s",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "ICTFT",
+          "operation": "Fourier continua inversa",
+          "parents": 1,
+          "samples": 1024,
+          "origin": 0.0,
+          "step": 0.0009775171065493646,
+          "domain": "continuous",
+          "units": "s",
+          "sample_rate": null
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "fourier_symbolic",
+        0
+      ],
+      "case": "defaults",
+      "open_ms": 285.54,
+      "calculate_ms": 1785.43,
+      "largest_gap_ms": 33.03,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Fourier algebraica",
+          "operation": "fourier_angular",
+          "parents": 0
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "fourier_symbolic",
+        1
+      ],
+      "case": "defaults",
+      "open_ms": 271.47,
+      "calculate_ms": 1688.95,
+      "largest_gap_ms": 75.97,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Fourier inversa algebraica",
+          "operation": "inverse_fourier_angular",
+          "parents": 0
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "fourier",
+        4
+      ],
+      "case": "defaults",
+      "open_ms": 422.48,
+      "calculate_ms": 1823.26,
+      "largest_gap_ms": 62.04,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "Coeficientes_FS",
+          "operation": "Serie de Fourier continua",
+          "parents": 0,
+          "samples": 21,
+          "origin": -10,
+          "step": 1,
+          "domain": "discrete",
+          "units": "k",
+          "sample_rate": null
+        },
+        {
+          "kind": "calculation",
+          "title": "Serie continua · expresión",
+          "operation": "Serie continua algebraica",
+          "parents": 1
+        },
+        {
+          "kind": "calculation",
+          "title": "Serie continua · coeficientes c[k]",
+          "operation": "Serie continua algebraica",
+          "parents": 1
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "fourier",
+        5
+      ],
+      "case": "defaults",
+      "open_ms": 406.62,
+      "calculate_ms": 54.59,
+      "largest_gap_ms": 54.58,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Entrada: Un período de la señal",
+          "parents": 0,
+          "samples": 8,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "DFS_x",
+          "operation": "Serie de Fourier discreta",
+          "parents": 1,
+          "samples": 8,
+          "origin": 0,
+          "step": 1,
+          "domain": "discrete",
+          "units": "k",
+          "sample_rate": null
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "course_tools",
+        "lines"
+      ],
+      "case": "defaults",
+      "open_ms": 259.4,
+      "calculate_ms": 7.53,
+      "largest_gap_ms": 7.53,
+      "input_issue": "Período de la serie T (s): no se pudo detectar el período. Ingresá un período para calcular.",
+      "records": [],
+      "outcome": "rejected",
+      "alerts": []
+    },
+    {
+      "route": [
+        "fourier",
+        6
+      ],
+      "case": "defaults",
+      "open_ms": 417.23,
+      "calculate_ms": 117.33,
+      "largest_gap_ms": 93.89,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Entrada: Señal discreta",
+          "parents": 0,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "DTFT_x",
+          "operation": "Espectro para densidad de energía",
+          "parents": 1,
+          "samples": 1025,
+          "origin": -3.141592653589793,
+          "step": 0.006135923151542565,
+          "domain": "frequency",
+          "units": "rad/muestra",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Densidad_energía",
+          "operation": "Densidad de energía",
+          "parents": 1,
+          "samples": 1025,
+          "origin": -3.141592653589793,
+          "step": 0.006135923151542565,
+          "domain": "frequency",
+          "units": "rad/muestra",
+          "sample_rate": null
+        },
+        {
+          "kind": "calculation",
+          "title": "Cálculo",
+          "operation": "Informe de energía y Parseval",
+          "parents": 2
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "course_tools",
+        "band"
+      ],
+      "case": "defaults",
+      "open_ms": 365.54,
+      "calculate_ms": 156.07,
+      "largest_gap_ms": 137.51,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "X(ω)",
+          "operation": "Entrada: Espectro o densidad",
+          "parents": 0,
+          "samples": 64,
+          "origin": 0.0,
+          "step": 0.01,
+          "domain": "frequency",
+          "units": "rad/s",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Fracción espectral acumulada",
+          "operation": "Fracción espectral acumulada",
+          "parents": 1,
+          "samples": 64,
+          "origin": 0.0,
+          "step": 0.01,
+          "domain": "frequency",
+          "units": "rad/s",
+          "sample_rate": null
+        },
+        {
+          "kind": "calculation",
+          "title": "Medir un espectro",
+          "operation": "Medir espectro",
+          "parents": 2
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "fourier",
+        7
+      ],
+      "case": "defaults",
+      "open_ms": 524.87,
+      "calculate_ms": 75.69,
+      "largest_gap_ms": 75.67,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Entrada: Datos de entrada de esta herramienta",
+          "parents": 0,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "PSD_welch_x",
+          "operation": "PSD y Welch",
+          "parents": 1,
+          "samples": 64,
+          "origin": -50.0,
+          "step": 1.5625,
+          "domain": "frequency",
+          "units": "Hz",
+          "sample_rate": 100.0
+        },
+        {
+          "kind": "calculation",
+          "title": "Fórmula · PSD_welch_x",
+          "operation": "PSD y Welch",
+          "parents": 1
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "dsp_extensions",
+        "hilbert"
+      ],
+      "case": "defaults",
+      "open_ms": 260.46,
+      "calculate_ms": 731.61,
+      "largest_gap_ms": 731.6,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Entrada: Entrada x[n]",
+          "parents": 0,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Señal analítica x + jH{x}",
+          "operation": "Señal analítica x + jH{x}",
+          "parents": 1,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Transformada de Hilbert",
+          "operation": "Transformada de Hilbert",
+          "parents": 1,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Envolvente |x + jH{x}|",
+          "operation": "Envolvente |x + jH{x}|",
+          "parents": 1,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "calculation",
+          "title": "Fórmula · Señal analítica x + jH{x}",
+          "operation": "Señal analítica x + jH{x}",
+          "parents": 1
+        },
+        {
+          "kind": "calculation",
+          "title": "Fórmula · Transformada de Hilbert",
+          "operation": "Transformada de Hilbert",
+          "parents": 1
+        },
+        {
+          "kind": "calculation",
+          "title": "Fórmula · Envolvente |x + jH{x}|",
+          "operation": "Envolvente |x + jH{x}|",
+          "parents": 1
+        },
+        {
+          "kind": "calculation",
+          "title": "Cálculo",
+          "operation": "Hilbert",
+          "parents": 7
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "dsp_extensions",
+        "stft"
+      ],
+      "case": "defaults",
+      "open_ms": 560.92,
+      "calculate_ms": 237.8,
+      "largest_gap_ms": 222.56,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Entrada: Entrada x[n]",
+          "parents": 0,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Espectro de ventana 1",
+          "operation": "Inspección STFT · Espectro de ventana 1",
+          "parents": 1,
+          "samples": 128,
+          "origin": -3.141592653589793,
+          "step": 0.04908738521234035,
+          "domain": "frequency",
+          "units": "rad/muestra",
+          "sample_rate": null
+        },
+        {
+          "kind": "calculation",
+          "title": "Cálculo",
+          "operation": "STFT",
+          "parents": 2
+        },
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "STFT y espectrograma",
+          "parents": 2,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "transform_lab",
+        "laplace"
+      ],
+      "case": "defaults",
+      "open_ms": 326.95,
+      "calculate_ms": 2011.67,
+      "largest_gap_ms": 61.27,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Laplace directa · exp(-t)",
+          "operation": "Laplace unilateral",
+          "parents": 0
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "transform_numeric",
+        0
+      ],
+      "case": "defaults",
+      "open_ms": 99.71,
+      "calculate_ms": 2.28,
+      "largest_gap_ms": 2.28,
+      "input_issue": "Ingresá o importá la fórmula racional.",
+      "records": [],
+      "outcome": "rejected",
+      "alerts": []
+    },
+    {
+      "route": [
+        "transform_lab",
+        "z"
+      ],
+      "case": "defaults",
+      "open_ms": 317.65,
+      "calculate_ms": 2318.33,
+      "largest_gap_ms": 136.14,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Z directa · (1/2)^n",
+          "operation": "Transformada Z algebraica",
+          "parents": 0
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "transform_numeric",
+        "laplace"
+      ],
+      "case": "defaults",
+      "open_ms": 134.13,
+      "calculate_ms": 2.42,
+      "largest_gap_ms": 2.42,
+      "input_issue": "Ingresá o importá la fórmula racional.",
+      "records": [],
+      "outcome": "rejected",
+      "alerts": []
+    },
+    {
+      "route": [
+        "transform_numeric",
+        "z"
+      ],
+      "case": "defaults",
+      "open_ms": 135.44,
+      "calculate_ms": 2.3,
+      "largest_gap_ms": 2.3,
+      "input_issue": "Ingresá o importá la fórmula racional.",
+      "records": [],
+      "outcome": "rejected",
+      "alerts": []
+    },
+    {
+      "route": [
+        "symbolic",
+        4
+      ],
+      "case": "defaults",
+      "open_ms": 217.79,
+      "calculate_ms": 2114.97,
+      "largest_gap_ms": 79.64,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Ecuaciones diferenciales",
+          "operation": "Ecuaciones diferenciales",
+          "parents": 0
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "difference_equation",
+        0
+      ],
+      "case": "defaults",
+      "open_ms": 275.08,
+      "calculate_ms": 4081.17,
+      "largest_gap_ms": 397.59,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Solución de ecuación en diferencias",
+          "operation": "Ecuación en diferencias",
+          "parents": 0
+        },
+        {
+          "kind": "calculation",
+          "title": "H(z) de ecuación en diferencias",
+          "operation": "Transferencia desde f[n]",
+          "parents": 1
+        },
+        {
+          "kind": "signal",
+          "title": "Solución y[n] de ecuación en diferencias",
+          "operation": "Muestras de solución en diferencias",
+          "parents": 1,
+          "samples": 64,
+          "origin": 0,
+          "step": 1,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "random",
+        "generate"
+      ],
+      "case": "defaults",
+      "open_ms": 432.98,
+      "calculate_ms": 324.87,
+      "largest_gap_ms": 309.08,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "Ruido gaussiano",
+          "operation": "Generación aleatoria",
+          "parents": 0,
+          "samples": 1024,
+          "origin": 0,
+          "step": 1,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "random",
+        "statistics"
+      ],
+      "case": "defaults",
+      "open_ms": 441.88,
+      "calculate_ms": 308.37,
+      "largest_gap_ms": 292.37,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Entrada: Registro para analizar",
+          "parents": 0,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "calculation",
+          "title": "Estadísticas de x",
+          "operation": "Estadísticas de registro",
+          "parents": 1
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "random_correlation",
+        0
+      ],
+      "case": "defaults",
+      "open_ms": 295.97,
+      "calculate_ms": 250.47,
+      "largest_gap_ms": 239.32,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Entrada estadística",
+          "parents": 0,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Autocorrelación estimada · x",
+          "operation": "Autocorrelación estimada",
+          "parents": 1,
+          "samples": 101,
+          "origin": -50,
+          "step": 1,
+          "domain": "discrete",
+          "units": "retardo k",
+          "sample_rate": null
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "random_model",
+        "model"
+      ],
+      "case": "defaults",
+      "open_ms": 242.89,
+      "calculate_ms": 145.61,
+      "largest_gap_ms": 98.6,
+      "records": [
+        {
+          "kind": "system",
+          "title": "Modelo AR",
+          "operation": "Modelo de proceso aleatorio",
+          "parents": 0,
+          "domain": "digital",
+          "numerator": 1,
+          "denominator": 2
+        },
+        {
+          "kind": "signal",
+          "title": "Realización Modelo AR",
+          "operation": "Realización Modelo AR",
+          "parents": 1,
+          "samples": 1024,
+          "origin": 0,
+          "step": 1,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Autocovarianza teórica",
+          "operation": "Autocovarianza teórica",
+          "parents": 1,
+          "samples": 81,
+          "origin": -40,
+          "step": 1,
+          "domain": "discrete",
+          "units": "retardo k",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Autocorrelación teórica",
+          "operation": "Autocorrelación teórica",
+          "parents": 1,
+          "samples": 81,
+          "origin": -40,
+          "step": 1,
+          "domain": "discrete",
+          "units": "retardo k",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Densidad de potencia de x−media",
+          "operation": "Densidad de potencia de x−media",
+          "parents": 1,
+          "samples": 2049,
+          "origin": -3.141592653589793,
+          "step": 0.0030679615757712823,
+          "domain": "frequency",
+          "units": "rad/muestra",
+          "sample_rate": null
+        },
+        {
+          "kind": "calculation",
+          "title": "Modelo AR",
+          "operation": "Análisis de proceso aleatorio",
+          "parents": 5
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "random_model",
+        "fit"
+      ],
+      "case": "defaults",
+      "open_ms": 459.01,
+      "calculate_ms": 286.0,
+      "largest_gap_ms": 263.33,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Entrada: Registro real x[n]",
+          "parents": 0,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "calculation",
+          "title": "Ajuste AR",
+          "operation": "Estimación AR",
+          "parents": 1
+        },
+        {
+          "kind": "system",
+          "title": "AR(2) · innovaciones a x",
+          "operation": "Modelo AR estimado",
+          "parents": 1,
+          "domain": "digital",
+          "numerator": 1,
+          "denominator": 3
+        },
+        {
+          "kind": "signal",
+          "title": "Predicción a un paso",
+          "operation": "Predicción a un paso",
+          "parents": 2,
+          "samples": 62,
+          "origin": 2,
+          "step": 1,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Residuo a un paso",
+          "operation": "Residuo a un paso",
+          "parents": 2,
+          "samples": 62,
+          "origin": 2,
+          "step": 1,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Autocorrelación del residuo de entrenamiento",
+          "operation": "Autocorrelación del residuo de entrenamiento",
+          "parents": 2,
+          "samples": 41,
+          "origin": -20,
+          "step": 1,
+          "domain": "discrete",
+          "units": "retardo k",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Autocorrelación parcial de los residuos",
+          "operation": "Autocorrelación parcial de los residuos",
+          "parents": 2,
+          "samples": 21,
+          "origin": 0,
+          "step": 1,
+          "domain": "discrete",
+          "units": "retardo k",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Predicción recursiva AR",
+          "operation": "Predicción recursiva AR",
+          "parents": 2,
+          "samples": 16,
+          "origin": 64,
+          "step": 1,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Límite predictivo inferior",
+          "operation": "Límite predictivo inferior",
+          "parents": 2,
+          "samples": 16,
+          "origin": 64,
+          "step": 1,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Límite predictivo superior",
+          "operation": "Límite predictivo superior",
+          "parents": 2,
+          "samples": 16,
+          "origin": 64,
+          "step": 1,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Autocovarianza teórica",
+          "operation": "Autocovarianza teórica",
+          "parents": 2,
+          "samples": 41,
+          "origin": -20,
+          "step": 1,
+          "domain": "discrete",
+          "units": "retardo k",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Autocorrelación teórica",
+          "operation": "Autocorrelación teórica",
+          "parents": 2,
+          "samples": 41,
+          "origin": -20,
+          "step": 1,
+          "domain": "discrete",
+          "units": "retardo k",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Densidad de potencia de x−media",
+          "operation": "Densidad de potencia de x−media",
+          "parents": 2,
+          "samples": 1025,
+          "origin": -3.141592653589793,
+          "step": 0.006135923151542565,
+          "domain": "frequency",
+          "units": "rad/muestra",
+          "sample_rate": null
+        },
+        {
+          "kind": "calculation",
+          "title": "Ajuste AR(2)",
+          "operation": "Diagnóstico y predicción AR",
+          "parents": 12
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "estimation",
+        "gaussian"
+      ],
+      "case": "defaults",
+      "open_ms": 262.16,
+      "calculate_ms": 2.68,
+      "largest_gap_ms": 2.68,
+      "input_issue": "Ingresá al menos un coeficiente.",
+      "records": [],
+      "outcome": "rejected",
+      "alerts": []
+    },
+    {
+      "route": [
+        "estimation",
+        "wiener"
+      ],
+      "case": "defaults",
+      "open_ms": 312.98,
+      "calculate_ms": 10.42,
+      "largest_gap_ms": 10.42,
+      "input_issue": "Cantidad de coeficientes: debe ser entero, sin parte decimal. Ingresá un entero o una expresión exacta como 2^8. Detalle: invalid syntax (<unknown>, line 0)",
+      "records": [],
+      "outcome": "rejected",
+      "alerts": []
+    },
+    {
+      "route": [
+        "estimation",
+        "kalman"
+      ],
+      "case": "defaults",
+      "open_ms": 408.16,
+      "calculate_ms": 5.2,
+      "largest_gap_ms": 5.2,
+      "input_issue": "Período de muestreo (s): no se pudo interpretar el valor. Ingresá una constante real finita: pi/4, 10^(-3), 1e-3 o 1/100. Detalle: invalid syntax (<unknown>, line 0)",
+      "records": [],
+      "outcome": "rejected",
+      "alerts": []
+    },
+    {
+      "route": [
+        "estimation",
+        "adaptive"
+      ],
+      "case": "defaults",
+      "open_ms": 329.18,
+      "calculate_ms": 214.7,
+      "largest_gap_ms": 214.69,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Entrada estadística",
+          "parents": 0,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Entrada estadística",
+          "parents": 0,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "calculation",
+          "title": "Filtrado adaptativo LMS · x",
+          "operation": "Filtrado adaptativo LMS",
+          "parents": 2
+        },
+        {
+          "kind": "system",
+          "title": "Filtro fijo final LMS",
+          "operation": "Filtro fijo final LMS",
+          "parents": 1,
+          "domain": "digital",
+          "numerator": 4,
+          "denominator": 1
+        },
+        {
+          "kind": "signal",
+          "title": "Predicción adaptativa",
+          "operation": "Predicción adaptativa",
+          "parents": 1,
+          "samples": 61,
+          "origin": 3,
+          "step": 1,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Error adaptativo",
+          "operation": "Error adaptativo",
+          "parents": 1,
+          "samples": 61,
+          "origin": 3,
+          "step": 1,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Señal deseada",
+          "operation": "Señal deseada",
+          "parents": 1,
+          "samples": 61,
+          "origin": 3,
+          "step": 1,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "calculation",
+          "title": "Filtrado adaptativo",
+          "operation": "Filtrado adaptativo",
+          "parents": 7
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "statistical_experiment",
+        "campaign"
+      ],
+      "case": "defaults",
+      "open_ms": 141.21,
+      "calculate_ms": 3.92,
+      "largest_gap_ms": 3.92,
+      "input_issue": "Carpeta de la campaña: elegí dónde guardar las réplicas para poder continuar la campaña.",
+      "records": [],
+      "outcome": "rejected",
+      "alerts": []
+    },
+    {
+      "route": [
+        "statistical_experiment",
+        "bootstrap"
+      ],
+      "case": "defaults",
+      "open_ms": 148.65,
+      "calculate_ms": 645.71,
+      "largest_gap_ms": 568.48,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Entrada estadística",
+          "parents": 0,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "calculation",
+          "title": "Incertidumbre por bootstrap · x",
+          "operation": "Incertidumbre por bootstrap",
+          "parents": 1
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "inverse_dtft",
+        0
+      ],
+      "case": "defaults",
+      "open_ms": 285.45,
+      "calculate_ms": 2170.11,
+      "largest_gap_ms": 210.48,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "X(ω)",
+          "operation": "Entrada: X(ω): un período de la DTFT",
+          "parents": 0,
+          "samples": 1025,
+          "origin": -3.141592653589793,
+          "step": 0.006135923151542565,
+          "domain": "frequency",
+          "units": "rad/muestra",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "DTFT inversa · X(ω)",
+          "operation": "DTFT inversa numérica",
+          "parents": 1,
+          "samples": 33,
+          "origin": -16,
+          "step": 1,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "calculation",
+          "title": "Expresión algebraica de x[n]",
+          "operation": "DTFT inversa algebraica",
+          "parents": 1
+        },
+        {
+          "kind": "calculation",
+          "title": "DTFT inversa numérica",
+          "operation": "DTFT inversa numérica",
+          "parents": 3
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "dtft_symbolic",
+        1
+      ],
+      "case": "defaults",
+      "open_ms": 250.07,
+      "calculate_ms": 2052.55,
+      "largest_gap_ms": 27.22,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "DTFT inversa algebraica",
+          "operation": "inverse_dtft_expression",
+          "parents": 0
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "signal_product",
+        0
+      ],
+      "case": "defaults",
+      "open_ms": 533.2,
+      "calculate_ms": 185.5,
+      "largest_gap_ms": 162.72,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Entrada: Primera señal x[n]",
+          "parents": 0,
+          "samples": 33,
+          "origin": -16,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Entrada: Ventana o señal w[n]",
+          "parents": 0,
+          "samples": 33,
+          "origin": -16,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Producto punto a punto",
+          "operation": "Multiplicación punto a punto",
+          "parents": 2,
+          "samples": 33,
+          "origin": -16,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "calculation",
+          "title": "Fórmula · Producto punto a punto",
+          "operation": "Multiplicación punto a punto",
+          "parents": 1
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "fir_window",
+        0
+      ],
+      "case": "defaults",
+      "open_ms": 409.63,
+      "calculate_ms": 188.68,
+      "largest_gap_ms": 155.97,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Entrada: Respuesta al impulso h[n] propia",
+          "parents": 0,
+          "samples": 51,
+          "origin": -25,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Ventana hamming",
+          "operation": "Enventanado de h[n]",
+          "parents": 1,
+          "samples": 51,
+          "origin": -25,
+          "step": 1,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "calculation",
+          "title": "Fórmula · Ventana hamming",
+          "operation": "Enventanado de h[n]",
+          "parents": 1
+        },
+        {
+          "kind": "signal",
+          "title": "h[n] enventanada",
+          "operation": "Enventanado de h[n]",
+          "parents": 1,
+          "samples": 51,
+          "origin": -25,
+          "step": 1,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "calculation",
+          "title": "Fórmula · h[n] enventanada",
+          "operation": "Enventanado de h[n]",
+          "parents": 1
+        },
+        {
+          "kind": "signal",
+          "title": "h[n] del FIR causal",
+          "operation": "Enventanado de h[n]",
+          "parents": 1,
+          "samples": 51,
+          "origin": 0,
+          "step": 1,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "calculation",
+          "title": "Fórmula · h[n] del FIR causal",
+          "operation": "Enventanado de h[n]",
+          "parents": 1
+        },
+        {
+          "kind": "system",
+          "title": "FIR desde h[n] · hamming",
+          "operation": "FIR desde h[n] enventanada",
+          "parents": 1,
+          "domain": "digital",
+          "numerator": 51,
+          "denominator": 1
+        },
+        {
+          "kind": "calculation",
+          "title": "Enventanado de h[n] · hamming",
+          "operation": "Informe de FIR enventanado",
+          "parents": 8
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "communications",
+        "link"
+      ],
+      "case": "defaults",
+      "open_ms": 296.61,
+      "calculate_ms": 95.55,
+      "largest_gap_ms": 56.95,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Bits transmitidos",
+          "operation": "Comunicaciones · Bits transmitidos",
+          "parents": 0
+        },
+        {
+          "kind": "calculation",
+          "title": "Etiquetas transmitidas",
+          "operation": "Comunicaciones · Etiquetas transmitidas",
+          "parents": 1
+        },
+        {
+          "kind": "system",
+          "title": "Pulso RRC",
+          "operation": "Comunicaciones · pulse_tx",
+          "parents": 0,
+          "domain": "digital",
+          "numerator": 81,
+          "denominator": 1
+        },
+        {
+          "kind": "system",
+          "title": "Adaptado de Pulso RRC",
+          "operation": "Comunicaciones · pulse_rx",
+          "parents": 0,
+          "domain": "digital",
+          "numerator": 81,
+          "denominator": 1
+        },
+        {
+          "kind": "signal",
+          "title": "Símbolos I/Q",
+          "operation": "Comunicaciones · symbols",
+          "parents": 1,
+          "samples": 2048,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": 12000.0
+        },
+        {
+          "kind": "signal",
+          "title": "Tren de símbolos I/Q",
+          "operation": "Comunicaciones · upsampled",
+          "parents": 1,
+          "samples": 16377,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": 96000.0
+        },
+        {
+          "kind": "signal",
+          "title": "Pulso RRC(Tren de símbolos I/Q)",
+          "operation": "Comunicaciones · tx",
+          "parents": 2,
+          "samples": 16457,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": 96000.0
+        },
+        {
+          "kind": "signal",
+          "title": "I/Q con AWGN",
+          "operation": "Comunicaciones · awgn",
+          "parents": 1,
+          "samples": 16457,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": 96000.0
+        },
+        {
+          "kind": "signal",
+          "title": "Adaptado de Pulso RRC(I/Q con AWGN)",
+          "operation": "Comunicaciones · matched",
+          "parents": 2,
+          "samples": 16537,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": 96000.0
+        },
+        {
+          "kind": "signal",
+          "title": "Símbolos recibidos I/Q",
+          "operation": "Comunicaciones · observed",
+          "parents": 1,
+          "samples": 2048,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": 12000.0
+        },
+        {
+          "kind": "calculation",
+          "title": "Etiquetas recibidas",
+          "operation": "Comunicaciones · Etiquetas recibidas",
+          "parents": 1
+        },
+        {
+          "kind": "calculation",
+          "title": "Bits recuperados",
+          "operation": "Comunicaciones · Bits recuperados",
+          "parents": 1
+        },
+        {
+          "kind": "calculation",
+          "title": "Experimento de comunicaciones",
+          "operation": "Comunicaciones · Experimento de comunicaciones",
+          "parents": 12
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "communications",
+        "sweep"
+      ],
+      "case": "defaults",
+      "open_ms": 233.05,
+      "calculate_ms": 2.64,
+      "largest_gap_ms": 2.64,
+      "input_issue": "Elegí una carpeta para los archivos del barrido.",
+      "records": [],
+      "outcome": "rejected",
+      "alerts": []
+    },
+    {
+      "route": [
+        "communications",
+        "modulate"
+      ],
+      "case": "defaults",
+      "open_ms": 189.34,
+      "calculate_ms": 29.79,
+      "largest_gap_ms": 26.72,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Bits transmitidos",
+          "operation": "",
+          "parents": 0
+        },
+        {
+          "kind": "calculation",
+          "title": "Etiquetas transmitidas",
+          "operation": "",
+          "parents": 1
+        },
+        {
+          "kind": "signal",
+          "title": "Símbolos I/Q",
+          "operation": "Modulación digital",
+          "parents": 1,
+          "samples": 2048,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": 12000.0
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "communications",
+        "pulse"
+      ],
+      "case": "defaults",
+      "open_ms": 253.64,
+      "calculate_ms": 32.98,
+      "largest_gap_ms": 25.44,
+      "records": [
+        {
+          "kind": "system",
+          "title": "Pulso RRC",
+          "operation": "Diseño de pulso",
+          "parents": 0,
+          "domain": "digital",
+          "numerator": 81,
+          "denominator": 1
+        },
+        {
+          "kind": "signal",
+          "title": "Respuesta del pulso",
+          "operation": "Pulso y filtrado",
+          "parents": 1,
+          "samples": 81,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": 96000.0
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "communications",
+        "awgn"
+      ],
+      "case": "defaults",
+      "open_ms": 237.14,
+      "calculate_ms": 42.48,
+      "largest_gap_ms": 32.09,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Entrada: Señal de entrada",
+          "parents": 0,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "I/Q con AWGN",
+          "operation": "Canal AWGN",
+          "parents": 1,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "communications",
+        "multipath"
+      ],
+      "case": "defaults",
+      "open_ms": 215.74,
+      "calculate_ms": 46.09,
+      "largest_gap_ms": 36.53,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Entrada: Señal de entrada",
+          "parents": 0,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Salida multitrayecto",
+          "operation": "communications_multipath",
+          "parents": 1,
+          "samples": 68,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "calculation",
+          "title": "Análisis multitrayecto",
+          "operation": "",
+          "parents": 1
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "communications",
+        "fading"
+      ],
+      "case": "defaults",
+      "open_ms": 268.61,
+      "calculate_ms": 47.98,
+      "largest_gap_ms": 37.31,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Entrada: Señal de entrada",
+          "parents": 0,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Salida con fading",
+          "operation": "communications_fading",
+          "parents": 1,
+          "samples": 68,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Coeficientes de fading 1",
+          "operation": "Realización de fading",
+          "parents": 1,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Coeficientes de fading 2",
+          "operation": "Realización de fading",
+          "parents": 1,
+          "samples": 64,
+          "origin": 4,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "communications",
+        "carrier"
+      ],
+      "case": "defaults",
+      "open_ms": 217.79,
+      "calculate_ms": 33.43,
+      "largest_gap_ms": 24.97,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Entrada: Señal de entrada",
+          "parents": 0,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Salida con cambio de frecuencia y fase",
+          "operation": "communications_carrier_shift",
+          "parents": 1,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "communications",
+        "impairments"
+      ],
+      "case": "defaults",
+      "open_ms": 244.54,
+      "calculate_ms": 32.49,
+      "largest_gap_ms": 25.13,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Entrada: Señal de entrada",
+          "parents": 0,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Salida con error de reloj",
+          "operation": "communications_timing_offset",
+          "parents": 1,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "communications",
+        "interference"
+      ],
+      "case": "defaults",
+      "open_ms": 272.85,
+      "calculate_ms": 33.2,
+      "largest_gap_ms": 33.19,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Entrada: Señal deseada",
+          "parents": 0,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Salida con interferencia",
+          "operation": "communications_interference",
+          "parents": 1,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Componente interferente",
+          "operation": "Componente interferente",
+          "parents": 1,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "calculation",
+          "title": "Potencias de interferencia",
+          "operation": "",
+          "parents": 1
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "communications",
+        "propagation"
+      ],
+      "case": "defaults",
+      "open_ms": 238.19,
+      "calculate_ms": 44.83,
+      "largest_gap_ms": 32.92,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Entrada: Señal de entrada",
+          "parents": 0,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "signal",
+          "title": "Salida de propagación",
+          "operation": "communications_propagation",
+          "parents": 1,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "communications",
+        "channel_pipeline"
+      ],
+      "case": "defaults",
+      "open_ms": 230.13,
+      "calculate_ms": 28.33,
+      "largest_gap_ms": 28.32,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Entrada: Señal de entrada",
+          "parents": 0,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "calculation",
+          "title": "Cadena de canal",
+          "operation": "",
+          "parents": 1
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "communications",
+        "receive"
+      ],
+      "case": "defaults",
+      "open_ms": 269.74,
+      "calculate_ms": 24.78,
+      "largest_gap_ms": 20.07,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Entrada: Registro después del filtro adaptado",
+          "parents": 0,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "calculation",
+          "title": "Sincronización",
+          "operation": "",
+          "parents": 1
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "communications",
+        "decide"
+      ],
+      "case": "defaults",
+      "open_ms": 236.58,
+      "calculate_ms": 23.33,
+      "largest_gap_ms": 23.33,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Entrada: Observaciones alineadas I/Q",
+          "parents": 0,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "calculation",
+          "title": "Etiquetas recibidas",
+          "operation": "",
+          "parents": 1
+        },
+        {
+          "kind": "calculation",
+          "title": "Bits recuperados",
+          "operation": "",
+          "parents": 1
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "communications",
+        "measure"
+      ],
+      "case": "defaults",
+      "open_ms": 281.48,
+      "calculate_ms": 3.19,
+      "largest_gap_ms": 3.19,
+      "input_issue": "Las etiquetas de símbolo no puede quedar vacío.",
+      "records": [],
+      "outcome": "rejected",
+      "alerts": []
+    },
+    {
+      "route": [
+        "rf",
+        "network"
+      ],
+      "case": "defaults",
+      "open_ms": 175.44,
+      "calculate_ms": 2.5,
+      "largest_gap_ms": 2.5,
+      "input_issue": "Cargá las redes indicadas para la operación.",
+      "records": [],
+      "outcome": "rejected",
+      "alerts": []
+    },
+    {
+      "route": [
+        "rf",
+        "line"
+      ],
+      "case": "defaults",
+      "open_ms": 167.34,
+      "calculate_ms": 98.06,
+      "largest_gap_ms": 79.17,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "Línea de transmisión",
+          "operation": "RF · line",
+          "parents": 0
+        },
+        {
+          "kind": "calculation",
+          "title": "RF · line",
+          "operation": "RF · line",
+          "parents": 1
+        },
+        {
+          "kind": "calculation",
+          "title": "Líneas y adaptación",
+          "operation": "Líneas y adaptación",
+          "parents": 0
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "rf",
+        "link"
+      ],
+      "case": "defaults",
+      "open_ms": 181.42,
+      "calculate_ms": 55.03,
+      "largest_gap_ms": 47.14,
+      "records": [
+        {
+          "kind": "calculation",
+          "title": "RF · link",
+          "operation": "RF · link",
+          "parents": 0
+        },
+        {
+          "kind": "calculation",
+          "title": "Enlace, ruido y dispositivos",
+          "operation": "Enlace, ruido y dispositivos",
+          "parents": 0
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "experimental_generate",
+        0
+      ],
+      "case": "defaults",
+      "open_ms": 177.3,
+      "calculate_ms": 158.15,
+      "largest_gap_ms": 138.24,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "x · tone",
+          "operation": "Generar registro experimental",
+          "parents": 0,
+          "samples": 1024,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": 8000.0
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "experimental_wavelet",
+        0
+      ],
+      "case": "defaults",
+      "open_ms": 342.47,
+      "calculate_ms": 442.91,
+      "largest_gap_ms": 64.83,
+      "records": [
+        {
+          "kind": "signal",
+          "title": "x",
+          "operation": "Entrada: Entrada x[n]",
+          "parents": 0,
+          "samples": 64,
+          "origin": 0,
+          "step": 1.0,
+          "domain": "discrete",
+          "units": "n",
+          "sample_rate": null
+        },
+        {
+          "kind": "calculation",
+          "title": "Escalograma CWT",
+          "operation": "Escalograma CWT",
+          "parents": 1
+        }
+      ],
+      "outcome": "records-delivered",
+      "alerts": []
+    },
+    {
+      "route": [
+        "numerical_matrix",
+        0
+      ],
+      "case": "defaults",
+      "open_ms": 135.3,
+      "calculate_ms": 2.52,
+      "largest_gap_ms": 2.52,
+      "input_issue": "A debe ser una matriz bidimensional no vacía.",
+      "records": [],
+      "outcome": "rejected",
+      "alerts": []
+    },
+    {
+      "route": [
+        "numerical_ode",
+        0
+      ],
+      "case": "defaults",
+      "open_ms": 175.22,
+      "calculate_ms": 4.6,
+      "largest_gap_ms": 4.6,
+      "input_issue": "Ingresá al menos un coeficiente.",
+      "records": [],
+      "outcome": "rejected",
+      "alerts": []
+    },
+    {
+      "route": [
+        "numerical_methods",
+        "calculus"
+      ],
+      "case": "defaults",
+      "open_ms": 142.79,
+      "calculate_ms": 2.4,
+      "largest_gap_ms": 2.4,
+      "input_issue": "Ingresá al menos un coeficiente.",
+      "records": [],
+      "outcome": "rejected",
+      "alerts": []
+    },
+    {
+      "route": [
+        "numerical_methods",
+        "roots"
+      ],
+      "case": "defaults",
+      "open_ms": 111.46,
+      "calculate_ms": 4.6,
+      "largest_gap_ms": 4.6,
+      "input_issue": "Ingresá una o más expresiones matemáticas de longitud válida.",
+      "records": [],
+      "outcome": "rejected",
+      "alerts": []
+    },
+    {
+      "route": [
+        "numerical_field",
+        0
+      ],
+      "case": "defaults",
+      "open_ms": 102.7,
+      "calculate_ms": 5.14,
+      "largest_gap_ms": 5.14,
+      "input_issue": "Ingresá una o más expresiones matemáticas de longitud válida.",
+      "records": [],
+      "outcome": "rejected",
+      "alerts": []
+    },
+    {
+      "route": [
+        "numerical_interpolation",
+        0
+      ],
+      "case": "defaults",
+      "open_ms": 140.7,
+      "calculate_ms": 3.86,
+      "largest_gap_ms": 3.86,
+      "records": [],
+      "outcome": "internal",
+      "alerts": [
+        {
+          "kind": "internal",
+          "title": "Error interno",
+          "message": "El cálculo se interrumpió. Podés copiar el diagnóstico para identificar la causa."
+        }
+      ]
+    },
+    {
+      "route": [
+        "numerical_optimization",
+        0
+      ],
+      "case": "defaults",
+      "open_ms": 133.97,
+      "calculate_ms": 4.24,
+      "largest_gap_ms": 4.24,
+      "input_issue": "Ingresá una o más expresiones matemáticas de longitud válida.",
+      "records": [],
+      "outcome": "rejected",
+      "alerts": []
+    }
+  ]
+}

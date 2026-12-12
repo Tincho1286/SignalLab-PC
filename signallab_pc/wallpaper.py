@@ -125,9 +125,31 @@ def panel_color(color,opacity):
     value=QColor(color);value.setAlpha(round(255*opacity/100));return value
 
 
-def reading_opacity(config):
+def reading_opacity(config, *, colors=None):
     opacity=config.get('surface_opacity',100)
-    return max(opacity,92) if config.get('photo') and config.get('opacity',35)>25 and opacity<85 else opacity
+    if not config.get('photo') or opacity == 100:
+        return opacity
+    from .custom_appearance import luminance
+    from .theme_tokens import COLORS
+    colors = COLORS if colors is None else colors
+
+    def rgb(role):
+        return QColor(colors[role]).getRgbF()[:3]
+
+    foreground = luminance(colors['muted'])
+    photo = config.get('opacity',35)/100
+    extreme = 1. if foreground > luminance(colors['panel']) else 0.
+    background = tuple(channel*(1-photo)+extreme*photo for channel in rgb('window'))
+    panel = rgb('panel')
+    # Use the wallpaper's darkest or brightest possible pixel for this theme.
+    # A readable translucent surface needs no extra backdrop behind its labels.
+    for alpha in range(opacity, 101):
+        ratio = alpha/100
+        behind = luminance(QColor.fromRgbF(*((1-ratio)*old+ratio*new for old,new in zip(background,panel))))
+        high,low = max(foreground,behind),min(foreground,behind)
+        if (high+.05)/(low+.05) >= 4.5:
+            return alpha
+    return 100
 
 
 def protect_label(label,window,protect=None):
@@ -152,18 +174,19 @@ def stylesheet():
     # Containers reveal the image painted once by the main window. Inputs,
     # reports, figures and popup lists retain their own reading surfaces.
     rules=[
-        'QWidget#desktop,QWidget#workspaceWallpaper {background:transparent;}',
+        'QWidget#desktop,QWidget#workspaceWallpaper,QWidget#documentStack,QScrollArea[desktopDocument="true"] > QWidget#qt_scrollarea_viewport {background:transparent;}',
         'QWidget#desktop > QLabel,QWidget#workspaceWallpaper > QLabel {background:'+shade('window',reading)+';padding:4px;border-radius:5px;}',
         'QWidget#documentHeading {background:'+shade('chrome')+';}',
         'QWidget#explorerPanel {background:'+shade('chrome')+';}',
-        'QWidget#resultActionDock,QToolBar#studioToolbar {background:'+shade('chrome')+';}',
+        'QWidget#resultActionDock,QToolBar#studioToolbar,QWidget#documentStrip,QWidget#workflowTray,QWidget#workflowCatalog,QWidget#workflowInspector {background:'+shade('chrome')+';}',
         'QWidget#explorerPanel QTreeWidget {background:transparent;}',
         'QToolBar,QMenuBar,QStatusBar,QDockWidget::title {background:'+shade('chrome')+';}',
-        'QFrame#inputSurface,QFrame#resultSurface,QWidget#libraryIndex,QWidget#libraryArticle {background:'+shade('panel')+';}',
+        'QGroupBox,QFrame#inputSurface,QFrame#resultSurface,QFrame#browserSection,QWidget#libraryIndex,QWidget#libraryArticle {background:'+shade('panel')+';}',
         'QScrollArea#catalogScroll,QWidget#catalogCanvas {background:transparent;}',
-        'QScrollArea#desktopNavigation,QWidget#desktopNavigationBody {background:'+shade('chrome',reading)+';}',
-        'QPushButton#catalogArea,QPushButton#toolLink,QPushButton#catalogShortcut,QPushButton#favoriteShortcut {background:'+shade('panel',reading)+';}',
-        'QFrame#welcomeCard {background:qlineargradient(x1:0,y1:0,x2:1,y2:1,stop:0 '+shade('selected')+',stop:.65 '+shade('panel')+',stop:1 '+shade('chrome')+');}',
+        'QScrollArea#desktopNavigation,QWidget#desktopNavigationBody {background:'+shade('chrome')+';}',
+        'QPushButton#catalogArea,QPushButton#toolLink,QPushButton#catalogShortcut,QPushButton#favoriteShortcut {background:'+shade('panel')+';}',
+        'QPushButton#catalogArea:hover,QPushButton#toolLink:hover,QPushButton#catalogShortcut:hover,QPushButton#favoriteShortcut:hover {background:'+shade('hover')+';border-color:'+COLORS['accent']+';}',
+        'QFrame#welcomeCard {background:transparent;}',
         'QScrollArea > QWidget > QWidget,QTabWidget::pane,QTabBar#documents {background:transparent;}',
         'QTabBar::tab {background:'+shade('chrome')+';}',
         'QTabBar::tab:selected,QTabBar#documents::tab:selected {background:'+shade('panel')+';}',
@@ -173,9 +196,8 @@ def stylesheet():
         rules.extend([
             'QLabel[photoReading="true"] {background:'+shade('panel',reading)+';border-radius:5px;}',
             'QCheckBox {background:'+shade('panel',reading)+';}',
-            'QToolButton#chromeAction,QPushButton#catalogArea,QPushButton#toolLink,QStatusBar {background:'+shade('chrome',reading)+';}',
-            'QTabBar#documents::tab {background:'+shade('chrome',reading)+';}',
-            'QTabBar#documents::tab:selected {background:'+shade('selected',reading)+';}',
+            'QToolButton#chromeAction {background:'+shade('chrome',reading)+';}',
+            'QToolButton#chromeAction:hover {background:'+shade('hover',reading)+';border-color:'+COLORS['accent']+';}',
             'QGroupBox::title {background:'+shade('panel',reading)+';border-radius:4px;}',
         ])
     return '\n'.join(rules)

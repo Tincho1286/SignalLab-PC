@@ -281,7 +281,11 @@ def configure_signal_axis(axis, source):
     else:label=units
     configure_axis(axis,discrete_index=discrete,units=units,label=label,
                    index_symbol='k' if units in ('k','bin k') or 'correlation' in operation else 'n')
-    if source.metadata.get('dft_order')=='centered' and units=='rad/muestra':
+    bounds=source.metadata.get('evaluation_bounds',source.metadata.get('frequency_bounds'))
+    if isinstance(bounds,(tuple,list)) and len(bounds)==2 and all(
+            isinstance(value,(int,float)) and np.isfinite(value) for value in bounds) and bounds[0]<bounds[1]:
+        axis.set_xlim(*bounds)
+    elif source.metadata.get('dft_order')=='centered' and units=='rad/muestra':
         axis.set_xlim(-np.pi,np.pi)
 
 

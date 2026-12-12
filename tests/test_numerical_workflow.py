@@ -11,6 +11,7 @@ from numpy.testing import assert_allclose
 from signallab_pc import session
 from signallab_pc.numerical_application import NumericalRequest, run_numerical, store_numerical
 from signallab_pc.project import Project
+from test_desktop_session import DesktopSessionFixture
 
 
 class NumericalWorkflowTests(unittest.TestCase):
@@ -62,9 +63,11 @@ class NumericalWorkflowTests(unittest.TestCase):
         host = Host()
         calculus,roots = (NumericalMethodsPanel(host,family) for family in ('calculus','roots'))
         try:
-            names = {article['article_id']: len(article.get('operations',[])) for article in sections()}
-            self.assertEqual(names['tool:numerical_methods:calculus'],8)
-            self.assertEqual(names['tool:numerical_methods:roots'],6)
+            modes = {article['article_id']: {guide.when.get('operation') for guide in article.get('operations',[])}
+                     for article in sections()}
+            self.assertEqual(modes['tool:numerical_methods:calculus'],
+                             {'gradient','jacobian','hessian','directional','adaptive','trapezoid','simpson','gauss'})
+            self.assertEqual(modes['tool:numerical_methods:roots'],{'brent','bisection','secant','newton','fixedpoint','hybrid'})
             calculus.operation.setCurrentIndex(calculus.operation.findData('hessian'))
             calculus.load_example()
             self.assertEqual(panel_guide(('numerical_methods','calculus'),calculus).key,'hessian')
@@ -83,6 +86,66 @@ class NumericalWorkflowTests(unittest.TestCase):
                 panel.deleteLater()
             host.bar.close()
             app.processEvents()
+
+
+class WorkedNumericalExamples(DesktopSessionFixture):
+    def test_library_examples_match_derivatives_integrals_and_roots(self):
+        import numpy as np
+        from signallab_pc.guide_context import configured_guide, field_in_focus
+        from signallab_pc.library_actions import apply_example
+        from signallab_pc.library_catalog import guided_example_records
+        from signallab_pc.workspaces import ROUTES
+
+        derivatives = {'gradient':[15,10],'jacobian':[[3,2],[4,6]],'hessian':[[6,4],[4,2]],'directional':118}
+        fixed = {('trapezoid',False):1/3+1/(6*8**2),('trapezoid',True):1/6+1/(12*8**2),
+                 ('simpson',False):1/3,('simpson',True):1/6,('gauss',False):1/6,('gauss',True):1/24}
+        cases = [item for item in guided_example_records() if item['id'].startswith(('calculo-','raiz-numerica-'))]
+        self.assertEqual(len(cases),23)
+        window=self.window()
+        for example in cases:
+            with self.subTest(example=example['id']):
+                route=ROUTES[tuple(example['tool'])]
+                apply_example(window,example)
+                page=window.pages[route]
+                panel=getattr(page,'panel',page)
+                guide=configured_guide(route,page).operation
+                self.assertEqual(guide.key,example['guide'])
+                self.assertEqual(field_in_focus(page,panel.expression,guide),guide.field_labels['expression'])
+                before={row['id'] for row in window.project.headers('calculation')}
+                window.calculate_active()
+                self.wait_for_calculation(window)
+                record,=(item for row in window.project.headers('calculation') if row['id'] not in before
+                         if (item:=window.project.get(row['id'])).get('kind')=='numerical-method')
+                output=record['result']
+                form=example['form']
+                operation=form['operation']
+                if operation in derivatives:
+                    value=output['value']
+                    if 'values' in value:
+                        numbers=np.asarray(value['values'])
+                        if value['dtype'].startswith('complex'):
+                            numbers=numbers[:,0]+1j*numbers[:,1]
+                        numbers=numbers.reshape(value['shape'])
+                    else:
+                        numbers=complex(value['real'],value['imag'])
+                    assert_allclose(numbers,derivatives[operation],atol=1e-7)
+                    self.assertEqual(output['method'],form['derivative_method'])
+                    self.assertIn('Indicador de error',panel.report.toPlainText())
+                elif operation=='adaptive' or (operation,form.get('second_axis')) in fixed:
+                    expected=(.25 if form['points'] else 1.) if operation=='adaptive' else fixed[operation,form['second_axis']]
+                    self.assertAlmostEqual(output['value']['real'],expected)
+                    self.assertAlmostEqual(output['value']['imag'],0.)
+                    self.assertEqual(panel.tabs.isTabVisible(1),operation!='adaptive')
+                elif example['id']=='raiz-numerica-discontinuidad':
+                    self.assertFalse(output['converged'])
+                    self.assertAlmostEqual(output['estimate']['values'][0],.2)
+                    self.assertEqual(abs(output['residual']['values'][0]),1.)
+                else:
+                    expected={'hybrid':[1,1],'fixedpoint':[.7390851332]}.get(operation,[math.sqrt(2)])
+                    assert_allclose(output['estimate']['values'],expected,atol=2e-9)
+                    self.assertTrue(output['converged'])
+                    self.assertLessEqual(max(abs(v) for v in output['residual']['values']),1e-9)
+        self.warning.assert_not_called()
 
 
 if __name__ == '__main__':

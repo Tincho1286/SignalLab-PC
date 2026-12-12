@@ -137,7 +137,7 @@ def convolution(left, right, variable, *, causal=False, correlation=False, lag=N
             if inside is sp.false:
                 continue
             integrand = sp.simplify(a.subs(variable,x)*b.subs(variable,output-x))
-            area = sp.integrate(integrand,(x,start,stop))
+            area = _integrate_overlap(integrand,x,start,stop)
             result.append(area if inside is sp.true else sp.Piecewise((area,inside),(0,True)))
     for ordinary, impulses in ((right,left_impulses),(left,right_impulses)):
         if ordinary == 0:
@@ -154,16 +154,165 @@ def convolution(left, right, variable, *, causal=False, correlation=False, lag=N
     return sp.simplify(sp.Add(*result))
 
 
+def _integrate_overlap(integrand, variable, start, stop):
+    from .harmonic_measures import _exponential_terms
+
+    if integrand.has(sp.sin, sp.cos, sp.sinh, sp.cosh) and start.is_finite and stop.is_finite:
+        terms = _exponential_terms(integrand, variable)
+        if terms is not None and all(rate.is_zero is not None for rate, _ in terms):
+            return sp.Add(*(weight * (stop-start if rate == 0 else
+                          (sp.exp(rate*stop)-sp.exp(rate*start))/rate) for rate, weight in terms))
+    area = sp.integrate(integrand,(variable,start,stop))
+    if not area.has(sp.Integral):
+        return area
+    try:
+        singularities = sp.singularities(integrand,variable,domain=sp.S.Reals)
+    except (NotImplementedError,TypeError,ValueError):
+        return area
+    if not isinstance(singularities,sp.FiniteSet) or len(singularities)!=1:
+        return area
+    pole = next(iter(singularities))
+    distance = sp.Dummy('distance',positive=True)
+    # A shift to the distance from an exterior pole can expose a standard
+    # primitive. The original interval excludes the pole in both cases.
+    if (pole<start) is sp.true:
+        value,bounds = pole+distance,(start-pole,stop-pole)
+    elif (stop<pole) is sp.true:
+        value,bounds = pole-distance,(pole-stop,pole-start)
+    else:
+        return area
+    checkpoint()
+    transformed = sp.factor_terms(integrand.subs(variable,value))
+    candidate = sp.integrate(transformed,(distance,*bounds))
+    if candidate.has(sp.Integral,sp.nan,sp.zoo,sp.oo,-sp.oo):
+        return area
+    return candidate
+
+
+def _periodic_harmonic_correlation(left,right,variable,lag,duration):
+    """Integrate equal Fourier harmonics exactly without generic quadrature."""
+    from .harmonic_measures import _exponential_terms
+
+    def coefficients(value):
+        try:
+            terms=_exponential_terms(value,variable)
+        except (ValueError,TypeError,NotImplementedError,ArithmeticError):
+            return None
+        if terms is None:
+            return None
+        grouped={}
+        for slope,weight in terms:
+            checkpoint()
+            index=sp.simplify(slope*duration/(2*sp.pi*sp.I))
+            if not isinstance(index,sp.Integer):
+                # Orthogonality is valid only when each frequency is a
+                # proven integer harmonic of the selected common period.
+                return None
+            grouped[index]=grouped.get(index,0)+weight
+        return grouped
+
+    first,second=coefficients(left),coefficients(right)
+    if first is None or second is None:
+        return None
+    products=[]
+    for index in first.keys() & second.keys():
+        checkpoint()
+        products.append(first[index]*sp.conjugate(second[index])*sp.exp(2*sp.pi*sp.I*index*lag/duration))
+    return sp.simplify(duration*sp.Add(*products))
+
+
+def calculate(request):
+    from .cas_engine import encode
+    from .expression_definition import prepare
+    from .periodic_signals import ImpulseTrain
+    from .symbolic import N, S, T, TAU, W, Z, parse
+    from .transform_status import closed
+
+    operation = request['operation']
+    correlation = operation == 'continuous_correlation'
+    causal = not correlation and bool(request.get('causal',True))
+    axis = TAU if correlation else T
+    period = request.get('period') if correlation else None
+    support = (sp.S.Zero,sp.oo) if causal else (-sp.oo,sp.oo)
+    definitions = [prepare(request[name],T,'continuous',support) for name in ('left','right')]
+    left, right = (item.expression for item in definitions)
+    if any(value.has(TAU) for value in (left,right)):
+        raise ValueError('Usá t en las dos fórmulas de entrada. La variable de retardo tau aparece en el resultado de la correlación.')
+    if any(value.has(N,S,W,Z) for value in (left,right)):
+        raise ValueError('Usá t como variable temporal en las dos fórmulas. La convolución y la correlación continuas operan en el tiempo.')
+    duration = None
+    if period not in (None,''):
+        duration = sp.simplify(period if isinstance(period,sp.Expr) else parse(period))
+        if duration.free_symbols or duration.is_positive is not True or duration.is_finite is not True:
+            raise ValueError('El período común T debe ser una constante real, positiva y finita, en segundos.')
+        for signal in (left,right):
+            _require_period(signal,T,duration)
+        integrand = left*sp.conjugate(right.subs(T,T-TAU))
+        integral = sp.Integral(integrand,(T,0,duration))
+        harmonic_pair = False
+        if integrand.has(ImpulseTrain):
+            result=integral
+        else:
+            result=_periodic_harmonic_correlation(left,right,T,TAU,duration)
+            harmonic_pair=result is not None
+            if not harmonic_pair:
+                result=sp.simplify(integral.doit())
+        scope = 'Integral sobre un período común T, sin normalizar. El retardo positivo desplaza la segunda señal hacia la derecha.'
+        if harmonic_pair:scope+=' Se aplicó la ortogonalidad de armónicos exactos.'
+    elif correlation:
+        result = convolution(left,right,T,correlation=True,lag=TAU)
+        scope = 'Integral bilateral sin normalizar. El retardo τ desplaza la segunda señal y se aplica conjugación a sus valores.'
+    else:
+        result = convolution(left,right,T,causal=causal)
+        scope = ('Ambas entradas son cero para t<0; las fórmulas valen para t≥0.' if causal else
+                 'Convolución bilateral. Cada expresión incluye su soporte temporal.')
+    text = str(result)
+    evaluated = closed(text)
+    divergent = not evaluated and result.has(sp.oo,-sp.oo,sp.zoo,sp.nan) and not result.has(sp.Integral)
+    if not evaluated:
+        scope += (' La integral produjo un valor no finito o indefinido.' if divergent else
+                  ' La fórmula incluye una integral pendiente. Revisá el soporte y las condiciones de convergencia.')
+    response = {'operation':operation,'result':text,'evaluated':evaluated,'output_variable':axis.name,
+                'scope':scope,'cas_encoded':encode(result),'period':str(duration) if duration is not None else None,
+                'divergent':divergent,
+                'input_definitions':{key:item.metadata() for key,item in zip(('left','right'),definitions)},
+                'convention':('R(tau) = integral x(t) conjugate(h(t-tau)) dt' if correlation else
+                              'integral x(tau) h(t-tau) d tau')}
+    return plot_preview(response,result,axis,request.get('plot_window'))
+
+
+def _require_period(signal, variable, duration):
+    from .signal_period import expression_period
+
+    known = expression_period(signal,variable)
+    if known == 0 or (known is not None and (duration/known).is_integer is True):
+        return
+    # Deduced periods need not be fundamental. Reject only when there is an
+    # exact finite counterexample to x(t+T)=x(t).
+    for point in (sp.S.Zero,duration/2):
+        before, after = signal.subs(variable,point), signal.subs(variable,point+duration)
+        if before.is_finite is True and after.is_finite is True and sp.simplify(after-before).is_zero is False:
+            raise ValueError(f'{duration} s no es un período común. La señal cambia entre t={point} y t={point+duration}.')
+
+
 def plot_preview(result, value, variable, window):
-    """Sample the exact result through the same isolated path as expression grids."""
-    if window is None or not result['evaluated']:
+    """Attach equivalent interval notation and sample it when a plot is requested."""
+    if not result['evaluated']:
         return result
-    from .auxiliary import optional
+    from .auxiliary import optional, presentation
+    from .affine_piecewise import explicit_intervals
+
+    shown, _ = presentation('Notación por intervalos', lambda: explicit_intervals(value, variable), lambda: value)
+    if shown != value:
+        from .cas_engine import encode
+        result = {**result, 'display_result': str(shown),'cas_encoded':encode(shown)}
+    if window is None:
+        return result
     from .symbolic import T, execute
 
     def sample():
         start, stop = window or _preview_interval(value, variable, result.get('period'))
-        return execute(dict(operation='expression_grid', expression=str(value.xreplace({variable: T})),
+        return execute(dict(operation='expression_grid', expression=str(shown.xreplace({variable: T})),
                             variable='t', start=start, stop=stop, count=1001, allow_distribution=True))
 
     grid, notice = optional('No se pudo graficar la fórmula', sample)

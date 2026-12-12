@@ -25,6 +25,8 @@ class DesignFrequency(QScrollArea):
         self.state=ResultState([self.start,self.stop,self.count],self.calculate_button);root.addWidget(self.state)
         self.note=QLabel('Calculá el filtro para ver su respuesta en frecuencia.');self.note.setWordWrap(True);root.addWidget(self.note)
         self.figure=Figure(figsize=(7,6));self.canvas=FigureCanvasQTAgg(self.figure);root.addWidget(NavigationToolbar2QT(self.canvas,body));root.addWidget(self.canvas,1)
+        from .figure_representation import register_choices
+        register_choices(self.canvas, ('Escala del módulo', self.magnitude))
         self.export_button=QPushButton('Exportar respuesta…');self.export_button.clicked.connect(self.export);self.export_button.setEnabled(False);root.addWidget(self.export_button)
         self.export_button.setProperty('resultExport',True)
         self.magnitude.currentIndexChanged.connect(self.draw)

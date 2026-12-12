@@ -111,6 +111,223 @@ class Interaction(unittest.TestCase):
         if self.probe.inspector is not None:self.probe.inspector.close()
         self.widget.close();self.widget.deleteLater();self.app.processEvents()
 
+    def test_live_frame_changes_keep_pinned_frequency_and_refresh_ordinate(self):
+        self.axis.clear()
+        self.canvas._signallab_live=True
+        line,=self.axis.plot([-2.,-1.,0.,1.,2.],[1.,2.,3.,4.,5.],label='FFT')
+        self.canvas.draw();key=id(line)
+        self.probe.live={key:(-1.,2.)};self.probe.live_key=key;self.probe.pin('a')
+        self.probe.live={key:(1.,4.)};self.probe.live_key=key;self.probe.pin('b')
+        marker=self.probe.markers[key][0]
+        line.set_ydata([10.,20.,30.,40.,50.]);self.canvas.draw()
+        self.assertEqual(self.probe.a[key],(-1.,20.));self.assertEqual(self.probe.b[key],(1.,40.))
+        self.assertIs(self.probe.markers[key][0],marker)
+        self.assertTrue(self.probe.markers[key][0].get_visible());self.assertTrue(self.probe.markers[key][1].get_visible())
+
+    def test_live_waterfall_cursor_updates_the_cell_reading(self):
+        self.axis.clear();self.canvas._signallab_live=True
+        image=self.axis.imshow([[1.,2.],[3.,4.]],origin='lower')
+        self.canvas.draw();key=id(image)
+        self.probe.live={key:(0.,1.,3.)};self.probe.live_key=key;self.probe.pin('a')
+        image.set_data([[5.,6.],[7.,8.]]);self.canvas.draw()
+        self.assertEqual(self.probe.a[key],(0.,1.,7.))
+
+    def test_iq_live_limits_are_symmetric_and_grow_with_the_signal(self):
+        from signallab_pc.sdr_view import SdrView
+        from signallab_pc.sdr_acquisition import DisplayFrame
+        from signallab_pc.experimental_signal import ExperimentalContext,ExperimentalClock
+        view=SdrView();view.mode.setCurrentIndex(view.mode.findData('iq'))
+        context=ExperimentalContext(ExperimentalClock(1000.))
+        empty=np.empty(0)
+        def frame(values):return DisplayFrame(0,np.asarray(values),context,empty,empty,empty,empty,(),{})
+        try:
+            view.update_frame(frame([1j*.01,1+.01j,-1+.01j]));view.canvas.draw()
+            self.assertEqual(view.axes.get_xlim(),view.axes.get_ylim())
+            view.update_frame(frame([10+1j,-10-1j]));view.canvas.draw()
+            self.assertGreater(view.axes.get_xlim()[1],10)
+            self.assertEqual(view.axes.get_xlim(),view.axes.get_ylim())
+            view.axes.set_xlim(-2,2);view.axes.set_ylim(-2,2)
+            view.update_frame(frame([100+1j,-100-1j]))
+            self.assertEqual(view.axes.get_xlim(),(-2.,2.))
+        finally:view.close();view.deleteLater()
+
+    def test_live_rf_ticks_and_overview_zoom_preserve_frequency_and_cursor_values(self):
+        from signallab_pc.sdr_view import SdrView
+        from signallab_pc.sdr_acquisition import DisplayFrame
+        from signallab_pc.experimental_signal import ExperimentalContext,ExperimentalClock
+        from signallab_pc.sdr_spectrum_navigation import FrequencyTicks,overview_samples
+
+        formatter = FrequencyTicks()
+        formatter.set_locs([102_700_000.,102_700_001.])
+        self.assertEqual(formatter(102_700_000.), '102.7 MHz')
+        self.assertNotEqual(formatter(102_700_000.), formatter(102_700_001.))
+        self.assertEqual(formatter.get_offset(), '')
+        x = np.arange(65536.)
+        y = np.zeros(len(x));y[30123]=123.;y[53212]=-55.
+        reduced_x,reduced_y=overview_samples(x,y)
+        self.assertLess(len(reduced_x),1600)
+        self.assertEqual((reduced_y.min(),reduced_y.max()),(-55.,123.))
+
+        view=SdrView()
+        view.frequency.setCurrentIndex(view.frequency.findData('absolute'))
+        context=ExperimentalContext(ExperimentalClock(10e6),center_hz=102.7e6)
+        frequencies=np.fft.fftshift(np.fft.fftfreq(1024))*10e6
+        spectrum=np.ones(1024,dtype=complex);spectrum[650]=100.
+        def frame(scale=1):
+            fft=spectrum*scale
+            density=np.abs(fft)**2
+            return DisplayFrame(0,np.ones(256,dtype=complex),context,frequencies,fft,
+                                density,np.stack([density,density]),(0,1024),{})
+        try:
+            view.resize(950,650);view.show()
+            view.update_frame(frame());view.canvas.draw();self.app.processEvents()
+            full=(97.7e6,107.7e6)
+            self.assertEqual(view.axes.get_xlim(),full)
+            self.assertEqual(view.overview.get_xlim(),full)
+            self.assertEqual(view.radio_waterfall.get_xlim(),full)
+            self.assertEqual(view.axes.xaxis.get_major_formatter().get_offset(),'')
+            self.assertIn('MHz',view.overview.xaxis.get_major_formatter()(102.7e6))
+            def gesture(name,frequency,**kwargs):
+                px,py=view.overview.transData.transform((frequency,np.mean(view.overview.get_ylim())))
+                event=MouseEvent(name,view.canvas,px,py,**kwargs)
+                view.canvas.callbacks.process(name,event)
+            gesture('button_press_event',101e6,button=1)
+            gesture('motion_notify_event',103e6,button=1)
+            gesture('button_release_event',103e6,button=1)
+            selected=view.axes.get_xlim()
+            np.testing.assert_allclose(selected,(101e6,103e6),atol=45000,rtol=0)
+            self.assertEqual(view.radio_waterfall.get_xlim(),selected)
+            view.update_frame(frame(2));view.canvas.draw()
+            self.assertEqual(view.axes.get_xlim(),selected)
+            self.assertEqual(view.overview.get_xlim(),full)
+            self.assertEqual(view.navigator.region.get_x(),selected[0])
+            self.assertAlmostEqual(view.navigator.region.get_width(),selected[1]-selected[0])
+            self.assertNotIn(view.overview,[curve.axis for curve in collect(view.figure)])
+            self.assertEqual(view._artists[0].get_xdata()[650],context.center_hz+frequencies[650])
+            gesture('scroll_event',102e6,step=1,button='up')
+            self.assertLess(view.axes.get_xlim()[1]-view.axes.get_xlim()[0],selected[1]-selected[0])
+            gesture('button_press_event',102e6,button=1,dblclick=True)
+            self.assertEqual(view.axes.get_xlim(),full)
+            view.mode.setCurrentIndex(view.mode.findData('fft'));view.canvas.draw()
+            self.assertEqual(view.overview.get_xlim(),full)
+            view.frequency.setCurrentIndex(view.frequency.findData('offset'));view.canvas.draw()
+            self.assertEqual(view.overview.get_xlim(),(-5e6,5e6))
+        finally:view.close();view.deleteLater()
+
+    def test_live_db_autoscale_does_not_add_or_remove_a_readout_row(self):
+        from signallab_pc.sdr_view import SdrView
+        from signallab_pc.sdr_acquisition import DisplayFrame
+        from signallab_pc.experimental_signal import ExperimentalContext,ExperimentalClock
+        from signallab_pc.plot_view import install_enlarge
+
+        view=SdrView();view.mode.setCurrentIndex(view.mode.findData('fft'))
+        view.scale.setCurrentIndex(view.scale.findData('relative'))
+        context=ExperimentalContext(ExperimentalClock(48000.),center_hz=100e6)
+        frequency=np.fft.fftshift(np.fft.fftfreq(128))*48000
+        density=np.ones(128)
+        def make(values):
+            return DisplayFrame(0,np.ones(64,dtype=complex),context,frequency,
+                                values.astype(complex),density,np.empty((0,128)),(),{})
+        install_enlarge(view.toolbar,standalone=True)
+        window=view.canvas._signallab_window
+        try:
+            window.show();self.app.processEvents()
+            view.update_frame(make(density));view.canvas.draw();self.app.processEvents()
+            initial=view.canvas.size()
+            for floor in (1e-15,1.,1e-15,1.):
+                amplitudes=density.copy();amplitudes[0]=floor
+                view.update_frame(make(amplitudes));view.canvas.draw();self.app.processEvents()
+                self.assertEqual(view.canvas.size(),initial)
+                self.assertFalse(hasattr(view.canvas,'_signallab_scale_note'))
+                self.assertFalse(getattr(view.axes,'_signallab_db_focused',False))
+        finally:
+            window.close();view.close();view.deleteLater()
+
+    def test_sdr_automatic_range_holds_transients_and_manual_ranges_follow_units(self):
+        from signallab_pc.sdr_view import SdrView
+        from signallab_pc.sdr_acquisition import DisplayFrame
+        from signallab_pc.experimental_signal import ExperimentalContext,ExperimentalClock
+        from signallab_pc.live_plot_range import LiveRange
+
+        policy = LiveRange()
+        initial = policy.limits((0,1),0,.1,force=True,nonnegative=True,now=0)
+        expanded = policy.limits(initial,0,2,nonnegative=True,now=1)
+        self.assertGreater(expanded[1],2)
+        for moment in (1.1,1.2,2.,5.):
+            self.assertIsNone(policy.limits(expanded,0,.1,nonnegative=True,now=moment))
+        self.assertLess(policy.limits(expanded,0,.1,nonnegative=True,now=7)[1],1)
+
+        context = ExperimentalContext(ExperimentalClock(48000.),center_hz=100e6,full_scale=1.)
+        frequencies = np.fft.fftshift(np.fft.fftfreq(128))*48000
+        def frame(peak):
+            amplitude=np.full(128,.03)
+            amplitude[45]=peak
+            density=amplitude**2/375.
+            return DisplayFrame(0,np.ones(32,dtype=complex),context,frequencies,
+                                amplitude.astype(complex),density,np.tile(density,(4,1)),(0,64,128,192),
+                                {'fft_enbw_hz':375.,'waterfall_paced':True,'waterfall_capacity':8})
+        view=SdrView()
+        view.scale.setCurrentIndex(view.scale.findData('linear'))
+        try:
+            view.update_frame(frame(.1));view.canvas.draw()
+            line, = view._artists
+            waterfall = view._radio_image
+            view.update_frame(frame(2));limits=view.axes.get_ylim()
+            for peak in (.1,2.,.1,1.9):
+                view.update_frame(frame(peak))
+                self.assertEqual(view.axes.get_ylim(),limits)
+            view.vertical_mode.setCurrentIndex(view.vertical_mode.findData('manual'))
+            view.vertical_min.setText('0')
+            view.vertical_max.setText('0.25')
+            view.vertical_max.editingFinished.emit()
+            view.update_frame(frame(5))
+            self.assertEqual(view.axes.get_ylim(),(0,.25))
+            view.scale.setCurrentIndex(view.scale.findData('full_scale'))
+            self.assertIs(view._artists[0],line)
+            self.assertIs(view._radio_image,waterfall)
+            self.assertEqual(view.vertical_mode.currentData(),'auto')
+            view.scale.setCurrentIndex(view.scale.findData('linear'))
+            self.assertEqual(view.axes.get_ylim(),(0,.25))
+            for mode in ('fft','psd','waterfall','time','iq'):
+                view.mode.setCurrentIndex(view.mode.findData(mode))
+                self.assertTrue(view.display_form.isRowVisible(view.vertical_mode))
+                view.vertical_mode.setCurrentIndex(view.vertical_mode.findData('manual'))
+                view.vertical_min.setText('-1')
+                view.vertical_max.setText('3')
+                view.vertical_max.editingFinished.emit()
+                view.update_frame(frame(5))
+                self.assertEqual(view.axes.get_ylim(),(-1,3))
+        finally:
+            view.close();view.deleteLater()
+
+    def test_live_spectrum_keeps_instantaneous_by_default_and_averages_in_power(self):
+        from signallab_pc.sdr_view import SdrView
+        from signallab_pc.sdr_acquisition import DisplayFrame
+        from signallab_pc.experimental_signal import ExperimentalContext,ExperimentalClock
+
+        view = SdrView()
+        view.mode.setCurrentIndex(view.mode.findData('fft'))
+        context = ExperimentalContext(ExperimentalClock(4000.), full_scale=1.)
+        frequencies = np.array([-2000.,-1000.,0.,1000.])
+        amplitudes = np.array([[.5,.1,.1,.1],[.1,.1,.1,.1]])
+        enbw = 1500.
+        power_density = amplitudes**2/enbw
+        frame = DisplayFrame(0, np.ones(4), context, frequencies, amplitudes[-1].astype(complex),
+                             power_density.mean(axis=0), power_density, (0,2), {'fft_enbw_hz':enbw})
+        try:
+            view.update_frame(frame)
+            self.assertEqual(view.trace.currentData(), 'instant')
+            self.assertEqual(view.axes.get_ylabel(), 'Amplitud (dBFS)')
+            np.testing.assert_allclose(view._artists[0].get_ydata(), -20.)
+            line = view._artists[0]
+            view.trace.setCurrentIndex(view.trace.findData('average'))
+            self.assertIs(view._artists[0], line)
+            np.testing.assert_allclose(view._artists[0].get_ydata(), 10*np.log10((amplitudes**2).mean(axis=0)))
+            view.trace.setCurrentIndex(view.trace.findData('peak'))
+            np.testing.assert_allclose(view._artists[0].get_ydata(), 20*np.log10(amplitudes.max(axis=0)))
+        finally:
+            view.close();view.deleteLater()
+
     def test_hover_and_leave_do_not_resize_the_plot_when_readings_are_open(self):
         self.probe.table_toggle.setChecked(True)
         self.app.processEvents()
@@ -289,4 +506,87 @@ class Reports(unittest.TestCase):
             panel._result_tab_changed(0);show.assert_not_called();panel._result_tab_changed(1);show.assert_called_once_with(panel.canvas,panel)
 
 
-if __name__=='__main__':unittest.main()
+def _fractional_cursor_render(scale):
+    """Run with a fresh QApplication, since Qt applies scale at startup."""
+    from PySide6.QtCore import QEvent, QObject
+    from PySide6.QtGui import QImage
+    from signallab_pc.plot_probe import PlotProbe
+
+    class ObservedPaint(QObject):
+        def eventFilter(self, watched, event):
+            if event.type() == QEvent.Type.Paint:
+                self.last_paint = event.rect()
+            return False
+
+    def screen_pixels(canvas):
+        pixmap=canvas.screen().grabWindow(int(canvas.winId()))
+        if pixmap.isNull():
+            raise AssertionError('The offscreen backing store cannot be captured.')
+        image=pixmap.toImage().convertToFormat(QImage.Format.Format_RGBA8888)
+        return np.frombuffer(image.bits(),np.uint8).reshape(image.height(),image.bytesPerLine())[:,:4*image.width()].copy()
+
+    app=QApplication([])
+    widget=QWidget();layout=QVBoxLayout(widget)
+    figure=Figure(figsize=(9,5),facecolor='#080808')
+    canvas=FigureCanvasQTAgg(figure);layout.addWidget(canvas)
+    toolbar=NavigationToolbar2QT(canvas,widget)
+    axes=figure.subplots(2,1,sharex=True)
+    frequency=np.linspace(-np.pi,np.pi,1025)
+    spectrum=1/(1-.5*np.exp(-1j*frequency))
+    for axis,values in zip(axes,(np.abs(spectrum),np.angle(spectrum))):
+        axis.set_facecolor('#080808')
+        axis.plot(frequency,values,color='#a0caff',linewidth=1.35)
+    probe=PlotProbe(canvas,toolbar,layout)
+    observer = ObservedPaint(canvas)
+    canvas.installEventFilter(observer)
+    widget.resize(963,603);widget.show();canvas.winId()
+    app.processEvents();canvas.draw();app.processEvents()
+    if abs(canvas.device_pixel_ratio-scale)>1e-9:
+        raise AssertionError(f'Expected DPR {scale}; got {canvas.device_pixel_ratio}')
+
+    initial=np.asarray(canvas.get_renderer().buffer_rgba()).copy()
+    draws=[]
+    canvas.mpl_connect('draw_event',lambda _:draws.append(True))
+    try:
+        for coordinate in np.linspace(-2.9,2.9,35):
+            x,y=axes[0].transData.transform((coordinate,abs(1/(1-.5*np.exp(-1j*coordinate)))))
+            probe.motion(MouseEvent('motion_notify_event',canvas,x,y),force=True)
+            app.processEvents()
+        assert probe.live
+        assert observer.last_paint != canvas.rect(), 'Cursor repaint reached the entire canvas.'
+        before=screen_pixels(canvas)
+        renderer=np.asarray(canvas.get_renderer().buffer_rgba()).copy()
+        canvas.update();app.processEvents()
+        np.testing.assert_array_equal(before,screen_pixels(canvas))
+        np.testing.assert_array_equal(renderer,np.asarray(canvas.get_renderer().buffer_rgba()))
+        probe.leave_axis(SimpleNamespace(inaxes=axes[0]))
+        app.processEvents()
+        np.testing.assert_array_equal(initial,np.asarray(canvas.get_renderer().buffer_rgba()))
+        assert not draws, 'Cursor movements must not redraw the figure.'
+    finally:
+        widget.close()
+
+
+class FractionalScale(unittest.TestCase):
+    def test_cursor_repaint_matches_full_frame_at_fractional_and_integer_scales(self):
+        import subprocess,sys
+        root=Path(__file__).resolve().parents[1]
+        for scale in (.85,1.25,1.):
+            with self.subTest(scale=scale):
+                env=os.environ.copy()
+                env.update(QT_QPA_PLATFORM='offscreen',QT_SCALE_FACTOR=str(scale),
+                           QT_SCALE_FACTOR_ROUNDING_POLICY='PassThrough',
+                           PYTHONPATH=os.pathsep.join([str(root),str(root/'tests')]))
+                env.pop('QT_SCREEN_SCALE_FACTORS',None)
+                result=subprocess.run([sys.executable,'-B','-X','utf8',str(Path(__file__).resolve()),
+                                       '--fractional-cursor',str(scale)],cwd=root,env=env,
+                                      capture_output=True,text=True,timeout=60)
+                self.assertEqual(result.returncode,0,result.stdout+result.stderr)
+
+
+if __name__=='__main__':
+    import sys
+    if len(sys.argv)==3 and sys.argv[1]=='--fractional-cursor':
+        _fractional_cursor_render(float(sys.argv[2]))
+    else:
+        unittest.main()

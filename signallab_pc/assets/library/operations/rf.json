@@ -50,11 +50,23 @@
       ],
       "field_labels": {
         "reference": "Impedancias de referencia (Ω)",
-        "representation": "Tipo de parámetros"
+        "representation": "Tipo de parámetros",
+        "mode": "Operación",
+        "ports": "Cantidad de puertos",
+        "matrix_frequency": "Frecuencia de esta matriz (Hz)",
+        "coefficients": "Coeficientes de la red",
+        "matrix_selector": "Matriz seleccionada",
+        "name": "Nombre de la red"
       },
       "fields": {
         "representation": "S para ondas de potencia, Z en Ω, Y en siemens y ABCD para dos puertos.",
-        "reference": "Un valor real positivo en Ω para todos los puertos, o un valor por puerto en orden."
+        "reference": "Un valor real positivo en Ω para todos los puertos, o un valor por puerto en orden.",
+        "mode": "Elegí Definir una red. El procedimiento de esta guía describe la operación seleccionada.",
+        "ports": "Entero de 1 a 64. Fija las dimensiones cuadradas de cada matriz. ABCD requiere dos puertos.",
+        "matrix_frequency": "Frecuencia real no negativa en Hz asociada a la matriz actual. Usá una frecuencia distinta en cada matriz; por ejemplo 100e6.",
+        "coefficients": "Fila: componente de salida o medida. Columna: componente excitada. En S son ondas de potencia sin unidad; Z usa ohmios, Y siemens. En ABCD, A y D son adimensionales, B está en Ω y C en S.",
+        "matrix_selector": "Elegí la frecuencia cuya matriz querés editar. Agregar matriz conserva las anteriores.",
+        "name": "Nombre que identifica el conjunto de matrices guardado."
       }
     },
     {
@@ -104,7 +116,14 @@
           "https://ibis.org/touchstone_ver2.0/touchstone_ver2_0.pdf"
         ]
       ],
-      "fields": {}
+      "fields": {
+        "mode": "Elegí Analizar parámetros y puertos. El procedimiento de esta guía describe la operación seleccionada.",
+        "network_0": "Cargá una red RF desde un archivo Touchstone o desde los resultados del proyecto. La matriz conserva su orden de puertos, frecuencias y referencias."
+      },
+      "field_labels": {
+        "mode": "Operación",
+        "network_0": "Red 1"
+      }
     },
     {
       "route": [
@@ -150,10 +169,14 @@
         ]
       ],
       "field_labels": {
-        "conversion_representation": "Tipo de parámetros de salida"
+        "conversion_representation": "Tipo de parámetros de salida",
+        "mode": "Operación",
+        "network_0": "Red 1"
       },
       "fields": {
-        "conversion_representation": "Representación de destino de la misma red. ABCD requiere dos puertos."
+        "conversion_representation": "Representación de destino de la misma red. ABCD requiere dos puertos.",
+        "mode": "Elegí Convertir representación. El procedimiento de esta guía describe la operación seleccionada.",
+        "network_0": "Cargá una red RF desde un archivo Touchstone o desde los resultados del proyecto. La matriz conserva su orden de puertos, frecuencias y referencias."
       }
     },
     {
@@ -204,10 +227,14 @@
         ]
       ],
       "field_labels": {
-        "new_reference": "Nuevas impedancias de referencia (Ω)"
+        "new_reference": "Nuevas impedancias de referencia (Ω)",
+        "mode": "Operación",
+        "network_0": "Red 1"
       },
       "fields": {
-        "new_reference": "Impedancia real positiva en Ω. Un valor común o un valor para cada puerto, en orden."
+        "new_reference": "Impedancia real positiva en Ω. Un valor común o un valor para cada puerto, en orden.",
+        "mode": "Elegí Cambiar impedancias de referencia. El procedimiento de esta guía describe la operación seleccionada.",
+        "network_0": "Cargá una red RF desde un archivo Touchstone o desde los resultados del proyecto. La matriz conserva su orden de puertos, frecuencias y referencias."
       }
     },
     {
@@ -253,7 +280,18 @@
           "https://eng.libretexts.org/Bookshelves/Electrical_Engineering/Electronics/Fundamentals_of_Microwave_and_RF_Design_%28Steer%29/07%3A_Microwave_Network_Analysis/7.03%3A_Scattering_Parameters"
         ]
       ],
-      "fields": {}
+      "fields": {
+        "mode": "Elegí Conectar dos redes en cascada. El procedimiento de esta guía describe la operación seleccionada.",
+        "network_0": "Cargá una red RF desde un archivo Touchstone o desde los resultados del proyecto. La matriz conserva su orden de puertos, frecuencias y referencias.",
+        "network_1": "Red que sigue a la primera. Para cascada ambas deben representar dos puertos y usar frecuencias compatibles.",
+        "renormalize_internal": "Permite igualar las referencias de los puertos que se conectan internamente antes de combinar las dos redes."
+      },
+      "field_labels": {
+        "mode": "Operación",
+        "network_0": "Red 1",
+        "network_1": "Red 2",
+        "renormalize_internal": "Igualar referencias internas"
+      }
     },
     {
       "route": [
@@ -304,11 +342,15 @@
       ],
       "field_labels": {
         "keep": "Puertos a conservar, desde 1",
-        "load": "Carga de los otros puertos en Ω, o matched/open/short"
+        "load": "Carga de los otros puertos en Ω, o matched/open/short",
+        "mode": "Operación",
+        "network_0": "Red 1"
       },
       "fields": {
         "keep": "Puertos que siguen accesibles en el orden indicado. La numeración comienza en 1.",
-        "load": "Impedancia en Ω aplicada a los puertos restantes. También matched, open o short."
+        "load": "Impedancia en Ω aplicada a los puertos restantes. También matched, open o short.",
+        "mode": "Elegí Terminar puertos con cargas. El procedimiento de esta guía describe la operación seleccionada.",
+        "network_0": "Cargá una red RF desde un archivo Touchstone o desde los resultados del proyecto. La matriz conserva su orden de puertos, frecuencias y referencias."
       }
     },
     {
@@ -359,10 +401,14 @@
         ]
       ],
       "field_labels": {
-        "frequencies": "Frecuencias en Hz, separadas por coma"
+        "frequencies": "Frecuencias en Hz, separadas por coma",
+        "mode": "Operación",
+        "network_0": "Red 1"
       },
       "fields": {
-        "frequencies": "Puntos en Hz, crecientes y dentro del intervalo original. Separá los valores por comas."
+        "frequencies": "Puntos en Hz, crecientes y dentro del intervalo original. Separá los valores por comas.",
+        "mode": "Elegí Interpolar dentro de la banda. El procedimiento de esta guía describe la operación seleccionada.",
+        "network_0": "Cargá una red RF desde un archivo Touchstone o desde los resultados del proyecto. La matriz conserva su orden de puertos, frecuencias y referencias."
       }
     },
     {
@@ -413,15 +459,36 @@
         ]
       ],
       "field_labels": {
-        "attenuation_db_per_m": "Atenuación (dB/m)",
-        "length_m": "Longitud (m)",
-        "source_ohm": "Referencia de entrada (Ω)"
+        "characteristic_ohm": "Impedancia característica (Ω)",
+        "velocity_factor": "Factor de velocidad",
+        "attenuation_db_per_m": "Atenuación (dB/m)"
       },
       "fields": {
-        "length_m": "Longitud física de la línea, en metros. El cero del eje de onda estacionaria queda en la carga.",
-        "source_ohm": "Referencia en Ω del puerto de entrada para Γ y VSWR.",
-        "attenuation_db_per_m": "Atenuación intrínseca de propagación en dB por metro. Cero usa una línea sin pérdidas."
-      }
+        "characteristic_ohm": "Zc real y positiva de la línea. Determina la proporción de tensión y corriente de una onda que se propaga. Puede diferir de la referencia de entrada.",
+        "velocity_factor": "Velocidad de propagación dividida por la velocidad de la luz en vacío. Valor mayor que cero y hasta uno.",
+        "attenuation_db_per_m": "Pérdida intrínseca por metro, real y no negativa. Si la ficha técnica da dB por 100 m, dividí por 100."
+      },
+      "field_groups": {
+        "Barrido de frecuencias": [
+          "minimum",
+          "maximum",
+          "points"
+        ],
+        "Entrada y terminación": [
+          "source_ohm",
+          "load",
+          "length_m"
+        ],
+        "Propagación": [
+          "characteristic_ohm",
+          "velocity_factor",
+          "attenuation_db_per_m"
+        ]
+      },
+      "field_sets": [
+        "line_grid",
+        "line_termination"
+      ]
     },
     {
       "route": [
@@ -467,13 +534,179 @@
         ]
       ],
       "field_labels": {
+        "resistance_ohm_per_m": "Resistencia serie (Ω/m)",
+        "inductance_h_per_m": "Inductancia serie (H/m)",
         "conductance_s_per_m": "Conductancia transversal (S/m)",
-        "resistance_ohm_per_m": "Resistencia serie (Ω/m)"
+        "capacitance_f_per_m": "Capacitancia transversal (F/m)"
       },
       "fields": {
-        "resistance_ohm_per_m": "Resistencia serie de los conductores por metro. Valor real no negativo en Ω/m.",
-        "conductance_s_per_m": "Conductancia transversal en S/m. Puede valer cero."
-      }
+        "resistance_ohm_per_m": "Resistencia de los conductores por metro. R ≥ 0.",
+        "inductance_h_per_m": "Inductancia serie por metro. L > 0. Para 250 nH/m escribí 250e-9.",
+        "conductance_s_per_m": "Conductancia del dieléctrico por metro. G ≥ 0.",
+        "capacitance_f_per_m": "Capacitancia entre conductores por metro. C > 0. Para 100 pF/m escribí 100e-12."
+      },
+      "field_groups": {
+        "Barrido de frecuencias": [
+          "minimum",
+          "maximum",
+          "points"
+        ],
+        "Entrada y terminación": [
+          "source_ohm",
+          "load",
+          "length_m"
+        ],
+        "Propagación": [
+          "resistance_ohm_per_m",
+          "inductance_h_per_m",
+          "conductance_s_per_m",
+          "capacitance_f_per_m"
+        ]
+      },
+      "field_sets": [
+        "line_grid",
+        "line_termination"
+      ]
+    },
+    {
+      "route": [
+        "rf",
+        "line"
+      ],
+      "id": "adaptar-l",
+      "title": "Adaptar con una red L",
+      "summary": "Sintetizá y verificá un circuito de adaptación en una frecuencia.",
+      "when": {
+        "mode": "match",
+        "method": "l"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "Una reactancia serie cambia la parte imaginaria de la impedancia. Una susceptancia en paralelo cambia la parte imaginaria de la admitancia. Su orden depende de la carga."
+        ],
+        [
+          "Parámetros de entrada",
+          "Cargá la referencia real positiva, la carga en Ω y la frecuencia de diseño en Hz. Usá Avanzado para elegir la banda y sus puntos."
+        ],
+        [
+          "Procedimiento",
+          "Calculá y abrí Reflexión de entrada o Smith. Ubicá la frecuencia de adaptación sobre la curva."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Para 50 Ω de referencia, carga de 100 Ω y 1 GHz, una solución usa L serie de 7,9577 nH y C en paralelo de 1,5915 pF."
+        ],
+        [
+          "Resultados",
+          "El informe enumera las realizaciones y sus componentes. Cambiá de solución en el selector de resultados para leer sus curvas."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "Las realizaciones ideales pueden coincidir en la frecuencia de diseño y tener distinta respuesta alrededor de ella."
+        ]
+      ],
+      "references": [
+        [
+          "Steer · Líneas de transmisión",
+          "https://eng.libretexts.org/Bookshelves/Electrical_Engineering/Electronics/Microwave_and_RF_Design_II_-_Transmission_Lines_%28Steer%29/02%3A_Transmission_Lines"
+        ],
+        [
+          "Steer · Línea terminada y transformador de cuarto de onda",
+          "https://eng.libretexts.org/Bookshelves/Electrical_Engineering/Electronics/Fundamentals_of_Microwave_and_RF_Design_%28Steer%29/03%3A_Transmission_Lines/3.04%3A_Special_Cases_of_Lossless_Terminated_Lines"
+        ]
+      ],
+      "field_groups": {
+        "Barrido de frecuencias": [
+          "minimum",
+          "maximum",
+          "points"
+        ],
+        "Diseño nominal": [
+          "source_ohm",
+          "load",
+          "frequency_hz",
+          "method",
+          "velocity_factor"
+        ]
+      },
+      "field_sets": [
+        "line_grid",
+        "matching_design"
+      ]
+    },
+    {
+      "route": [
+        "rf",
+        "line"
+      ],
+      "id": "sensibilidad-l",
+      "title": "Sensibilidad de una red L",
+      "summary": "Medí qué cambia al perturbar un único valor del circuito.",
+      "when": {
+        "mode": "matching_sweep",
+        "method": "l"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "El circuito se sintetiza una sola vez. Para cada valor se vuelve a calcular la reflexión en el puerto 1 con el mismo circuito nominal, salvo la perturbación elegida."
+        ],
+        [
+          "Parámetros de entrada",
+          "Cargá la referencia real positiva, la carga en Ω y la frecuencia de diseño en Hz. Usá Avanzado para elegir la banda y sus puntos. Elegí una solución, un parámetro presente en ella y los valores que querés comparar."
+        ],
+        [
+          "Procedimiento",
+          "Calculá y abrí Mayor reflexión en banda. Compará cómo cambia el peor valor de la banda."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Variá la inductancia serie de la solución 1 entre 6 nH y 10 nH. En 1 GHz el mínimo de reflexión se obtiene con L = 50/(2π·10⁹) H."
+        ],
+        [
+          "Resultados",
+          "La curva muestra el máximo de |Γ| sobre las frecuencias evaluadas, para cada valor del parámetro. Si necesitás comprobar una frecuencia puntual, incluíla en la rejilla y contrastá con el diseño nominal."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "El máximo se obtiene en la rejilla. Aumentá su densidad si el circuito tiene picos estrechos."
+        ]
+      ],
+      "references": [
+        [
+          "Steer · Líneas de transmisión",
+          "https://eng.libretexts.org/Bookshelves/Electrical_Engineering/Electronics/Microwave_and_RF_Design_II_-_Transmission_Lines_%28Steer%29/02%3A_Transmission_Lines"
+        ],
+        [
+          "Steer · Línea terminada y transformador de cuarto de onda",
+          "https://eng.libretexts.org/Bookshelves/Electrical_Engineering/Electronics/Fundamentals_of_Microwave_and_RF_Design_%28Steer%29/03%3A_Transmission_Lines/3.04%3A_Special_Cases_of_Lossless_Terminated_Lines"
+        ]
+      ],
+      "field_groups": {
+        "Barrido de frecuencias": [
+          "minimum",
+          "maximum",
+          "points"
+        ],
+        "Diseño nominal": [
+          "source_ohm",
+          "load",
+          "frequency_hz",
+          "method",
+          "velocity_factor"
+        ],
+        "Perturbación": [
+          "parameter",
+          "sweep_values",
+          "solution"
+        ]
+      },
+      "field_sets": [
+        "line_grid",
+        "matching_design",
+        "matching_perturbation"
+      ]
     },
     {
       "route": [
@@ -481,55 +714,66 @@
         "line"
       ],
       "id": "adaptar",
-      "title": "Adaptar impedancias",
-      "summary": "Elegí un circuito para que la fuente vea su impedancia de referencia en una frecuencia.",
+      "title": "Adaptar con un cuarto de onda",
+      "summary": "Sintetizá y verificá un circuito de adaptación en una frecuencia.",
       "when": {
-        "mode": "match"
+        "mode": "match",
+        "method": "quarter_wave"
       },
       "blocks": [
         [
           "Fundamento",
-          "La condición de adaptación es Zentrada = Rfuente, equivalente a Γentrada = 0. Una red L usa dos reactancias. Un cuarto de onda transforma una resistencia mediante Zentrada = Zc²/Rcarga. Un stub en derivación aporta la susceptancia necesaria después de un tramo de línea."
+          "Un tramo sin pérdidas de longitud eléctrica π/2 transforma una carga resistiva R en Zc²/R. Elegí Zc = √(Rfuente·Rcarga) para lograr adaptación."
         ],
         [
           "Parámetros de entrada",
-          "Ingresá la referencia real de entrada, una carga con parte real positiva y la frecuencia de diseño en Hz. Cuarto de onda requiere carga real. Para líneas elegí el factor de velocidad. Para stub elegí abierto o cortocircuitado."
+          "Cargá la referencia real positiva, la carga en Ω y la frecuencia de diseño en Hz. Usá Avanzado para elegir la banda y sus puntos. Ingresá también el factor de velocidad."
         ],
         [
           "Procedimiento",
-          "Seleccioná el método, calculá y elegí una solución si hay varias. Abrí Smith y compará la frecuencia de diseño con las frecuencias que la rodean."
+          "Calculá y abrí Reflexión de entrada o Smith. Ubicá la frecuencia de adaptación sobre la curva."
         ],
         [
           "Ejemplo reproducible",
-          "Para 50 Ω de referencia y carga de 100 Ω, el cuarto de onda requiere Zc = √(50·100) = 70,71 Ω. Con factor 0,8 y 1 GHz mide aproximadamente 0,05996 m."
+          "Para 50 Ω de referencia y carga de 100 Ω a 1 GHz, Zc = 70,7107 Ω. Con factor 0,8, la longitud física es 0,05996 m."
         ],
         [
           "Resultados",
-          "El centro de Smith corresponde a adaptación. Potencia entregada muestra la fracción que alcanza la carga en el modelo ideal."
+          "Leé la impedancia característica y la longitud. En la frecuencia de diseño la carta de Smith pasa por el centro y la fracción de potencia entregada vale uno."
         ],
         [
           "Validez y errores frecuentes",
-          "El adaptador se sintetiza en una frecuencia. El barrido evalúa los mismos componentes fijos. El modelo usa elementos ideales, con el alcance físico que corresponda a cada método."
+          "Usá una carga resistiva. El tramo mantiene su longitud física en todo el barrido y sólo mide un cuarto de longitud de onda en la frecuencia de diseño."
         ]
       ],
       "references": [
         [
-          "Steer · Línea terminada y transformador de cuarto de onda",
-          "https://eng.libretexts.org/Bookshelves/Electrical_Engineering/Electronics/Fundamentals_of_Microwave_and_RF_Design_%28Steer%29/03%3A_Transmission_Lines/3.04%3A_Special_Cases_of_Lossless_Terminated_Lines"
-        ],
-        [
           "Steer · Líneas de transmisión",
           "https://eng.libretexts.org/Bookshelves/Electrical_Engineering/Electronics/Microwave_and_RF_Design_II_-_Transmission_Lines_%28Steer%29/02%3A_Transmission_Lines"
+        ],
+        [
+          "Steer · Línea terminada y transformador de cuarto de onda",
+          "https://eng.libretexts.org/Bookshelves/Electrical_Engineering/Electronics/Fundamentals_of_Microwave_and_RF_Design_%28Steer%29/03%3A_Transmission_Lines/3.04%3A_Special_Cases_of_Lossless_Terminated_Lines"
         ]
       ],
-      "field_labels": {
-        "frequency_hz": "Frecuencia de adaptación (Hz)",
-        "method": "Red de adaptación"
+      "field_groups": {
+        "Barrido de frecuencias": [
+          "minimum",
+          "maximum",
+          "points"
+        ],
+        "Diseño nominal": [
+          "source_ohm",
+          "load",
+          "frequency_hz",
+          "method",
+          "velocity_factor"
+        ]
       },
-      "fields": {
-        "frequency_hz": "Frecuencia de diseño puntual en Hz. En esta frecuencia se busca minimizar Γ.",
-        "method": "Elegí una red L, un cuarto de onda para carga real o un stub en derivación."
-      }
+      "field_sets": [
+        "line_grid",
+        "matching_design"
+      ]
     },
     {
       "route": [
@@ -537,55 +781,364 @@
         "line"
       ],
       "id": "sensibilidad",
-      "title": "Sensibilidad de un adaptador",
-      "summary": "Evaluá la adaptación cuando cambia una carga o un componente.",
+      "title": "Sensibilidad de un cuarto de onda",
+      "summary": "Medí qué cambia al perturbar un único valor del circuito.",
       "when": {
-        "mode": "matching_sweep"
+        "mode": "matching_sweep",
+        "method": "quarter_wave"
       },
       "blocks": [
         [
           "Fundamento",
-          "El diseño fija los elementos originales. Para cada perturbación se calcula Γ(f) y se toma su módulo máximo en la banda. Esto describe el peor caso de la rejilla evaluada."
+          "El circuito se sintetiza una sola vez. Para cada valor se vuelve a calcular la reflexión en el puerto 1 con el mismo circuito nominal, salvo la perturbación elegida."
         ],
         [
           "Parámetros de entrada",
-          "Especificá primero el diseño y después el parámetro a variar. Cargá valores crecientes en las unidades indicadas. Número de solución señala qué realización se mantiene fija."
+          "Cargá la referencia real positiva, la carga en Ω y la frecuencia de diseño en Hz. Usá Avanzado para elegir la banda y sus puntos. Ingresá también el factor de velocidad. Elegí una solución, un parámetro presente en ella y los valores que querés comparar."
         ],
         [
           "Procedimiento",
-          "Calculá y abrí Mayor reflexión en banda. Compará la curva de sensibilidad con el punto nominal."
+          "Calculá y abrí Mayor reflexión en banda. Compará cómo cambia el peor valor de la banda."
         ],
         [
           "Ejemplo reproducible",
-          "Para un cuarto de onda de 50 a 100 Ω a 1 GHz, evaluá cargas de 90, 100 y 110 Ω. En 1 GHz la reflexión exacta vale (100−R)/(100+R). Para 100 Ω queda cero."
+          "Barré cargas de 90, 100 y 110 Ω. En 1 GHz la reflexión vale (100−R)/(100+R). Compará el valor puntual con el máximo del intervalo."
         ],
         [
           "Resultados",
-          "Usá la sensibilidad para decidir si conviene una banda más estrecha o tolerancias menores de componente."
+          "La curva muestra el máximo de |Γ| sobre las frecuencias evaluadas, para cada valor del parámetro. Si necesitás comprobar una frecuencia puntual, incluíla en la rejilla y contrastá con el diseño nominal."
         ],
         [
           "Validez y errores frecuentes",
-          "Un parámetro de un elemento que no pertenece a la solución no se puede variar. Si aparecen soluciones alternativas, el índice se muestra desde 1. Un máximo de rejilla depende de los puntos elegidos."
+          "El máximo se obtiene en la rejilla. Aumentá su densidad si el circuito tiene picos estrechos."
         ]
       ],
       "references": [
         [
+          "Steer · Líneas de transmisión",
+          "https://eng.libretexts.org/Bookshelves/Electrical_Engineering/Electronics/Microwave_and_RF_Design_II_-_Transmission_Lines_%28Steer%29/02%3A_Transmission_Lines"
+        ],
+        [
           "Steer · Línea terminada y transformador de cuarto de onda",
           "https://eng.libretexts.org/Bookshelves/Electrical_Engineering/Electronics/Fundamentals_of_Microwave_and_RF_Design_%28Steer%29/03%3A_Transmission_Lines/3.04%3A_Special_Cases_of_Lossless_Terminated_Lines"
+        ]
+      ],
+      "field_groups": {
+        "Barrido de frecuencias": [
+          "minimum",
+          "maximum",
+          "points"
         ],
+        "Diseño nominal": [
+          "source_ohm",
+          "load",
+          "frequency_hz",
+          "method",
+          "velocity_factor"
+        ],
+        "Perturbación": [
+          "parameter",
+          "sweep_values",
+          "solution"
+        ]
+      },
+      "field_sets": [
+        "line_grid",
+        "matching_design",
+        "matching_perturbation"
+      ]
+    },
+    {
+      "route": [
+        "rf",
+        "line"
+      ],
+      "id": "adaptar-stub-abierto",
+      "title": "Adaptar con un stub abierto",
+      "summary": "Sintetizá y verificá un circuito de adaptación en una frecuencia.",
+      "when": {
+        "mode": "match",
+        "method": "stub",
+        "stub": "open"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "Un tramo lleva la admitancia normalizada de carga hasta una conductancia igual a uno. El stub abierto en paralelo aporta j·tan(βℓstub) en admitancia normalizada para cancelar la susceptancia restante."
+        ],
+        [
+          "Parámetros de entrada",
+          "Cargá la referencia real positiva, la carga en Ω y la frecuencia de diseño en Hz. Usá Avanzado para elegir la banda y sus puntos. Ingresá también el factor de velocidad. Elegí la terminación del stub en su selector."
+        ],
+        [
+          "Procedimiento",
+          "Calculá y abrí Reflexión de entrada o Smith. Ubicá la frecuencia de adaptación sobre la curva."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Para 50 Ω de referencia, 100 Ω de carga, factor 0,8 y 1 GHz, el informe da dos pares de longitudes. Ambos llevan Γ a cero en la frecuencia de diseño."
+        ],
+        [
+          "Resultados",
+          "Leé por separado la distancia desde la carga hasta la derivación y la longitud del stub. Compará la respuesta de las dos soluciones."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "La terminación abierta corresponde al stub. El campo Carga sigue siendo la terminación del tramo principal."
+        ]
+      ],
+      "references": [
         [
           "Steer · Líneas de transmisión",
           "https://eng.libretexts.org/Bookshelves/Electrical_Engineering/Electronics/Microwave_and_RF_Design_II_-_Transmission_Lines_%28Steer%29/02%3A_Transmission_Lines"
+        ],
+        [
+          "Steer · Línea terminada y transformador de cuarto de onda",
+          "https://eng.libretexts.org/Bookshelves/Electrical_Engineering/Electronics/Fundamentals_of_Microwave_and_RF_Design_%28Steer%29/03%3A_Transmission_Lines/3.04%3A_Special_Cases_of_Lossless_Terminated_Lines"
         ]
       ],
-      "field_labels": {
-        "parameter": "Parámetro a variar",
-        "sweep_values": "Lista de valores crecientes"
+      "field_groups": {
+        "Barrido de frecuencias": [
+          "minimum",
+          "maximum",
+          "points"
+        ],
+        "Diseño nominal": [
+          "source_ohm",
+          "load",
+          "frequency_hz",
+          "method",
+          "velocity_factor",
+          "stub"
+        ]
       },
-      "fields": {
-        "parameter": "Parámetro físico de la carga o de un elemento disponible en la solución elegida.",
-        "sweep_values": "Valores crecientes en las unidades del parámetro seleccionado."
-      }
+      "field_sets": [
+        "line_grid",
+        "matching_design",
+        "matching_stub"
+      ]
+    },
+    {
+      "route": [
+        "rf",
+        "line"
+      ],
+      "id": "sensibilidad-stub-abierto",
+      "title": "Sensibilidad de un stub abierto",
+      "summary": "Medí qué cambia al perturbar un único valor del circuito.",
+      "when": {
+        "mode": "matching_sweep",
+        "method": "stub",
+        "stub": "open"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "El circuito se sintetiza una sola vez. Para cada valor se vuelve a calcular la reflexión en el puerto 1 con el mismo circuito nominal, salvo la perturbación elegida."
+        ],
+        [
+          "Parámetros de entrada",
+          "Cargá la referencia real positiva, la carga en Ω y la frecuencia de diseño en Hz. Usá Avanzado para elegir la banda y sus puntos. Ingresá también el factor de velocidad. Elegí la terminación del stub en su selector. Elegí una solución, un parámetro presente en ella y los valores que querés comparar."
+        ],
+        [
+          "Procedimiento",
+          "Calculá y abrí Mayor reflexión en banda. Compará cómo cambia el peor valor de la banda."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Mantené fijo el tramo de la solución 1 y probá longitudes del stub de 2, 4 y 6 cm. El desfase βℓ cambia su susceptancia y también la reflexión de entrada."
+        ],
+        [
+          "Resultados",
+          "La curva muestra el máximo de |Γ| sobre las frecuencias evaluadas, para cada valor del parámetro. Si necesitás comprobar una frecuencia puntual, incluíla en la rejilla y contrastá con el diseño nominal."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "El máximo se obtiene en la rejilla. Aumentá su densidad si el circuito tiene picos estrechos."
+        ]
+      ],
+      "references": [
+        [
+          "Steer · Líneas de transmisión",
+          "https://eng.libretexts.org/Bookshelves/Electrical_Engineering/Electronics/Microwave_and_RF_Design_II_-_Transmission_Lines_%28Steer%29/02%3A_Transmission_Lines"
+        ],
+        [
+          "Steer · Línea terminada y transformador de cuarto de onda",
+          "https://eng.libretexts.org/Bookshelves/Electrical_Engineering/Electronics/Fundamentals_of_Microwave_and_RF_Design_%28Steer%29/03%3A_Transmission_Lines/3.04%3A_Special_Cases_of_Lossless_Terminated_Lines"
+        ]
+      ],
+      "field_groups": {
+        "Barrido de frecuencias": [
+          "minimum",
+          "maximum",
+          "points"
+        ],
+        "Diseño nominal": [
+          "source_ohm",
+          "load",
+          "frequency_hz",
+          "method",
+          "velocity_factor",
+          "stub"
+        ],
+        "Perturbación": [
+          "parameter",
+          "sweep_values",
+          "solution"
+        ]
+      },
+      "field_sets": [
+        "line_grid",
+        "matching_design",
+        "matching_stub",
+        "matching_perturbation"
+      ]
+    },
+    {
+      "route": [
+        "rf",
+        "line"
+      ],
+      "id": "adaptar-stub-corto",
+      "title": "Adaptar con un stub en corto",
+      "summary": "Sintetizá y verificá un circuito de adaptación en una frecuencia.",
+      "when": {
+        "mode": "match",
+        "method": "stub",
+        "stub": "short"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "El tramo transforma la admitancia hasta que su conductancia normalizada vale uno. Un stub cortocircuitado en paralelo agrega una susceptancia normalizada −cot(βℓstub) para cancelar la parte imaginaria."
+        ],
+        [
+          "Parámetros de entrada",
+          "Cargá la referencia real positiva, la carga en Ω y la frecuencia de diseño en Hz. Usá Avanzado para elegir la banda y sus puntos. Ingresá también el factor de velocidad. Elegí la terminación del stub en su selector."
+        ],
+        [
+          "Procedimiento",
+          "Calculá y abrí Reflexión de entrada o Smith. Ubicá la frecuencia de adaptación sobre la curva."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Usá 50 Ω de referencia, 100 Ω de carga, factor 0,8 y 1 GHz. Las dos soluciones anulan Γ en 1 GHz con longitudes de stub distintas a las de un abierto."
+        ],
+        [
+          "Resultados",
+          "Consultá las longitudes y cambiá de realización para comparar la reflexión en la banda. El centro de Smith representa Zentrada = 50 Ω."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "La terminación en corto pertenece al stub. La carga principal debe conservar parte real positiva para que el modelo pueda entregar potencia."
+        ]
+      ],
+      "references": [
+        [
+          "Steer · Líneas de transmisión",
+          "https://eng.libretexts.org/Bookshelves/Electrical_Engineering/Electronics/Microwave_and_RF_Design_II_-_Transmission_Lines_%28Steer%29/02%3A_Transmission_Lines"
+        ],
+        [
+          "Steer · Línea terminada y transformador de cuarto de onda",
+          "https://eng.libretexts.org/Bookshelves/Electrical_Engineering/Electronics/Fundamentals_of_Microwave_and_RF_Design_%28Steer%29/03%3A_Transmission_Lines/3.04%3A_Special_Cases_of_Lossless_Terminated_Lines"
+        ]
+      ],
+      "field_groups": {
+        "Barrido de frecuencias": [
+          "minimum",
+          "maximum",
+          "points"
+        ],
+        "Diseño nominal": [
+          "source_ohm",
+          "load",
+          "frequency_hz",
+          "method",
+          "velocity_factor",
+          "stub"
+        ]
+      },
+      "field_sets": [
+        "line_grid",
+        "matching_design",
+        "matching_stub"
+      ]
+    },
+    {
+      "route": [
+        "rf",
+        "line"
+      ],
+      "id": "sensibilidad-stub-corto",
+      "title": "Sensibilidad de un stub en corto",
+      "summary": "Medí qué cambia al perturbar un único valor del circuito.",
+      "when": {
+        "mode": "matching_sweep",
+        "method": "stub",
+        "stub": "short"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "El circuito se sintetiza una sola vez. Para cada valor se vuelve a calcular la reflexión en el puerto 1 con el mismo circuito nominal, salvo la perturbación elegida."
+        ],
+        [
+          "Parámetros de entrada",
+          "Cargá la referencia real positiva, la carga en Ω y la frecuencia de diseño en Hz. Usá Avanzado para elegir la banda y sus puntos. Ingresá también el factor de velocidad. Elegí la terminación del stub en su selector. Elegí una solución, un parámetro presente en ella y los valores que querés comparar."
+        ],
+        [
+          "Procedimiento",
+          "Calculá y abrí Mayor reflexión en banda. Compará cómo cambia el peor valor de la banda."
+        ],
+        [
+          "Ejemplo reproducible",
+          "Probá distancias desde la carga de 2, 4 y 6 cm y conservá la longitud del stub de la solución 1. La posición de derivación cambia la admitancia que ve el stub."
+        ],
+        [
+          "Resultados",
+          "La curva muestra el máximo de |Γ| sobre las frecuencias evaluadas, para cada valor del parámetro. Si necesitás comprobar una frecuencia puntual, incluíla en la rejilla y contrastá con el diseño nominal."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "El máximo se obtiene en la rejilla. Aumentá su densidad si el circuito tiene picos estrechos."
+        ]
+      ],
+      "references": [
+        [
+          "Steer · Líneas de transmisión",
+          "https://eng.libretexts.org/Bookshelves/Electrical_Engineering/Electronics/Microwave_and_RF_Design_II_-_Transmission_Lines_%28Steer%29/02%3A_Transmission_Lines"
+        ],
+        [
+          "Steer · Línea terminada y transformador de cuarto de onda",
+          "https://eng.libretexts.org/Bookshelves/Electrical_Engineering/Electronics/Fundamentals_of_Microwave_and_RF_Design_%28Steer%29/03%3A_Transmission_Lines/3.04%3A_Special_Cases_of_Lossless_Terminated_Lines"
+        ]
+      ],
+      "field_groups": {
+        "Barrido de frecuencias": [
+          "minimum",
+          "maximum",
+          "points"
+        ],
+        "Diseño nominal": [
+          "source_ohm",
+          "load",
+          "frequency_hz",
+          "method",
+          "velocity_factor",
+          "stub"
+        ],
+        "Perturbación": [
+          "parameter",
+          "sweep_values",
+          "solution"
+        ]
+      },
+      "field_sets": [
+        "line_grid",
+        "matching_design",
+        "matching_stub",
+        "matching_perturbation"
+      ]
     },
     {
       "route": [
@@ -604,24 +1157,8 @@
           "En espacio libre la pérdida vale 20·log₁₀(4πdf/c), con d en m y f en Hz. Las ganancias y pérdidas se suman en dB a una potencia absoluta en dBm."
         ],
         [
-          "Parámetros de entrada",
-          "Ingresá potencia TX en dBm, frecuencia en Hz, distancia en m, ganancias de antena en dBi y pérdidas de cable en dB positivos. Para el receptor cargá ganancia, figura de ruido, ancho de ruido y SNR requerida."
-        ],
-        [
-          "Procedimiento",
-          "Calculá. Usá Potencia por etapa para seguir el balance del transmisor al receptor. Compará la potencia a la entrada con la sensibilidad."
-        ],
-        [
-          "Ejemplo reproducible",
-          "Con 0 dBm, 1 GHz, 100 m, antenas de 0 dBi y sin pérdidas de cable, el nivel en la antena RX es aproximadamente −72,45 dBm."
-        ],
-        [
-          "Resultados",
-          "El margen positivo indica que la potencia a la entrada supera la sensibilidad del modelo de receptor."
-        ],
-        [
-          "Validez y errores frecuentes",
-          "El modelo de espacio libre supone condiciones acordes a esa propagación. El margen calculado depende de las pérdidas y del ruido ingresados."
+          "Planos de medida",
+          "La potencia en la antena RX precede al cable. La sensibilidad incluye el efecto del cable al referir el ruido a ese punto. La salida del receptor añade la ganancia total de las etapas."
         ]
       ],
       "references": [
@@ -634,16 +1171,40 @@
           "https://ieeexplore.ieee.org/document/1695024/"
         ]
       ],
-      "field_labels": {
-        "carrier_hz": "Portadora (Hz)",
-        "distance_m": "Distancia (m)",
-        "transmitted_dbm": "Potencia transmitida (dBm)"
+      "field_sets": [
+        "rf-link-operation",
+        "rf-link-path",
+        "rf-link-receiver",
+        "rf-link-figure"
+      ],
+      "field_groups": {
+        "Cálculo": [
+          "mode"
+        ],
+        "Transmisor y trayecto": [
+          "transmitted_dbm",
+          "carrier_hz",
+          "distance_m",
+          "tx_antenna_dbi",
+          "rx_antenna_dbi",
+          "tx_loss"
+        ],
+        "Recepción": [
+          "rx_loss",
+          "gain_db",
+          "bandwidth_hz",
+          "source_temperature_k",
+          "required_snr_db",
+          "noise_figure_db"
+        ]
       },
-      "fields": {
-        "distance_m": "Distancia física en metros del modelo de espacio libre.",
-        "carrier_hz": "Frecuencia de la portadora en Hz, estrictamente positiva.",
-        "transmitted_dbm": "Potencia absoluta al comienzo del transmisor, en dBm."
-      }
+      "figure_sections": {
+        "Balance de potencias RF": "Fundamento"
+      },
+      "procedure": "Calculá. Usá Potencia por etapa para seguir el balance del transmisor al receptor. Compará la potencia a la entrada con la sensibilidad.",
+      "reading": "Compará la potencia en los terminales de la antena con la sensibilidad referida al mismo punto. Si la diferencia es positiva, el presupuesto supera el requisito de SNR del modelo.",
+      "limits": "El modelo de espacio libre supone condiciones acordes a esa propagación. El margen calculado depende de las pérdidas y del ruido ingresados.",
+      "example": "0 dBm a 1 GHz y 100 m. Antenas con 0 dBi y sin pérdidas de cable. Receptor con 15 dB de ganancia, figura de ruido de 3 dB y ancho equivalente de 1 MHz. Temperatura 290 K y SNR requerida 10 dB. La pérdida en espacio libre es aproximadamente 72,45 dB, el nivel en la antena RX es −72,45 dBm y a la salida del receptor −57,45 dBm."
     },
     {
       "route": [
@@ -660,26 +1221,6 @@
         [
           "Fundamento",
           "Friis suma en factores lineales F = F₁ + (F₂−1)/G₁ para dos etapas. G₁ es ganancia de potencia. La temperatura equivalente es T₀(F−1), con T₀ = 290 K. El ruido total referido a entrada es k·(Tfuente+Teq)·B."
-        ],
-        [
-          "Parámetros de entrada",
-          "Cargá pérdida de cable y figura de ruido en dB. Ingresá ancho equivalente de ruido en Hz y ganancia del receptor en dB. La fuente usa 290 K de partida y se puede cambiar en Opciones avanzadas."
-        ],
-        [
-          "Procedimiento",
-          "Calculá y compará el ruido integrado de entrada y salida. La segunda figura separa la temperatura aportada por la fuente y la equivalente de la cascada."
-        ],
-        [
-          "Ejemplo reproducible",
-          "Con cable de 3 dB a 290 K y receptor de 3 dB de figura de ruido, la figura total es 6 dB. Un cable pasivo antes del receptor empeora la figura en su pérdida a la temperatura de referencia."
-        ],
-        [
-          "Resultados",
-          "La sensibilidad suma la SNR requerida al ruido referido a la entrada. La potencia de salida incorpora la ganancia total de la cascada."
-        ],
-        [
-          "Validez y errores frecuentes",
-          "Se supone una cascada lineal, adaptada y con ruidos de etapa no correlacionados. Usá ancho equivalente de ruido, en Hz, y SNR requerida en dB."
         ]
       ],
       "references": [
@@ -692,70 +1233,31 @@
           "https://physics.nist.gov/cuu/Constants/Value/k.html"
         ]
       ],
-      "field_labels": {
-        "bandwidth_hz": "Ancho equivalente de ruido (Hz)",
-        "required_snr_db": "SNR requerida (dB)",
-        "source_temperature_k": "Temperatura de la fuente (K)"
-      },
-      "fields": {
-        "bandwidth_hz": "Ancho equivalente de ruido en Hz. Debe ser mayor que cero.",
-        "required_snr_db": "SNR necesaria para definir la sensibilidad, en dB.",
-        "source_temperature_k": "Temperatura de la fuente en K. El valor de partida es 290 K."
-      }
-    },
-    {
-      "route": [
-        "rf",
-        "link"
+      "field_sets": [
+        "rf-link-operation",
+        "rf-link-receiver",
+        "rf-link-figure"
       ],
-      "id": "distorsion",
-      "title": "Compresión e intermodulación",
-      "summary": "Compará fundamental, tercer armónico y productos IM3 en la zona débilmente no lineal.",
-      "when": {
-        "mode": "device"
-      },
-      "blocks": [
-        [
-          "Fundamento",
-          "El modelo sin memoria usa un término lineal y otro cúbico. Cerca de pequeña señal, IM3 crece 3 dB por cada dB de entrada. IIP3 es el cruce extrapolado referido a entrada. P1dB es el nivel donde la fundamental cae 1 dB respecto de la recta ideal."
+      "field_groups": {
+        "Cálculo": [
+          "mode"
         ],
-        [
-          "Parámetros de entrada",
-          "Cargá ganancia de pequeña señal en dB y potencia de entrada en dBm por tono. Elegí uno o dos tonos de igual potencia y calibrá con IIP3 o P1dB. El piso de ruido de salida es opcional."
-        ],
-        [
-          "Procedimiento",
-          "Calculá y abrí Productos de salida para comparar niveles. Compresión muestra la caída de la fundamental y el límite de 1 dB del modelo."
-        ],
-        [
-          "Ejemplo reproducible",
-          "Con 15 dB de ganancia, IIP3 = 0 dBm y dos tonos de −30 dBm por tono, se estima IM3 = −75 dBm por producto."
-        ],
-        [
-          "Resultados",
-          "El informe usa dBm por producto o por tono. SFDR se informa si el cruce con el ruido integrado cae en el dominio modelado."
-        ],
-        [
-          "Validez y errores frecuentes",
-          "Los tonos se suponen distintos y sin coincidencia con sus productos. Reducí la excitación si supera 1 dB de compresión. El modelo no describe saturación profunda."
+        "Recepción": [
+          "rx_loss",
+          "gain_db",
+          "bandwidth_hz",
+          "source_temperature_k",
+          "required_snr_db",
+          "noise_figure_db"
         ]
-      ],
-      "references": [
-        [
-          "Steer · Distorsión no lineal e IP3",
-          "https://eng.libretexts.org/Bookshelves/Electrical_Engineering/Electronics/Microwave_and_RF_Design_IV%3A_Modules_%28Steer%29/04%3A_Noise_Distortion_and_Dynamic_Range/4.05%3A_Nonlinear_Distortion"
-        ]
-      ],
-      "field_labels": {
-        "input_per_tone_dbm": "Entrada por tono (dBm)",
-        "level": "Nivel de calibración (dBm)",
-        "output_noise_dbm": "Ruido integrado de salida (dBm), opcional"
       },
-      "fields": {
-        "level": "Valor de IIP3 o P1dB referido a la entrada, en dBm. El nombre depende de la calibración elegida.",
-        "input_per_tone_dbm": "Potencia individual en dBm, tanto para una como para dos excitaciones.",
-        "output_noise_dbm": "Piso de ruido integrado de salida en dBm. Opcional, usado para SFDR."
-      }
+      "figure_sections": {
+        "Temperatura de la fuente y del receptor": "Fundamento"
+      },
+      "procedure": "Calculá y compará el ruido integrado de entrada y salida. La segunda figura separa la temperatura aportada por la fuente y la equivalente de la cascada.",
+      "reading": "La gráfica usa dos referencias físicas. La diferencia entre ruido de salida y ruido referido a entrada equivale a la ganancia total, 12 dB en el ejemplo.",
+      "limits": "Se supone una cascada lineal, adaptada y con ruidos de etapa no correlacionados. Usá ancho equivalente de ruido, en Hz, y SNR requerida en dB.",
+      "example": "Cable RX con pérdida de 3 dB y receptor con ganancia 15 dB y figura 3 dB. Fuente de 290 K, B=1 MHz y SNR requerida 10 dB. Figura total de 6 dB. El ruido integrado es aproximadamente −107,98 dBm en la referencia de entrada y −95,98 dBm a la salida. La sensibilidad queda en −97,98 dBm."
     },
     {
       "route": [
@@ -772,26 +1274,6 @@
         [
           "Fundamento",
           "Se recalcula la cascada para cada figura de ruido. A la temperatura de referencia, sin pérdida de cable, un aumento de 1 dB en la figura se traduce en 1 dB más de potencia mínima requerida."
-        ],
-        [
-          "Parámetros de entrada",
-          "Ingresá la lista creciente de figuras en dB y fijá ancho equivalente, pérdidas y SNR requerida. Las condiciones restantes se conservan en toda la comparación."
-        ],
-        [
-          "Procedimiento",
-          "Calculá. Abrí Sensibilidad frente a figura de ruido y leé los puntos del eje horizontal en dB."
-        ],
-        [
-          "Ejemplo reproducible",
-          "A 290 K, ancho 1 MHz, SNR requerida 10 dB y cable sin pérdida, cambiar la figura de 1 a 6 dB eleva en 5 dB la potencia de entrada requerida."
-        ],
-        [
-          "Resultados",
-          "El gráfico muestra sensibilidad en dBm para cada figura seleccionada. En este cálculo, una sensibilidad numéricamente mayor exige más nivel de entrada."
-        ],
-        [
-          "Validez y errores frecuentes",
-          "Si cambia la temperatura de la fuente o la pérdida previa, interpretá la curva completa de Friis. Usá valores de figura de ruido no negativos."
         ]
       ],
       "references": [
@@ -804,11 +1286,254 @@
           "https://physics.nist.gov/cuu/Constants/Value/k.html"
         ]
       ],
-      "field_labels": {
-        "figures_db": "Figuras de ruido a comparar (dB)"
+      "field_sets": [
+        "rf-link-operation",
+        "rf-link-receiver",
+        "rf-link-sweep"
+      ],
+      "field_groups": {
+        "Cálculo": [
+          "mode"
+        ],
+        "Recepción y barrido": [
+          "rx_loss",
+          "gain_db",
+          "bandwidth_hz",
+          "source_temperature_k",
+          "required_snr_db",
+          "figures_db"
+        ]
       },
+      "figure_sections": {
+        "Temperatura de la fuente y del receptor": "Fundamento"
+      },
+      "procedure": "Calculá. Abrí Sensibilidad frente a figura de ruido y leé los puntos del eje horizontal en dB.",
+      "reading": "Una sensibilidad más alta en dBm representa una potencia mínima de entrada mayor. Compará escenarios con el mismo ancho y temperatura para atribuir el cambio a la figura de ruido.",
+      "limits": "Si cambia la temperatura de la fuente o la pérdida previa, interpretá la curva completa de Friis. Usá valores de figura de ruido no negativos.",
+      "example": "Cargá 1, 3 y 6 dB de figura. Cable sin pérdida, ganancia 15 dB, fuente a 290 K, B=1 MHz y SNR requerida 10 dB. Las sensibilidades son aproximadamente −102,98, −100,98 y −97,98 dBm. La última es 5 dB mayor que la primera."
+    },
+    {
+      "route": [
+        "rf",
+        "link"
+      ],
+      "id": "distorsion-1-ip3",
+      "title": "Un tono · calibración IIP3",
+      "summary": "Compará fundamental, tercer armónico y productos IM3 en la zona débilmente no lineal.",
+      "when": {
+        "mode": "device",
+        "tones": 1,
+        "calibration": "iip3_dbm"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "El modelo sin memoria usa un término lineal y otro cúbico. Cerca de pequeña señal, IM3 crece 3 dB por cada dB de entrada. IIP3 es el cruce extrapolado referido a entrada. P1dB es el nivel donde la fundamental cae 1 dB respecto de la recta ideal."
+        ]
+      ],
+      "references": [
+        [
+          "Steer · Distorsión no lineal e IP3",
+          "https://eng.libretexts.org/Bookshelves/Electrical_Engineering/Electronics/Microwave_and_RF_Design_IV%3A_Modules_%28Steer%29/04%3A_Noise_Distortion_and_Dynamic_Range/4.05%3A_Nonlinear_Distortion"
+        ]
+      ],
+      "field_sets": [
+        "rf-link-operation",
+        "rf-link-device"
+      ],
+      "field_groups": {
+        "Cálculo": [
+          "mode"
+        ],
+        "Dispositivo": [
+          "gain_db",
+          "input_per_tone_dbm",
+          "tones",
+          "calibration",
+          "output_noise_dbm",
+          "level"
+        ]
+      },
+      "figure_sections": {
+        "Productos de un modelo cúbico": "Fundamento"
+      },
+      "procedure": "Calculá y abrí Productos de salida para comparar niveles. Compresión muestra la caída de la fundamental y el límite de 1 dB del modelo.",
+      "reading": "El tercer armónico pertenece al tono aplicado y se mide por separado de la fundamental. Si se informa SFDR, corresponde a la estimación de dos tonos.",
+      "limits": "Los tonos se suponen distintos y sin coincidencia con sus productos. Reducí la excitación si supera 1 dB de compresión. El modelo no describe saturación profunda.",
+      "example": "Un tono a −30 dBm por tono, con ganancia de 15 dB, IIP3 = 0 dBm y ruido integrado de salida de −105 dBm. La fundamental se acerca a −15 dBm y el tercer armónico queda cerca de −84,54 dBm. La gráfica muestra la fundamental y el tercer armónico. IM3 requiere dos tonos.",
       "fields": {
-        "figures_db": "Lista creciente de figuras de ruido en dB, separadas por comas."
+        "level": "Ingresá el IIP3 referido a la entrada. Es una intersección extrapolada de pequeña señal."
+      },
+      "field_labels": {
+        "level": "Nivel de calibración (dBm)"
+      }
+    },
+    {
+      "route": [
+        "rf",
+        "link"
+      ],
+      "id": "distorsion-1-p1db",
+      "title": "Un tono · calibración P1dB",
+      "summary": "Compará fundamental, tercer armónico y productos IM3 en la zona débilmente no lineal.",
+      "when": {
+        "mode": "device",
+        "tones": 1,
+        "calibration": "input_p1db_dbm"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "El modelo sin memoria usa un término lineal y otro cúbico. Cerca de pequeña señal, IM3 crece 3 dB por cada dB de entrada. IIP3 es el cruce extrapolado referido a entrada. P1dB es el nivel donde la fundamental cae 1 dB respecto de la recta ideal."
+        ]
+      ],
+      "references": [
+        [
+          "Steer · Distorsión no lineal e IP3",
+          "https://eng.libretexts.org/Bookshelves/Electrical_Engineering/Electronics/Microwave_and_RF_Design_IV%3A_Modules_%28Steer%29/04%3A_Noise_Distortion_and_Dynamic_Range/4.05%3A_Nonlinear_Distortion"
+        ]
+      ],
+      "field_sets": [
+        "rf-link-operation",
+        "rf-link-device"
+      ],
+      "field_groups": {
+        "Cálculo": [
+          "mode"
+        ],
+        "Dispositivo": [
+          "gain_db",
+          "input_per_tone_dbm",
+          "tones",
+          "calibration",
+          "output_noise_dbm",
+          "level"
+        ]
+      },
+      "figure_sections": {
+        "Productos de un modelo cúbico": "Fundamento"
+      },
+      "procedure": "Calculá y abrí Productos de salida para comparar niveles. Compresión muestra la caída de la fundamental y el límite de 1 dB del modelo.",
+      "reading": "El tercer armónico pertenece al tono aplicado y se mide por separado de la fundamental. Si se informa SFDR, corresponde a la estimación de dos tonos.",
+      "limits": "Los tonos se suponen distintos y sin coincidencia con sus productos. Reducí la excitación si supera 1 dB de compresión. El modelo no describe saturación profunda.",
+      "example": "Un tono a −30 dBm por tono, con ganancia de 15 dB, P1dB de entrada = 10 log₁₀(1−10⁻¹⁄²⁰) dBm y ruido integrado de salida de −105 dBm. La fundamental se acerca a −15 dBm y el tercer armónico queda cerca de −84,54 dBm. La gráfica muestra la fundamental y el tercer armónico. IM3 requiere dos tonos.",
+      "fields": {
+        "level": "Ingresá la potencia de entrada de un solo tono para la cual la fundamental cae 1 dB por debajo de su extrapolación lineal."
+      },
+      "field_labels": {
+        "level": "Nivel de calibración (dBm)"
+      }
+    },
+    {
+      "route": [
+        "rf",
+        "link"
+      ],
+      "id": "distorsion",
+      "title": "Dos tonos · calibración IIP3",
+      "summary": "Compará fundamental, tercer armónico y productos IM3 en la zona débilmente no lineal.",
+      "when": {
+        "mode": "device",
+        "tones": 2,
+        "calibration": "iip3_dbm"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "El modelo sin memoria usa un término lineal y otro cúbico. Cerca de pequeña señal, IM3 crece 3 dB por cada dB de entrada. IIP3 es el cruce extrapolado referido a entrada. P1dB es el nivel donde la fundamental cae 1 dB respecto de la recta ideal."
+        ]
+      ],
+      "references": [
+        [
+          "Steer · Distorsión no lineal e IP3",
+          "https://eng.libretexts.org/Bookshelves/Electrical_Engineering/Electronics/Microwave_and_RF_Design_IV%3A_Modules_%28Steer%29/04%3A_Noise_Distortion_and_Dynamic_Range/4.05%3A_Nonlinear_Distortion"
+        ]
+      ],
+      "field_sets": [
+        "rf-link-operation",
+        "rf-link-device"
+      ],
+      "field_groups": {
+        "Cálculo": [
+          "mode"
+        ],
+        "Dispositivo": [
+          "gain_db",
+          "input_per_tone_dbm",
+          "tones",
+          "calibration",
+          "output_noise_dbm",
+          "level"
+        ]
+      },
+      "figure_sections": {
+        "Productos de un modelo cúbico": "Fundamento"
+      },
+      "procedure": "Calculá y abrí Productos de salida para comparar niveles. Compresión muestra la caída de la fundamental y el límite de 1 dB del modelo.",
+      "reading": "IM3 está referido a cada producto y la fundamental a cada tono. El SFDR toma el cruce asintótico de IM3 con el piso de ruido.",
+      "limits": "Los tonos se suponen distintos y sin coincidencia con sus productos. Reducí la excitación si supera 1 dB de compresión. El modelo no describe saturación profunda.",
+      "example": "Dos tonos a −30 dBm por tono, con ganancia de 15 dB, IIP3 = 0 dBm y ruido integrado de salida de −105 dBm. La fundamental se acerca a −15 dBm y el tercer armónico queda cerca de −84,54 dBm. Cada producto IM3 vale −75 dBm.",
+      "fields": {
+        "level": "Ingresá el IIP3 referido a la entrada. Es una intersección extrapolada de pequeña señal."
+      },
+      "field_labels": {
+        "level": "Nivel de calibración (dBm)"
+      }
+    },
+    {
+      "route": [
+        "rf",
+        "link"
+      ],
+      "id": "distorsion-2-p1db",
+      "title": "Dos tonos · calibración P1dB",
+      "summary": "Compará fundamental, tercer armónico y productos IM3 en la zona débilmente no lineal.",
+      "when": {
+        "mode": "device",
+        "tones": 2,
+        "calibration": "input_p1db_dbm"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "El modelo sin memoria usa un término lineal y otro cúbico. Cerca de pequeña señal, IM3 crece 3 dB por cada dB de entrada. IIP3 es el cruce extrapolado referido a entrada. P1dB es el nivel donde la fundamental cae 1 dB respecto de la recta ideal."
+        ]
+      ],
+      "references": [
+        [
+          "Steer · Distorsión no lineal e IP3",
+          "https://eng.libretexts.org/Bookshelves/Electrical_Engineering/Electronics/Microwave_and_RF_Design_IV%3A_Modules_%28Steer%29/04%3A_Noise_Distortion_and_Dynamic_Range/4.05%3A_Nonlinear_Distortion"
+        ]
+      ],
+      "field_sets": [
+        "rf-link-operation",
+        "rf-link-device"
+      ],
+      "field_groups": {
+        "Cálculo": [
+          "mode"
+        ],
+        "Dispositivo": [
+          "gain_db",
+          "input_per_tone_dbm",
+          "tones",
+          "calibration",
+          "output_noise_dbm",
+          "level"
+        ]
+      },
+      "figure_sections": {
+        "Productos de un modelo cúbico": "Fundamento"
+      },
+      "procedure": "Calculá y abrí Productos de salida para comparar niveles. Compresión muestra la caída de la fundamental y el límite de 1 dB del modelo.",
+      "reading": "IM3 está referido a cada producto y la fundamental a cada tono. El SFDR toma el cruce asintótico de IM3 con el piso de ruido.",
+      "limits": "Los tonos se suponen distintos y sin coincidencia con sus productos. Reducí la excitación si supera 1 dB de compresión. El modelo no describe saturación profunda.",
+      "example": "Dos tonos a −30 dBm por tono, con ganancia de 15 dB, P1dB de entrada = 10 log₁₀(1−10⁻¹⁄²⁰) dBm y ruido integrado de salida de −105 dBm. La fundamental se acerca a −15 dBm y el tercer armónico queda cerca de −84,54 dBm. Cada producto IM3 vale −75 dBm.",
+      "fields": {
+        "level": "Ingresá la potencia de entrada de un solo tono para la cual la fundamental cae 1 dB por debajo de su extrapolación lineal."
+      },
+      "field_labels": {
+        "level": "Nivel de calibración (dBm)"
       }
     },
     {
@@ -817,35 +1542,16 @@
         "link"
       ],
       "id": "incertidumbre",
-      "title": "Incertidumbre del margen de enlace",
+      "title": "Incertidumbre del margen medio",
       "summary": "Medí cómo dispersión de pérdidas, ganancia y ruido modifica el margen estimado.",
       "when": {
-        "mode": "link_campaign"
+        "mode": "link_campaign",
+        "metric": "mean"
       },
       "blocks": [
         [
           "Fundamento",
           "El modelo usa perturbaciones gaussianas independientes en dB. El margen variable suma o resta cada perturbación según su efecto físico. Las réplicas reproducibles evalúan media o frecuencia de margen no negativo."
-        ],
-        [
-          "Parámetros de entrada",
-          "Fijá el enlace nominal y los desvíos de cada perturbación en dB. Elegí media o probabilidad y una carpeta para guardar bloques. Semilla y réplicas se ajustan en Opciones avanzadas."
-        ],
-        [
-          "Procedimiento",
-          "Calculá y abrí Convergencia por réplica. Para reanudar, elegí la misma carpeta con los mismos parámetros experimentales."
-        ],
-        [
-          "Ejemplo reproducible",
-          "Con desvíos 2 dB de propagación, 1 dB de ganancia y 0 dB de ruido, el margen tiene desvío teórico √5 ≈ 2,24 dB. La media de muchas réplicas se acerca al margen nominal."
-        ],
-        [
-          "Resultados",
-          "La figura muestra la estimación acumulada y el informe conserva el intervalo y la procedencia reproducible."
-        ],
-        [
-          "Validez y errores frecuentes",
-          "Se supone independencia. Las réplicas cuantifican el error muestral del modelo, que depende de las distribuciones ingresadas. Cambiar la semilla o la configuración requiere otra campaña."
         ]
       ],
       "references": [
@@ -858,12 +1564,125 @@
           "https://ieeexplore.ieee.org/document/1695024/"
         ]
       ],
-      "field_labels": {
-        "directory": "Carpeta de campaña"
+      "field_sets": [
+        "rf-link-operation",
+        "rf-link-path",
+        "rf-link-receiver",
+        "rf-link-figure",
+        "rf-link-uncertainty"
+      ],
+      "field_groups": {
+        "Cálculo": [
+          "mode"
+        ],
+        "Transmisor y trayecto": [
+          "transmitted_dbm",
+          "carrier_hz",
+          "distance_m",
+          "tx_antenna_dbi",
+          "rx_antenna_dbi",
+          "tx_loss"
+        ],
+        "Recepción": [
+          "rx_loss",
+          "gain_db",
+          "bandwidth_hz",
+          "source_temperature_k",
+          "required_snr_db",
+          "noise_figure_db"
+        ],
+        "Experimento": [
+          "propagation_std_db",
+          "gain_std_db",
+          "noise_level_std_db",
+          "seed",
+          "replicas",
+          "metric",
+          "directory",
+          "select_directory"
+        ]
       },
-      "fields": {
-        "directory": "Carpeta de la campaña, necesaria para guardar y reanudar los bloques calculados."
-      }
+      "figure_sections": {
+        "Balance de potencias RF": "Fundamento"
+      },
+      "procedure": "Calculá y abrí Convergencia por réplica. Para reanudar, elegí la misma carpeta con los mismos parámetros experimentales.",
+      "reading": "La curva acumula la estimación hasta la última réplica. El informe incluye además el valor teórico calculado con las perturbaciones gaussianas especificadas.",
+      "limits": "Se supone independencia. Las réplicas cuantifican el error muestral del modelo, que depende de las distribuciones ingresadas. Cambiar la semilla o la configuración requiere otra campaña.",
+      "example": "Usá 0 dBm, 1 GHz y 100 m con las mismas condiciones del ejemplo de presupuesto. Ingresá desvíos de 2 dB de propagación, 1 dB de ganancia y 0 dB de ruido. Usá 16 réplicas, semilla 2026 y una carpeta vacía. El margen medio teórico es aproximadamente 28,53 dB y el desvío de una observación vale √5 dB."
+    },
+    {
+      "route": [
+        "rf",
+        "link"
+      ],
+      "id": "probabilidad-enlace",
+      "title": "Probabilidad de cumplir el margen",
+      "summary": "Medí cómo dispersión de pérdidas, ganancia y ruido modifica el margen estimado.",
+      "when": {
+        "mode": "link_campaign",
+        "metric": "probability"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "El modelo usa perturbaciones gaussianas independientes en dB. El margen variable suma o resta cada perturbación según su efecto físico. Las réplicas reproducibles evalúan media o frecuencia de margen no negativo."
+        ]
+      ],
+      "references": [
+        [
+          "Steer · Antenas y enlace RF",
+          "https://eng.libretexts.org/Bookshelves/Electrical_Engineering/Electronics/Microwave_and_RF_Design_I_-_Radio_Systems_%28Steer%29/04%3A_Antennas_and_the_RF_Link"
+        ],
+        [
+          "Friis · Noise Figures of Radio Receivers",
+          "https://ieeexplore.ieee.org/document/1695024/"
+        ]
+      ],
+      "field_sets": [
+        "rf-link-operation",
+        "rf-link-path",
+        "rf-link-receiver",
+        "rf-link-figure",
+        "rf-link-uncertainty"
+      ],
+      "field_groups": {
+        "Cálculo": [
+          "mode"
+        ],
+        "Transmisor y trayecto": [
+          "transmitted_dbm",
+          "carrier_hz",
+          "distance_m",
+          "tx_antenna_dbi",
+          "rx_antenna_dbi",
+          "tx_loss"
+        ],
+        "Recepción": [
+          "rx_loss",
+          "gain_db",
+          "bandwidth_hz",
+          "source_temperature_k",
+          "required_snr_db",
+          "noise_figure_db"
+        ],
+        "Experimento": [
+          "propagation_std_db",
+          "gain_std_db",
+          "noise_level_std_db",
+          "seed",
+          "replicas",
+          "metric",
+          "directory",
+          "select_directory"
+        ]
+      },
+      "figure_sections": {
+        "Balance de potencias RF": "Fundamento"
+      },
+      "procedure": "Calculá y abrí Convergencia por réplica. Para reanudar, elegí la misma carpeta con los mismos parámetros experimentales.",
+      "reading": "La curva acumula la estimación hasta la última réplica. El informe incluye además el valor teórico calculado con las perturbaciones gaussianas especificadas.",
+      "limits": "Se supone independencia. Las réplicas cuantifican el error muestral del modelo, que depende de las distribuciones ingresadas. Cambiar la semilla o la configuración requiere otra campaña.",
+      "example": "Usá el enlace de 1 GHz a 100 m con el transmisor ajustado para que el margen nominal sea 0 dB. Ingresá desvíos de 2 dB de propagación, 1 dB de ganancia y 0 dB de ruido. Usá 16 réplicas, semilla 2026 y una carpeta vacía. La simetría del margen normal alrededor de cero da una probabilidad teórica de 0,5."
     },
     {
       "route": [
@@ -871,10 +1690,11 @@
         "spectral"
       ],
       "id": "zoom",
-      "title": "Zoom FFT dentro de una banda",
+      "title": "Zoom FFT · Rectangular",
       "summary": "Evaluá la transformada de una secuencia en una banda elegida.",
       "when": {
-        "mode": "zoom"
+        "mode": "zoom",
+        "window": "boxcar"
       },
       "blocks": [
         [
@@ -882,16 +1702,8 @@
           "La transformada evalúa Σ x[n]·w[n]·exp(−jωn) en una rejilla densa. El índice inicial forma parte de la fase. La separación nominal de una DFT de L muestras es 2π/L, o Fs/L en Hz."
         ],
         [
-          "Parámetros de entrada",
-          "Cargá una secuencia, elegí unidades y extremos. Hz requiere Fs conocida. Elegí la ventana y, en Opciones avanzadas, densidad de la rejilla, malla de ventana, picos y comparación con bins."
-        ],
-        [
           "Procedimiento",
           "Calculá y leé la banda. Usá los bins del mismo registro para comparar con la DFT. Para una frecuencia conocida off-bin, activá la medida de picos compatibles con tonos complejos aislados."
-        ],
-        [
-          "Ejemplo reproducible",
-          "Con cuatro muestras y Fs = 48 kHz, la separación nominal es 12 kHz. Si elegís de −500 a 2500 Hz con 401 puntos, el paso mostrado es 7,5 Hz."
         ],
         [
           "Resultados",
@@ -900,6 +1712,10 @@
         [
           "Validez y errores frecuentes",
           "Elegí una banda de hasta un período de la DTFT. Más puntos detallan la curva y la adquisición y la ventana determinan la separación de tonos."
+        ],
+        [
+          "Ponderación del registro",
+          "Pesa igual cada muestra. Presenta un lóbulo principal estrecho y lóbulos secundarios más altos que ventanas suavizadas."
         ]
       ],
       "references": [
@@ -909,23 +1725,1087 @@
         ]
       ],
       "fields": {
-        "count": "Cantidad de evaluaciones equiespaciadas entre los extremos, con ambos incluidos.",
+        "count": "Cantidad entera de evaluaciones, de 2 a 262145. La cantidad de muestras del registro se selecciona en su propio control.",
         "units": "Rad/muestra usa la escala angular discreta. Hz requiere una frecuencia de muestreo física.",
         "start": "Límite inferior en la unidad elegida.",
-        "stop": "Límite superior en la unidad elegida. Debe quedar a lo sumo a un período de DTFT del inicio.",
+        "stop": "Mayor que el inicio. La banda puede medir hasta un período de DTFT. Los extremos normalizados deben quedar dentro de ±2π.",
         "rate_hz": "Fs en Hz. Completar solo si el reloj no está guardado en la señal.",
         "window": "Pondera las muestras del registro antes de evaluar la transformada.",
-        "symmetric": "Periódica es la convención habitual para análisis espectral. Simétrica permite comparar el peso con el de una ventana de diseño FIR.",
-        "complex_tone_peaks": "Cantidad de máximos de tonos complejos aislados que se intentará estimar. Cero desactiva la estimación.",
+        "symmetric": "Periódica usa los primeros N valores de una simétrica de N+1 puntos. Simétrica refleja los pesos alrededor del centro de las N muestras.",
+        "complex_tone_peaks": "Entero de 0 a 50, con cero para desactivar. El estimador refina picos interiores. Interpreta amplitud y fase bajo el supuesto de un tono complejo aislado.",
         "compare_dft": "Agrega los bins de la DFT para el mismo registro enventanado."
       },
       "field_labels": {
-        "count": "Puntos de la transformación", "units": "Unidad del eje", "start": "Inicio del intervalo",
-        "stop": "Fin del intervalo", "rate_hz": "Frecuencia de muestreo en Hz, si falta en la señal",
-        "window": "Ventana", "symmetric": "Malla de la ventana",
+        "count": "Puntos de la transformación",
+        "units": "Unidad del eje",
+        "start": "Inicio del intervalo",
+        "stop": "Fin del intervalo",
+        "rate_hz": "Frecuencia de muestreo en Hz, si falta en la señal",
+        "window": "Ventana",
+        "symmetric": "Malla de la ventana",
         "complex_tone_peaks": "Picos de tonos complejos aislados (0 = desactivado)",
         "compare_dft": "Superponer bins de la DFT"
-      }
+      },
+      "field_sets": [
+        "rf-transform-record"
+      ],
+      "field_groups": {
+        "Registro de entrada": [
+          "mode",
+          "source_formula",
+          "source_samples",
+          "source_file",
+          "source_results",
+          "formula_mode",
+          "formula",
+          "pieces_mode",
+          "pieces",
+          "other",
+          "preview",
+          "source_expression",
+          "origin",
+          "count_in",
+          "samples",
+          "recent"
+        ],
+        "Transformación": [
+          "count",
+          "units",
+          "start",
+          "stop",
+          "rate_hz",
+          "window",
+          "symmetric",
+          "complex_tone_peaks",
+          "compare_dft"
+        ]
+      },
+      "figure_sections": {
+        "Rejillas para un mismo registro": "Fundamento"
+      },
+      "example": "Nueve muestras de exp(i*0.33*pi*n) desde n=−4. Fs=9600 Hz y banda de 0 a 2500 Hz en 251 puntos. Activá Superponer bins de la DFT y pedí un pico. El tono está en 1584 Hz, entre bins. La rejilla se muestra cada 10 Hz, con separación nominal de DFT de 1066,67 Hz. La medida refinada se acerca a 1584 Hz y a amplitud 1."
+    },
+    {
+      "route": [
+        "rf",
+        "spectral"
+      ],
+      "id": "zoom-hann",
+      "title": "Zoom FFT · Hann",
+      "summary": "Evaluá la transformada de una secuencia en una banda elegida.",
+      "when": {
+        "mode": "zoom",
+        "window": "hann"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "La transformada evalúa Σ x[n]·w[n]·exp(−jωn) en una rejilla densa. El índice inicial forma parte de la fase. La separación nominal de una DFT de L muestras es 2π/L, o Fs/L en Hz."
+        ],
+        [
+          "Procedimiento",
+          "Calculá y leé la banda. Usá los bins del mismo registro para comparar con la DFT. Para una frecuencia conocida off-bin, activá la medida de picos compatibles con tonos complejos aislados."
+        ],
+        [
+          "Resultados",
+          "Se conservan la fase del origen, la frecuencia de muestreo y las unidades del eje si corresponde."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "Elegí una banda de hasta un período de la DTFT. Más puntos detallan la curva y la adquisición y la ventana determinan la separación de tonos."
+        ],
+        [
+          "Ponderación del registro",
+          "Modula con un coseno desplazado para reducir fuga. La malla simétrica hace cero ambos extremos."
+        ]
+      ],
+      "references": [
+        [
+          "SciPy · Zoom FFT y resolución",
+          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.ZoomFFT.html"
+        ]
+      ],
+      "fields": {
+        "count": "Cantidad entera de evaluaciones, de 2 a 262145. La cantidad de muestras del registro se selecciona en su propio control.",
+        "units": "Rad/muestra usa la escala angular discreta. Hz requiere una frecuencia de muestreo física.",
+        "start": "Límite inferior en la unidad elegida.",
+        "stop": "Mayor que el inicio. La banda puede medir hasta un período de DTFT. Los extremos normalizados deben quedar dentro de ±2π.",
+        "rate_hz": "Fs en Hz. Completar solo si el reloj no está guardado en la señal.",
+        "window": "Pondera las muestras del registro antes de evaluar la transformada.",
+        "symmetric": "Periódica usa los primeros N valores de una simétrica de N+1 puntos. Simétrica refleja los pesos alrededor del centro de las N muestras.",
+        "complex_tone_peaks": "Entero de 0 a 50, con cero para desactivar. El estimador refina picos interiores. Interpreta amplitud y fase bajo el supuesto de un tono complejo aislado.",
+        "compare_dft": "Agrega los bins de la DFT para el mismo registro enventanado."
+      },
+      "field_labels": {
+        "count": "Puntos de la transformación",
+        "units": "Unidad del eje",
+        "start": "Inicio del intervalo",
+        "stop": "Fin del intervalo",
+        "rate_hz": "Frecuencia de muestreo en Hz, si falta en la señal",
+        "window": "Ventana",
+        "symmetric": "Malla de la ventana",
+        "complex_tone_peaks": "Picos de tonos complejos aislados (0 = desactivado)",
+        "compare_dft": "Superponer bins de la DFT"
+      },
+      "field_sets": [
+        "rf-transform-record"
+      ],
+      "field_groups": {
+        "Registro de entrada": [
+          "mode",
+          "source_formula",
+          "source_samples",
+          "source_file",
+          "source_results",
+          "formula_mode",
+          "formula",
+          "pieces_mode",
+          "pieces",
+          "other",
+          "preview",
+          "source_expression",
+          "origin",
+          "count_in",
+          "samples",
+          "recent"
+        ],
+        "Transformación": [
+          "count",
+          "units",
+          "start",
+          "stop",
+          "rate_hz",
+          "window",
+          "symmetric",
+          "complex_tone_peaks",
+          "compare_dft"
+        ]
+      },
+      "figure_sections": {
+        "Rejillas para un mismo registro": "Fundamento"
+      },
+      "example": "Usá N=9 muestras desde n=−4. Sólo valen uno x[0] y x[1]. Elegí Hann simétrica y evaluá de −π a π en 17 puntos. La señal enventanada tiene sólo dos aportes. Debe obtenerse X(ω)=w[4]+w[5]·exp(−iω), con ω en rad/muestra. El valor central es la suma de ambos pesos y en ±π se restan."
+    },
+    {
+      "route": [
+        "rf",
+        "spectral"
+      ],
+      "id": "zoom-hamming",
+      "title": "Zoom FFT · Hamming",
+      "summary": "Evaluá la transformada de una secuencia en una banda elegida.",
+      "when": {
+        "mode": "zoom",
+        "window": "hamming"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "La transformada evalúa Σ x[n]·w[n]·exp(−jωn) en una rejilla densa. El índice inicial forma parte de la fase. La separación nominal de una DFT de L muestras es 2π/L, o Fs/L en Hz."
+        ],
+        [
+          "Procedimiento",
+          "Calculá y leé la banda. Usá los bins del mismo registro para comparar con la DFT. Para una frecuencia conocida off-bin, activá la medida de picos compatibles con tonos complejos aislados."
+        ],
+        [
+          "Resultados",
+          "Se conservan la fase del origen, la frecuencia de muestreo y las unidades del eje si corresponde."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "Elegí una banda de hasta un período de la DTFT. Más puntos detallan la curva y la adquisición y la ventana determinan la separación de tonos."
+        ],
+        [
+          "Ponderación del registro",
+          "Usa un coseno ponderado con extremos distintos de cero. Atenúa lóbulos próximos al central."
+        ]
+      ],
+      "references": [
+        [
+          "SciPy · Zoom FFT y resolución",
+          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.ZoomFFT.html"
+        ]
+      ],
+      "fields": {
+        "count": "Cantidad entera de evaluaciones, de 2 a 262145. La cantidad de muestras del registro se selecciona en su propio control.",
+        "units": "Rad/muestra usa la escala angular discreta. Hz requiere una frecuencia de muestreo física.",
+        "start": "Límite inferior en la unidad elegida.",
+        "stop": "Mayor que el inicio. La banda puede medir hasta un período de DTFT. Los extremos normalizados deben quedar dentro de ±2π.",
+        "rate_hz": "Fs en Hz. Completar solo si el reloj no está guardado en la señal.",
+        "window": "Pondera las muestras del registro antes de evaluar la transformada.",
+        "symmetric": "Periódica usa los primeros N valores de una simétrica de N+1 puntos. Simétrica refleja los pesos alrededor del centro de las N muestras.",
+        "complex_tone_peaks": "Entero de 0 a 50, con cero para desactivar. El estimador refina picos interiores. Interpreta amplitud y fase bajo el supuesto de un tono complejo aislado.",
+        "compare_dft": "Agrega los bins de la DFT para el mismo registro enventanado."
+      },
+      "field_labels": {
+        "count": "Puntos de la transformación",
+        "units": "Unidad del eje",
+        "start": "Inicio del intervalo",
+        "stop": "Fin del intervalo",
+        "rate_hz": "Frecuencia de muestreo en Hz, si falta en la señal",
+        "window": "Ventana",
+        "symmetric": "Malla de la ventana",
+        "complex_tone_peaks": "Picos de tonos complejos aislados (0 = desactivado)",
+        "compare_dft": "Superponer bins de la DFT"
+      },
+      "field_sets": [
+        "rf-transform-record"
+      ],
+      "field_groups": {
+        "Registro de entrada": [
+          "mode",
+          "source_formula",
+          "source_samples",
+          "source_file",
+          "source_results",
+          "formula_mode",
+          "formula",
+          "pieces_mode",
+          "pieces",
+          "other",
+          "preview",
+          "source_expression",
+          "origin",
+          "count_in",
+          "samples",
+          "recent"
+        ],
+        "Transformación": [
+          "count",
+          "units",
+          "start",
+          "stop",
+          "rate_hz",
+          "window",
+          "symmetric",
+          "complex_tone_peaks",
+          "compare_dft"
+        ]
+      },
+      "figure_sections": {
+        "Rejillas para un mismo registro": "Fundamento"
+      },
+      "example": "Usá N=9 muestras desde n=−4. Sólo valen uno x[0] y x[1]. Elegí Hamming simétrica y evaluá de −π a π en 17 puntos. La señal enventanada tiene sólo dos aportes. Debe obtenerse X(ω)=w[4]+w[5]·exp(−iω), con ω en rad/muestra. El valor central es la suma de ambos pesos y en ±π se restan."
+    },
+    {
+      "route": [
+        "rf",
+        "spectral"
+      ],
+      "id": "zoom-blackman",
+      "title": "Zoom FFT · Blackman",
+      "summary": "Evaluá la transformada de una secuencia en una banda elegida.",
+      "when": {
+        "mode": "zoom",
+        "window": "blackman"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "La transformada evalúa Σ x[n]·w[n]·exp(−jωn) en una rejilla densa. El índice inicial forma parte de la fase. La separación nominal de una DFT de L muestras es 2π/L, o Fs/L en Hz."
+        ],
+        [
+          "Procedimiento",
+          "Calculá y leé la banda. Usá los bins del mismo registro para comparar con la DFT. Para una frecuencia conocida off-bin, activá la medida de picos compatibles con tonos complejos aislados."
+        ],
+        [
+          "Resultados",
+          "Se conservan la fase del origen, la frecuencia de muestreo y las unidades del eje si corresponde."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "Elegí una banda de hasta un período de la DTFT. Más puntos detallan la curva y la adquisición y la ventana determinan la separación de tonos."
+        ],
+        [
+          "Ponderación del registro",
+          "Usa términos de coseno de orden uno y dos. Reduce fuga secundaria a costa de un lóbulo principal más ancho."
+        ]
+      ],
+      "references": [
+        [
+          "SciPy · Zoom FFT y resolución",
+          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.ZoomFFT.html"
+        ]
+      ],
+      "fields": {
+        "count": "Cantidad entera de evaluaciones, de 2 a 262145. La cantidad de muestras del registro se selecciona en su propio control.",
+        "units": "Rad/muestra usa la escala angular discreta. Hz requiere una frecuencia de muestreo física.",
+        "start": "Límite inferior en la unidad elegida.",
+        "stop": "Mayor que el inicio. La banda puede medir hasta un período de DTFT. Los extremos normalizados deben quedar dentro de ±2π.",
+        "rate_hz": "Fs en Hz. Completar solo si el reloj no está guardado en la señal.",
+        "window": "Pondera las muestras del registro antes de evaluar la transformada.",
+        "symmetric": "Periódica usa los primeros N valores de una simétrica de N+1 puntos. Simétrica refleja los pesos alrededor del centro de las N muestras.",
+        "complex_tone_peaks": "Entero de 0 a 50, con cero para desactivar. El estimador refina picos interiores. Interpreta amplitud y fase bajo el supuesto de un tono complejo aislado.",
+        "compare_dft": "Agrega los bins de la DFT para el mismo registro enventanado."
+      },
+      "field_labels": {
+        "count": "Puntos de la transformación",
+        "units": "Unidad del eje",
+        "start": "Inicio del intervalo",
+        "stop": "Fin del intervalo",
+        "rate_hz": "Frecuencia de muestreo en Hz, si falta en la señal",
+        "window": "Ventana",
+        "symmetric": "Malla de la ventana",
+        "complex_tone_peaks": "Picos de tonos complejos aislados (0 = desactivado)",
+        "compare_dft": "Superponer bins de la DFT"
+      },
+      "field_sets": [
+        "rf-transform-record"
+      ],
+      "field_groups": {
+        "Registro de entrada": [
+          "mode",
+          "source_formula",
+          "source_samples",
+          "source_file",
+          "source_results",
+          "formula_mode",
+          "formula",
+          "pieces_mode",
+          "pieces",
+          "other",
+          "preview",
+          "source_expression",
+          "origin",
+          "count_in",
+          "samples",
+          "recent"
+        ],
+        "Transformación": [
+          "count",
+          "units",
+          "start",
+          "stop",
+          "rate_hz",
+          "window",
+          "symmetric",
+          "complex_tone_peaks",
+          "compare_dft"
+        ]
+      },
+      "figure_sections": {
+        "Rejillas para un mismo registro": "Fundamento"
+      },
+      "example": "Usá N=9 muestras desde n=−4. Sólo valen uno x[0] y x[1]. Elegí Blackman simétrica y evaluá de −π a π en 17 puntos. La señal enventanada tiene sólo dos aportes. Debe obtenerse X(ω)=w[4]+w[5]·exp(−iω), con ω en rad/muestra. El valor central es la suma de ambos pesos y en ±π se restan."
+    },
+    {
+      "route": [
+        "rf",
+        "spectral"
+      ],
+      "id": "zoom-bartlett",
+      "title": "Zoom FFT · Bartlett",
+      "summary": "Evaluá la transformada de una secuencia en una banda elegida.",
+      "when": {
+        "mode": "zoom",
+        "window": "bartlett"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "La transformada evalúa Σ x[n]·w[n]·exp(−jωn) en una rejilla densa. El índice inicial forma parte de la fase. La separación nominal de una DFT de L muestras es 2π/L, o Fs/L en Hz."
+        ],
+        [
+          "Procedimiento",
+          "Calculá y leé la banda. Usá los bins del mismo registro para comparar con la DFT. Para una frecuencia conocida off-bin, activá la medida de picos compatibles con tonos complejos aislados."
+        ],
+        [
+          "Resultados",
+          "Se conservan la fase del origen, la frecuencia de muestreo y las unidades del eje si corresponde."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "Elegí una banda de hasta un período de la DTFT. Más puntos detallan la curva y la adquisición y la ventana determinan la separación de tonos."
+        ],
+        [
+          "Ponderación del registro",
+          "Aplica una ponderación triangular. La malla simétrica tiene extremos cero."
+        ]
+      ],
+      "references": [
+        [
+          "SciPy · Zoom FFT y resolución",
+          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.ZoomFFT.html"
+        ]
+      ],
+      "fields": {
+        "count": "Cantidad entera de evaluaciones, de 2 a 262145. La cantidad de muestras del registro se selecciona en su propio control.",
+        "units": "Rad/muestra usa la escala angular discreta. Hz requiere una frecuencia de muestreo física.",
+        "start": "Límite inferior en la unidad elegida.",
+        "stop": "Mayor que el inicio. La banda puede medir hasta un período de DTFT. Los extremos normalizados deben quedar dentro de ±2π.",
+        "rate_hz": "Fs en Hz. Completar solo si el reloj no está guardado en la señal.",
+        "window": "Pondera las muestras del registro antes de evaluar la transformada.",
+        "symmetric": "Periódica usa los primeros N valores de una simétrica de N+1 puntos. Simétrica refleja los pesos alrededor del centro de las N muestras.",
+        "complex_tone_peaks": "Entero de 0 a 50, con cero para desactivar. El estimador refina picos interiores. Interpreta amplitud y fase bajo el supuesto de un tono complejo aislado.",
+        "compare_dft": "Agrega los bins de la DFT para el mismo registro enventanado."
+      },
+      "field_labels": {
+        "count": "Puntos de la transformación",
+        "units": "Unidad del eje",
+        "start": "Inicio del intervalo",
+        "stop": "Fin del intervalo",
+        "rate_hz": "Frecuencia de muestreo en Hz, si falta en la señal",
+        "window": "Ventana",
+        "symmetric": "Malla de la ventana",
+        "complex_tone_peaks": "Picos de tonos complejos aislados (0 = desactivado)",
+        "compare_dft": "Superponer bins de la DFT"
+      },
+      "field_sets": [
+        "rf-transform-record"
+      ],
+      "field_groups": {
+        "Registro de entrada": [
+          "mode",
+          "source_formula",
+          "source_samples",
+          "source_file",
+          "source_results",
+          "formula_mode",
+          "formula",
+          "pieces_mode",
+          "pieces",
+          "other",
+          "preview",
+          "source_expression",
+          "origin",
+          "count_in",
+          "samples",
+          "recent"
+        ],
+        "Transformación": [
+          "count",
+          "units",
+          "start",
+          "stop",
+          "rate_hz",
+          "window",
+          "symmetric",
+          "complex_tone_peaks",
+          "compare_dft"
+        ]
+      },
+      "figure_sections": {
+        "Rejillas para un mismo registro": "Fundamento"
+      },
+      "example": "Usá N=9 muestras desde n=−4. Sólo valen uno x[0] y x[1]. Elegí Bartlett simétrica y evaluá de −π a π en 17 puntos. La señal enventanada tiene sólo dos aportes. Debe obtenerse X(ω)=w[4]+w[5]·exp(−iω), con ω en rad/muestra. El valor central es la suma de ambos pesos y en ±π se restan."
+    },
+    {
+      "route": [
+        "rf",
+        "spectral"
+      ],
+      "id": "zoom-kaiser",
+      "title": "Zoom FFT · Kaiser",
+      "summary": "Evaluá la transformada de una secuencia en una banda elegida.",
+      "when": {
+        "mode": "zoom",
+        "window": "kaiser"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "La transformada evalúa Σ x[n]·w[n]·exp(−jωn) en una rejilla densa. El índice inicial forma parte de la fase. La separación nominal de una DFT de L muestras es 2π/L, o Fs/L en Hz."
+        ],
+        [
+          "Procedimiento",
+          "Calculá y leé la banda. Usá los bins del mismo registro para comparar con la DFT. Para una frecuencia conocida off-bin, activá la medida de picos compatibles con tonos complejos aislados."
+        ],
+        [
+          "Resultados",
+          "Se conservan la fase del origen, la frecuencia de muestreo y las unidades del eje si corresponde."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "Elegí una banda de hasta un período de la DTFT. Más puntos detallan la curva y la adquisición y la ventana determinan la separación de tonos."
+        ],
+        [
+          "Ponderación del registro",
+          "β ajusta la forma del lóbulo y la atenuación secundaria. En β=0 recupera la rectangular."
+        ]
+      ],
+      "references": [
+        [
+          "SciPy · Zoom FFT y resolución",
+          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.ZoomFFT.html"
+        ]
+      ],
+      "fields": {
+        "count": "Cantidad entera de evaluaciones, de 2 a 262145. La cantidad de muestras del registro se selecciona en su propio control.",
+        "units": "Rad/muestra usa la escala angular discreta. Hz requiere una frecuencia de muestreo física.",
+        "start": "Límite inferior en la unidad elegida.",
+        "stop": "Mayor que el inicio. La banda puede medir hasta un período de DTFT. Los extremos normalizados deben quedar dentro de ±2π.",
+        "rate_hz": "Fs en Hz. Completar solo si el reloj no está guardado en la señal.",
+        "window": "Pondera las muestras del registro antes de evaluar la transformada.",
+        "symmetric": "Periódica usa los primeros N valores de una simétrica de N+1 puntos. Simétrica refleja los pesos alrededor del centro de las N muestras.",
+        "complex_tone_peaks": "Entero de 0 a 50, con cero para desactivar. El estimador refina picos interiores. Interpreta amplitud y fase bajo el supuesto de un tono complejo aislado.",
+        "compare_dft": "Agrega los bins de la DFT para el mismo registro enventanado.",
+        "beta": "Real no negativo. Controla la forma del lóbulo principal y los secundarios."
+      },
+      "field_labels": {
+        "count": "Puntos de la transformación",
+        "units": "Unidad del eje",
+        "start": "Inicio del intervalo",
+        "stop": "Fin del intervalo",
+        "rate_hz": "Frecuencia de muestreo en Hz, si falta en la señal",
+        "window": "Ventana",
+        "symmetric": "Malla de la ventana",
+        "complex_tone_peaks": "Picos de tonos complejos aislados (0 = desactivado)",
+        "compare_dft": "Superponer bins de la DFT",
+        "beta": "β de Kaiser"
+      },
+      "field_sets": [
+        "rf-transform-record"
+      ],
+      "field_groups": {
+        "Registro de entrada": [
+          "mode",
+          "source_formula",
+          "source_samples",
+          "source_file",
+          "source_results",
+          "formula_mode",
+          "formula",
+          "pieces_mode",
+          "pieces",
+          "other",
+          "preview",
+          "source_expression",
+          "origin",
+          "count_in",
+          "samples",
+          "recent"
+        ],
+        "Transformación": [
+          "count",
+          "units",
+          "start",
+          "stop",
+          "rate_hz",
+          "window",
+          "symmetric",
+          "complex_tone_peaks",
+          "compare_dft",
+          "beta"
+        ]
+      },
+      "figure_sections": {
+        "Rejillas para un mismo registro": "Fundamento"
+      },
+      "example": "Usá N=9 muestras desde n=−4. Sólo valen uno x[0] y x[1]. Elegí Kaiser simétrica y evaluá de −π a π en 17 puntos. Parámetro β de Kaiser = 4. La señal enventanada tiene sólo dos aportes. Debe obtenerse X(ω)=w[4]+w[5]·exp(−iω), con ω en rad/muestra. El valor central es la suma de ambos pesos y en ±π se restan."
+    },
+    {
+      "route": [
+        "rf",
+        "spectral"
+      ],
+      "id": "zoom-tukey",
+      "title": "Zoom FFT · Tukey",
+      "summary": "Evaluá la transformada de una secuencia en una banda elegida.",
+      "when": {
+        "mode": "zoom",
+        "window": "tukey"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "La transformada evalúa Σ x[n]·w[n]·exp(−jωn) en una rejilla densa. El índice inicial forma parte de la fase. La separación nominal de una DFT de L muestras es 2π/L, o Fs/L en Hz."
+        ],
+        [
+          "Procedimiento",
+          "Calculá y leé la banda. Usá los bins del mismo registro para comparar con la DFT. Para una frecuencia conocida off-bin, activá la medida de picos compatibles con tonos complejos aislados."
+        ],
+        [
+          "Resultados",
+          "Se conservan la fase del origen, la frecuencia de muestreo y las unidades del eje si corresponde."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "Elegí una banda de hasta un período de la DTFT. Más puntos detallan la curva y la adquisición y la ventana determinan la separación de tonos."
+        ],
+        [
+          "Ponderación del registro",
+          "Combina un tramo central plano con bordes de coseno. α fija cuánto ocupa el enventanado de los extremos."
+        ]
+      ],
+      "references": [
+        [
+          "SciPy · Zoom FFT y resolución",
+          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.ZoomFFT.html"
+        ]
+      ],
+      "fields": {
+        "count": "Cantidad entera de evaluaciones, de 2 a 262145. La cantidad de muestras del registro se selecciona en su propio control.",
+        "units": "Rad/muestra usa la escala angular discreta. Hz requiere una frecuencia de muestreo física.",
+        "start": "Límite inferior en la unidad elegida.",
+        "stop": "Mayor que el inicio. La banda puede medir hasta un período de DTFT. Los extremos normalizados deben quedar dentro de ±2π.",
+        "rate_hz": "Fs en Hz. Completar solo si el reloj no está guardado en la señal.",
+        "window": "Pondera las muestras del registro antes de evaluar la transformada.",
+        "symmetric": "Periódica usa los primeros N valores de una simétrica de N+1 puntos. Simétrica refleja los pesos alrededor del centro de las N muestras.",
+        "complex_tone_peaks": "Entero de 0 a 50, con cero para desactivar. El estimador refina picos interiores. Interpreta amplitud y fase bajo el supuesto de un tono complejo aislado.",
+        "compare_dft": "Agrega los bins de la DFT para el mismo registro enventanado.",
+        "alpha": "Real entre cero y uno. Cero equivale a rectangular y uno a Hann."
+      },
+      "field_labels": {
+        "count": "Puntos de la transformación",
+        "units": "Unidad del eje",
+        "start": "Inicio del intervalo",
+        "stop": "Fin del intervalo",
+        "rate_hz": "Frecuencia de muestreo en Hz, si falta en la señal",
+        "window": "Ventana",
+        "symmetric": "Malla de la ventana",
+        "complex_tone_peaks": "Picos de tonos complejos aislados (0 = desactivado)",
+        "compare_dft": "Superponer bins de la DFT",
+        "alpha": "Fracción de coseno α"
+      },
+      "field_sets": [
+        "rf-transform-record"
+      ],
+      "field_groups": {
+        "Registro de entrada": [
+          "mode",
+          "source_formula",
+          "source_samples",
+          "source_file",
+          "source_results",
+          "formula_mode",
+          "formula",
+          "pieces_mode",
+          "pieces",
+          "other",
+          "preview",
+          "source_expression",
+          "origin",
+          "count_in",
+          "samples",
+          "recent"
+        ],
+        "Transformación": [
+          "count",
+          "units",
+          "start",
+          "stop",
+          "rate_hz",
+          "window",
+          "symmetric",
+          "complex_tone_peaks",
+          "compare_dft",
+          "alpha"
+        ]
+      },
+      "figure_sections": {
+        "Rejillas para un mismo registro": "Fundamento"
+      },
+      "example": "Usá N=9 muestras desde n=−4. Sólo valen uno x[0] y x[1]. Elegí Tukey simétrica y evaluá de −π a π en 17 puntos. Parámetro Fracción de coseno α = 1. La señal enventanada tiene sólo dos aportes. Debe obtenerse X(ω)=w[4]+w[5]·exp(−iω), con ω en rad/muestra. El valor central es la suma de ambos pesos y en ±π se restan."
+    },
+    {
+      "route": [
+        "rf",
+        "spectral"
+      ],
+      "id": "zoom-flattop",
+      "title": "Zoom FFT · Flat Top",
+      "summary": "Evaluá la transformada de una secuencia en una banda elegida.",
+      "when": {
+        "mode": "zoom",
+        "window": "flattop"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "La transformada evalúa Σ x[n]·w[n]·exp(−jωn) en una rejilla densa. El índice inicial forma parte de la fase. La separación nominal de una DFT de L muestras es 2π/L, o Fs/L en Hz."
+        ],
+        [
+          "Procedimiento",
+          "Calculá y leé la banda. Usá los bins del mismo registro para comparar con la DFT. Para una frecuencia conocida off-bin, activá la medida de picos compatibles con tonos complejos aislados."
+        ],
+        [
+          "Resultados",
+          "Se conservan la fase del origen, la frecuencia de muestreo y las unidades del eje si corresponde."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "Elegí una banda de hasta un período de la DTFT. Más puntos detallan la curva y la adquisición y la ventana determinan la separación de tonos."
+        ],
+        [
+          "Ponderación del registro",
+          "Aplana el pico cerca de una frecuencia de bin. Es apropiada si importa la medida de amplitud de un tono aislado y no la separación de tonos cercanos."
+        ]
+      ],
+      "references": [
+        [
+          "SciPy · Zoom FFT y resolución",
+          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.ZoomFFT.html"
+        ]
+      ],
+      "fields": {
+        "count": "Cantidad entera de evaluaciones, de 2 a 262145. La cantidad de muestras del registro se selecciona en su propio control.",
+        "units": "Rad/muestra usa la escala angular discreta. Hz requiere una frecuencia de muestreo física.",
+        "start": "Límite inferior en la unidad elegida.",
+        "stop": "Mayor que el inicio. La banda puede medir hasta un período de DTFT. Los extremos normalizados deben quedar dentro de ±2π.",
+        "rate_hz": "Fs en Hz. Completar solo si el reloj no está guardado en la señal.",
+        "window": "Pondera las muestras del registro antes de evaluar la transformada.",
+        "symmetric": "Periódica usa los primeros N valores de una simétrica de N+1 puntos. Simétrica refleja los pesos alrededor del centro de las N muestras.",
+        "complex_tone_peaks": "Entero de 0 a 50, con cero para desactivar. El estimador refina picos interiores. Interpreta amplitud y fase bajo el supuesto de un tono complejo aislado.",
+        "compare_dft": "Agrega los bins de la DFT para el mismo registro enventanado."
+      },
+      "field_labels": {
+        "count": "Puntos de la transformación",
+        "units": "Unidad del eje",
+        "start": "Inicio del intervalo",
+        "stop": "Fin del intervalo",
+        "rate_hz": "Frecuencia de muestreo en Hz, si falta en la señal",
+        "window": "Ventana",
+        "symmetric": "Malla de la ventana",
+        "complex_tone_peaks": "Picos de tonos complejos aislados (0 = desactivado)",
+        "compare_dft": "Superponer bins de la DFT"
+      },
+      "field_sets": [
+        "rf-transform-record"
+      ],
+      "field_groups": {
+        "Registro de entrada": [
+          "mode",
+          "source_formula",
+          "source_samples",
+          "source_file",
+          "source_results",
+          "formula_mode",
+          "formula",
+          "pieces_mode",
+          "pieces",
+          "other",
+          "preview",
+          "source_expression",
+          "origin",
+          "count_in",
+          "samples",
+          "recent"
+        ],
+        "Transformación": [
+          "count",
+          "units",
+          "start",
+          "stop",
+          "rate_hz",
+          "window",
+          "symmetric",
+          "complex_tone_peaks",
+          "compare_dft"
+        ]
+      },
+      "figure_sections": {
+        "Rejillas para un mismo registro": "Fundamento"
+      },
+      "example": "Usá N=9 muestras desde n=−4. Sólo valen uno x[0] y x[1]. Elegí Flat Top simétrica y evaluá de −π a π en 17 puntos. La señal enventanada tiene sólo dos aportes. Debe obtenerse X(ω)=w[4]+w[5]·exp(−iω), con ω en rad/muestra. El valor central es la suma de ambos pesos y en ±π se restan."
+    },
+    {
+      "route": [
+        "rf",
+        "spectral"
+      ],
+      "id": "zoom-nuttall",
+      "title": "Zoom FFT · Nuttall",
+      "summary": "Evaluá la transformada de una secuencia en una banda elegida.",
+      "when": {
+        "mode": "zoom",
+        "window": "nuttall"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "La transformada evalúa Σ x[n]·w[n]·exp(−jωn) en una rejilla densa. El índice inicial forma parte de la fase. La separación nominal de una DFT de L muestras es 2π/L, o Fs/L en Hz."
+        ],
+        [
+          "Procedimiento",
+          "Calculá y leé la banda. Usá los bins del mismo registro para comparar con la DFT. Para una frecuencia conocida off-bin, activá la medida de picos compatibles con tonos complejos aislados."
+        ],
+        [
+          "Resultados",
+          "Se conservan la fase del origen, la frecuencia de muestreo y las unidades del eje si corresponde."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "Elegí una banda de hasta un período de la DTFT. Más puntos detallan la curva y la adquisición y la ventana determinan la separación de tonos."
+        ],
+        [
+          "Ponderación del registro",
+          "La combinación de cuatro cosenos logra baja fuga secundaria. El lóbulo principal es más ancho que el rectangular."
+        ]
+      ],
+      "references": [
+        [
+          "SciPy · Zoom FFT y resolución",
+          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.ZoomFFT.html"
+        ]
+      ],
+      "fields": {
+        "count": "Cantidad entera de evaluaciones, de 2 a 262145. La cantidad de muestras del registro se selecciona en su propio control.",
+        "units": "Rad/muestra usa la escala angular discreta. Hz requiere una frecuencia de muestreo física.",
+        "start": "Límite inferior en la unidad elegida.",
+        "stop": "Mayor que el inicio. La banda puede medir hasta un período de DTFT. Los extremos normalizados deben quedar dentro de ±2π.",
+        "rate_hz": "Fs en Hz. Completar solo si el reloj no está guardado en la señal.",
+        "window": "Pondera las muestras del registro antes de evaluar la transformada.",
+        "symmetric": "Periódica usa los primeros N valores de una simétrica de N+1 puntos. Simétrica refleja los pesos alrededor del centro de las N muestras.",
+        "complex_tone_peaks": "Entero de 0 a 50, con cero para desactivar. El estimador refina picos interiores. Interpreta amplitud y fase bajo el supuesto de un tono complejo aislado.",
+        "compare_dft": "Agrega los bins de la DFT para el mismo registro enventanado."
+      },
+      "field_labels": {
+        "count": "Puntos de la transformación",
+        "units": "Unidad del eje",
+        "start": "Inicio del intervalo",
+        "stop": "Fin del intervalo",
+        "rate_hz": "Frecuencia de muestreo en Hz, si falta en la señal",
+        "window": "Ventana",
+        "symmetric": "Malla de la ventana",
+        "complex_tone_peaks": "Picos de tonos complejos aislados (0 = desactivado)",
+        "compare_dft": "Superponer bins de la DFT"
+      },
+      "field_sets": [
+        "rf-transform-record"
+      ],
+      "field_groups": {
+        "Registro de entrada": [
+          "mode",
+          "source_formula",
+          "source_samples",
+          "source_file",
+          "source_results",
+          "formula_mode",
+          "formula",
+          "pieces_mode",
+          "pieces",
+          "other",
+          "preview",
+          "source_expression",
+          "origin",
+          "count_in",
+          "samples",
+          "recent"
+        ],
+        "Transformación": [
+          "count",
+          "units",
+          "start",
+          "stop",
+          "rate_hz",
+          "window",
+          "symmetric",
+          "complex_tone_peaks",
+          "compare_dft"
+        ]
+      },
+      "figure_sections": {
+        "Rejillas para un mismo registro": "Fundamento"
+      },
+      "example": "Usá N=9 muestras desde n=−4. Sólo valen uno x[0] y x[1]. Elegí Nuttall simétrica y evaluá de −π a π en 17 puntos. La señal enventanada tiene sólo dos aportes. Debe obtenerse X(ω)=w[4]+w[5]·exp(−iω), con ω en rad/muestra. El valor central es la suma de ambos pesos y en ±π se restan."
+    },
+    {
+      "route": [
+        "rf",
+        "spectral"
+      ],
+      "id": "zoom-dpss",
+      "title": "Zoom FFT · DPSS",
+      "summary": "Evaluá la transformada de una secuencia en una banda elegida.",
+      "when": {
+        "mode": "zoom",
+        "window": "dpss"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "La transformada evalúa Σ x[n]·w[n]·exp(−jωn) en una rejilla densa. El índice inicial forma parte de la fase. La separación nominal de una DFT de L muestras es 2π/L, o Fs/L en Hz."
+        ],
+        [
+          "Procedimiento",
+          "Calculá y leé la banda. Usá los bins del mismo registro para comparar con la DFT. Para una frecuencia conocida off-bin, activá la medida de picos compatibles con tonos complejos aislados."
+        ],
+        [
+          "Resultados",
+          "Se conservan la fase del origen, la frecuencia de muestreo y las unidades del eje si corresponde."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "Elegí una banda de hasta un período de la DTFT. Más puntos detallan la curva y la adquisición y la ventana determinan la separación de tonos."
+        ],
+        [
+          "Ponderación del registro",
+          "Usa el primer vector de máxima concentración de energía en la banda fijada por NW."
+        ]
+      ],
+      "references": [
+        [
+          "SciPy · Zoom FFT y resolución",
+          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.ZoomFFT.html"
+        ]
+      ],
+      "fields": {
+        "count": "Cantidad entera de evaluaciones, de 2 a 262145. La cantidad de muestras del registro se selecciona en su propio control.",
+        "units": "Rad/muestra usa la escala angular discreta. Hz requiere una frecuencia de muestreo física.",
+        "start": "Límite inferior en la unidad elegida.",
+        "stop": "Mayor que el inicio. La banda puede medir hasta un período de DTFT. Los extremos normalizados deben quedar dentro de ±2π.",
+        "rate_hz": "Fs en Hz. Completar solo si el reloj no está guardado en la señal.",
+        "window": "Pondera las muestras del registro antes de evaluar la transformada.",
+        "symmetric": "Periódica usa los primeros N valores de una simétrica de N+1 puntos. Simétrica refleja los pesos alrededor del centro de las N muestras.",
+        "complex_tone_peaks": "Entero de 0 a 50, con cero para desactivar. El estimador refina picos interiores. Interpreta amplitud y fase bajo el supuesto de un tono complejo aislado.",
+        "compare_dft": "Agrega los bins de la DFT para el mismo registro enventanado.",
+        "nw": "Producto del semiancho normalizado por la longitud. Con N>1, requiere 0<NW<N/2. El motor usa el primer taper DPSS."
+      },
+      "field_labels": {
+        "count": "Puntos de la transformación",
+        "units": "Unidad del eje",
+        "start": "Inicio del intervalo",
+        "stop": "Fin del intervalo",
+        "rate_hz": "Frecuencia de muestreo en Hz, si falta en la señal",
+        "window": "Ventana",
+        "symmetric": "Malla de la ventana",
+        "complex_tone_peaks": "Picos de tonos complejos aislados (0 = desactivado)",
+        "compare_dft": "Superponer bins de la DFT",
+        "nw": "Semiancho de banda × longitud (NW)"
+      },
+      "field_sets": [
+        "rf-transform-record"
+      ],
+      "field_groups": {
+        "Registro de entrada": [
+          "mode",
+          "source_formula",
+          "source_samples",
+          "source_file",
+          "source_results",
+          "formula_mode",
+          "formula",
+          "pieces_mode",
+          "pieces",
+          "other",
+          "preview",
+          "source_expression",
+          "origin",
+          "count_in",
+          "samples",
+          "recent"
+        ],
+        "Transformación": [
+          "count",
+          "units",
+          "start",
+          "stop",
+          "rate_hz",
+          "window",
+          "symmetric",
+          "complex_tone_peaks",
+          "compare_dft",
+          "nw"
+        ]
+      },
+      "figure_sections": {
+        "Rejillas para un mismo registro": "Fundamento"
+      },
+      "example": "Usá N=9 muestras desde n=−4. Sólo valen uno x[0] y x[1]. Elegí DPSS simétrica y evaluá de −π a π en 17 puntos. Parámetro Semiancho de banda × longitud (NW) = 2. La señal enventanada tiene sólo dos aportes. Debe obtenerse X(ω)=w[4]+w[5]·exp(−iω), con ω en rad/muestra. El valor central es la suma de ambos pesos y en ±π se restan."
+    },
+    {
+      "route": [
+        "rf",
+        "spectral"
+      ],
+      "id": "zoom-chebwin",
+      "title": "Zoom FFT · Dolph–Chebyshev",
+      "summary": "Evaluá la transformada de una secuencia en una banda elegida.",
+      "when": {
+        "mode": "zoom",
+        "window": "chebwin"
+      },
+      "blocks": [
+        [
+          "Fundamento",
+          "La transformada evalúa Σ x[n]·w[n]·exp(−jωn) en una rejilla densa. El índice inicial forma parte de la fase. La separación nominal de una DFT de L muestras es 2π/L, o Fs/L en Hz."
+        ],
+        [
+          "Procedimiento",
+          "Calculá y leé la banda. Usá los bins del mismo registro para comparar con la DFT. Para una frecuencia conocida off-bin, activá la medida de picos compatibles con tonos complejos aislados."
+        ],
+        [
+          "Resultados",
+          "Se conservan la fase del origen, la frecuencia de muestreo y las unidades del eje si corresponde."
+        ],
+        [
+          "Validez y errores frecuentes",
+          "Elegí una banda de hasta un período de la DTFT. Más puntos detallan la curva y la adquisición y la ventana determinan la separación de tonos."
+        ],
+        [
+          "Ponderación del registro",
+          "Diseña lóbulos secundarios equioscilantes con el nivel indicado."
+        ]
+      ],
+      "references": [
+        [
+          "SciPy · Zoom FFT y resolución",
+          "https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.ZoomFFT.html"
+        ]
+      ],
+      "fields": {
+        "count": "Cantidad entera de evaluaciones, de 2 a 262145. La cantidad de muestras del registro se selecciona en su propio control.",
+        "units": "Rad/muestra usa la escala angular discreta. Hz requiere una frecuencia de muestreo física.",
+        "start": "Límite inferior en la unidad elegida.",
+        "stop": "Mayor que el inicio. La banda puede medir hasta un período de DTFT. Los extremos normalizados deben quedar dentro de ±2π.",
+        "rate_hz": "Fs en Hz. Completar solo si el reloj no está guardado en la señal.",
+        "window": "Pondera las muestras del registro antes de evaluar la transformada.",
+        "symmetric": "Periódica usa los primeros N valores de una simétrica de N+1 puntos. Simétrica refleja los pesos alrededor del centro de las N muestras.",
+        "complex_tone_peaks": "Entero de 0 a 50, con cero para desactivar. El estimador refina picos interiores. Interpreta amplitud y fase bajo el supuesto de un tono complejo aislado.",
+        "compare_dft": "Agrega los bins de la DFT para el mismo registro enventanado.",
+        "attenuation_db": "Atenuación positiva especificada para los lóbulos secundarios. Se admiten valores de 45 a 600 dB."
+      },
+      "field_labels": {
+        "count": "Puntos de la transformación",
+        "units": "Unidad del eje",
+        "start": "Inicio del intervalo",
+        "stop": "Fin del intervalo",
+        "rate_hz": "Frecuencia de muestreo en Hz, si falta en la señal",
+        "window": "Ventana",
+        "symmetric": "Malla de la ventana",
+        "complex_tone_peaks": "Picos de tonos complejos aislados (0 = desactivado)",
+        "compare_dft": "Superponer bins de la DFT",
+        "attenuation_db": "Atenuación de lóbulos (dB)"
+      },
+      "field_sets": [
+        "rf-transform-record"
+      ],
+      "field_groups": {
+        "Registro de entrada": [
+          "mode",
+          "source_formula",
+          "source_samples",
+          "source_file",
+          "source_results",
+          "formula_mode",
+          "formula",
+          "pieces_mode",
+          "pieces",
+          "other",
+          "preview",
+          "source_expression",
+          "origin",
+          "count_in",
+          "samples",
+          "recent"
+        ],
+        "Transformación": [
+          "count",
+          "units",
+          "start",
+          "stop",
+          "rate_hz",
+          "window",
+          "symmetric",
+          "complex_tone_peaks",
+          "compare_dft",
+          "attenuation_db"
+        ]
+      },
+      "figure_sections": {
+        "Rejillas para un mismo registro": "Fundamento"
+      },
+      "example": "Usá N=9 muestras desde n=−4. Sólo valen uno x[0] y x[1]. Elegí Dolph–Chebyshev simétrica y evaluá de −π a π en 17 puntos. Parámetro Atenuación de lóbulos (dB) = 60. La señal enventanada tiene sólo dos aportes. Debe obtenerse X(ω)=w[4]+w[5]·exp(−iω), con ω en rad/muestra. El valor central es la suma de ambos pesos y en ±π se restan."
     },
     {
       "route": [
@@ -978,14 +2858,246 @@
         "initial_radius": "Radio r₀ del primer punto. Es una magnitud real positiva.",
         "radius_ratio": "Factor q que multiplica el radio entre evaluaciones. q = 1 mantiene un radio fijo.",
         "initial_angle_rad": "Fase del primer punto en radianes.",
-        "angle_step_rad": "Incremento angular. Vacío usa 2π dividido por los puntos, en radianes.",
-        "count": "Cantidad de posiciones del contorno en las que se calcula X(z)."
+        "angle_step_rad": "Paso angular en radianes. Vacío usa 2π/puntos sin duplicar el extremo. Puede ser negativo para recorrer en sentido horario o cero si el radio cambia.",
+        "count": "Cantidad entera de evaluaciones, de 2 a 262145. La cantidad de muestras del registro se selecciona en su propio control."
       },
       "field_labels": {
-        "initial_radius": "Radio inicial", "radius_ratio": "Razón entre radios",
+        "initial_radius": "Radio inicial",
+        "radius_ratio": "Razón entre radios",
         "initial_angle_rad": "Ángulo inicial (rad)",
-        "angle_step_rad": "Paso angular (rad). Vacío: 2π / puntos", "count": "Puntos de la transformación"
+        "angle_step_rad": "Paso angular (rad). Vacío: 2π / puntos",
+        "count": "Puntos de la transformación"
+      },
+      "field_sets": [
+        "rf-transform-record"
+      ],
+      "field_groups": {
+        "Registro de entrada": [
+          "mode",
+          "source_formula",
+          "source_samples",
+          "source_file",
+          "source_results",
+          "formula_mode",
+          "formula",
+          "pieces_mode",
+          "pieces",
+          "other",
+          "preview",
+          "source_expression",
+          "origin",
+          "count_in",
+          "samples",
+          "recent"
+        ],
+        "Transformación": [
+          "initial_radius",
+          "radius_ratio",
+          "initial_angle_rad",
+          "angle_step_rad",
+          "count"
+        ]
+      },
+      "figure_sections": {
+        "Radio, fase y dirección del contorno": "Fundamento"
+      },
+      "example": "Cargá [1,2] desde n=−1. Radio inicial 2, multiplicador de radios 1,25 y paso angular π/4. Como X(z)=z+2, la primera evaluación vale 4."
+    }
+  ],
+  "field_sets": {
+    "rf-link-operation": {
+      "fields": {
+        "mode": "Elegí el cálculo. Presupuesto sigue una señal en el trayecto. Ruido y Barrido estudian la recepción. Compresión caracteriza un dispositivo. Incertidumbre simula el margen de enlace."
+      },
+      "field_labels": {
+        "mode": "Operación"
+      }
+    },
+    "rf-link-path": {
+      "fields": {
+        "transmitted_dbm": "Potencia absoluta entregada por el transmisor antes de las pérdidas TX y de la ganancia de su antena. 0 dBm equivale a 1 mW.",
+        "carrier_hz": "Frecuencia de la señal en Hz, estrictamente positiva. Podés escribir 1e9 para 1 GHz.",
+        "distance_m": "Distancia positiva entre las antenas en metros. En espacio libre determina la dispersión geométrica.",
+        "tx_antenna_dbi": "Ganancia de la antena transmisora en dirección del receptor, referida a una antena isotrópica.",
+        "rx_antenna_dbi": "Ganancia de la antena receptora en dirección del transmisor. La potencia obtenida queda en los terminales de la antena, antes del cable RX.",
+        "tx_loss": "Lista de pérdidas no negativas en dB, separadas por coma, en orden desde el transmisor hacia la antena. Vacío equivale a no agregar etapas de pérdida."
+      },
+      "field_labels": {
+        "transmitted_dbm": "Potencia transmitida (dBm)",
+        "carrier_hz": "Portadora (Hz)",
+        "distance_m": "Distancia (m)",
+        "tx_antenna_dbi": "Antena TX (dBi)",
+        "rx_antenna_dbi": "Antena RX (dBi)",
+        "tx_loss": "Pérdidas TX por etapa (dB)"
+      }
+    },
+    "rf-link-receiver": {
+      "fields": {
+        "rx_loss": "Pérdida no negativa del tramo antes del receptor. Se modela como un elemento pasivo adaptado a 290 K. A esa temperatura suma su pérdida a la figura total de ruido en dB.",
+        "gain_db": "Ganancia de potencia del receptor después del cable. La ganancia total resta la pérdida del cable. Sirve para trasladar señal y ruido al plano de salida.",
+        "bandwidth_hz": "Ancho rectangular que deja pasar la misma potencia de ruido blanco que la respuesta real. Debe ser positivo. Si duplicás B, se agregan 3,01 dB de ruido integrado.",
+        "source_temperature_k": "Temperatura de ruido disponible en los terminales de la antena, en kelvin positivos. 290 K es el valor inicial. Este campo cambia la fuente y el cable conserva la temperatura de referencia.",
+        "required_snr_db": "Relación señal a ruido mínima, expresada en dB. Se suma al ruido integrado referido a la entrada para obtener la sensibilidad."
+      },
+      "field_labels": {
+        "rx_loss": "Pérdida de cable RX (dB)",
+        "gain_db": "Ganancia (dB)",
+        "bandwidth_hz": "Ancho equivalente de ruido (Hz)",
+        "source_temperature_k": "Temperatura de la fuente (K)",
+        "required_snr_db": "SNR requerida (dB)"
+      }
+    },
+    "rf-link-figure": {
+      "fields": {
+        "noise_figure_db": "Degradación de la SNR del receptor individual bajo la referencia de 290 K. Ingresá un valor no negativo, sin sumar la pérdida del cable porque ya tiene su campo."
+      },
+      "field_labels": {
+        "noise_figure_db": "Figura de ruido del receptor (dB)"
+      }
+    },
+    "rf-link-sweep": {
+      "fields": {
+        "figures_db": "Lista estrictamente creciente de figuras del receptor, todas no negativas. El cálculo mantiene iguales las demás propiedades de la recepción."
+      },
+      "field_labels": {
+        "figures_db": "Figuras de ruido a comparar (dB)"
+      }
+    },
+    "rf-link-device": {
+      "fields": {
+        "gain_db": "Ganancia de potencia de pequeña señal. La fundamental extrapolada por tono es la potencia de entrada más esta ganancia en dB.",
+        "input_per_tone_dbm": "Potencia individual de cada tono, en dBm. Para dos tonos iguales, la lectura de potencia total es 3,01 dB superior al valor de este campo.",
+        "tones": "Un tono muestra la fundamental y su tercer armónico. Dos tonos iguales permiten obtener el nivel de cada producto IM3, además del tercer armónico.",
+        "calibration": "Elegí el dato de pequeña señal que conocés, IIP3 o P1dB. Ambos se ingresan referidos a la entrada del dispositivo.",
+        "output_noise_dbm": "Potencia de ruido total en el ancho de análisis a la salida. Vacío omite el cálculo de SFDR. Para un nivel dado, el informe usa el cruce asintótico de IM3 de dos tonos si queda dentro del modelo."
+      },
+      "field_labels": {
+        "gain_db": "Ganancia (dB)",
+        "input_per_tone_dbm": "Entrada por tono (dBm)",
+        "tones": "Excitación",
+        "calibration": "Calibrar por",
+        "output_noise_dbm": "Ruido integrado de salida (dBm), opcional"
+      }
+    },
+    "rf-link-uncertainty": {
+      "fields": {
+        "propagation_std_db": "Desvío estándar no negativo de la perturbación de la pérdida de trayecto. Una pérdida mayor reduce el margen. Cero mantiene fija esa pérdida.",
+        "gain_std_db": "Desvío estándar no negativo de una perturbación aditiva de ganancia efectiva en el margen. Es independiente de las demás incertidumbres e ingresarlo no modifica la ganancia nominal del receptor.",
+        "noise_level_std_db": "Desvío estándar no negativo del ruido integrado de entrada, tratado como perturbación en dB. Un ruido mayor reduce el margen.",
+        "seed": "Entero no negativo de hasta 128 bits para reproducir las perturbaciones con los mismos parámetros.",
+        "replicas": "Cantidad entera de réplicas a ejecutar, al menos dos. Cada réplica agrupa 128 observaciones del margen.",
+        "metric": "Margen medio conserva las unidades de dB. Probabilidad de margen ≥ 0 mide la fracción de observaciones en las que se satisface el requisito de enlace.",
+        "directory": "Usá una carpeta vacía para iniciar. Para continuar, elegí la misma carpeta y conservá todos los parámetros, incluidas semilla y cantidad de réplicas.",
+        "select_directory": "Elegí la ubicación donde se guardarán la definición y los bloques de réplicas."
+      },
+      "field_labels": {
+        "propagation_std_db": "Desvío de pérdida de propagación (dB)",
+        "gain_std_db": "Desvío de ganancia (dB)",
+        "noise_level_std_db": "Desvío del piso de ruido (dB)",
+        "seed": "Semilla de la campaña",
+        "replicas": "Réplicas",
+        "metric": "Estimar",
+        "directory": "Carpeta de campaña",
+        "select_directory": "Guardado y reanudación"
+      }
+    },
+    "rf-transform-record": {
+      "fields": {
+        "mode": "Zoom FFT evalúa el espectro dentro de una banda sobre el círculo unidad. Chirp-Z permite cambiar el radio y el ángulo de los puntos.",
+        "source_formula": "Construí el registro temporal discreto evaluando la fórmula en los índices elegidos.",
+        "source_samples": "Cargá una lista de muestras reales o complejas en orden temporal.",
+        "source_file": "Importá el registro discreto. Si trae frecuencia de muestreo, se usa para convertir a Hz.",
+        "source_results": "Seleccioná un registro temporal del proyecto. El origen discreto se conserva.",
+        "formula_mode": "Ingresá la señal como una única expresión del índice entero n.",
+        "formula": "Ingresá x[n] como función de n. El cálculo usa las N muestras del intervalo elegido.",
+        "pieces_mode": "Ingresá un valor y una condición por cada tramo de n.",
+        "pieces": "Para cada índice se aplica el primer tramo cuya condición se cumple.",
+        "other": "Valor cuando no se cumple ninguna condición de los tramos.",
+        "preview": "Consultá la representación matemática antes de generar el registro.",
+        "source_expression": "El editor muestra qué amplitudes se evaluarán en los índices cargados.",
+        "origin": "Primer índice entero del registro. Cambiarlo altera la fase de la transformada aunque las muestras sean las mismas. En Chirp-Z fuera del círculo unidad también altera el módulo.",
+        "count_in": "Número entero de muestras de la fórmula. Determina la longitud del registro. Es independiente de Puntos de la transformación.",
+        "samples": "Cantidad y orden de las amplitudes del registro. Cada valor puede tener parte real e imaginaria.",
+        "recent": "Seleccioná una secuencia temporal discreta. Conserva las coordenadas y el reloj si está disponible."
+      },
+      "field_labels": {
+        "mode": "Operación",
+        "source_formula": "Expresión",
+        "source_samples": "Muestras",
+        "source_file": "Archivo",
+        "source_results": "Resultados",
+        "formula_mode": "Fórmula directa",
+        "formula": "Expresión en n",
+        "pieces_mode": "Por tramos",
+        "pieces": "Valor y Cuando",
+        "other": "En los demás casos",
+        "preview": "Vista previa",
+        "source_expression": "Definición de x[n]",
+        "origin": "Índice inicial n₀",
+        "count_in": "Muestras N",
+        "samples": "Valores separados por coma",
+        "recent": "Señales recientes compatibles"
+      }
+    },
+    "line_grid": {
+      "field_labels": {
+        "mode": "Operación",
+        "minimum": "Frecuencia inicial (Hz)",
+        "maximum": "Frecuencia final (Hz)",
+        "points": "Puntos de la rejilla",
+        "source_ohm": "Referencia de entrada (Ω)"
+      },
+      "fields": {
+        "mode": "Elegí si vas a caracterizar una línea, sintetizar un adaptador o medir su sensibilidad.",
+        "minimum": "Primer punto del barrido en Hz. En una línea uniforme se admite 0 Hz. Para RLGC y adaptación escribí un valor positivo.",
+        "maximum": "Último punto del barrido en Hz. Escribí un valor mayor que la frecuencia inicial.",
+        "points": "Cantidad de puntos equiespaciados, desde 2 hasta 10001. En adaptación se incluye también la frecuencia de diseño cuando cae dentro de la banda.",
+        "source_ohm": "Impedancia real positiva del puerto 1. Γ y VSWR de entrada se calculan respecto de ella. En adaptación es la resistencia que debe ver la fuente."
+      }
+    },
+    "line_termination": {
+      "field_labels": {
+        "load": "Carga en Ω, o matched/open/short",
+        "length_m": "Longitud (m)"
+      },
+      "fields": {
+        "load": "Impedancia en el puerto 2. Podés escribir un valor real o complejo, como 82+10j, o matched, open o short. Vacío equivale a matched.",
+        "length_m": "Distancia física entre la entrada y la carga en m. Se admite cero. En onda estacionaria se mide d desde la carga hacia la fuente."
+      }
+    },
+    "matching_design": {
+      "field_labels": {
+        "load": "Carga en Ω, o matched/open/short",
+        "frequency_hz": "Frecuencia de adaptación (Hz)",
+        "method": "Red de adaptación",
+        "velocity_factor": "Factor de velocidad"
+      },
+      "fields": {
+        "load": "Carga de diseño en Ω, con parte real positiva. En cuarto de onda debe ser una resistencia pura. Vacío usa 100 Ω.",
+        "frequency_hz": "Frecuencia positiva en la que se calcula el circuito. Incluila en la banda de lectura para comprobar la adaptación.",
+        "method": "La red L coloca reactancias serie y paralelo. Cuarto de onda usa un tramo para cargas resistivas. Stub combina un tramo y una derivación.",
+        "velocity_factor": "Relación 0 < v/c ≤ 1. Determina la longitud física de cuarto de onda y stub. En la red L, las reactancias se obtienen de la frecuencia y las impedancias."
+      }
+    },
+    "matching_stub": {
+      "field_labels": {
+        "stub": "Terminación del stub"
+      },
+      "fields": {
+        "stub": "Extremo de la derivación. Abierto o cortocircuitado modifica su susceptancia y la longitud necesaria. La carga principal se ingresa en su propio campo."
+      }
+    },
+    "matching_perturbation": {
+      "field_labels": {
+        "parameter": "Parámetro a variar",
+        "sweep_values": "Lista de valores crecientes",
+        "solution": "Número de solución, desde 1"
+      },
+      "fields": {
+        "parameter": "Elegí una componente de la carga o un elemento que figure en la solución. El factor de velocidad cambia la longitud eléctrica de tramos con el largo físico fijo.",
+        "sweep_values": "Separá valores por coma y usá la unidad del parámetro. Hasta 512 valores y 1 000 000 combinaciones de valor y frecuencia.",
+        "solution": "Número de la realización nominal que querés mantener fija. Consultá en el informe de Adaptar impedancias qué elementos tiene cada solución."
       }
     }
-  ]
+  }
 }

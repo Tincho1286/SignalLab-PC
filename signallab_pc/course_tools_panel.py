@@ -39,6 +39,8 @@ class CourseToolsPanel(QWidget):
         if action in ('fft','band','lines'):
             self.source=LocalInput('Entrada local','frequency' if action=='band' else 'discrete');self.source.bind_project(window);form.addRow(self.source)
             if action=='lines':self.source.setTitle('Coeficientes de serie continua c[k]');self.source.set_role('series_coefficients')
+            if action in ('fft','lines'):
+                self.help_fields={'source_'+name:control for name,control in self.source.guide_controls().items()}
         if action in ('convert','gain','phase','inverse_z'):
             self.domain=QComboBox();self.domain.addItems(['Continuo · H(s)','Discreto · H(z)']);form.addRow('Dominio',self.domain)
             self.b=CoefficientEditor('1');self.a=CoefficientEditor('1, -0.5' if action in ('phase','inverse_z') else '1, 1');self.preview=TransferPreview(self.b,self.a);form.addRow(self.preview);form.addRow('Numerador',self.b);form.addRow('Denominador',self.a)
@@ -100,14 +102,12 @@ class CourseToolsPanel(QWidget):
                     drafts[self._tolerance_mode]=(self.fields['dp'].text(),self.fields['ds'].text())
                     self._tolerance_mode=unit
                     for key, value in zip(('dp','ds'),drafts[unit]):self.fields[key].setText(value)
-                self.fields['dp'].setToolTip('Desvío permitido a ambos lados de la amplitud deseada en paso.')
-                self.fields['ds'].setToolTip('Para dB y fracción relativa, la referencia es la mayor amplitud de paso.')
                 show_tolerance_limits()
             self.band_edges.kind.currentIndexChanged.connect(update_amplitudes);self.fields['tolerance_units'].currentIndexChanged.connect(update_amplitudes);update_amplitudes()
             for key in ('amplitude_low','amplitude_high','dp','ds'):
                 self.fields[key].textChanged.connect(show_tolerance_limits)
             if action=='fir':
-                choice('comparison_mode','Cálculo',[('Diseñar una ventana','single'),('Comparar ventanas con las mismas tolerancias','tolerances'),
+                choice('comparison_mode','Cálculo',[('Diseñar ventana','single'),('Comparar ventanas con las mismas tolerancias','tolerances'),
                                                      ('Comparar ventanas con igual longitud','length'),('Comparar métodos de diseño','methods')])
                 choice('window','Ventana',[(name,name) for name in ('kaiser','boxcar','hann','hamming','blackman','bartlett')]);field('taps','Longitud L (0 = mínima automática)','0')
                 from PySide6.QtWidgets import QGridLayout
@@ -291,7 +291,7 @@ class CourseToolsPanel(QWidget):
         scroll=QScrollArea();scroll.setWidgetResizable(True);scroll.setWidget(controls);left=QWidget();box=QVBoxLayout(left);box.addWidget(scroll,1)
         button=QPushButton('Calcular');self.calculate_button=button;button.setObjectName('primary');button.clicked.connect(self.calculate);box.addWidget(button);root.addWidget(left,1)
         right=QWidget();out=QVBoxLayout(right);self.selector=QComboBox();self.selector.setProperty('sessionTransient',True);self.selector.hide();self.selector.currentIndexChanged.connect(self.display);result_options=QHBoxLayout();result_options.addWidget(self.selector,1);out.addLayout(result_options)
-        self.view=ResultView();self.view.layout().setContentsMargins(0,0,0,0);self.tabs=self.view.views;self.report=TransferResultReport() if action=='phase' else ReportView();self.tabs.removeTab(1);self.tabs.insertTab(1,report_panel(self.report),"Informe");out.addWidget(self.view,1)
+        self.view=ResultView(defer_plot=False);self.view.layout().setContentsMargins(0,0,0,0);self.tabs=self.view.views;self.report=TransferResultReport() if action=='phase' else ReportView();self.tabs.removeTab(1);self.tabs.insertTab(1,report_panel(self.report),"Informe");out.addWidget(self.view,1)
         if action in ('fir','iir','analog'):
             self.view.send.setText('Usar filtro en…')
             self.band_preview=QWidget()
@@ -299,6 +299,8 @@ class CourseToolsPanel(QWidget):
             title=QLabel('Bandas solicitadas');title.setObjectName('cardTitle');self.band_preview_layout.addWidget(title)
             out.insertWidget(0,self.band_preview);self.band_preview.hide();self._band_preview_external=False
         self.system_view=QComboBox();self.system_view.addItems(['Módulo, fase y retardo','Módulo (dB)','Retardo de grupo','Módulo |H| · amplitud']);self.system_view.setAccessibleName('Vista de la respuesta del sistema');self.system_view.hide();result_options.addWidget(self.system_view,1);self.system_view.currentIndexChanged.connect(self.display)
+        from .figure_representation import register_choices
+        register_choices(self.view.canvas, ('Respuesta del sistema', self.system_view), ('Resultado', self.selector))
         if action=='fir':
             from .fir_comparison_view import FirComparisonView
             self.fir_comparison_view=FirComparisonView();self.fir_comparison_index=self.tabs.addTab(self.fir_comparison_view,'Comparación');self.tabs.setTabVisible(self.fir_comparison_index,False);self.fir_comparison_view.selected.connect(self.selector.setCurrentIndex)
@@ -306,12 +308,7 @@ class CourseToolsPanel(QWidget):
         if action=='convert':
             self.system_view.blockSignals(True);self.system_view.clear();self.system_view.addItems(['Módulo, fase y retardo','Sólo módulo','Retardo de grupo']);self.system_view.blockSignals(False)
             self.magnitude_scale=QComboBox();self.magnitude_scale.addItems(['|H| · lineal','Módulo · dB']);self.magnitude_scale.setAccessibleName('Escala del módulo');self.magnitude_scale.currentIndexChanged.connect(self.display);result_options.addWidget(self.magnitude_scale)
-            from matplotlib.backends.backend_qtagg import NavigationToolbar2QT
-            toolbar=self.view.findChild(NavigationToolbar2QT)
-            if toolbar is not None:
-                toolbar.addSeparator();toolbar.addWidget(QLabel('Módulo:'))
-                self.figure_magnitude=QComboBox(toolbar);self.figure_magnitude.addItems(['Lineal |H|','dB']);self.figure_magnitude.setAccessibleName('Escala del módulo del gráfico');toolbar.addWidget(self.figure_magnitude)
-                self.figure_magnitude.currentIndexChanged.connect(self.magnitude_scale.setCurrentIndex);self.magnitude_scale.currentIndexChanged.connect(self.figure_magnitude.setCurrentIndex)
+            register_choices(self.view.canvas, ('Escala del módulo', self.magnitude_scale))
         self.comparing_systems=False
         self.show_all_systems=QCheckBox('Superponer diseños');self.show_all_systems.setToolTip('La figura muestra todos los diseños; exportar y reutilizar usan únicamente el filtro seleccionado.');self.show_all_systems.setChecked(True);self.show_all_systems.hide();out.insertWidget(1,self.show_all_systems);self.show_all_systems.toggled.connect(self.display)
         self.reference_spectrum=None
@@ -345,6 +342,18 @@ class CourseToolsPanel(QWidget):
         if hasattr(self,'b'):
             from .transfer_input import install_formula_editor
             install_formula_editor(self,form)
+            self.help_fields = {'system_coefficients': self.definition_buttons.buttons[0],
+                                'system_formula': self.definition_buttons.buttons[1],
+                                'system_formula_input': self.transfer_formula.field}
+            if action=='convert':
+                self.help_fields.update({'ideal_'+name: control for name, control in self.ideal_expression.guide_controls().items()})
+            if action=='phase':
+                controls = self.reconstruction_controls
+                self.help_fields.update({'reconstruction_kind': controls.kind, 'reconstruction_source': controls.source,
+                                         'reconstruction_delay': controls.delay, 'reconstruction_phase': controls.constant_phase,
+                                         'reconstruction_gain': controls.reference_gain, 'reconstruction_floor': controls.floor,
+                                         'reconstruction_real_half': controls.real_half})
+                self.help_fields.update({'reconstruction_'+name: control for name, control in controls.source.guide_controls().items()})
         if action=='phase':
             def phase_definition(*_):
                 reconstruct=self.fields['phase_mode'].currentData()=='reconstruct';formula=self.definition_mode.currentIndex()==1
@@ -548,8 +557,9 @@ class CourseToolsPanel(QWidget):
                     self.phase_adjustment=result.get('phase_adjustment');self.phase_input=system;self.phase_report=result['report'];self._phase_report_value=None;self.compensation_data=result.get('compensation');self.reconstruction_data=result.get('reconstruction')
                     self.compensation_export.setText('Exportar reconstrucción CSV…' if self.reconstruction_data is not None else 'Exportar comparación CSV…');self.compensation_export.setVisible(self.compensation_data is not None or self.reconstruction_data is not None)
                     self.compensation_export.setEnabled(self.compensation_data is not None or self.reconstruction_data is not None)
-                    figure_window=getattr(self.view.canvas,'_signallab_window',None)
-                    if figure_window is not None:figure_window.setWindowTitle(('Reconstrucción de módulo/fase' if self.reconstruction_data is not None else 'Compensación FIR' if self.compensation_data is not None else 'Ajuste de fase')+' · SignalLab')
+                    from .plot_view import set_figure_title
+                    title='Reconstrucción de módulo/fase' if self.reconstruction_data is not None else 'Compensación FIR' if self.compensation_data is not None else 'Ajuste de fase'
+                    set_figure_title(self.view.canvas,title+' · SignalLab')
                     self.show_all_systems.setText('Comparar original, compensado y objetivo');self.show_all_systems.setToolTip('Las acciones de exportación y reutilización toman el sistema elegido en el selector, aunque la figura muestre las tres curvas.')
                     self.show_all_systems.setVisible(self.compensation_data is not None)
                 self.conversion_info=result.get('conversion_details')
@@ -627,7 +637,6 @@ class CourseToolsPanel(QWidget):
         value=self.items[index];is_system=isinstance(value,Transfer);self.system_actions.setVisible(is_system);self.system_actions.set_result(value if is_system else None,self.records[index]);self.view.actions.setVisible(not is_system);self.view.plot_mode.setVisible(not is_system);self.system_view.setVisible(is_system)
         if self.action=='convert':
             self.magnitude_scale.setVisible(is_system);self.magnitude_scale.setEnabled(is_system and self.system_view.currentIndex()!=2)
-            if hasattr(self,'figure_magnitude'):self.figure_magnitude.setEnabled(is_system and self.system_view.currentIndex()!=2)
         for control in (self.view.label,self.view.send,self.view.save):control.setVisible(not is_system)
         if not is_system:
             self.view.show_result(value)
@@ -707,7 +716,9 @@ class CourseToolsPanel(QWidget):
         from .signal_plot import configure_axis
         configure_axis(axes[-1],units='rad/muestra' if value.domain=='digital' else 'rad/s')
         if previous is not None:axes[-1].set_xlim(previous)
-        axes[-1].set_xlabel('ω (rad/muestra)' if value.domain=='digital' else 'Ω (rad/s)');self.view.figure.tight_layout();self.view.canvas.draw_idle()
+        axes[-1].set_xlabel('ω (rad/muestra)' if value.domain=='digital' else 'Ω (rad/s)')
+        if not getattr(self.view.canvas,'_signallab_layout',False):self.view.figure.tight_layout()
+        self.view.canvas.draw_idle()
         self.view.text.setPlainText('Sistema calculado\n\nNumerador: '+list_text(value.b)+'\nDenominador: '+list_text(value.a)+'\n\nEl retardo de grupo se calcula mediante la derivada analítica de la transferencia, sin diferencias entre puntos de la gráfica. Se omiten ceros, polos y evaluaciones mal condicionadas. Las unidades son muestras en discreto y segundos en continuo. En continuo se muestra Ω entre 0.01 y 100 rad/s; usá Respuesta en frecuencia para elegir otro rango.')
     def draw_specifications(self,axis,spec,linear=False):
         wp=spec['wp'];ws=spec['ws'];kind=spec['kind'];analog=spec.get('domain')=='analog';low,high=spec.get('plot_range',[0,np.pi]);unit='rad/s' if analog else 'rad/muestra'

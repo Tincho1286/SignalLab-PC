@@ -9,6 +9,8 @@ on:
       - 'tests/test_touchstone_rf_storage.py'
       - 'tools/check_quality_gate_06.py'
       - 'tools/check_quality_gate_10.py'
+      - 'tools/check_quality_gate_11.py'
+      - 'tools/qualify_usability.py'
       - 'tools/qualify_experimental.py'
       - 'tools/experimental_demonstrators.py'
       - 'tools/measure_experimental_stream.py'
@@ -163,6 +165,10 @@ on:
         description: Qualify cumulative experimental engineering and the 2.8.x Preview candidate
         type: boolean
         default: false
+      phase_11:
+        description: Qualify cumulative scientific usability and the 2.9.x Preview candidate
+        type: boolean
+        default: false
       desktop_regressions:
         description: Run a focused set of desktop regressions
         type: boolean
@@ -186,7 +192,7 @@ concurrency:
 
 jobs:
   core-mathematics:
-    if: ${{ !inputs.engineering_baseline && !(inputs.phase_05 || inputs.phase_06 || inputs.phase_07 || inputs.phase_08 || inputs.phase_09 || inputs.phase_10) && !inputs.desktop_regressions && !inputs.native_packaging }}
+    if: ${{ !inputs.engineering_baseline && !(inputs.phase_05 || inputs.phase_06 || inputs.phase_07 || inputs.phase_08 || inputs.phase_09 || (inputs.phase_10 || inputs.phase_11)) && !inputs.desktop_regressions && !inputs.native_packaging }}
     strategy:
       fail-fast: false
       matrix:
@@ -221,7 +227,7 @@ jobs:
           retention-days: 7
 
   workflow-integration:
-    if: ${{ !inputs.engineering_baseline && !(inputs.phase_05 || inputs.phase_06 || inputs.phase_07 || inputs.phase_08 || inputs.phase_09 || inputs.phase_10) && !inputs.desktop_regressions && !inputs.native_packaging && github.ref != 'refs/heads/develop' }}
+    if: ${{ !inputs.engineering_baseline && !(inputs.phase_05 || inputs.phase_06 || inputs.phase_07 || inputs.phase_08 || inputs.phase_09 || (inputs.phase_10 || inputs.phase_11)) && !inputs.desktop_regressions && !inputs.native_packaging && github.ref != 'refs/heads/develop' }}
     strategy:
       fail-fast: false
       matrix:
@@ -255,7 +261,7 @@ jobs:
           retention-days: 7
 
   static-actions:
-    if: ${{ !inputs.engineering_baseline && !(inputs.phase_05 || inputs.phase_06 || inputs.phase_07 || inputs.phase_08 || inputs.phase_09 || inputs.phase_10) && !inputs.desktop_regressions && !inputs.native_packaging }}
+    if: ${{ !inputs.engineering_baseline && !(inputs.phase_05 || inputs.phase_06 || inputs.phase_07 || inputs.phase_08 || inputs.phase_09 || (inputs.phase_10 || inputs.phase_11)) && !inputs.desktop_regressions && !inputs.native_packaging }}
     runs-on: ubuntu-22.04
     timeout-minutes: 3
     steps:
@@ -276,7 +282,7 @@ jobs:
           retention-days: 7
 
   desktop-regressions:
-    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/develop' && inputs.desktop_regressions && !inputs.engineering_baseline && !(inputs.phase_05 || inputs.phase_06 || inputs.phase_07 || inputs.phase_08 || inputs.phase_09 || inputs.phase_10) && !inputs.native_packaging }}
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/develop' && inputs.desktop_regressions && !inputs.engineering_baseline && !(inputs.phase_05 || inputs.phase_06 || inputs.phase_07 || inputs.phase_08 || inputs.phase_09 || (inputs.phase_10 || inputs.phase_11)) && !inputs.native_packaging }}
     runs-on: ${{ inputs.desktop_platform }}
     timeout-minutes: 8
     env:
@@ -320,7 +326,7 @@ jobs:
           python -u -B -X utf8 -m coverage run --rcfile=tools/engineering.coveragerc -m unittest -v test_workbench_help_catalog.HelpCatalogContracts.test_library_runs_rf_and_fourier_with_one_verified_source_and_reuses_the_experiment
 
   phase-05-source:
-    if: ${{ github.event_name == 'workflow_dispatch' && (inputs.phase_05 || inputs.phase_06 || inputs.phase_07 || inputs.phase_08 || inputs.phase_09 || inputs.phase_10) }}
+    if: ${{ github.event_name == 'workflow_dispatch' && (inputs.phase_05 || inputs.phase_06 || inputs.phase_07 || inputs.phase_08 || inputs.phase_09 || (inputs.phase_10 || inputs.phase_11)) }}
     runs-on: ubuntu-22.04
     timeout-minutes: 3
     steps:
@@ -336,6 +342,7 @@ jobs:
           NUMERICAL_PHASE: ${{ inputs.phase_08 }}
           INTEGRATED_PHASE: ${{ inputs.phase_09 }}
           EXPERIMENTAL_PHASE: ${{ inputs.phase_10 }}
+          USABILITY_PHASE: ${{ inputs.phase_11 }}
         run: |
           if [[ "$GITHUB_REF" != refs/heads/develop ]]; then
             echo "The selected Preview candidate must be on develop." >&2
@@ -350,9 +357,11 @@ jobs:
           from check_quality_gate_08 import phase_eight_version
           from check_quality_gate_09 import phase_nine_version
           from check_quality_gate_10 import phase_ten_version
+          from check_quality_gate_11 import phase_eleven_version
           checks = dict(STATISTICAL_PHASE=phase_five_version, RF_PHASE=phase_six_version,
                         EMBEDDED_PHASE=phase_seven_version, NUMERICAL_PHASE=phase_eight_version,
-                        INTEGRATED_PHASE=phase_nine_version, EXPERIMENTAL_PHASE=phase_ten_version)
+                        INTEGRATED_PHASE=phase_nine_version, EXPERIMENTAL_PHASE=phase_ten_version,
+                        USABILITY_PHASE=phase_eleven_version)
           selected = [test for name, test in checks.items() if os.getenv(name) == 'true']
           if len(selected) != 1:
               raise SystemExit('Choose a single Preview qualification.')
@@ -365,7 +374,7 @@ jobs:
           PY
 
   engineering-baseline:
-    if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && (inputs.engineering_baseline || (inputs.phase_05 || inputs.phase_06 || inputs.phase_07 || inputs.phase_08 || inputs.phase_09 || inputs.phase_10)) && (!(inputs.phase_05 || inputs.phase_06 || inputs.phase_07 || inputs.phase_08 || inputs.phase_09 || inputs.phase_10) || needs['phase-05-source'].result == 'success') }}
+    if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && (inputs.engineering_baseline || (inputs.phase_05 || inputs.phase_06 || inputs.phase_07 || inputs.phase_08 || inputs.phase_09 || (inputs.phase_10 || inputs.phase_11))) && (!(inputs.phase_05 || inputs.phase_06 || inputs.phase_07 || inputs.phase_08 || inputs.phase_09 || (inputs.phase_10 || inputs.phase_11)) || needs['phase-05-source'].result == 'success') }}
     needs: [phase-05-source]
     strategy:
       fail-fast: false
@@ -373,7 +382,7 @@ jobs:
         os: [ubuntu-22.04, windows-2022]
     runs-on: ${{ matrix.os }}
     # Phase 08 adds the numerical science and packaging checks after the full suite.
-    timeout-minutes: ${{ inputs.phase_10 && (matrix.os == 'windows-2022' && 100 || 85) || (inputs.phase_08 || inputs.phase_09) && (matrix.os == 'windows-2022' && 80 || 65) || (inputs.phase_05 || inputs.phase_06 || inputs.phase_07) && matrix.os == 'windows-2022' && 65 || 45 }}
+    timeout-minutes: ${{ (inputs.phase_10 || inputs.phase_11) && (matrix.os == 'windows-2022' && 100 || 85) || (inputs.phase_08 || inputs.phase_09) && (matrix.os == 'windows-2022' && 80 || 65) || (inputs.phase_05 || inputs.phase_06 || inputs.phase_07) && matrix.os == 'windows-2022' && 65 || 45 }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
@@ -397,38 +406,45 @@ jobs:
           python -m pip install --disable-pip-version-check --only-binary=:all: -r requirements-lock.txt -r requirements-quality.txt -r requirements-engineering.txt
           python -m pip check
       - name: Check the DSP project archive before the integral suite
-        if: ${{ inputs.phase_09 || inputs.phase_10 }}
+        if: ${{ inputs.phase_09 || (inputs.phase_10 || inputs.phase_11) }}
         env:
           PYTHONPATH: .
         run: python -B -X utf8 tools/fixed_dsp_demonstrators.py --output work/fixed-dsp-preflight
       - name: Verify the clean revision and measure coverage
         run: python -B -X utf8 tools/check_engineering_baseline.py --output work/engineering-baseline
       - name: Verify Phase 05 independent examples and interface parity
-        if: ${{ (inputs.phase_05 || inputs.phase_06 || inputs.phase_07 || inputs.phase_08 || inputs.phase_09 || inputs.phase_10) }}
+        if: ${{ (inputs.phase_05 || inputs.phase_06 || inputs.phase_07 || inputs.phase_08 || inputs.phase_09 || (inputs.phase_10 || inputs.phase_11)) }}
         run: python -B -X utf8 tools/qualify_statistics.py --output work/engineering-baseline --defects docs/engineering/phase_05/tracked-findings.json
       - name: Verify Phase 06 RF examples and interface parity
-        if: ${{ inputs.phase_06 || inputs.phase_07 || inputs.phase_08 || inputs.phase_09 || inputs.phase_10 }}
+        if: ${{ inputs.phase_06 || inputs.phase_07 || inputs.phase_08 || inputs.phase_09 || (inputs.phase_10 || inputs.phase_11) }}
         run: python -B -X utf8 tools/qualify_rf.py --output work/engineering-baseline --defects docs/engineering/phase_06/tracked-findings.json
       - name: Verify Phase 07 embedded DSP examples and interface parity
-        if: ${{ inputs.phase_07 || inputs.phase_08 || inputs.phase_09 || inputs.phase_10 }}
+        if: ${{ inputs.phase_07 || inputs.phase_08 || inputs.phase_09 || (inputs.phase_10 || inputs.phase_11) }}
         run: python -B -X utf8 tools/qualify_fixed_dsp.py --output work/engineering-baseline --defects docs/engineering/phase_07/tracked-findings.json
       - name: Verify Phase 08 numerical engineering and interface parity
-        if: ${{ inputs.phase_08 || inputs.phase_09 || inputs.phase_10 }}
+        if: ${{ inputs.phase_08 || inputs.phase_09 || (inputs.phase_10 || inputs.phase_11) }}
         run: python -B -X utf8 tools/qualify_numerical_engineering.py --output work/engineering-baseline --findings docs/engineering/phase_08/tracked-findings.json
       - name: Install the independent SigMF reference implementation
-        if: ${{ inputs.phase_10 }}
+        if: ${{ (inputs.phase_10 || inputs.phase_11) }}
         run: |
           python -m pip install --disable-pip-version-check --only-binary=:all: -r requirements-lock.txt -r requirements-experimental-reference.txt
           python -m pip check
       - name: Qualify experimental demonstrators and measured virtual streaming
-        if: ${{ inputs.phase_10 }}
+        if: ${{ (inputs.phase_10 || inputs.phase_11) }}
         env:
           QT_QPA_PLATFORM: offscreen
           OPENBLAS_NUM_THREADS: '1'
           OMP_NUM_THREADS: '1'
         run: python -B -X utf8 tools/qualify_experimental.py --output work/engineering-baseline
+      - name: Qualify scientific usability and repeated desktop profiles
+        if: ${{ inputs.phase_11 }}
+        env:
+          QT_QPA_PLATFORM: offscreen
+          OPENBLAS_NUM_THREADS: '1'
+          OMP_NUM_THREADS: '1'
+        run: python -B -X utf8 tools/qualify_usability.py --output work/engineering-baseline
       - name: Verify a disposable portable with the fixed Qt runtime
-        if: ${{ success() && !inputs.phase_09 && !inputs.phase_10 }}
+        if: ${{ success() && !inputs.phase_09 && !(inputs.phase_10 || inputs.phase_11) }}
         run: python -B -X utf8 tools/check_engineering_package.py --output work/engineering-baseline/packaged-smoke.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
@@ -446,7 +462,7 @@ jobs:
           retention-days: 14
 
   engineering-distribution:
-    if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && (inputs.engineering_baseline || inputs.native_packaging || (inputs.phase_05 || inputs.phase_06 || inputs.phase_07 || inputs.phase_08 || inputs.phase_09 || inputs.phase_10)) && github.ref == 'refs/heads/develop' && (!(inputs.phase_05 || inputs.phase_06 || inputs.phase_07 || inputs.phase_08 || inputs.phase_09 || inputs.phase_10) || needs['phase-05-source'].result == 'success') }}
+    if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && (inputs.engineering_baseline || inputs.native_packaging || (inputs.phase_05 || inputs.phase_06 || inputs.phase_07 || inputs.phase_08 || inputs.phase_09 || (inputs.phase_10 || inputs.phase_11))) && github.ref == 'refs/heads/develop' && (!(inputs.phase_05 || inputs.phase_06 || inputs.phase_07 || inputs.phase_08 || inputs.phase_09 || (inputs.phase_10 || inputs.phase_11)) || needs['phase-05-source'].result == 'success') }}
     needs: [phase-05-source]
     strategy:
       fail-fast: false
@@ -488,7 +504,7 @@ jobs:
           PHASE_07: ${{ inputs.phase_07 }}
           PHASE_08: ${{ inputs.phase_08 }}
           PHASE_09: ${{ inputs.phase_09 }}
-          PHASE_10: ${{ inputs.phase_10 }}
+          PHASE_10: ${{ (inputs.phase_10 || inputs.phase_11) }}
         shell: pwsh
         run: |
           python -m venv .venv
@@ -513,7 +529,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $upgradeOptions = @('--from-stable')
           if ($env:PHASE_10 -eq 'true') {
-            $previous = & $python -B -c "import sys; sys.path.insert(0, 'tools'); from check_quality_gate_10 import upgrade_fixture; from signallab_pc import __version__; print(upgrade_fixture(__version__))"
+            $previous = & $python -B -c "import sys; sys.path.insert(0, 'tools'); from check_quality_gate_11 import cumulative_upgrade_fixture as upgrade_fixture; from signallab_pc import __version__; print(upgrade_fixture(__version__))"
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
             $upgradeOptions += @('--from-preview', $previous)
           } elseif ($env:PHASE_09 -eq 'true') {
@@ -533,11 +549,11 @@ jobs:
       - name: Audit candidate Linux distribution
         if: runner.os == 'Linux'
         env:
-          STATISTICAL_PHASE: ${{ (inputs.phase_05 || inputs.phase_06 || inputs.phase_07 || inputs.phase_08 || inputs.phase_09 || inputs.phase_10) }}
+          STATISTICAL_PHASE: ${{ (inputs.phase_05 || inputs.phase_06 || inputs.phase_07 || inputs.phase_08 || inputs.phase_09 || (inputs.phase_10 || inputs.phase_11)) }}
           PHASE_07: ${{ inputs.phase_07 }}
           PHASE_08: ${{ inputs.phase_08 }}
           PHASE_09: ${{ inputs.phase_09 }}
-          PHASE_10: ${{ inputs.phase_10 }}
+          PHASE_10: ${{ (inputs.phase_10 || inputs.phase_11) }}
         run: |
           python -m venv .venv
           .venv/bin/python -m pip install --only-binary=:all: -r requirements-lock.txt -r requirements-quality.txt
@@ -556,7 +572,7 @@ jobs:
           .venv/bin/python -B tests/linux_installation_contract.py
           upgrade=(--from-stable)
           if [[ "$PHASE_10" == true ]]; then
-            previous=$(.venv/bin/python -B -c "import sys; sys.path.insert(0, 'tools'); from check_quality_gate_10 import upgrade_fixture; from signallab_pc import __version__; print(upgrade_fixture(__version__))")
+            previous=$(.venv/bin/python -B -c "import sys; sys.path.insert(0, 'tools'); from check_quality_gate_11 import cumulative_upgrade_fixture as upgrade_fixture; from signallab_pc import __version__; print(upgrade_fixture(__version__))")
             upgrade+=(--from-preview "$previous")
           elif [[ "$PHASE_09" == true ]]; then
             previous=$(.venv/bin/python -B -c "import sys; sys.path.insert(0, 'tools'); from check_quality_gate_09 import upgrade_fixture; from signallab_pc import __version__; print(upgrade_fixture(__version__))")
@@ -587,7 +603,7 @@ jobs:
           fi
           exit "$status"
       - name: Measure Core on Windows
-        if: ${{ success() && (inputs.engineering_baseline || (inputs.phase_05 || inputs.phase_06 || inputs.phase_07 || inputs.phase_08 || inputs.phase_09 || inputs.phase_10)) && runner.os == 'Windows' }}
+        if: ${{ success() && (inputs.engineering_baseline || (inputs.phase_05 || inputs.phase_06 || inputs.phase_07 || inputs.phase_08 || inputs.phase_09 || (inputs.phase_10 || inputs.phase_11))) && runner.os == 'Windows' }}
         shell: pwsh
         run: |
           & '.\.venv\Scripts\python.exe' -B -X utf8 tools/measure_core_hardening.py --output work/distribution-audit/core-performance.json
@@ -596,18 +612,18 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           & '.\.venv\Scripts\python.exe' -B -X utf8 tools/measure_recovery_responsiveness.py --output work/distribution-audit/recovery-responsiveness.json
       - name: Capture Windows audit views
-        if: ${{ !cancelled() && inputs.engineering_baseline && !(inputs.phase_05 || inputs.phase_06 || inputs.phase_07 || inputs.phase_08 || inputs.phase_09 || inputs.phase_10) && runner.os == 'Windows' }}
+        if: ${{ !cancelled() && inputs.engineering_baseline && !(inputs.phase_05 || inputs.phase_06 || inputs.phase_07 || inputs.phase_08 || inputs.phase_09 || (inputs.phase_10 || inputs.phase_11)) && runner.os == 'Windows' }}
         shell: pwsh
         run: |
           & '.\.venv\Scripts\python.exe' -B -X utf8 tools/capture_candidate_ui.py --output work/distribution-audit/ui
       - name: Measure Core on Linux
-        if: ${{ success() && (inputs.engineering_baseline || (inputs.phase_05 || inputs.phase_06 || inputs.phase_07 || inputs.phase_08 || inputs.phase_09 || inputs.phase_10)) && runner.os == 'Linux' }}
+        if: ${{ success() && (inputs.engineering_baseline || (inputs.phase_05 || inputs.phase_06 || inputs.phase_07 || inputs.phase_08 || inputs.phase_09 || (inputs.phase_10 || inputs.phase_11))) && runner.os == 'Linux' }}
         run: |
           .venv/bin/python -B -X utf8 tools/measure_core_hardening.py --output work/distribution-audit/core-performance.json
           .venv/bin/python -B -X utf8 tools/measure_scientific_campaign.py --output work/distribution-audit/scientific-campaign.json
           .venv/bin/python -B -X utf8 tools/measure_recovery_responsiveness.py --output work/distribution-audit/recovery-responsiveness.json
       - name: Measure communications and prepare the Windows candidate
-        if: ${{ ((inputs.phase_05 || inputs.phase_06 || inputs.phase_07 || inputs.phase_08 || inputs.phase_09 || inputs.phase_10) || (inputs.engineering_baseline && (inputs.phase_03 || inputs.phase_04))) && runner.os == 'Windows' }}
+        if: ${{ ((inputs.phase_05 || inputs.phase_06 || inputs.phase_07 || inputs.phase_08 || inputs.phase_09 || (inputs.phase_10 || inputs.phase_11)) || (inputs.engineering_baseline && (inputs.phase_03 || inputs.phase_04))) && runner.os == 'Windows' }}
         shell: pwsh
         run: |
           $python = '.\.venv\Scripts\python.exe'
@@ -615,66 +631,66 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           & $python -B -X utf8 tools/candidate_bundle.py --platform windows --source-archive --report work/distribution-audit/candidate-bundle.json
       - name: Measure communications and prepare the Linux candidate
-        if: ${{ ((inputs.phase_05 || inputs.phase_06 || inputs.phase_07 || inputs.phase_08 || inputs.phase_09 || inputs.phase_10) || (inputs.engineering_baseline && (inputs.phase_03 || inputs.phase_04))) && runner.os == 'Linux' }}
+        if: ${{ ((inputs.phase_05 || inputs.phase_06 || inputs.phase_07 || inputs.phase_08 || inputs.phase_09 || (inputs.phase_10 || inputs.phase_11)) || (inputs.engineering_baseline && (inputs.phase_03 || inputs.phase_04))) && runner.os == 'Linux' }}
         run: |
           .venv/bin/python -B -X utf8 tools/measure_communications.py --output work/distribution-audit/communications-performance.json
           .venv/bin/python -B -X utf8 tools/candidate_bundle.py --platform linux --report work/distribution-audit/candidate-bundle.json
       - name: Measure the channel laboratory on Windows
-        if: ${{ ((inputs.phase_05 || inputs.phase_06 || inputs.phase_07 || inputs.phase_08 || inputs.phase_09 || inputs.phase_10) || (inputs.engineering_baseline && inputs.phase_04)) && runner.os == 'Windows' }}
+        if: ${{ ((inputs.phase_05 || inputs.phase_06 || inputs.phase_07 || inputs.phase_08 || inputs.phase_09 || (inputs.phase_10 || inputs.phase_11)) || (inputs.engineering_baseline && inputs.phase_04)) && runner.os == 'Windows' }}
         shell: pwsh
         run: |
           & '.\.venv\Scripts\python.exe' -B -X utf8 tools/measure_channel_modeling.py --output work/distribution-audit/channel-modeling-performance.json
       - name: Measure the channel laboratory on Linux
-        if: ${{ ((inputs.phase_05 || inputs.phase_06 || inputs.phase_07 || inputs.phase_08 || inputs.phase_09 || inputs.phase_10) || (inputs.engineering_baseline && inputs.phase_04)) && runner.os == 'Linux' }}
+        if: ${{ ((inputs.phase_05 || inputs.phase_06 || inputs.phase_07 || inputs.phase_08 || inputs.phase_09 || (inputs.phase_10 || inputs.phase_11)) || (inputs.engineering_baseline && inputs.phase_04)) && runner.os == 'Linux' }}
         run: |
           .venv/bin/python -B -X utf8 tools/measure_channel_modeling.py --output work/distribution-audit/channel-modeling-performance.json
       - name: Measure statistics and campaign recovery on Windows
-        if: ${{ (inputs.phase_05 || inputs.phase_06 || inputs.phase_07 || inputs.phase_08 || inputs.phase_09 || inputs.phase_10) && runner.os == 'Windows' }}
+        if: ${{ (inputs.phase_05 || inputs.phase_06 || inputs.phase_07 || inputs.phase_08 || inputs.phase_09 || (inputs.phase_10 || inputs.phase_11)) && runner.os == 'Windows' }}
         shell: pwsh
         run: |
           & '.\.venv\Scripts\python.exe' -B -X utf8 tools/measure_statistics.py --output work/distribution-audit/statistical-performance.json
       - name: Measure statistics and campaign recovery on Linux
-        if: ${{ (inputs.phase_05 || inputs.phase_06 || inputs.phase_07 || inputs.phase_08 || inputs.phase_09 || inputs.phase_10) && runner.os == 'Linux' }}
+        if: ${{ (inputs.phase_05 || inputs.phase_06 || inputs.phase_07 || inputs.phase_08 || inputs.phase_09 || (inputs.phase_10 || inputs.phase_11)) && runner.os == 'Linux' }}
         run: |
           .venv/bin/python -B -X utf8 tools/measure_statistics.py --output work/distribution-audit/statistical-performance.json
       - name: Measure RF operations on Windows
-        if: ${{ (inputs.phase_06 || inputs.phase_07 || inputs.phase_08 || inputs.phase_09 || inputs.phase_10) && runner.os == 'Windows' }}
+        if: ${{ (inputs.phase_06 || inputs.phase_07 || inputs.phase_08 || inputs.phase_09 || (inputs.phase_10 || inputs.phase_11)) && runner.os == 'Windows' }}
         shell: pwsh
         run: |
           & '.\.venv\Scripts\python.exe' -B -X utf8 tools/measure_rf.py --output work/distribution-audit/rf-performance.json
       - name: Measure RF operations on Linux
-        if: ${{ (inputs.phase_06 || inputs.phase_07 || inputs.phase_08 || inputs.phase_09 || inputs.phase_10) && runner.os == 'Linux' }}
+        if: ${{ (inputs.phase_06 || inputs.phase_07 || inputs.phase_08 || inputs.phase_09 || (inputs.phase_10 || inputs.phase_11)) && runner.os == 'Linux' }}
         run: |
           .venv/bin/python -B -X utf8 tools/measure_rf.py --output work/distribution-audit/rf-performance.json
       - name: Measure embedded DSP and desktop response on Windows
-        if: ${{ (inputs.phase_07 || inputs.phase_08 || inputs.phase_09 || inputs.phase_10) && runner.os == 'Windows' }}
+        if: ${{ (inputs.phase_07 || inputs.phase_08 || inputs.phase_09 || (inputs.phase_10 || inputs.phase_11)) && runner.os == 'Windows' }}
         shell: pwsh
         run: |
           & '.\.venv\Scripts\python.exe' -B -X utf8 tools/measure_fixed_dsp.py --output work/distribution-audit/fixed-dsp-performance.json
       - name: Measure embedded DSP and desktop response on Linux
-        if: ${{ (inputs.phase_07 || inputs.phase_08 || inputs.phase_09 || inputs.phase_10) && runner.os == 'Linux' }}
+        if: ${{ (inputs.phase_07 || inputs.phase_08 || inputs.phase_09 || (inputs.phase_10 || inputs.phase_11)) && runner.os == 'Linux' }}
         run: |
           .venv/bin/python -B -X utf8 tools/measure_fixed_dsp.py --output work/distribution-audit/fixed-dsp-performance.json
       - name: Measure numerical engineering and desktop response on Windows
-        if: ${{ (inputs.phase_08 || inputs.phase_09 || inputs.phase_10) && runner.os == 'Windows' }}
+        if: ${{ (inputs.phase_08 || inputs.phase_09 || (inputs.phase_10 || inputs.phase_11)) && runner.os == 'Windows' }}
         shell: pwsh
         run: |
           & '.\.venv\Scripts\python.exe' -B -X utf8 tools/measure_numerical_engineering.py --output work/distribution-audit/numerical-engineering-performance.json
       - name: Measure numerical engineering and desktop response on Linux
-        if: ${{ (inputs.phase_08 || inputs.phase_09 || inputs.phase_10) && runner.os == 'Linux' }}
+        if: ${{ (inputs.phase_08 || inputs.phase_09 || (inputs.phase_10 || inputs.phase_11)) && runner.os == 'Linux' }}
         run: |
           .venv/bin/python -B -X utf8 tools/measure_numerical_engineering.py --output work/distribution-audit/numerical-engineering-performance.json
       - name: Measure integrated projects and campaign recovery on Windows
-        if: ${{ (inputs.phase_09 || inputs.phase_10) && runner.os == 'Windows' }}
+        if: ${{ (inputs.phase_09 || (inputs.phase_10 || inputs.phase_11)) && runner.os == 'Windows' }}
         shell: pwsh
         run: |
           & '.\.venv\Scripts\python.exe' -B -X utf8 tools/measure_integrated_platform.py --output work/distribution-audit/integrated-platform-performance.json
       - name: Measure integrated projects and campaign recovery on Linux
-        if: ${{ (inputs.phase_09 || inputs.phase_10) && runner.os == 'Linux' }}
+        if: ${{ (inputs.phase_09 || (inputs.phase_10 || inputs.phase_11)) && runner.os == 'Linux' }}
         run: |
           .venv/bin/python -B -X utf8 tools/measure_integrated_platform.py --output work/distribution-audit/integrated-platform-performance.json
       - name: Retain candidate packages for the approval review
-        if: ${{ (inputs.phase_05 || inputs.phase_06 || inputs.phase_07 || inputs.phase_08 || inputs.phase_09 || inputs.phase_10) || (inputs.engineering_baseline && (inputs.phase_03 || inputs.phase_04)) }}
+        if: ${{ (inputs.phase_05 || inputs.phase_06 || inputs.phase_07 || inputs.phase_08 || inputs.phase_09 || (inputs.phase_10 || inputs.phase_11)) || (inputs.engineering_baseline && (inputs.phase_03 || inputs.phase_04)) }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: phase-candidate-${{ matrix.os }}-${{ github.run_id }}
@@ -700,7 +716,7 @@ jobs:
           retention-days: 14
 
   engineering-quality-gate:
-    if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && (inputs.engineering_baseline || (inputs.phase_05 || inputs.phase_06 || inputs.phase_07 || inputs.phase_08 || inputs.phase_09 || inputs.phase_10)) && github.ref == 'refs/heads/develop' && (!(inputs.phase_05 || inputs.phase_06 || inputs.phase_07 || inputs.phase_08 || inputs.phase_09 || inputs.phase_10) || needs['phase-05-source'].result == 'success') }}
+    if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && (inputs.engineering_baseline || (inputs.phase_05 || inputs.phase_06 || inputs.phase_07 || inputs.phase_08 || inputs.phase_09 || (inputs.phase_10 || inputs.phase_11))) && github.ref == 'refs/heads/develop' && (!(inputs.phase_05 || inputs.phase_06 || inputs.phase_07 || inputs.phase_08 || inputs.phase_09 || (inputs.phase_10 || inputs.phase_11)) || needs['phase-05-source'].result == 'success') }}
     needs: [phase-05-source, engineering-baseline, engineering-distribution]
     runs-on: ubuntu-22.04
     timeout-minutes: 8
@@ -719,7 +735,7 @@ jobs:
           python3 -B tools/check_quality_gate_02c.py --input work/quality-input --output work/quality-gate --candidate "$CANDIDATE_SHA"
           cat work/quality-gate/quality-gate.md >> "$GITHUB_STEP_SUMMARY"
       - name: Evaluate Phase 03 math, resources and release isolation
-        if: ${{ inputs.phase_03 && !(inputs.phase_05 || inputs.phase_06 || inputs.phase_07 || inputs.phase_08 || inputs.phase_09 || inputs.phase_10) }}
+        if: ${{ inputs.phase_03 && !(inputs.phase_05 || inputs.phase_06 || inputs.phase_07 || inputs.phase_08 || inputs.phase_09 || (inputs.phase_10 || inputs.phase_11)) }}
         env:
           CANDIDATE_SHA: ${{ github.sha }}
         run: |
@@ -728,7 +744,7 @@ jobs:
           cat work/quality-gate/quality-gate-03.md >> "$GITHUB_STEP_SUMMARY"
           exit "$status"
       - name: Evaluate Phase 04 channel science, resources and Preview packages
-        if: ${{ !cancelled() && inputs.phase_04 && !(inputs.phase_05 || inputs.phase_06 || inputs.phase_07 || inputs.phase_08 || inputs.phase_09 || inputs.phase_10) }}
+        if: ${{ !cancelled() && inputs.phase_04 && !(inputs.phase_05 || inputs.phase_06 || inputs.phase_07 || inputs.phase_08 || inputs.phase_09 || (inputs.phase_10 || inputs.phase_11)) }}
         env:
           CANDIDATE_SHA: ${{ github.sha }}
         run: |
@@ -738,7 +754,7 @@ jobs:
           cat work/quality-gate/quality-gate-04.md >> "$GITHUB_STEP_SUMMARY"
           exit "$status"
       - name: Evaluate Phase 05 probability, statistical qualification and Preview packages
-        if: ${{ !cancelled() && inputs.phase_05 && !inputs.phase_06 && !inputs.phase_07 && !inputs.phase_08 && !inputs.phase_09 && !inputs.phase_10 }}
+        if: ${{ !cancelled() && inputs.phase_05 && !inputs.phase_06 && !inputs.phase_07 && !inputs.phase_08 && !inputs.phase_09 && !(inputs.phase_10 || inputs.phase_11) }}
         env:
           CANDIDATE_SHA: ${{ github.sha }}
         run: |
@@ -796,6 +812,16 @@ jobs:
           status=0
           python3 -B tools/check_quality_gate_10.py --input work/quality-input --output work/quality-gate --candidate "$CANDIDATE_SHA" --version "$version" || status=$?
           cat work/quality-gate/quality-gate-10.md >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
+      - name: Evaluate Phase 11 scientific usability and Preview packages
+        if: ${{ !cancelled() && inputs.phase_11 }}
+        env:
+          CANDIDATE_SHA: ${{ github.sha }}
+        run: |
+          version=$(python3 -B -c 'from signallab_pc import __version__; print(__version__)')
+          status=0
+          python3 -B tools/check_quality_gate_11.py --input work/quality-input --output work/quality-gate --candidate "$CANDIDATE_SHA" --version "$version" || status=$?
+          cat work/quality-gate/quality-gate-11.md >> "$GITHUB_STEP_SUMMARY"
           exit "$status"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: ${{ !cancelled() }}

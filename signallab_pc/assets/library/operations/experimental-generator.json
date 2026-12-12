@@ -1,0 +1,616 @@
+{
+  "version": 1,
+  "guides": [
+    {
+      "route": [
+        "experimental_generate",
+        0
+      ],
+      "id": "generar-registro",
+      "title": "Tono coherente con la rejilla",
+      "summary": "La fase cuenta m desde la primera muestra.",
+      "when": {
+        "kind": "tone"
+      },
+      "workflow_block": "exp_generate",
+      "workflow_fields": [
+        "kind",
+        "sample_rate_hz",
+        "samples",
+        "first_index",
+        "start_s",
+        "representation",
+        "amplitude",
+        "units",
+        "center_hz",
+        "frequency_hz",
+        "phase_rad"
+      ],
+      "diagram": "Ocho muestras por período",
+      "figure_sections": {
+        "Ocho muestras por período": "Forma y reloj"
+      },
+      "references": [
+        [
+          "MIT · Señales y sistemas en tiempo discreto",
+          "https://ocw.mit.edu/courses/res-6-dtsp-discrete-time-signal-processing/download/"
+        ]
+      ],
+      "blocks": [
+        [
+          "Relación matemática",
+          "x[n] = A*cos(2*pi*f*m/F_s+phi)"
+        ],
+        [
+          "Forma y reloj",
+          "La fase cuenta m desde la primera muestra. Para el ejemplo, ocho puntos cubren un ciclo de la portadora. La frecuencia central etiqueta el eje RF."
+        ],
+        [
+          "Índice y tiempo",
+          "m=n−n₀ cuenta desde el inicio, t=m/Fs mide tiempo relativo y el eje físico agrega el instante inicial. El centro RF sólo agrega una referencia de espectro."
+        ]
+      ],
+      "procedure": "Elegí la forma, completá la rejilla y cargá los parámetros de su envolvente o portadora. Pulsá Generar señal.",
+      "reading": "El informe conserva el reloj y el tiempo de la primera muestra. Comprobá los valores en la tabla y reutilizá el registro en Fourier o en Flujos.",
+      "limits": "La portadora y los bordes de un barrido se cargan dentro de [−Fs/2, Fs/2). El intervalo finito puede conservar una fracción del período.",
+      "example": "Fs=8 Hz, 8 muestras desde n₀=−3 con tiempo inicial de 0,125 s y amplitud 2 V. Frecuencia 1 Hz y fase 0. Primer punto de 2 V. Después de dos muestras vale 0 y a m=4 vale −2 V."
+    },
+    {
+      "route": [
+        "experimental_generate",
+        0
+      ],
+      "id": "exponential",
+      "title": "Tono con envolvente exponencial",
+      "summary": "El parámetro a controla la rapidez del cambio de amplitud, en 1/s.",
+      "when": {
+        "kind": "exponential"
+      },
+      "workflow_block": "exp_generate",
+      "workflow_fields": [
+        "kind",
+        "sample_rate_hz",
+        "samples",
+        "first_index",
+        "start_s",
+        "representation",
+        "amplitude",
+        "units",
+        "center_hz",
+        "frequency_hz",
+        "phase_rad",
+        "exponential_rate_per_s"
+      ],
+      "diagram": "Ocho muestras por período",
+      "figure_sections": {
+        "Ocho muestras por período": "Forma y reloj"
+      },
+      "references": [
+        [
+          "MIT · Señales y sistemas en tiempo discreto",
+          "https://ocw.mit.edu/courses/res-6-dtsp-discrete-time-signal-processing/download/"
+        ]
+      ],
+      "blocks": [
+        [
+          "Relación matemática",
+          "x[n] = A*exp(a*t)*cos(2*pi*f*t+phi)"
+        ],
+        [
+          "Forma y reloj",
+          "El parámetro a controla la rapidez del cambio de amplitud, en 1/s. La fase comienza en el primer punto y el tiempo t de la envolvente es relativo a ese punto."
+        ],
+        [
+          "Índice y tiempo",
+          "m=n−n₀ cuenta desde el inicio, t=m/Fs mide tiempo relativo y el eje físico agrega el instante inicial. El centro RF sólo agrega una referencia de espectro."
+        ]
+      ],
+      "procedure": "Elegí la forma, completá la rejilla y cargá los parámetros de su envolvente o portadora. Pulsá Generar señal.",
+      "reading": "El informe conserva el reloj y el tiempo de la primera muestra. Comprobá los valores en la tabla y reutilizá el registro en Fourier o en Flujos.",
+      "limits": "La portadora y los bordes de un barrido se cargan dentro de [−Fs/2, Fs/2). El intervalo finito puede conservar una fracción del período.",
+      "example": "Fs=8 Hz, 8 muestras desde n₀=−3 con tiempo inicial de 0,125 s y amplitud 2 V. Portadora 0 Hz y tasa −2/s. La primera muestra es 2 V y la de m=4 es 2/e V."
+    },
+    {
+      "route": [
+        "experimental_generate",
+        0
+      ],
+      "id": "multitone",
+      "title": "Suma de tonos con el mismo reloj",
+      "summary": "Cada tono tiene su peso, frecuencia y fase.",
+      "when": {
+        "kind": "multitone"
+      },
+      "workflow_block": "exp_generate",
+      "workflow_fields": [
+        "kind",
+        "sample_rate_hz",
+        "samples",
+        "first_index",
+        "start_s",
+        "representation",
+        "amplitude",
+        "units",
+        "center_hz",
+        "tones",
+        "tones.[].amplitude",
+        "tones.[].frequency_hz",
+        "tones.[].phase_rad"
+      ],
+      "diagram": "Ocho muestras por período",
+      "figure_sections": {
+        "Ocho muestras por período": "Forma y reloj"
+      },
+      "references": [
+        [
+          "MIT · Señales y sistemas en tiempo discreto",
+          "https://ocw.mit.edu/courses/res-6-dtsp-discrete-time-signal-processing/download/"
+        ]
+      ],
+      "blocks": [
+        [
+          "Relación matemática",
+          "x[n] = A*Sum(B_i*cos(2*pi*f_i*t+phi_i),(i,1,K))"
+        ],
+        [
+          "Forma y reloj",
+          "Cada tono tiene su peso, frecuencia y fase. La amplitud general multiplica a la suma y puede hacer que un pico supere las amplitudes individuales."
+        ],
+        [
+          "Índice y tiempo",
+          "m=n−n₀ cuenta desde el inicio, t=m/Fs mide tiempo relativo y el eje físico agrega el instante inicial. El centro RF sólo agrega una referencia de espectro."
+        ]
+      ],
+      "procedure": "Elegí la forma, completá la rejilla y cargá los parámetros de su envolvente o portadora. Pulsá Generar señal.",
+      "reading": "El informe conserva el reloj y el tiempo de la primera muestra. Comprobá los valores en la tabla y reutilizá el registro en Fourier o en Flujos.",
+      "limits": "La portadora y los bordes de un barrido se cargan dentro de [−Fs/2, Fs/2). El intervalo finito puede conservar una fracción del período.",
+      "example": "Fs=8 Hz, 8 muestras desde n₀=−3 con tiempo inicial de 0,125 s y amplitud 2 V. Dos tonos con pesos 1 y 1/2 en 1 y 2 Hz, fase 0. La primera muestra vale 3 V y la de m=2 vale −1 V."
+    },
+    {
+      "route": [
+        "experimental_generate",
+        0
+      ],
+      "id": "chirp-linear",
+      "title": "Barrido lineal de frecuencia",
+      "summary": "La frecuencia varía linealmente, con pendiente (f₁−f₀)/T.",
+      "when": {
+        "kind": "chirp_linear"
+      },
+      "workflow_block": "exp_generate",
+      "workflow_fields": [
+        "kind",
+        "sample_rate_hz",
+        "samples",
+        "first_index",
+        "start_s",
+        "representation",
+        "amplitude",
+        "units",
+        "center_hz",
+        "frequency_hz",
+        "phase_rad",
+        "end_frequency_hz"
+      ],
+      "diagram": "Leyes del chirp",
+      "figure_sections": {
+        "Leyes del chirp": "Forma y reloj"
+      },
+      "references": [
+        [
+          "MIT · Señales y sistemas en tiempo discreto",
+          "https://ocw.mit.edu/courses/res-6-dtsp-discrete-time-signal-processing/download/"
+        ]
+      ],
+      "blocks": [
+        [
+          "Relación matemática",
+          "f(t) = f_0+(f_1-f_0)*t/T\nphi(t) = 2*pi*(f_0*t+(f_1-f_0)*t^2/(2*T))"
+        ],
+        [
+          "Forma y reloj",
+          "La frecuencia varía linealmente, con pendiente (f₁−f₀)/T. La fase integra esa frecuencia. T=N/Fs y la última muestra queda un paso antes de T."
+        ],
+        [
+          "Índice y tiempo",
+          "m=n−n₀ cuenta desde el inicio, t=m/Fs mide tiempo relativo y el eje físico agrega el instante inicial. El centro RF sólo agrega una referencia de espectro."
+        ]
+      ],
+      "procedure": "Elegí la forma, completá la rejilla y cargá los parámetros de su envolvente o portadora. Pulsá Generar señal.",
+      "reading": "El informe conserva el reloj y el tiempo de la primera muestra. Comprobá los valores en la tabla y reutilizá el registro en Fourier o en Flujos.",
+      "limits": "La portadora y los bordes de un barrido se cargan dentro de [−Fs/2, Fs/2). El intervalo finito puede conservar una fracción del período.",
+      "example": "Fs=8 Hz, 8 muestras desde n₀=−3 con tiempo inicial de 0,125 s y amplitud 2 V. I/Q. Inicio 1 Hz y final 2 Hz en T=1 s. A mitad del barrido se acumulan 5/8 de ciclo."
+    },
+    {
+      "route": [
+        "experimental_generate",
+        0
+      ],
+      "id": "chirp-exponential",
+      "title": "Barrido exponencial de frecuencia",
+      "summary": "La relación entre frecuencias a tiempos equiespaciados es constante.",
+      "when": {
+        "kind": "chirp_exponential"
+      },
+      "workflow_block": "exp_generate",
+      "workflow_fields": [
+        "kind",
+        "sample_rate_hz",
+        "samples",
+        "first_index",
+        "start_s",
+        "representation",
+        "amplitude",
+        "units",
+        "center_hz",
+        "frequency_hz",
+        "phase_rad",
+        "end_frequency_hz"
+      ],
+      "diagram": "Leyes del chirp",
+      "figure_sections": {
+        "Leyes del chirp": "Forma y reloj"
+      },
+      "references": [
+        [
+          "MIT · Señales y sistemas en tiempo discreto",
+          "https://ocw.mit.edu/courses/res-6-dtsp-discrete-time-signal-processing/download/"
+        ]
+      ],
+      "blocks": [
+        [
+          "Relación matemática",
+          "f(t) = f_0*exp(a*t/T)\na = log(Abs(f_1/f_0))"
+        ],
+        [
+          "Forma y reloj",
+          "La relación entre frecuencias a tiempos equiespaciados es constante. Las frecuencias inicial y final requieren igual signo y ninguna puede ser cero."
+        ],
+        [
+          "Índice y tiempo",
+          "m=n−n₀ cuenta desde el inicio, t=m/Fs mide tiempo relativo y el eje físico agrega el instante inicial. El centro RF sólo agrega una referencia de espectro."
+        ]
+      ],
+      "procedure": "Elegí la forma, completá la rejilla y cargá los parámetros de su envolvente o portadora. Pulsá Generar señal.",
+      "reading": "El informe conserva el reloj y el tiempo de la primera muestra. Comprobá los valores en la tabla y reutilizá el registro en Fourier o en Flujos.",
+      "limits": "La portadora y los bordes de un barrido se cargan dentro de [−Fs/2, Fs/2). El intervalo finito puede conservar una fracción del período. Los dos extremos deben ser del mismo signo y distintos de cero.",
+      "example": "Fs=8 Hz, 8 muestras desde n₀=−3 con tiempo inicial de 0,125 s y amplitud 2 V. I/Q. Inicio 1 Hz y final 2 Hz en T=1 s. A mitad del barrido se acumulan (√2−1)/ln(2) ciclos."
+    },
+    {
+      "route": [
+        "experimental_generate",
+        0
+      ],
+      "id": "chirp-quadratic",
+      "title": "Barrido cuadrático de frecuencia",
+      "summary": "La pendiente empieza en cero y crece en magnitud de forma lineal.",
+      "when": {
+        "kind": "chirp_quadratic"
+      },
+      "workflow_block": "exp_generate",
+      "workflow_fields": [
+        "kind",
+        "sample_rate_hz",
+        "samples",
+        "first_index",
+        "start_s",
+        "representation",
+        "amplitude",
+        "units",
+        "center_hz",
+        "frequency_hz",
+        "phase_rad",
+        "end_frequency_hz"
+      ],
+      "diagram": "Leyes del chirp",
+      "figure_sections": {
+        "Leyes del chirp": "Forma y reloj"
+      },
+      "references": [
+        [
+          "MIT · Señales y sistemas en tiempo discreto",
+          "https://ocw.mit.edu/courses/res-6-dtsp-discrete-time-signal-processing/download/"
+        ]
+      ],
+      "blocks": [
+        [
+          "Relación matemática",
+          "f(t) = f_0+(f_1-f_0)*(t/T)^2\nphi(t) = 2*pi*(f_0*t+(f_1-f_0)*t^3/(3*T^2))"
+        ],
+        [
+          "Forma y reloj",
+          "La pendiente empieza en cero y crece en magnitud de forma lineal. La fase integra la ley de frecuencia."
+        ],
+        [
+          "Índice y tiempo",
+          "m=n−n₀ cuenta desde el inicio, t=m/Fs mide tiempo relativo y el eje físico agrega el instante inicial. El centro RF sólo agrega una referencia de espectro."
+        ]
+      ],
+      "procedure": "Elegí la forma, completá la rejilla y cargá los parámetros de su envolvente o portadora. Pulsá Generar señal.",
+      "reading": "El informe conserva el reloj y el tiempo de la primera muestra. Comprobá los valores en la tabla y reutilizá el registro en Fourier o en Flujos.",
+      "limits": "La portadora y los bordes de un barrido se cargan dentro de [−Fs/2, Fs/2). El intervalo finito puede conservar una fracción del período.",
+      "example": "Fs=8 Hz, 8 muestras desde n₀=−3 con tiempo inicial de 0,125 s y amplitud 2 V. I/Q. Inicio 1 Hz y final 2 Hz en T=1 s. A mitad del barrido se acumulan 13/24 de ciclo."
+    },
+    {
+      "route": [
+        "experimental_generate",
+        0
+      ],
+      "id": "gaussian",
+      "title": "Pulso con envolvente gaussiana",
+      "summary": "El centro y el desvío se miden respecto del comienzo del registro.",
+      "when": {
+        "kind": "gaussian"
+      },
+      "workflow_block": "exp_generate",
+      "workflow_fields": [
+        "kind",
+        "sample_rate_hz",
+        "samples",
+        "first_index",
+        "start_s",
+        "representation",
+        "amplitude",
+        "units",
+        "center_hz",
+        "frequency_hz",
+        "phase_rad",
+        "gaussian_center_s",
+        "gaussian_sigma_s"
+      ],
+      "diagram": "Inicio y ancho del pulso",
+      "figure_sections": {
+        "Inicio y ancho del pulso": "Forma y reloj"
+      },
+      "references": [
+        [
+          "MIT · Señales y sistemas en tiempo discreto",
+          "https://ocw.mit.edu/courses/res-6-dtsp-discrete-time-signal-processing/download/"
+        ]
+      ],
+      "blocks": [
+        [
+          "Relación matemática",
+          "g(t) = A*exp(-(t-t_c)^2/(2*sigma^2))"
+        ],
+        [
+          "Forma y reloj",
+          "El centro y el desvío se miden respecto del comienzo del registro. La envolvente multiplica la portadora real o I/Q."
+        ],
+        [
+          "Índice y tiempo",
+          "m=n−n₀ cuenta desde el inicio, t=m/Fs mide tiempo relativo y el eje físico agrega el instante inicial. El centro RF sólo agrega una referencia de espectro."
+        ]
+      ],
+      "procedure": "Elegí la forma, completá la rejilla y cargá los parámetros de su envolvente o portadora. Pulsá Generar señal.",
+      "reading": "El informe conserva el reloj y el tiempo de la primera muestra. Comprobá los valores en la tabla y reutilizá el registro en Fourier o en Flujos.",
+      "limits": "La portadora y los bordes de un barrido se cargan dentro de [−Fs/2, Fs/2). El intervalo finito puede conservar una fracción del período.",
+      "example": "Fs=8 Hz, 8 muestras desde n₀=−3 con tiempo inicial de 0,125 s y amplitud 2 V. Portadora 0 Hz. Centro 0,5 s y desvío 0,25 s. La envolvente llega a 2 V en m=4. En m=2 y m=6 vale 2 exp(−1/2) V."
+    },
+    {
+      "route": [
+        "experimental_generate",
+        0
+      ],
+      "id": "pulse-train",
+      "title": "Tren de pulsos con portadora",
+      "summary": "Tras el comienzo, cada intervalo de P muestras abre un pulso durante W muestras.",
+      "when": {
+        "kind": "pulse_train"
+      },
+      "workflow_block": "exp_generate",
+      "workflow_fields": [
+        "kind",
+        "sample_rate_hz",
+        "samples",
+        "first_index",
+        "start_s",
+        "representation",
+        "amplitude",
+        "units",
+        "center_hz",
+        "frequency_hz",
+        "phase_rad",
+        "pulse_start",
+        "pulse_width",
+        "pulse_period",
+        "phase_continuous"
+      ],
+      "diagram": "Inicio y ancho del pulso",
+      "figure_sections": {
+        "Inicio y ancho del pulso": "Forma y reloj"
+      },
+      "references": [
+        [
+          "MIT · Señales y sistemas en tiempo discreto",
+          "https://ocw.mit.edu/courses/res-6-dtsp-discrete-time-signal-processing/download/"
+        ]
+      ],
+      "blocks": [
+        [
+          "Relación matemática",
+          "m_local = Mod(m-m_0,P)"
+        ],
+        [
+          "Forma y reloj",
+          "Tras el comienzo, cada intervalo de P muestras abre un pulso durante W muestras. Con fase continua la portadora avanza también al estar cerrada la envolvente. Con fase reiniciada usa m_local."
+        ],
+        [
+          "Índice y tiempo",
+          "m=n−n₀ cuenta desde el inicio, t=m/Fs mide tiempo relativo y el eje físico agrega el instante inicial. El centro RF sólo agrega una referencia de espectro."
+        ]
+      ],
+      "procedure": "Elegí la forma, completá la rejilla y cargá los parámetros de su envolvente o portadora. Pulsá Generar señal.",
+      "reading": "El informe conserva el reloj y el tiempo de la primera muestra. Comprobá los valores en la tabla y reutilizá el registro en Fourier o en Flujos.",
+      "limits": "La portadora y los bordes de un barrido se cargan dentro de [−Fs/2, Fs/2). El intervalo finito puede conservar una fracción del período. El primer pulso completo debe caber en el registro.",
+      "example": "Fs=8 Hz, 8 muestras desde n₀=−3 con tiempo inicial de 0,125 s y amplitud 2 V. Portadora 1 Hz, inicio en 1, ancho 2, período 4 y fase reiniciada. Muestras [0,2,√2,0,0,2,√2,0]."
+    },
+    {
+      "route": [
+        "experimental_generate",
+        0
+      ],
+      "id": "burst",
+      "title": "Ráfaga con portadora",
+      "summary": "La compuerta g conserva sólo las muestras desde el inicio indicado hasta antes del inicio más el ancho.",
+      "when": {
+        "kind": "burst"
+      },
+      "workflow_block": "exp_generate",
+      "workflow_fields": [
+        "kind",
+        "sample_rate_hz",
+        "samples",
+        "first_index",
+        "start_s",
+        "representation",
+        "amplitude",
+        "units",
+        "center_hz",
+        "frequency_hz",
+        "phase_rad",
+        "pulse_start",
+        "pulse_width",
+        "phase_continuous"
+      ],
+      "diagram": "Inicio y ancho del pulso",
+      "figure_sections": {
+        "Inicio y ancho del pulso": "Forma y reloj"
+      },
+      "references": [
+        [
+          "MIT · Señales y sistemas en tiempo discreto",
+          "https://ocw.mit.edu/courses/res-6-dtsp-discrete-time-signal-processing/download/"
+        ]
+      ],
+      "blocks": [
+        [
+          "Relación matemática",
+          "x[n] = A*cos(2*pi*f*t+phi)*g[n]"
+        ],
+        [
+          "Forma y reloj",
+          "La compuerta g conserva sólo las muestras desde el inicio indicado hasta antes del inicio más el ancho. La fase puede avanzar desde el comienzo del registro o empezar en el borde del pulso."
+        ],
+        [
+          "Índice y tiempo",
+          "m=n−n₀ cuenta desde el inicio, t=m/Fs mide tiempo relativo y el eje físico agrega el instante inicial. El centro RF sólo agrega una referencia de espectro."
+        ]
+      ],
+      "procedure": "Elegí la forma, completá la rejilla y cargá los parámetros de su envolvente o portadora. Pulsá Generar señal.",
+      "reading": "El informe conserva el reloj y el tiempo de la primera muestra. Comprobá los valores en la tabla y reutilizá el registro en Fourier o en Flujos.",
+      "limits": "La portadora y los bordes de un barrido se cargan dentro de [−Fs/2, Fs/2). El intervalo finito puede conservar una fracción del período. El primer pulso completo debe caber en el registro.",
+      "example": "Fs=8 Hz, 8 muestras desde n₀=−3 con tiempo inicial de 0,125 s y amplitud 2 V. Portadora 1 Hz, inicio en 1, ancho 2 y fase continua. En m=1 vale √2 V y en m=2 vale 0, con el resto del registro en cero."
+    },
+    {
+      "route": [
+        "experimental_generate",
+        0
+      ],
+      "id": "prbs",
+      "title": "Secuencia binaria PRBS",
+      "summary": "El registro de desplazamiento toma un estado inicial no nulo y aplica realimentación binaria.",
+      "when": {
+        "kind": "prbs"
+      },
+      "workflow_block": "exp_generate",
+      "workflow_fields": [
+        "kind",
+        "sample_rate_hz",
+        "samples",
+        "first_index",
+        "start_s",
+        "representation",
+        "amplitude",
+        "units",
+        "center_hz",
+        "order",
+        "seed",
+        "taps",
+        "taps.[]"
+      ],
+      "diagram": "Estados de una MLS de orden tres",
+      "figure_sections": {
+        "Estados de una MLS de orden tres": "Forma y reloj"
+      },
+      "references": [
+        [
+          "MIT · Señales y sistemas en tiempo discreto",
+          "https://ocw.mit.edu/courses/res-6-dtsp-discrete-time-signal-processing/download/"
+        ]
+      ],
+      "blocks": [
+        [
+          "Relación matemática",
+          "x[n] = A*(2*b[n]-1)"
+        ],
+        [
+          "Forma y reloj",
+          "El registro de desplazamiento toma un estado inicial no nulo y aplica realimentación binaria. Usá taps propios para estudiar otra secuencia. Un conjunto no primitivo puede producir un período corto."
+        ],
+        [
+          "Índice y tiempo",
+          "m=n−n₀ cuenta desde el inicio, t=m/Fs mide tiempo relativo y el eje físico agrega el instante inicial. El centro RF sólo agrega una referencia de espectro."
+        ]
+      ],
+      "procedure": "Elegí la forma, completá la rejilla y cargá los parámetros de su envolvente o portadora. Pulsá Generar señal.",
+      "reading": "El informe conserva el reloj y el tiempo de la primera muestra. Comprobá los valores en la tabla y reutilizá el registro en Fourier o en Flujos.",
+      "limits": "El orden debe ser entero de 2 a 31. La semilla debe caber en ese registro y ser distinta de cero.",
+      "example": "Fs=8 Hz, 14 muestras desde n₀=−3 con tiempo inicial de 0,125 s y amplitud 2 V. Orden 3, semilla 1 y tap 1. Se preparan 14 muestras. Los niveles son −2 V y +2 V. En este ejemplo los siete primeros valores se repiten en los siete siguientes."
+    },
+    {
+      "route": [
+        "experimental_generate",
+        0
+      ],
+      "id": "mls",
+      "title": "Secuencia binaria de longitud máxima",
+      "summary": "MLS elige un polinomio primitivo predefinido.",
+      "when": {
+        "kind": "mls"
+      },
+      "workflow_block": "exp_generate",
+      "workflow_fields": [
+        "kind",
+        "sample_rate_hz",
+        "samples",
+        "first_index",
+        "start_s",
+        "representation",
+        "amplitude",
+        "units",
+        "center_hz",
+        "order",
+        "seed"
+      ],
+      "diagram": "Estados de una MLS de orden tres",
+      "figure_sections": {
+        "Estados de una MLS de orden tres": "Forma y reloj"
+      },
+      "references": [
+        [
+          "MIT · Señales y sistemas en tiempo discreto",
+          "https://ocw.mit.edu/courses/res-6-dtsp-discrete-time-signal-processing/download/"
+        ]
+      ],
+      "blocks": [
+        [
+          "Relación matemática",
+          "P = 2^m-1"
+        ],
+        [
+          "Forma y reloj",
+          "MLS elige un polinomio primitivo predefinido. Un estado no nulo recorre todos los estados no nulos antes de regresar a su inicio."
+        ],
+        [
+          "Índice y tiempo",
+          "m=n−n₀ cuenta desde el inicio, t=m/Fs mide tiempo relativo y el eje físico agrega el instante inicial. El centro RF sólo agrega una referencia de espectro."
+        ]
+      ],
+      "procedure": "Elegí la forma, completá la rejilla y cargá los parámetros de su envolvente o portadora. Pulsá Generar señal.",
+      "reading": "El informe conserva el reloj y el tiempo de la primera muestra. Comprobá los valores en la tabla y reutilizá el registro en Fourier o en Flujos.",
+      "limits": "El orden debe ser entero de 2 a 31. La semilla debe caber en ese registro y ser distinta de cero.",
+      "example": "Fs=8 Hz, 14 muestras desde n₀=−3 con tiempo inicial de 0,125 s y amplitud 2 V. Orden 3 y semilla 1. Se preparan 14 muestras. Se obtienen dos períodos de siete muestras. Cada período contiene cuatro valores +2 V y tres valores −2 V."
+    }
+  ]
+}
