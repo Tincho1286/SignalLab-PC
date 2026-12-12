@@ -1,24 +1,37 @@
 # Fase 12 · Final Engineering Consolidation & Qualification
 
-**Versión por definir. Estado:** planificada. La fase conserva el mandato de calificación definitiva anteriormente numerado como Fase 11. Parte del producto integrado hasta Fase 11, de sus referencias independientes y de sus evidencias verificadas. Aplica a toda la plataforma el enfoque de Fase 02C para consolidar las capacidades existentes y preparar su mantenimiento a largo plazo. [Roadmap](../ROADMAP.md#fase-12--consolidación-y-calificación-definitiva) · [Fase 11](../phase_11/README.md) · [Precedente de Fase 02C](../phase_02c/README.md)
+**Versión objetivo 3.0.0 Stable. Fase en ejecución en `main`.** La línea base incorpora la Fase 11, cerrada con 2.9.10 Preview. La calificación comprende la plataforma científica, la documentación pública y la distribución. [Línea base y matriz de consolidación](BASELINE.md) · [Roadmap](../ROADMAP.md#fase-12--consolidación-y-calificación-definitiva) · [Fase 11](../phase_11/README.md)
 
 Cada fase resuelve sus defectos y deuda o eleva una excepción explícita. La revisión definitiva reevaluará la deuda y los riesgos residuales con evidencia vigente. Su alcance se centra en arquitectura, calidad científica, recursos, seguridad, datos, distribución y mantenimiento del producto resultante.
 
 ## Paquetes de trabajo y dependencias
 
-| Paquete original | Depende de | Resultado de calificación |
-| --- | --- | --- |
-| WP-00 · Integral Audit & Baseline | Cierre de Fase 11 y autorización de Fase 12 | Inventario de capacidades, componentes críticos, funciones, denominadores, recorridos, riesgos y compromisos. Línea base reproducible por plataforma. |
-| WP-01 · Architectural Consolidation | WP-00 | Contratos y límites arquitectónicos acreditados, arquitectura compartida y evidencia de mantenibilidad. |
-| WP-02 · Scientific & Mathematical Qualification | WP-00 y contratos de WP-01 | Oráculos independientes, casos límite y regresiones. Equivalencia científica y trazabilidad entre interfaces y formatos aplicables. |
-| WP-03 · Coverage & Testing Hardening | WP-00 y contratos y oráculos de WP-01–WP-02 | Informes reproducibles que acreditan los cinco umbrales de cobertura y observan los resultados ejecutados. |
-| WP-04 · Performance & Resource Optimization | WP-00 y contratos de WP-01 | Perfiles comparables de tiempo, memoria, concurrencia, cancelación, recuperación y estrés prolongado. |
-| WP-05 · Security & Dependency Hardening | WP-00 y perfiles de WP-04 cuando apliquen | Inventarios y avisos por artefacto, controles de entradas externas y dependencias, y disposición trazable de riesgos residuales. |
-| WP-06 · Workbench & UX Consolidation | WP-00 y expedientes de Fase 11 | Recorridos, presentación y errores verificados frente a sus contratos y al alcance de interfaz vigente. |
-| WP-07 · Storage & Interoperability Qualification | WP-01–WP-02 y perfiles de WP-04 | Proyectos históricos, integridad, atomicidad, recuperación e intercambio acreditados con referencias independientes. |
-| WP-08 · Documentation & Maintainability | WP-00 y evidencias de WP-01–WP-07 | Documentación reproducible, procedimientos de mantenimiento y registro de deuda, riesgos y excepciones. |
-| WP-09 · Distribution & Release Qualification | WP-03–WP-08 | Paquetes e instaladores, procedencia, actualizaciones, integridad y firma con evidencia del candidato de distribución. |
-| WP-10 · Final Quality Gate & Project Closeout | WP-01–WP-09 | Matriz acumulativa Windows/Linux y cinco dictámenes independientes. |
+| Paquete | Resultado de calificación |
+| --- | --- |
+| WP00 · Auditoría y línea base | Inventarios actuales y matriz de componentes, riesgos y evidencia. |
+| WP01 · Arquitectura | Contratos, fronteras y motores compartidos entre escritorio, Python y CLI. |
+| WP02 · Motores matemáticos | Oráculos independientes, casos límite, precisión y convenciones. |
+| WP03 · Álgebra y CAS | Exactitud, dominio, condiciones, aproximaciones y reutilización. |
+| WP04 · Cobertura y robustez | Medición reproducible de líneas, ramas y funciones en el mismo SHA. |
+| WP05 · Herramientas | Recorridos, variantes, resultados, gráficos, exportación y recuperación. |
+| WP06 · Plataforma | Integración entre resultados, herramientas, CAS, Biblioteca, proyectos y Flujos. |
+| WP07 · Flujos, SDR e instrumentación | Validación de flujos finitos y en vivo y expedientes físicos separados. |
+| WP08 · Rendimiento y recursos | Mediciones de latencia, memoria, carga prolongada, recuperación y cancelación. |
+| WP09 · Seguridad y mantenimiento | Dependencias nativas, SBOM, entradas externas y riesgos residuales. |
+| WP10 · Biblioteca | Revisión de guías, controles, pasos, errores frecuentes, imágenes y ejemplos. |
+| WP11 · Repositorio | Organización pública, navegación e historial reproducible. |
+| WP12 · README público | Presentación en español e inglés, capacidades, descargas, arquitectura y primeros pasos con capturas reales. |
+| WP13 · Manuales | Guías de usuario, disciplinas, CAS, Flujos, instalación y desarrollo, referencia científica y tutoriales. |
+| WP14 · Sistema visual | Diagramas, gráficos, convenciones y recursos reproducibles. |
+| WP15 · Portal documental | Índice central, navegación, búsqueda y enlaces comprobados. |
+| WP16 · Colaboración | Políticas de contribución, seguridad y reporte de problemas. |
+| WP17 · Compatibilidad | Proyectos históricos, atomicidad, recuperación, migraciones y formatos de intercambio. |
+| WP18 · Distribución | Instaladores y portables, manifiestos, integridad, actualización y procedencia. |
+| WP19 · Quality Gate 12 | Validación acumulativa en Windows y Linux sobre el mismo SHA. |
+| WP20 · Dictámenes | Evaluaciones independientes técnica, científica, de distribución, documental y estratégica. |
+| WP21 · Candidato y aceptación | RC calificado en Preview y protocolo de validación del propietario. |
+| WP22 · Publicación estable | 3.0.0 aprobada por el propietario y verificada en sus canales de distribución. |
+| WP23 · Cierre del roadmap | Expediente definitivo, deuda residual y plan de mantenimiento. |
 
 Los paquetes de arquitectura, ciencia, recursos, seguridad, escritorio y datos pueden preparar su calificación tras fijar la línea base. Los resultados que dependan de un contrato o perfil se cierran con la versión calificada de ese insumo.
 
@@ -31,6 +44,8 @@ Los paquetes de arquitectura, ciencia, recursos, seguridad, escritorio y datos p
 | Funciones globales | 99 % |
 | Líneas de componentes críticos | 99 % |
 | Ramas de componentes críticos | 99 % |
+| Funciones de componentes críticos | 99 % |
+| Pruebas obligatorias aprobadas | 100 % |
 
 Fijar el universo, funciones, componentes críticos, denominadores, exclusiones justificadas y protocolo de reconciliación entre sistemas antes de medir. Cada función instrumentada requiere entradas que ejecuten su comportamiento y pruebas con resultados observables. Conservar los denominadores, exclusiones y criterios durante la calificación. La cobertura complementa la validación independiente de la exactitud científica.
 
@@ -40,4 +55,4 @@ La suite conserva las pruebas unitarias, de integración, de extremo a extremo, 
 
 Los riesgos principales son una cobertura aparente por cambios de medición, diferencias científicas entre plataformas, persistencia incompatible y paquetes o actualizaciones con procedencia incompleta. Controlarlos con el inventario fijado, comparaciones por plataforma, oráculos independientes, fixtures históricos y comprobantes de distribución del mismo SHA.
 
-El cierre requiere la matriz acumulativa sobre un mismo candidato en Windows y Linux, los cinco umbrales acreditados, los informes de cada paquete y el registro de defectos, deuda y riesgos con evidencia y disposición. El expediente emite dictámenes independientes de **calificación técnica**, **calificación científica**, **distribución definitiva**, **mantenimiento a largo plazo** y **cierre estratégico**. La versión, su nombre y la publicación definitiva quedan sujetos a autorización específica del propietario. [Política de entregas](../RELEASE_POLICY.md)
+El cierre requiere que el mismo candidato en Windows y Linux supere los seis umbrales, la suite obligatoria y el Quality Gate 12. También requiere los cinco dictámenes favorables, la validación del candidato por el propietario y una publicación estable aprobada y verificada. El canal Preview admite candidatos `3.0.0-rc.N` después de aprobar el Quality Gate. La 2.0.0 conserva su condición de LTS. [Política de entregas](../RELEASE_POLICY.md)

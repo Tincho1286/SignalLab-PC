@@ -1,0 +1,55 @@
+# Línea base de Fase 12
+
+La revisión inicial de `main` es `70888ab1287fad9933d071562357310f7c82e344`. El candidato calificado de Fase 11 fue `fc82e6404cb778bd4eaca04dea4cb3571b52d995` (2.9.10 Preview). El diff entre ambos contiene únicamente documentación y evidencias. La distribución pública de mantenimiento parte de `v2.0.0`. [Candidato de Fase 11](../phase_11/QUALIFICATION_2.9.10.md) · [Matriz del candidato](https://github.com/Tincho1286/SignalLab-PC/actions/runs/48996138054)
+
+## Datos observados
+
+| Métrica de 2.9.10 Preview | Windows 2022 | Ubuntu 22.04 |
+| --- | ---: | ---: |
+| Pruebas integrales aprobadas | 2.481 | 2.481 |
+| Líneas globales cubiertas | 87.647 / 95.274 (91,99 %) | 87.621 / 95.274 (91,97 %) |
+| Ramas globales cubiertas | 27.586 / 33.868 (81,45 %) | 27.583 / 33.868 (81,44 %) |
+| Líneas adicionales para 99 % con este denominador | 6.675 | 6.701 |
+| Ramas adicionales para 99 % con este denominador | 5.944 | 5.947 |
+| Funciones cubiertas | Sin medición | Sin medición |
+
+Las diferencias de cobertura de plataforma se conservan. Para cuantificar las brechas, el número mínimo de unidades cubiertas se calcula redondeando hacia arriba el 99 % del denominador. Las cifras anteriores son históricas y deben actualizarse cuando cambie el código productivo. [Cobertura por plataforma](../phase_11/evidence/2.9.10/quality-gate-11.json) · [Conteos y artefactos](../phase_11/evidence/2.9.10/verified-build.json)
+
+El árbol inicial contiene 671 módulos Python bajo `signallab_pc/`, 239 archivos Python bajo `tests/` y 69 archivos JSON bajo `signallab_pc/assets/library/`. El inventario por función, herramienta, variante y guía requiere enumerar sus registros y puntos de entrada. Los conteos de archivos sirven para comprobar el alcance del inventario.
+
+```powershell
+git diff --name-only fc82e640..70888ab1
+(git ls-files 'signallab_pc/*.py' | Measure-Object).Count
+(git ls-files 'tests/*.py' | Measure-Object).Count
+(git ls-files 'signallab_pc/assets/library/*.json' | Measure-Object).Count
+python -B -X utf8 tools/check_engineering_baseline.py --output work/baseline-12
+```
+
+La última instrucción genera evidencia nueva sobre un checkout limpio con el Python fijado por el proyecto. La medición inicial usa `tools/engineering.coveragerc` con ramas, procesos hijos y el directorio `signallab_pc` como origen. La calificación final requiere además una medición reproducible de entrada a funciones y un inventario crítico completo.
+
+## Matriz inicial de consolidación
+
+| Componente | Evidencia de partida y dependencia | Riesgo a comprobar | Evidencia para aceptación |
+| --- | --- | --- | --- |
+| Arquitectura y contratos (WP01) | Aplicaciones DFT y DSP, contratos de ejecución, procedencia y CLI | Diferencias de validación, resultados y cancelación entre interfaces | Contratos inventariados y pruebas de equivalencia con la misma operación y entradas |
+| Motores científicos (WP02) | Oráculos acumulativos de Fourier, muestreo, LTI, RF, comunicaciones, numérico y experimental | Signo, normalización, fase, unidades, ROC y límites singulares | Pruebas independientes por convención, caso límite y familia, con errores cuantificados |
+| Álgebra y CAS (WP03) | Regresiones de transformadas, series y transferencia de resultados | Dominios, límites, representaciones, equivalencias, aproximaciones y reuso | Expresiones evaluadas dentro del dominio y conservación de condiciones al reutilizarlas |
+| Medición y regresión (WP04) | Suite integral y evidencia histórica de líneas y ramas | Funciones sin medir y diferencia entre plataformas | Denominadores trazables, seis métricas al 99 % y suite obligatoria completa por plataforma |
+| Herramientas y figuras (WP05) | Contratos de 2.9.10 y acciones de representación ya compartidas en varias familias | Controles duplicados o en ubicaciones diferentes, desbordes y variantes inaccesibles | Inventario por herramienta y operación, recorridos observables y controles comunes |
+| Integración (WP06) | Biblioteca de resultados, reuso entre herramientas, CAS, Flujos y proyectos | Pérdida de reloj, tipo de datos, condiciones, metadatos o procedencia | Pruebas de ida y vuelta con proyectos reales y resultados comparables |
+| Flujos, SDR e instrumentación (WP07) | Flujos finitos y en vivo, perfiles virtuales e instrumentos simulados | Saturación, reconexión, cancelación y pérdida no informada | Perfiles y pruebas reproducibles; informes físicos independientes por equipo |
+| Rendimiento (WP08) | Perfiles de navegación, álgebra y flujo de Fase 11 | Costos ocultos de importadores, datos largos y operaciones nativas | Comparación homogénea de CPU, memoria, latencia, carga prolongada y recuperación |
+| Seguridad y mantenimiento (WP09) | Bloqueos de dependencias, SBOM y decisiones previas sobre MAT | Desactualización y exposición a archivos externos o dependencias nativas | Versiones efectivas por artefacto, avisos reconciliados y disposición trazable de riesgos |
+| Biblioteca (WP10) | Guías, entradas y ejemplos almacenados en JSON | Explicaciones incompletas, rutas o etiquetas que ya cambiaron | Inventario y revisión editorial con controles, imágenes y ejemplos ejecutables |
+| Experiencia pública (WP11–WP16) | README actual, historial y sitio documental | Documentos dispersos, enlaces rotos, capturas obsoletas y pasos incompletos | README ES/EN, manuales, portal indexado, diagramas fieles y ejemplos reproducibles |
+| Datos (WP17) | JSON, proyectos, archivos científicos y proyectos de fases anteriores | Pérdida de datos, reversibilidad, atomicidad y compatibilidad con LTS | Corpus histórico y pruebas de recuperación, migración e intercambio |
+| Distribución (WP18) | Instaladores y portables 2.9.10, canales separados y origen firmado | Actualización entre líneas, integridad y procedencia del candidato | Ensayos aislados desde versiones soportadas con checksums y manifiestos del SHA acreditado |
+| Calificación y cierre (WP19–WP23) | Gates acumulativos hasta Fase 11 | Aprobación con evidencia incompleta o publicación fuera del canal | Quality Gate 12, cinco dictámenes, RC, aceptación, autorización y verificación de la estable |
+
+## Primer lote de interfaz
+
+La figura ofrecía dos vías de configuración. Algunos selectores se incorporaban a la barra de Matplotlib o al formulario de opciones. Otros actualizaban el menú del encabezado. Ahora cada selector de representación comparte su modelo con el botón del encabezado. El mismo botón se usa en el monitor de Flujos y en la vista previa de señales. La escala vertical manual y las acciones de edición del gráfico conservan sus controles.
+
+El normalizador del escritorio aplicaba ajuste de línea al rótulo «Coordenadas del plano». Ahora se trata como rótulo de parámetro y conserva su ancho de una línea, con el selector en el espacio restante.
+
+La primera verificación local en Windows ejecutó 51 pruebas focalizadas con Qt offscreen. Incluyó cambios de representación en LTI, polos y ceros, DFT, FIR, espectrograma y SDR, controles en el monitor en vivo y regresiones de inspección y RF. La validación integral de Fase 12 permanece pendiente.

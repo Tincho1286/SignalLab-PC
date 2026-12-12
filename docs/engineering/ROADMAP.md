@@ -148,23 +148,11 @@ Los paquetes cubren auditoría y línea base, organización de menús, legibilid
 
 ## Fase 12 · Consolidación y calificación definitiva
 
-**Estado.** Fase planificada con versión por definir. Recibe el mandato completo de la anterior Fase 11 y parte del producto resultante de 2.9.x. [Plan de Fase 12](phase_12/README.md)
+**Estado.** En ejecución en `main` con objetivo 3.0.0 Stable. La línea base es el producto integrado de 2.9.10 Preview tras el cierre de la Fase 11. [Plan de Fase 12](phase_12/README.md)
 
 Aplica el enfoque de Fase 02C a toda la plataforma. Su alcance se limita a consolidar, optimizar y calificar las capacidades ya desarrolladas para mantenimiento a largo plazo. Cada fase anterior sigue siendo responsable de resolver la deuda que le corresponda o elevar una excepción explícita.
 
-| Paquete | Alcance |
-| --- | --- |
-| WP-00 | Integral Audit & Baseline |
-| WP-01 | Architectural Consolidation |
-| WP-02 | Scientific & Mathematical Qualification |
-| WP-03 | Coverage & Testing Hardening |
-| WP-04 | Performance & Resource Optimization |
-| WP-05 | Security & Dependency Hardening |
-| WP-06 | Workbench & UX Consolidation |
-| WP-07 | Storage & Interoperability Qualification |
-| WP-08 | Documentation & Maintainability |
-| WP-09 | Distribution & Release Qualification |
-| WP-10 | Final Quality Gate & Project Closeout |
+Los paquetes WP00–WP23 conectan el inventario y la calificación de la plataforma con la renovación documental, la distribución, la validación del candidato y el cierre del roadmap. [Paquetes de trabajo](phase_12/README.md#paquetes-de-trabajo-y-dependencias)
 
 | Métrica | Umbral mínimo |
 | --- | ---: |
@@ -173,9 +161,10 @@ Aplica el enfoque de Fase 02C a toda la plataforma. Su alcance se limita a conso
 | Funciones globales | 99 % |
 | Líneas de componentes críticos | 99 % |
 | Ramas de componentes críticos | 99 % |
+| Funciones de componentes críticos | 99 % |
 
 Antes de medir, fijar el universo de código, inventario de funciones, denominadores, exclusiones justificadas y reconciliación entre plataformas. Medir entradas que ejecuten cada función instrumentada. Conservar pruebas con resultados observables, oráculos y casos de error. [Protocolo de calificación](VALIDATION_MATRIX.md#calificación-de-fase-12)
 
 La calificación reúne arquitectura, matemática, pruebas unitarias, integración, end-to-end, propiedades, diferenciales, mutación cuando corresponda, fuzz seguro y estrés prolongado. También verifica seguridad, rendimiento, recursos, compatibilidad, integridad, recuperación, interoperabilidad, empaquetado, distribución, documentación y mantenimiento.
 
-El cierre emite cinco dictámenes independientes sobre calificación técnica, calificación científica, distribución definitiva, mantenimiento a largo plazo y cierre estratégico. El nombre y la numeración de esa versión requieren autorización específica.
+El cierre exige cinco dictámenes independientes y favorables en técnica, ciencia, distribución, documentación y estrategia. La publicación de 3.0.0 Stable requiere la aceptación expresa del candidato por el propietario y su autorización de publicación.
