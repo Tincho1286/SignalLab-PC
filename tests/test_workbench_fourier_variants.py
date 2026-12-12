@@ -123,6 +123,23 @@ class FourierVariantContracts(DesktopSessionFixture):
                 self.assertIn('Valores evaluados',panel.report.toPlainText())
                 self.assertEqual(panel.output.views.currentIndex(),panel.output.table_index)
                 np.testing.assert_allclose(panel.output.result.values,expected,atol=1e-9)
+                direction.activate_choice(1)
+                self.assertEqual(method.currentText(),'Numérico')
+                if kind=='z':
+                    panel.start.setText('0')
+                    panel.count.setText('3')
+                    inverse=np.array([1.,.5,.25])
+                else:
+                    panel.numeric_stop.setText('1')
+                    panel.numeric_count.setText('3')
+                    inverse=np.exp(-np.linspace(.1,1,3))
+                window.calculate_active()
+                self.wait_for_calculation(window)
+                np.testing.assert_allclose(panel.output.result.values,inverse,atol=1e-8)
+                selector=window.variant_strip
+                selector.prepare_short_menu()
+                self.assertEqual([action.text() for action in selector.short_choice.menu().actions()],
+                                 ['Dirección','Método'])
 
     def test_forced_numeric_dtft_inverse_publishes_a_signal_without_a_formula(self):
         window=self.window()

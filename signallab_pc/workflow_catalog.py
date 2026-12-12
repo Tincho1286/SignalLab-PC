@@ -66,6 +66,10 @@ PRESENTATION={
     },
  },
 
+ 'Transformada de Laplace':{'legacy_variants':{('transform_numeric','laplace')},
+                          'searchable_legacy_variants':{('transform_numeric','laplace')}},
+ 'Transformada Z':{'legacy_variants':{('transform_numeric','z')},
+                  'searchable_legacy_variants':{('transform_numeric','z')}},
  'Transformada de Fourier':{
     'legacy_variants':{('course_tools','fft')},
     'model_tags':{'DTFT':'rad/muestra secuencia espectro periódico continuo','DFT / FFT':'rad/muestra coeficientes bins registro finito','Fourier continua':'rad/s tiempo segundos'},

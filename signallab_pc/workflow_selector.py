@@ -271,7 +271,8 @@ class WorkflowSelector(QWidget):
     def prepare_short_menu(self):
         menu = self.short_choice.menu()
         menu.clear()
-        for key, _ in self.variants():
+        variants=self.variants()
+        for key, _ in variants if len(variants)>1 else ():
             action = menu.addAction(variant_title(self.entry,key))
             action.setData(key)
             action.setCheckable(True)
