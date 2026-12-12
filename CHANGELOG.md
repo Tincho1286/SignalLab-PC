@@ -8,7 +8,7 @@ La versión LTS es la [2.0.0](https://github.com/Tincho1286/SignalLab-PC/release
 - **Registros numéricos.** Las series de Fourier reúnen todos los coeficientes calculados en una pestaña de la herramienta. Las transformadas con salida numérica enlazan el informe con su registro completo.
 - **Álgebra.** Z, Fourier, Laplace, las series y otras herramientas comparten la expansión exacta de productos y potencias trigonométricas e hiperbólicas cuando sus tablas pueden resolverlos. Se preservan el soporte, las regiones de convergencia y los espectros de líneas.
 
-[Novedades](docs/releases/v2.9.9.md)
+[Novedades](docs/releases/v2.9.9.md) · [Descargas](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.9.9)
 
 ## 2.9.8 · Preview
 

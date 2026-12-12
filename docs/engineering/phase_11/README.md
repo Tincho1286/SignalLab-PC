@@ -1,6 +1,6 @@
 # Fase 11 · Scientific Usability & Performance
 
-**Última entrega** · [2.9.8 Preview](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.9.8). [Calificación](QUALIFICATION_2.9.8.md) · [Notas](../../releases/v2.9.8.md) · [Evidencia de Biblioteca](library_redesign/VALIDATION_2.9.6.md).
+**Última entrega** · [2.9.9 Preview](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.9.9). [Calificación](QUALIFICATION_2.9.9.md) · [Notas](../../releases/v2.9.9.md) · [Evidencia de Biblioteca](library_redesign/VALIDATION_2.9.6.md).
 
 **Cambios de 2.9.5.** Recepción Pluto de mayor caudal, lectura del espectro con promedio opcional y menor costo de arranque y repintado. [Notas](../../releases/v2.9.5.md).
 
