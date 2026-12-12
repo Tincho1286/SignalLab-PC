@@ -17,10 +17,10 @@ def sha256(path):
 def validate_publication_files(tag, target, channel, paths, gate):
     """Bind the approved commit, checksums and candidate receipts before mutation."""
     from signallab_pc.release_policy import publication_version
-    from signallab_pc.update_manifest import FILENAMES
+    from signallab_pc.update_manifest import FILENAMES, FINAL_3_0
 
     if not isinstance(tag, str) or not tag.startswith('v'):
-        raise ValueError('La etiqueta debe comenzar con v y contener la versión numérica.')
+        raise ValueError('La etiqueta debe comenzar con v y contener la versión.')
     version = tag[1:]
     version_numbers = publication_version(version, channel)
     if not re.fullmatch(r'[0-9a-f]{40}', target):
@@ -28,10 +28,10 @@ def validate_publication_files(tag, target, channel, paths, gate):
     if not isinstance(gate, dict) or gate.get('commit') != target or gate.get('automated_passed') is not True:
         raise ValueError('La evidencia del Quality Gate debe aprobar el SHA de la publicación.')
     phase_by_family = {(2, 3): '05', (2, 4): '06', (2, 5): '07', (2, 6): '08', (2, 7): '09', (2, 8): '10', (2, 9): '11'}
-    required_phase = phase_by_family.get(version_numbers[:2])
+    required_phase = '12' if version_numbers == FINAL_3_0 else phase_by_family.get(version_numbers[:2])
     if required_phase is not None and (gate.get('phase') != required_phase or gate.get('version') != version):
         raise ValueError(f'La versión Preview {version} requiere su Quality Gate de Fase {required_phase}.')
-    if required_phase is None and gate.get('phase') in phase_by_family.values():
+    if required_phase is None and gate.get('phase') in {*phase_by_family.values(),'12'}:
         raise ValueError('El Quality Gate corresponde a otra familia de versiones Preview.')
     platforms = gate.get('platforms', {})
     runners = {'windows': 'windows-2022', 'linux': 'ubuntu-22.04'}
@@ -85,7 +85,7 @@ def validate_publication_files(tag, target, channel, paths, gate):
         raise ValueError('Los dos empaquetados deben corresponder a las mismas fuentes.')
 
 
-def require_publication_checkout(root, target, channel, lts_base):
+def require_publication_checkout(root, target, channel, lts_base, *, version=None):
     def git(*arguments):
         return subprocess.check_output(['git', *arguments], cwd=root, text=True).strip()
 
@@ -93,9 +93,12 @@ def require_publication_checkout(root, target, channel, lts_base):
         raise ValueError('La publicación requiere un checkout limpio en el SHA aprobado.')
     arguments = ['git', 'merge-base', '--is-ancestor']
     if channel == 'preview':
-        remote = git('ls-remote', 'origin', 'refs/heads/develop').split()
+        from signallab_pc.release_policy import preview_branch
+
+        branch = preview_branch(version) if version is not None else 'develop'
+        remote = git('ls-remote', 'origin', f'refs/heads/{branch}').split()
         if not remote or subprocess.run([*arguments, target, remote[0]], cwd=root).returncode:
-            raise ValueError('El SHA de la preliminar debe formar parte de develop en GitHub.')
+            raise ValueError(f'El SHA de la preliminar debe formar parte de {branch} en GitHub.')
     else:
         if git('rev-parse', '--abbrev-ref', 'HEAD') != 'HEAD' or not lts_base:
             raise ValueError('Prepará el mantenimiento desde la última etiqueta LTS en un checkout desacoplado.')
@@ -232,7 +235,7 @@ class GitHub:
             manifests=[path for path in paths if path.name=='SignalLab-updates.json']
             if len(manifests)!=1:raise ValueError('La entrega instalable necesita su manifiesto firmado de actualización.')
             manifest=verify_manifest(manifests[0].read_bytes(),expected_channel=channel)
-            if tag!='v'+manifest.version:raise ValueError('La etiqueta debe coincidir con la versión numérica firmada.')
+            if tag!='v'+manifest.version:raise ValueError('La etiqueta debe coincidir con la versión firmada.')
             from signallab_pc.update_manifest import FILENAMES
             if set(manifest.assets) != set(FILENAMES):
                 raise ValueError('El manifiesto firmado debe contener los instaladores de ambos sistemas.')
@@ -241,7 +244,8 @@ class GitHub:
                 if len(matches)!=1 or matches[0].stat().st_size!=asset.size or sha256(matches[0])!=asset.sha256:
                     raise ValueError('Falta un instalador o no coincide con el manifiesto firmado: '+asset.name)
         validate_publication_files(tag,target,channel,paths,gate)
-        require_publication_checkout(ROOT,target,channel,lts_base)
+        checkout_options = {'version':tag[1:]} if prerelease and tag.startswith('v3.0.0-rc.') else {}
+        require_publication_checkout(ROOT,target,channel,lts_base,**checkout_options)
         self.require_repository(allow_public);base='/repos/'+self.repository
         if not prerelease:
             from signallab_pc.release_policy import publication_version

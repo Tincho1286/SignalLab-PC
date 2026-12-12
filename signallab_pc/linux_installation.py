@@ -7,7 +7,7 @@ import shutil
 import tempfile
 import uuid
 from .installations import MARKER, receipt, read_receipt
-from .update_manifest import UpdateError, version_tuple
+from .update_manifest import UpdateError, version_order, version_tuple
 from .update_download import file_hash
 
 
@@ -124,7 +124,7 @@ def install(source, root, version, *, home=None, data_home=None, activate=None):
     old = None
     if (root / 'current').is_symlink():
         old = (root / 'current').resolve(); row = _managed_version(old, root)
-        if version_tuple(version) < version_tuple(row['version']):
+        if version_order(version) < version_order(row['version']):
             raise UpdateError('No se permite instalar una versión anterior sobre la actual.')
     elif (root / 'current').exists():
         raise UpdateError('La ruta activa no es un enlace administrado.')

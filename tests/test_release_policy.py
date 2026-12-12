@@ -70,6 +70,51 @@ class ReleasePolicyTests(unittest.TestCase):
             with self.subTest(version=version, channel=channel), self.assertRaises(ValueError):
                 publication_version(version, channel)
 
+    def test_phase12_requires_main_and_a_quality_gate_for_the_exact_rc(self):
+        version = '3.0.0-rc.2'
+        validate('preview','refs/heads/main',CANDIDATE,CANDIDATE,version,'preview')
+        with self.assertRaisesRegex(ValueError,'main'):
+            validate('preview','refs/heads/develop',CANDIDATE,CANDIDATE,version,'preview')
+        for name, channel in ((version,'stable'),('3.0.0','preview'),('3.0.0','stable'),
+                              ('3.0.0-rc.0','preview'),('3.0.1-rc.1','preview')):
+            with self.subTest(version=name,channel=channel), self.assertRaises(ValueError):
+                publication_version(name,channel)
+        remote = 'ef'*20
+        with (patch('tools.github_release.subprocess.check_output',side_effect=['',CANDIDATE,remote+' refs/heads/main']) as git,
+              patch('tools.github_release.subprocess.run',return_value=Mock(returncode=0)) as check):
+            require_publication_checkout(Path('.'),CANDIDATE,'preview',None,version=version)
+            self.assertEqual(git.call_args.args[0][-1],'refs/heads/main')
+            self.assertEqual(check.call_args.args[0][-2:],[CANDIDATE,remote])
+        with TemporaryDirectory() as directory:
+            folder = Path(directory)
+            files = self.files(folder,version,'preview')
+            gate = self.gate(folder) | {'phase':'12','version':version}
+            with self.assertRaisesRegex(ValueError,'Fase 12'):
+                validate_publication_files('v'+version,CANDIDATE,'preview',files,gate | {'version':'3.0.0-rc.1'})
+            validate_publication_files('v'+version,CANDIDATE,'preview',files,gate)
+
+    def test_windows_resource_preserves_rc_order_at_installation(self):
+        from signallab_pc.update_manifest import native_file_version
+        from tools.windows_version import version_metadata
+
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            package = root/'signallab_pc'
+            package.mkdir()
+            with patch('tools.windows_version.ROOT',root):
+                init = package/'__init__.py'
+                for text, expected, flag in (('2.9.10','2.9.10.0','0x0'),
+                                             ('3.0.0-rc.2','3.0.0.2','0x2'),
+                                             ('3.0.0-rc.10','3.0.0.10','0x2'),
+                                             ('3.0.0','3.0.0.65535','0x0')):
+                    init.write_text(f'__version__ = {text!r}\n',encoding='utf-8')
+                    resource, details = version_metadata()
+                    self.assertEqual(details['version'],text)
+                    self.assertEqual(details['file_version'],expected)
+                    self.assertIn('flags='+flag,resource)
+        self.assertLess(native_file_version('3.0.0-rc.2'),native_file_version('3.0.0-rc.10'))
+        self.assertLess(native_file_version('3.0.0-rc.65534'),native_file_version('3.0.0'))
+
     def test_stable_transport_rejects_previews_and_wrong_family_even_with_valid_signature(self):
         for version, channel in (('2.1.0', 'preview'), ('2.1.0', 'stable')):
             raw = self.manifest(version, channel)

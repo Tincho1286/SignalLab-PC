@@ -15,7 +15,7 @@ from distribution_receipt import verify_receipt, source_fingerprint
 from signallab_pc import __version__
 from signallab_pc.installations import MARKER, receipt
 from signallab_pc.update_download import file_hash
-from signallab_pc.update_manifest import version_tuple
+from signallab_pc.update_manifest import native_file_version, version_tuple
 
 
 def extract_linux(archive, destination):
@@ -51,7 +51,8 @@ def windows(binary, compiler, output, folder, *, sdr=None, prepared_sdr=None):
     if sdr is not None:
         sdr.update(stage_sdr(folder,prepared_sdr))
     (folder / MARKER).write_text(json.dumps(receipt(__version__, 'windows-x86_64', 'windows-user-v1')), encoding='utf-8')
-    subprocess.run([str(compiler), '/DAppVersion=' + __version__, '/DPayloadDir=' + str(folder),
+    file_version = '.'.join(map(str,native_file_version(__version__)))
+    subprocess.run([str(compiler), '/DAppVersion=' + __version__, '/DAppFileVersion=' + file_version, '/DPayloadDir=' + str(folder),
                     '/DOutputDir=' + str(output), str(ROOT / 'packaging/windows-installer.iss')], check=True)
     return output / f'SignalLab-PC-{__version__}-setup.exe'
 

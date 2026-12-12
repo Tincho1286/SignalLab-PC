@@ -1,6 +1,9 @@
 #ifndef AppVersion
   #error AppVersion is required
 #endif
+#ifndef AppFileVersion
+  #define AppFileVersion AppVersion + ".0"
+#endif
 #ifndef PayloadDir
   #error PayloadDir is required
 #endif
@@ -15,7 +18,7 @@
 AppId={#InstallerAppId}
 AppName=SignalLab PC
 AppVersion={#AppVersion}
-VersionInfoVersion={#AppVersion}.0
+VersionInfoVersion={#AppFileVersion}
 SetupMutex=Local\SignalLabPC.Setup.91B68A45917044B7B40BA171BDE5938D
 AppPublisher=SignalLab PC
 AppPublisherURL=https://github.com/Tincho1286/SignalLab-PC

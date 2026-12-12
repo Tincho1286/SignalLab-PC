@@ -7,6 +7,8 @@ import subprocess
 import sys
 import tempfile
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from signallab_pc.update_manifest import version_tuple
 
 
 def main():
@@ -27,7 +29,7 @@ def main():
         subprocess.run([str(binary), '--self-check', str(check)], env=env, check=True, timeout=180)
         proof = json.loads(check.read_text()); assert proof['ok'] and proof['frozen'] and all(proof['checks'].values())
         assert proof['checks']['packaged_update_verification']
-        if tuple(map(int,proof['version'].split('.'))) >= (2,8,1):
+        if version_tuple(proof['version']) >= (2,8,1):
             assert proof['checks']['packaged_sdr_runtime']
         subprocess.run(command, env=env, check=True, timeout=180)
         assert settings.read_text() == '{"theme":"keep"}'

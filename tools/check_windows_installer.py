@@ -8,6 +8,8 @@ import sys
 import tempfile
 import uuid
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from signallab_pc.update_manifest import version_tuple
 
 
 def main():
@@ -50,7 +52,7 @@ def main():
         subprocess.run([str(real / 'SignalLab-PC.exe'), '--self-check', str(packaged)], check=True, timeout=180)
         proof = json.loads(packaged.read_text()); assert proof['ok'] and proof['frozen'] and all(proof['checks'].values())
         assert proof['checks']['packaged_update_verification']
-        if tuple(map(int,proof['version'].split('.'))) >= (2,8,1):
+        if version_tuple(proof['version']) >= (2,8,1):
             assert proof['checks']['packaged_sdr_runtime']
         before = (real / 'SignalLab-PC.exe').read_bytes()
         older = subprocess.run([str(args.iscc), '/DAppVersion=0.0.1', '/DPayloadDir=' + str(payload),

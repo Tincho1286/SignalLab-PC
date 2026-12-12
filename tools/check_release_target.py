@@ -10,7 +10,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from signallab_pc.release_policy import publication_version
+from signallab_pc.release_policy import preview_branch, publication_version
 
 
 def validate(channel, reference, candidate, actual, version, source_channel):
@@ -19,20 +19,23 @@ def validate(channel, reference, candidate, actual, version, source_channel):
         raise ValueError('El SHA solicitado debe identificar un commit exacto.')
     if source_channel != channel:
         raise ValueError('El canal seleccionado debe coincidir con el código del candidato.')
-    if channel == 'preview' and reference != 'refs/heads/develop':
-        raise ValueError('La construcción Preview se ejecuta en develop.')
+    if channel == 'preview':
+        branch = preview_branch(version)
+        if reference != f'refs/heads/{branch}':
+            raise ValueError(f'La construcción de {version} Preview se ejecuta en {branch}.')
     if channel == 'stable' and reference not in ('refs/heads/main', f'refs/tags/v{version}'):
         raise ValueError('El paquete Stable/LTS necesita main con código LTS o su etiqueta exacta.')
 
 
-def validate_history(channel, candidate, tip):
+def validate_history(channel, candidate, tip, *, reference='refs/heads/develop'):
     if not all(isinstance(sha, str) and re.fullmatch(r'[0-9a-f]{40}', sha) for sha in (candidate, tip)):
         raise ValueError('La ejecución debe identificar los SHA completos del candidato y de la referencia.')
     if channel == 'stable':
         if candidate != tip:
             raise ValueError('Stable/LTS se construye desde el SHA exacto de la referencia seleccionada.')
     elif subprocess.run(['git', 'merge-base', '--is-ancestor', candidate, tip], cwd=ROOT).returncode:
-        raise ValueError('El candidato Preview debe pertenecer al historial de develop.')
+        branch = reference.rsplit('/',1)[-1]
+        raise ValueError(f'El candidato Preview debe pertenecer al historial de {branch}.')
 
 
 def revision_metadata(source):
@@ -58,7 +61,7 @@ def main():
     tip = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
     if tip != args.ref_tip:
         raise ValueError('La comprobación requiere el checkout de la referencia seleccionada.')
-    validate_history(args.channel, args.candidate, args.ref_tip)
+    validate_history(args.channel, args.candidate, args.ref_tip, reference=args.ref)
     actual = subprocess.check_output(['git', 'rev-parse', args.candidate+'^{commit}'], cwd=ROOT, text=True).strip()
     source = subprocess.check_output(['git', 'show', actual+':signallab_pc/__init__.py'], cwd=ROOT, encoding='utf-8')
     version, channel = revision_metadata(source)

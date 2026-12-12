@@ -48,6 +48,24 @@ class PreviewContracts(unittest.TestCase):
         with self.assertRaises(UpdateError):verify_manifest(raw,key=self.public,now=self.now)
         with self.assertRaises(UpdateError):verify_manifest(raw,key=self.public,now=self.now,expected_channel='preview',expected_version='2.0.4')
 
+    def test_phase12_rcs_are_ordered_numerically_and_only_in_preview(self):
+        second = self.preview('3.0.0-rc.2')
+        tenth = self.preview('3.0.0-rc.10')
+        previous = self.preview('2.9.10')
+        final_with_wrong_channel = self.preview('3.0.0')
+        # An old page can report the newer RC, and an unauthorized final preview must not hide it.
+        pages = {page_url(1): [second, previous, *([{}] * (PER_PAGE-2))],
+                 page_url(2): [final_with_wrong_channel, tenth]}
+        selected = self.query(pages,target='windows-x86_64')
+        self.assertEqual(selected.version,'3.0.0-rc.10')
+        self.assertTrue(selected.newer_than('3.0.0-rc.9'))
+        self.assertFalse(selected.newer_than('3.0.0'))
+        with self.assertRaisesRegex(UpdateError,'Preview'):
+            verify_manifest(self.envelope('3.0.0-rc.10','stable'),key=self.public,now=self.now)
+        stable = fetch_release(opener=lambda url:Wire(self.manifests[url],url),
+                               key=self.public,now=self.now)
+        self.assertEqual((stable.channel,stable.version),('stable','2.0.0'))
+
     def test_missing_invalid_and_incompatible_previews_leave_verified_choices(self):
         unsigned=self.preview('2.0.8',signed=False);wrong=self.preview('2.0.7');windows=self.preview('2.0.6',targets=['windows-x86_64']);good=self.preview('2.0.5')
         self.manifests[f'https://github.com/{REPOSITORY}/releases/download/v2.0.7/SignalLab-updates.json']=b'unsigned'

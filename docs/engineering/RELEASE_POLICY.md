@@ -35,12 +35,19 @@ Las pruebas funcionales automatizadas de interfaz permanecen en ambas plataforma
 
 Calificar la Preview con el workflow de la familia sobre el candidato exacto. Un fallo de infraestructura se reintenta en el trabajo fallido del mismo SHA cuando el entorno lo permite. Un cambio de código requiere un nuevo candidato. Las correcciones reciben números incrementales de la familia, por ejemplo 2.4.1 y 2.4.2 en Fase 06. Las publicaciones previas conservan su etiqueta y sus artefactos. [Guía de distribución](../development/releases.md)
 
+## Candidatos de Fase 12
+
+La Fase 12 se desarrolla directamente en `main`. Cada candidato `3.0.0-rc.N` usa un SHA limpio alcanzable desde esa rama y requiere el Quality Gate 12 para su versión y revisión exactas. La publicación del RC se prepara en Preview, con su etiqueta nueva, el manifiesto de ese canal y comprobantes de construcción de ambos sistemas. Los candidatos usan orden numérico dentro de la familia. Por ejemplo, `rc.10` es posterior a `rc.2`. [Plan de Fase 12](phase_12/README.md)
+
+La versión final 3.0.0 requiere aceptación funcional y autorización explícita del propietario. El código, los binarios y el manifiesto de la edición final se califican juntos después de fijar su versión y canal. El soporte para candidatos no habilita la publicación estable.
+
 ## Stable/LTS y Preview
 
 | Canal | Versiones | Fuente | Actualizador |
 | --- | --- | --- | --- |
 | Stable/LTS | Familia `2.0.x` | Última etiqueta LTS y mantenimiento en checkout desacoplado | Predeterminado, con manifiesto firmado `stable`. |
-| Preview | Familias desde `2.1.x` | SHA limpio alcanzable desde `develop` con calificación aprobada | Activación explícita y manifiesto firmado `preview`. |
+| Preview de fases 03–11 | Serie 2 desde `2.1.0` | SHA limpio alcanzable desde `develop` con calificación aprobada | Activación explícita y manifiesto firmado `preview`. |
+| Preview de Fase 12 | Candidatos `3.0.0-rc.N` | SHA limpio alcanzable desde `main` con Quality Gate 12 | Activación explícita y manifiesto firmado `preview`. |
 
 `v2.0.0` es la base LTS y la entrega estable vigente. Mantener inmutables sus etiquetas, código fuente y artefactos, y los de cada actualización. La integración en `main` cambia el código aprobado de esa rama. El canal LTS se rige por sus propias etiquetas, publicaciones y manifiesto.
 

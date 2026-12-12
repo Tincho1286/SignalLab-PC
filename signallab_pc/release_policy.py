@@ -6,14 +6,23 @@ PREVIEW_MINIMUM = (2, 1, 0)
 
 
 def publication_version(version, channel):
-    from .update_manifest import version_tuple
-    numeric = version_tuple(version)
+    from .update_manifest import FINAL_3_0, FINAL_RANK, version_order
+
+    order = version_order(version)
+    numeric = order[:3]
+    candidate = numeric == FINAL_3_0 and order[3] < FINAL_RANK
     if channel == 'stable':
         if numeric[:2] != LTS_FAMILY:
             raise ValueError('El canal estable está reservado para el mantenimiento LTS 2.0.x.')
     elif channel == 'preview':
-        if numeric < PREVIEW_MINIMUM:
-            raise ValueError('Las preliminares de Engineering usan versiones 2.1.0 o superiores.')
+        if not candidate and (numeric[0] != 2 or numeric < PREVIEW_MINIMUM):
+            raise ValueError('Preview admite entregas desde 2.1.0 de la serie 2 y candidatos 3.0.0-rc.N.')
     else:
         raise ValueError('Seleccioná el canal stable o preview.')
     return numeric
+
+
+def preview_branch(version):
+    from .update_manifest import FINAL_3_0
+
+    return 'main' if publication_version(version,'preview') == FINAL_3_0 else 'develop'
