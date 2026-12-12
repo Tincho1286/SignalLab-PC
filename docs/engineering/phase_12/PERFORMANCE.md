@@ -19,6 +19,30 @@ El JSON pasó de 50,63 a 20,63 MiB en ese perfil. El binario conservó 8,00 MiB 
 
 La lectura de 2.9.10 abrió también un JSON guardado con el escritor de Fase 12 y recuperó la misma ejecución de Flujos y la misma hoja CAS. La suite comprobó una exportación con múltiples bloques, ceros con signo, una componente subnormal y dependencias preservadas. También interrumpió una escritura con muestras ya volcadas al temporal y verificó que el destino anterior se mantuviera legible. Pasaron 58 pruebas focalizadas de sesiones, archivos, CAS y Flujos.
 
+## Arranque, navegación y Biblioteca
+
+El perfil de la primera apertura de Biblioteca identificó la normalización de texto de búsqueda como el costo principal. El índice normaliza títulos, términos y cuerpos de 871 artículos. La búsqueda conserva la misma normalización Unicode y omite la comprobación individual de caracteres combinantes en los tramos ASCII. Al pasar de una búsqueda a un artículo específico, el selector cambia el tipo y borra el filtro en una sola actualización. El escritorio dibuja únicamente el artículo solicitado.
+
+Las vistas previas de fórmulas ahora calculan y dibujan el contenido cuando están visibles. La prueba cambia de la entrada por lista a la entrada por fórmula y verifica la primera presentación. También edita la fórmula con la vista desactivada y verifica que se dibuje la nueva expresión una sola vez al reactivarla.
+
+Se midieron tres procesos nuevos por revisión, alternando el candidato de Fase 11, el punto anterior a la corrección y el nuevo código. Se usó el mismo equipo con Windows 11, Python 3.14.10, Qt offscreen y una ventana efectiva de 1.462 × 850. El tiempo de arranque en frío se mide desde el inicio del perfil, antes de importar Qt, hasta que la ventana procesa sus primeros eventos. El perfil comprueba que al iniciar se haya creado únicamente el catálogo de herramientas. [Muestras y huellas](evidence/desktop-performance.json)
+
+| Operación | Fase 11 | Antes de la corrección | Fase 12 |
+| --- | ---: | ---: | ---: |
+| Arranque en frío | 6.903 ms | 6.491 ms | 5.950 ms |
+| Construcción de la ventana después de importar el escritorio | 1.212 ms | 1.279 ms | 902 ms |
+| Primera apertura de DFT | 950 ms | 934 ms | 788 ms |
+| Reapertura de DFT | 19,45 ms | 16,51 ms | 19,88 ms |
+| Primera apertura de Biblioteca | 555 ms | 547 ms | 335 ms |
+| Salto de búsqueda a una guía | 95,33 ms | 78,34 ms | 68,22 ms |
+| Búsqueda de referencia | 17,72 ms | 16,01 ms | 21,49 ms |
+
+La apertura de Biblioteca fue más rápida en las tres repeticiones frente a las dos referencias. La búsqueda de referencia conservó su resultado y fue más lenta en este perfil. Los tiempos de arranque y de primera apertura de DFT variaron entre corridas. El pico de memoria residente al arrancar estuvo alrededor de 297 MiB en las tres revisiones.
+
+El recorrido completo a 1.546 × 850 confirmó la creación bajo demanda y la reutilización de las 125 herramientas. En esa pasada la mediana de primera apertura subió de 445,06 a 487,52 ms y la de reapertura de 36,78 a 38,57 ms. Pasaron 28 pruebas de arranque, navegación, entrada de fórmulas y Biblioteca en Windows con Qt offscreen.
+
+Respuesta temporal registró la mayor diferencia individual de la pasada completa. Se aisló esa ruta en tres procesos nuevos por revisión con una ventana compacta de 796 × 796. Las medianas de primera apertura fueron 2,283 s antes del cambio y 2,257 s después. La prueba contrastó las muestras con la solución analítica de un escalón de primer orden y verificó la primera figura. La medición compacta caracteriza la ruta por separado. La diferencia del recorrido completo queda abierta para una repetición a la misma geometría.
+
 ## Repetir la medición
 
 Ejecutá el perfil con el entorno de Python fijado por el proyecto. El argumento `--source` permite usar un directorio con las fuentes de la versión de referencia. El informe conserva las huellas de los módulos de persistencia efectivamente usados.
@@ -28,4 +52,13 @@ python -B -X utf8 tools/measure_session_storage.py --output work/session-storage
 python -B -X utf8 tools/measure_session_storage.py --source RUTA_A_LAS_FUENTES_2_9_10 --output work/session-storage-2.9.10.json
 ```
 
-Esta medición valora tiempo, memoria y tamaño del archivo para un perfil controlado. Queda pendiente repetirla en Linux y completar el perfil del candidato para navegación, cálculo, figuras, Flujos y SDR.
+El perfil de escritorio admite una pasada corta para DFT y Biblioteca y un recorrido de las 125 herramientas. Para repetir la referencia histórica, exportá el paquete `signallab_pc` del SHA indicado en la evidencia a un directorio temporal. El perfil verifica la ubicación del paquete Python importado por cada proceso.
+
+```text
+python -B -X utf8 tools/measure_library.py --focus --trials 3 --output work/desktop-focus.json
+python -B -X utf8 tools/measure_library.py --trials 1 --output work/desktop-catalog.json
+python -B -X utf8 tools/measure_library.py --trial --focus --source RUTA_A_LAS_FUENTES
+python -B -X utf8 tools/measure_workbench_navigation.py --trial temporal
+```
+
+Queda pendiente repetir los perfiles en Linux y completar las mediciones acumulativas del candidato para cálculo, figuras, Flujos y SDR.
