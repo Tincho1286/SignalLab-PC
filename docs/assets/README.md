@@ -10,7 +10,7 @@ Las capturas ilustran la interfaz de esas versiones y no constituyen una comprob
 
 ## Capturas de Fase 12
 
-`engineering-workbench.png`, `engineering-figure.png` y `engineering-workflow.png` se tomaron de la aplicación en desarrollo con Qt offscreen en Windows, tema oscuro y escritorio de 1400×900. El código de la aplicación corresponde a `258d535`. Las tres imágenes provienen de `home.png`, `figure.png` y `workflow.png` en la salida de este recorrido.
+`engineering-workbench.png`, `engineering-figure.png`, `engineering-workflow.png` y `engineering-cas.png` se tomaron de la aplicación en desarrollo con Qt offscreen en Windows, tema oscuro y escritorio de 1400×900. El código de la aplicación corresponde a `258d535`. Las imágenes provienen de `home.png`, `figure.png`, `workflow.png` y `cas-result.png` en la salida de este recorrido.
 
 ```powershell
 python -B -X utf8 tools/audit_workbench_visual.py --theme navy --width 1400 --height 900 --output work/phase12-docs-visual

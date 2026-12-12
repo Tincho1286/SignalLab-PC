@@ -19,6 +19,7 @@
 | [Tablas y ediciones](basic-usability.md) | Pegar, editar, deshacer y combinar muestras. |
 | [Períodos y trenes](periodic-signals.md) | Repetir señales y escribir trenes de pulsos o impulsos. |
 | [Fourier y análisis espectral](fourier.md) | Elegir entre serie, CTFT, DTFT, DFT, PSD y STFT y comprobar su interpretación. |
+| [Calculadora simbólica](cas.md) | Resolver ecuaciones, usar supuestos, hacer transformadas y reutilizar resultados exactos o aproximados. |
 | [Gráficos y cursores](cursors.md) | Leer coordenadas, medir diferencias y mover el plano de polos y ceros. |
 | [Medidas de registros](record-measurements.md) | Leer energía temporal, componentes y cruces. |
 | [Respuesta temporal](temporal-responses.md) | Comparar transitorios y calcular medidas de respuesta. |
