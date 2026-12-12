@@ -62,6 +62,68 @@ class FourierVariantContracts(DesktopSessionFixture):
         self.assertTrue(stored.metadata['automatic_fallback'])
         np.testing.assert_allclose(stored.values,[1j/np.pi,1.5,-1j/np.pi],atol=1e-10)
 
+    def test_header_shares_the_method_with_the_formula_and_the_full_values_table(self):
+        window=self.window()
+        window.show()
+        route=ROUTES['dtft_symbolic',0]
+        window.open_tool(route)
+        panel=window.pages[route].panel
+        selector=window.variant_strip
+        method=selector.header_groups[1][1]
+        self.assertTrue(panel.method.isHidden())
+        self.assertEqual(method.currentText(),'Automático')
+        panel.expression.setText('Dirac(n-1)')
+        panel.lower.setText('0')
+        panel.upper.setText('3')
+        panel.numeric_count.setText('5')
+        method.activate_choice(method.findText('Numérico'))
+        self.assertEqual(window.current_operation,route)
+        self.assertEqual(panel.expression.text(),'Dirac(n-1)')
+        window.calculate_active()
+        self.wait_for_calculation(window)
+        self.assertIn('Valores evaluados',panel.report.toPlainText())
+        self.assertEqual(panel.output.views.currentIndex(),panel.output.table_index)
+        np.testing.assert_allclose(panel.output.result.values,[-1,1j,1,-1j,-1],atol=1e-12)
+        window.show_tool_help(route)
+        text=window.pages['menu','Biblioteca'].text.toPlainText()
+        self.assertIn('Método en el encabezado',text)
+        for label in ('Automático','Algebraico','Numérico'):
+            self.assertIn(label,text)
+
+    def test_both_directions_expose_the_method_on_z_and_laplace(self):
+        window=self.window()
+        window.show()
+        for kind,formula,expected in (
+            ('laplace','exp(-t)*Step(t)',np.array([1/(1-1j),1,1/(1+1j)])),
+            ('z','Dirac(n-1)',np.exp(-1j*np.arange(-1,2))),
+        ):
+            with self.subTest(kind=kind):
+                route=ROUTES['transform_lab',kind]
+                window.open_tool(route)
+                panel=window.pages[route].panel
+                direction,method=[row[1] for row in window.variant_strip.header_groups]
+                self.assertTrue(panel.method.isHidden())
+                self.assertTrue(panel.direction_row.isHidden())
+                self.assertEqual(direction.currentText(),'Directa')
+                direction.activate_choice(1)
+                self.assertEqual(panel.mode.currentIndex(),1)
+                self.assertEqual(method.currentText(),'Automático')
+                direction.activate_choice(0)
+                panel.expression.setText(formula)
+                if kind=='z':
+                    panel.lower.setText('-1')
+                    panel.upper.setText('2')
+                panel.direct_start.setText('-1')
+                panel.direct_stop.setText('1')
+                panel.direct_count.setText('3')
+                method.activate_choice(method.findText('Numérico'))
+                window.calculate_active()
+                self.wait_for_calculation(window)
+                self.assertEqual(panel.tabs.currentIndex(),0)
+                self.assertIn('Valores evaluados',panel.report.toPlainText())
+                self.assertEqual(panel.output.views.currentIndex(),panel.output.table_index)
+                np.testing.assert_allclose(panel.output.result.values,expected,atol=1e-9)
+
     def test_forced_numeric_dtft_inverse_publishes_a_signal_without_a_formula(self):
         window=self.window()
         route=ROUTES['dtft_symbolic',1]

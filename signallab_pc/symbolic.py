@@ -171,6 +171,9 @@ def _execute(request):
     if operation=="cas_worksheet":
         from .cas_engine import calculate
         return calculate(request)
+    if operation=='direct_transform_numerical':
+        from .transform_direct_numerical import calculate
+        return calculate(request)
     if operation=='continuous_series_numerical':
         from .fourier_numerical import series
         return series(request)

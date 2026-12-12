@@ -168,6 +168,8 @@ def is_power_spectrum(source):
 
 
 def require_complex_spectrum(source):
+    if source.data_kind in ('z_samples','laplace_samples'):
+        raise ValueError('Este registro evalúa un contorno del plano complejo. Para invertir Fourier, cargá un espectro de Fourier.')
     if source.data_kind=='spectral_measurement':
         raise ValueError('Una medida acumulada no es X: no conserva amplitud compleja ni fase para una inversa.')
     if source.data_kind=='cross_density':

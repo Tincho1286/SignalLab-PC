@@ -93,6 +93,10 @@ class TransformNumericPanel(QWidget):
         chart.addWidget(self.canvas)
         self.tabs.addTab(page,'Valores calculados')
         self.tabs.setTabVisible(1,False)
+        from .result_table import ResultTable
+        self.values=ResultTable()
+        self.values_tab=self.tabs.addTab(self.values,'Valores')
+        self.tabs.setTabVisible(self.values_tab,False)
         output_layout=QVBoxLayout(outputs)
         self.workspace=ToolWorkspace(inputs,outputs,self,titles=('Transformada y dominio','Valores y convergencia'))
         self.reuse=QPushButton('Usar señal en…')
@@ -218,6 +222,8 @@ class TransformNumericPanel(QWidget):
                     if np.isfinite(values).all():
                         self.report.set_matrices(execution.document['report'],{'Primera columna: punto · segunda columna: valor':values})
                 self.draw(execution)
+                self.values.set_signals((execution.signal,) if execution.signal is not None else ())
+                self.tabs.setTabVisible(self.values_tab,execution.signal is not None)
                 self.set_reuse(project,receipt['signal_id'])
                 self.workspace.show_results()
 

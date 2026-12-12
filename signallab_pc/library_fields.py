@@ -109,22 +109,29 @@ def _field_rows(route):
     return GUIDES[key]['parameters']
 
 
+def calculation_method_rows(route):
+    if route is None:return []
+    from .calculation_mode import METHOD_GUIDANCE
+    key=tuple(route[1:3])
+    paired=key[0] in ('fourier_symbolic','dtft_symbolic','convolution_algebra','correlation_algebra',
+                      'difference_equation','transform_lab') or key in (
+        ('fourier',4),('fourier',5),('symbolic',4),('expression_measures','interval'),
+        ('expression_measures','periodic'),('fourier',0),('fourier',1),('fourier',3),('inverse_dtft',0),
+        ('basic','continuous_convolve'),('correlation',1))
+    if not paired:
+        return []
+    rows=list(METHOD_GUIDANCE)
+    if key==('transform_lab','laplace'):
+        rows.append(('Directa e inversa','En Directa, indicá la parte real σ de la línea de evaluación dentro de la ROC. En Inversa, cargá una X(s) racional y elegí el intervalo temporal de la rama indicada.'))
+    elif key==('transform_lab','z'):
+        rows.append(('Directa e inversa','En Directa, indicá el radio y el soporte finito de x[n], o cargá una secuencia. En Inversa, cargá una X(z) racional, elegí la ROC y los índices que querés evaluar.'))
+    elif key[0] in ('fourier_symbolic','dtft_symbolic','inverse_dtft') or key in (('fourier',0),('fourier',1),('fourier',3)):
+        rows.append(('Entrada','Fórmula usa una definición matemática. Muestras usa un registro y calcula numéricamente. Para evaluar una fórmula con Numérico, conservá Entrada en Fórmula. La suma numérica de DTFT desde fórmula requiere límites de soporte finitos.'))
+    return rows
+
+
 def field_rows(route):
     rows=_field_rows(route);key=tuple(route[1:3])
-    paired=(key[0] in ('fourier_symbolic','dtft_symbolic','convolution_algebra','correlation_algebra',
-                       'difference_equation','transform_lab') or
-            key in (('fourier',4),('fourier',5),('symbolic',4),
-                    ('expression_measures','interval'),('expression_measures','periodic')))
-    if paired:
-        method=('Automático intenta obtener la expresión algebraica durante 30 segundos. '
-                'Al vencer ese plazo pasa al cálculo numérico y el informe identifica la aproximación. '
-                'Algebraico mantiene la resolución simbólica. Numérico calcula directamente los valores solicitados. '
-                'Si los datos o el dominio impiden la aproximación, el programa indica el motivo.')
-        if key[0]=='transform_lab':
-            method+=' El selector se usa en Inversa. La inversión numérica requiere una fórmula racional y respeta la ROC.'
-        elif key==('dtft_symbolic',0):
-            method+=' Para la suma numérica indicá un soporte discreto finito.'
-        rows=[('Método de cálculo',method),*rows]
     systems=key in {('system_analysis',0),('systems',9),('systems',6),('interconnection',0),('course_tools','gain'),('course_tools','phase'),('sampling',5)} or key[0]=='state_space'
     if systems:
         text='El mismo menú abre un JSON de sistema o reutiliza un resultado anterior. El selector incluye sistemas y expresiones guardadas en s o z, filtrados por el dominio permitido. Análisis de sistemas conserva expresiones generales en s o z. Los destinos que necesitan coeficientes b/a requieren una transferencia racional numérica y explican esa restricción antes de convertirla. Se conservan los coeficientes, las secciones y el reloj físico disponible. Una operación causal rechaza avances. Cargar prepara los datos: después calculá el estudio en esta herramienta.'

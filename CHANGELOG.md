@@ -2,6 +2,14 @@
 
 La versión LTS es la [2.0.0](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.0.0). Los objetivos pendientes se consultan en la [hoja de ruta](docs/roadmap.md).
 
+## 2.9.8 · Preview
+
+- **Transformadas.** Método y dirección comparten el encabezado. Laplace y Z ahora permiten evaluar la transformada directa numéricamente.
+- **Resultados.** Los informes resumen los coeficientes y las muestras calculadas. La tabla Valores conserva el registro completo.
+- **Biblioteca.** Las guías explican Automático, Algebraico y Numérico en las herramientas que los ofrecen.
+
+[Novedades](docs/releases/v2.9.8.md)
+
 ## 2.9.7 · Preview
 
 - **Escritorio.** Las herramientas se crean al abrirlas y conservan el formulario para las siguientes aperturas. La transición prepara la vista nueva dentro del escritorio y pinta el fondo con el color del tema.

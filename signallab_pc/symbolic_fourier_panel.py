@@ -205,7 +205,7 @@ class SymbolicFourierPanel(QWidget):
 
     def accept_numeric(self, request, outcome, snapshot, parent):
         from .plot_view import hide_plot
-        from .result_summary import Formula, Section, Summary
+        from .result_summary import Formula, Section, Summary, sampled_values_section
         data=outcome.value
         self.last=None
         hide_plot(self.masked.canvas)
@@ -222,6 +222,8 @@ class SymbolicFourierPanel(QWidget):
         if journal:=getattr(self.window,'_result_journal',None):
             journal.reported(data,outputs_registered=True)
         self.output.show_result(signal);self.output.result_ids=[self._numeric_key]
+        self.output.views.setCurrentIndex(self.output.table_index)
+        self.tabs.setTabText(1,'Valores y gráfico')
         self.tabs.setTabVisible(1,True);self.tabs.setCurrentIndex(0)
         self.result_state.accept(snapshot);self.refresh_sample_action()
         self._sampled_plot=None
@@ -230,6 +232,7 @@ class SymbolicFourierPanel(QWidget):
             Section('Método de cálculo',paragraphs=[outcome.notice,data['scope']]),
             Section('Definición de entrada',formulas=[Formula(request['expression'],request['expression'])]),
             Section('Registro obtenido',rows=[('Puntos',str(len(data['samples']))),('Eje',units)]),
+            sampled_values_section(signal),
         ]))
     def sample(self):
         from .plot_view import hide_plot, open_result_plot

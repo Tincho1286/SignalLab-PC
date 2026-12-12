@@ -5,19 +5,19 @@ FAMILIES=[
  (('basic','generate'),('Fórmula o muestras',)),(('window_signal',0),('Ventana',))]),
  ('Ecuaciones lineales','Resolver ecuaciones diferenciales o en diferencias con coeficientes constantes y condiciones iniciales.',('Dominio',),[
  (('symbolic',4),('Continuo · diferencial',)),(('difference_equation',0),('Discreto · diferencias',))]),
- ('Transformada de Laplace','Calculá la transformada algebraica directa o inversa, o evaluá la inversa causal por un método numérico.',('Método',),[
- (('transform_lab','laplace'),('Algebraico',)),(('transform_numeric','laplace'),('Inversa numérica',))]),
- ('Transformada Z','Calculá la transformada algebraica directa o inversa, o calculá muestras de la inversa mediante integración de contorno.',('Método',),[
- (('transform_lab','z'),('Algebraico',)),(('transform_numeric','z'),('Inversa numérica',))]),
+ ('Transformada de Laplace','Calculá la transformada directa o inversa. Elegí el método de cálculo junto a la dirección.',('Entrada',),[
+ (('transform_lab','laplace'),('Fórmula',)),(('transform_numeric','laplace'),('Inversa racional avanzada',))]),
+ ('Transformada Z','Calculá la transformada directa o inversa. Elegí el método de cálculo junto a la dirección.',('Entrada',),[
+ (('transform_lab','z'),('Fórmula o secuencia',)),(('transform_numeric','z'),('Inversa racional avanzada',))]),
  ('Sumar o multiplicar señales','Combinar dos señales independientes, discretas o continuas.',('Operación',),[(('basic','sum'),('Suma',)),(('signal_product',0),('Producto',))]),
  ('Transformar una señal','Desplazamiento, inversión, amplitud y componentes par/impar.',('Dominio','Operación'),[
  (('basic','shift'),('Discreta','Desplazar')),(('basic','reverse'),('Discreta','Invertir')),(('basic','scale'),('Discreta','Amplitud')),(('basic','parity'),('Discreta','Par e impar')),(('time_transform',1),('Continua','Desplazar')),(('time_transform',2),('Continua','Invertir')),(('time_transform',3),('Continua','Amplitud')),(('time_transform',4),('Continua','Par e impar')),(('time_transform',0),('Continua','Transformación afín'))]),
  ('Energía, potencia y RMS','Medir registros o expresiones; alcance finito, global o periódico.',('Modelo','Alcance'),[
  (('expression_measures','global'),('Expresión analítica','Todo el eje')),(('expression_measures','interval'),('Expresión analítica','Intervalo')),(('expression_measures','periodic'),('Expresión analítica','Periódica')),(('basic','measures'),('Registro finito','Registro finito'))]),
- ('Convolución','Señales discretas o continuas; cálculo directo, por bloques o algebraico.',('Dominio','Método'),[
- (('convolution_algebra',0),('Continua','Algebraico')),(('basic','continuous_convolve'),('Continua','Numérico')),(('basic','convolve'),('Discreta','Lineal')),(('basic','circular'),('Discreta','Circular')),(('dsp_extensions','blocks'),('Discreta','Por bloques FFT'))]),
- ('Correlación y autocorrelación','Comparar señales por retardo, con las opciones de normalización de cada modelo.',('Dominio','Cálculo'),[
- (('correlation_algebra',0),('Continua','Algebraico')),(('correlation',1),('Continua','Numérico')),(('correlation',0),('Discreta','Numérico'))]),
+ ('Convolución','Señales discretas o continuas; cálculo directo, por bloques o algebraico.',('Dominio','Entrada'),[
+ (('convolution_algebra',0),('Continua','Fórmulas')),(('basic','continuous_convolve'),('Continua','Muestras')),(('basic','convolve'),('Discreta','Lineal')),(('basic','circular'),('Discreta','Circular')),(('dsp_extensions','blocks'),('Discreta','Por bloques FFT'))]),
+ ('Correlación y autocorrelación','Comparar señales por retardo, con las opciones de normalización de cada modelo.',('Dominio','Entrada'),[
+ (('correlation_algebra',0),('Continua','Fórmulas')),(('correlation',1),('Continua','Muestras')),(('correlation',0),('Discreta','Numérico'))]),
  ('Espacio de estados','Analizar, simular, discretizar y obtener transferencias desde A, B, C y D.',('Estudio',),[
  (('state_space','analysis'),('Estructura y estabilidad',)),(('state_space','simulation'),('Respuesta temporal',)),(('state_space','frequency'),('Respuesta en frecuencia',)),(('state_space','discretize'),('Discretización',)),(('state_space','transfer'),('Función de transferencia',))]),
  ('Diseñar filtro','Bandas, respuesta FIR, polos y ceros, biquad o modelos analógicos en un mismo documento.',('Diseñar por','Dominio','Estructura'),[
@@ -30,10 +30,10 @@ FAMILIES=[
  (('system_analysis',0),('Frecuencia y polos / ceros',)),(('systems',9),('Temporal',))]),
  ('Ajustar ganancia y fase','Normalizar ganancia, separar factores, compensar o reconstruir módulo/fase bajo hipótesis de fase mínima.',('Ajuste',),[
  (('course_tools','gain'),('Ganancia',)),(('course_tools','phase'),('Fase y compensación',))]),
- ('Transformada de Fourier','DFT/FFT, DTFT y Fourier continua; elegir transformada, dirección y cálculo.',('Transformada','Dirección','Cálculo'),[
- (('dtft_symbolic',0),('DTFT','Directa','Algebraico')),(('fourier',0),('DTFT','Directa','Numérico')),(('dtft_symbolic',1),('DTFT','Inversa','Algebraico')),(('inverse_dtft',0),('DTFT','Inversa','Numérico')),
+ ('Transformada de Fourier','DFT/FFT, DTFT y Fourier continua; elegir transformada, dirección, método y datos de entrada.',('Transformada','Dirección','Entrada'),[
+ (('dtft_symbolic',0),('DTFT','Directa','Fórmula')),(('fourier',0),('DTFT','Directa','Muestras')),(('dtft_symbolic',1),('DTFT','Inversa','Fórmula')),(('inverse_dtft',0),('DTFT','Inversa','Muestras')),
  (('basic','dft'),('DFT / FFT','Directa','DFT del registro')),(('course_tools','fft'),('DFT / FFT','Directa','Ventanas y resolución')),(('rf','spectral'),('DFT / FFT','Directa','Zoom FFT y Chirp-Z')),(('basic','idft'),('DFT / FFT','Inversa','Numérico')),
- (('fourier_symbolic',0),('Fourier continua','Directa','Algebraico')),(('fourier',1),('Fourier continua','Directa','Numérico')),(('fourier_symbolic',1),('Fourier continua','Inversa','Algebraico')),(('fourier',3),('Fourier continua','Inversa','Numérico'))]),
+ (('fourier_symbolic',0),('Fourier continua','Directa','Fórmula')),(('fourier',1),('Fourier continua','Directa','Muestras')),(('fourier_symbolic',1),('Fourier continua','Inversa','Fórmula')),(('fourier',3),('Fourier continua','Inversa','Muestras'))]),
  ('Series de Fourier y líneas espectrales','Coeficientes, síntesis periódica y potencia en armónicos.',('Estudio','Dominio'),[
  (('fourier',4),('Serie','Continua')),(('fourier',5),('Serie','Discreta')),(('course_tools','lines'),('Líneas de potencia','Continua'))]),
  ('Medidas espectrales','Densidad de energía y medidas de bandas, picos y distribución de espectros.',('Calcular',),[
@@ -71,11 +71,11 @@ PRESENTATION={
     'model_tags':{'DTFT':'rad/muestra secuencia espectro periódico continuo','DFT / FFT':'rad/muestra coeficientes bins registro finito','Fourier continua':'rad/s tiempo segundos'},
     'variant_tags':{('basic','dft'):'numérico muestras',('course_tools','fft'):'numérico muestras',('fourier',0):'comparar superponer comparación'},
     'variant_titles':{
-        ('fourier',0):'Directa numérica', ('dtft_symbolic',0):'Directa algebraica',
-        ('inverse_dtft',0):'Inversa numérica', ('dtft_symbolic',1):'Inversa algebraica',
+        ('fourier',0):'Directa desde muestras', ('dtft_symbolic',0):'Directa desde fórmula',
+        ('inverse_dtft',0):'Inversa desde muestras', ('dtft_symbolic',1):'Inversa desde fórmula',
         ('basic','dft'):'Transformada directa', ('course_tools','fft'):'Ventanas y resolución', ('basic','idft'):'Inversa',
-        ('fourier',1):'Directa numérica', ('fourier_symbolic',0):'Directa algebraica',
-        ('fourier',3):'Inversa numérica', ('fourier_symbolic',1):'Inversa algebraica',
+        ('fourier',1):'Directa desde muestras', ('fourier_symbolic',0):'Directa desde fórmula',
+        ('fourier',3):'Inversa desde muestras', ('fourier_symbolic',1):'Inversa desde fórmula',
     },
  },
 }

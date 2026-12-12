@@ -1045,7 +1045,7 @@ class ToolPage(QWidget):
                     numeric=self.panel.series_method.currentIndex()==1
                     form.setRowVisible(source,synthesis);form.setRowVisible(self.panel.expression,not synthesis);form.setRowVisible(self.panel.harmonics,not synthesis);form.setRowVisible(self.panel.t1,synthesis)
                     form.setRowVisible(self.panel.period,not synthesis);form.setRowVisible(self.panel.synthesis_period,synthesis)
-                    form.setRowVisible(self.panel.series_method,not synthesis)
+                    form.setRowVisible(self.panel.series_method,not synthesis and not self.panel.series_method.property('inWorkflowHeader'))
                     form.setRowVisible(self.panel.nt,synthesis or numeric)
                     form.labelForField(self.panel.t0).setText('Tiempo inicial de reconstrucción t₀ (s)' if synthesis else 'Inicio del período t₀ (s) · opcional')
                     self.panel.t0.setPlaceholderText('Automático · 0')
@@ -1058,7 +1058,7 @@ class ToolPage(QWidget):
                 else:
                     source.series_analysis=not synthesis
                     source.refresh_series_fields()
-                    form.setRowVisible(self.panel.series_method,not synthesis)
+                    form.setRowVisible(self.panel.series_method,not synthesis and not self.panel.series_method.property('inWorkflowHeader'))
                     self.panel.series_method.setProperty('calculationInput',not synthesis)
                 source.setTitle('Coeficientes c[k]' if synthesis else 'Un período de la señal');source.set_role('series_coefficients' if synthesis else 'time')
                 if index==5:

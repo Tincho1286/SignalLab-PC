@@ -35,6 +35,21 @@ def number(value):
     return format(z.real,'.12g')+(' + ' if z.imag>=0 else ' − ')+format(abs(z.imag),'.12g')+'i'
 
 
+def sampled_values_section(signal):
+    """Preview computed ordinates without building the full table in the report."""
+    count=min(signal.values.size,12)
+    from .uniform_axis import sample_coordinate
+    label=('Coeficientes' if signal.data_kind in ('harmonics','dft_bins') else
+           'Muestras' if signal.data_kind=='temporal' else 'Valores evaluados')
+    symbol={'n':'n','k':'k','bin k':'k','s':'t','rad/s':'Ω','rad/muestra':'ω','Hz':'f'}.get(signal.units,'Eje')
+    rows=[(f'{symbol} = {number(sample_coordinate(signal,index))}',number(complex(signal.values[index])))
+          for index in range(count)]
+    if count<signal.values.size:
+        return Section(label,rows=rows,paragraphs=[
+            f'Primeros {count} de {signal.values.size} valores. Abrí Valores para consultar la tabla completa.'])
+    return Section(label,rows=rows)
+
+
 def interval_text(bounds):
     if bounds is None or any(value is None for value in bounds):
         return 'Indeterminado'
@@ -219,6 +234,8 @@ def signal_summary(value,operation=None):
         calculated=calculated_sections(signal)
         sections.extend(calculated)
         sections.append(Section(signal.name,rows=signal_record_rows(signal)))
+        if signal.data_kind in ('harmonics','dft_bins') or op in ('DTFT','CTFT_rectangle','ICTFT','IDFT'):
+            sections.append(sampled_values_section(signal))
         from .temporal_formula import sections as temporal_sections
         if not calculated:
             sections.extend(temporal_sections(signal))

@@ -444,7 +444,7 @@ class TheoryPanel(QWidget):
             append_content(title,content)
         if is_guide:
             from .library_articles import article_chapters
-            from .library_fields import field_rows
+            from .library_fields import calculation_method_rows, field_rows
             general, details = article_chapters(section['blocks'])
             heading = 'Qué calcula'
             purpose = general.get('purpose', '')
@@ -460,6 +460,8 @@ class TheoryPanel(QWidget):
                 append_block(heading,purpose)
             notes = operation.input_notes if operation is not None else ''
             groups = operation.grouped_field_rows() if operation is not None else []
+            if method_rows:=calculation_method_rows(self.selected_route):
+                append_fields(method_rows,'Método en el encabezado')
             if notes:
                 append_block('Parámetros de entrada', notes)
             if groups:

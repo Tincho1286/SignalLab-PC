@@ -40,7 +40,7 @@ class SymbolicPanel(QWidget):
             form.setRowVisible(self.expression,index!=2)
             form.setRowVisible(self.count,index==3)
             form.setRowVisible(self.coefficients,index==4)
-            form.setRowVisible(self.method,index==4)
+            form.setRowVisible(self.method,index==4 and not self.method.property('inWorkflowHeader'))
             numerical=index==4 and selected_method(self.method) is not CalculationMode.ALGEBRAIC
             for field in (self.final_time,self.points):
                 form.setRowVisible(field,numerical)
