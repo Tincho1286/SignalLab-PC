@@ -5,9 +5,10 @@ from .expression_editor import ExpressionEditor
 from PySide6.QtWidgets import QWidget,QHBoxLayout,QVBoxLayout,QFormLayout,QLineEdit,QPushButton,QLabel,QPlainTextEdit,QScrollArea,QMessageBox,QTabWidget,QMenu
 from .symbolic_process import run_request
 from .model import Signal
-from .calculation_mode import CalculationMode, resolve
+from .calculation_mode import CalculationMode, Resolution, resolve
 from .calculation_mode_input import method_selector, selected_method
-from .plot_actions import FormulaPlotButton, install_result_button
+from .plot_actions import install_result_button
+from .validation import ordered_interval, show_input_error
 
 class SymbolicFourierPanel(QWidget):
     def __init__(self,window,inverse=False,discrete=False):
@@ -29,38 +30,31 @@ class SymbolicFourierPanel(QWidget):
         self.source_note=QLabel();self.source_note.setWordWrap(True);self.source_note.setObjectName('muted');form.addRow(self.source_note);self.source_note.hide()
         self._expression_origin=None;self._input_conditions=();self._frequency_condition='True';self._frequency_origin=None;self.expression.textChanged.connect(self.refresh_origin)
         self.calculate_button=QPushButton('Calcular transformada');self.calculate_button.setObjectName('primary');self.calculate_button.clicked.connect(self.calculate);form.addRow(self.calculate_button)
-        scope = ('Los índices del gráfico son consecutivos a partir del primero. La fórmula describe la secuencia completa.'
-                 if discrete and inverse else 'El intervalo solo afecta los valores del gráfico. Los impulsos se dibujan aparte, por posición y área.')
-        self.sample_button = FormulaPlotButton(self, scope)
-        numeric_form = self.sample_button.form
-        self.start=QLineEdit('-16' if discrete and inverse else '-pi' if discrete else '-5');self.stop=QLineEdit('pi' if discrete else '5');self.count=QLineEdit('33' if discrete and inverse else '501')
-        grid_fields=[('Primer índice n' if discrete and inverse else 'Inicio (rad/muestra)' if discrete else 'Inicio (s)' if inverse else 'Inicio (rad/s)',self.start),('Cantidad de muestras' if discrete and inverse else 'Cantidad de puntos',self.count)]
-        if not (discrete and inverse):
-            grid_fields.insert(1,('Final (rad/muestra)' if discrete else 'Final (s)' if inverse else 'Final (rad/s)',self.stop))
-        self.numeric_view_fields=[]
-        for name,(title,field) in zip(('numeric_start','numeric_stop','numeric_count') if len(grid_fields)==3
-                                       else ('numeric_start','numeric_count'),grid_fields):
-            numeric_form.addRow(title,field)
-            numerical=QLineEdit(field.text())
-            setattr(self,name,numerical)
-            form.insertRow(form.rowCount()-1,title,numerical)
-            self.numeric_view_fields.append(numerical)
-        numerical_note=QLabel('El método numérico entrega valores en el eje indicado.')
-        numerical_note.setWordWrap(True)
-        form.insertRow(form.rowCount()-1,numerical_note)
+        self.sample_button=QPushButton('Abrir gráfico')
+        self.sample_button.setToolTip('Abrí el gráfico con la rejilla indicada en la entrada.')
+        self.grid_defaults=('-16','33') if discrete and inverse else (
+            '-pi' if discrete else '-5','pi' if discrete else '5','501')
+        self.start=QLineEdit(self.grid_defaults[0])
+        self.stop=QLineEdit('pi' if discrete else '5')
+        self.count=QLineEdit(self.grid_defaults[-1])
+        if discrete and inverse:
+            form.insertRow(form.rowCount()-1,'Primer índice n del resultado',self.start)
+            form.insertRow(form.rowCount()-1,'Cantidad de muestras',self.count)
+            self.grid_fields=(self.start,self.count)
+        else:
+            units='rad/muestra' if discrete else 's' if inverse else 'rad/s'
+            form.insertRow(form.rowCount()-1,f'Inicio ({units})',self.start)
+            form.insertRow(form.rowCount()-1,f'Final ({units})',self.stop)
+            form.insertRow(form.rowCount()-1,'Cantidad de puntos',self.count)
+            self.grid_fields=(self.start,self.stop,self.count)
+            self.help_fields['stop']=self.stop
+        self.help_fields.update(start=self.start,count=self.count)
+        if discrete and not inverse:
+            self.help_fields.update(lower=self.lower,upper=self.upper)
         from .result_state import ResultState
-        fields=[self.method,self.expression,*self.numeric_view_fields]
-        if discrete and not inverse: fields.extend((self.lower,self.upper))
+        fields=[self.method,self.expression]
+        if discrete and not inverse:fields.extend((self.lower,self.upper))
         self.result_state=ResultState(fields,self.calculate_button);form.insertRow(0,self.result_state)
-        def update_method(*_):
-            numerical=selected_method(self.method) is not CalculationMode.ALGEBRAIC
-            for field in [*self.numeric_view_fields,numerical_note]:
-                form.setRowVisible(field,numerical)
-            for field in self.numeric_view_fields:
-                field.setProperty('calculationInput',numerical)
-            self.result_state.refresh()
-            self.refresh_sample_action()
-        self.method.currentIndexChanged.connect(update_method)
         self.sample_button.clicked.connect(self.sample)
         scroll=QScrollArea();scroll.setWidgetResizable(True);scroll.setWidget(controls);root.addWidget(scroll,1)
         right=QWidget();layout=QVBoxLayout(right);layout.setContentsMargins(0,0,0,0);root.addWidget(right,2)
@@ -73,16 +67,63 @@ class SymbolicFourierPanel(QWidget):
         self.to_cas_button=QPushButton('Enviar a CAS');self.to_cas_button.setProperty('actionRole','cas');self.to_cas_button.setToolTip('Envía la última expresión calculada y sus condiciones. El menú también permite enviar las muestras si generaste un registro.');self.to_cas_button.setEnabled(False);self.to_cas_button.setMenu(QMenu(self.to_cas_button));self.to_cas_button.menu().aboutToShow.connect(self.prepare_cas);actions.addWidget(self.to_cas_button);layout.addWidget(self.result_actions)
         self.tabs=QTabWidget();layout.addWidget(self.tabs,1);self.report=ReportView();self.report.setReadOnly(True);self.tabs.addTab(report_panel(self.report),'Expresión y condiciones');attach(self.tabs,self.result_actions);self.result_actions.use_report(self.report)
         install_result_button(self.tabs,self.sample_button)
-        self.report.setPlainText('Ingresá la expresión y calculá. Si el resultado admite valores numéricos, podés abrir el gráfico y ajustar su intervalo desde la flecha.')
+        self.report.setPlainText('Ingresá la expresión y calculá. Si el resultado admite valores numéricos, usá la rejilla de entrada para elegir qué valores mostrar al abrir el gráfico.')
         self.output=ResultView();self.output.show_action_bar=False;self.tabs.addTab(self.output,'Registro numérico');self.tabs.setTabVisible(1,False)
         from .expression_grid_view import ExpressionGridView
         self.masked=ExpressionGridView();self.masked_index=self.tabs.addTab(self.masked,'Valores condicionados');self.tabs.setTabVisible(self.masked_index,False)
         self.steps=ReportView();self.steps_index=self.tabs.addTab(report_panel(self.steps),'Desarrollo');self.tabs.setTabVisible(self.steps_index,False)
         self._sampled_plot = None
         self._numeric_key = None
-        for field in (self.expression,self.lower,self.upper,*self.numeric_view_fields):
+        self._numeric_input=None
+        for field in (self.expression,self.lower,self.upper):
             field.textChanged.connect(self.refresh_sample_action)
-        update_method()
+        self.method.currentIndexChanged.connect(self.refresh_sample_action)
+        for field in self.grid_fields:
+            field.textChanged.connect(self.grid_changed)
+        self.refresh_sample_action()
+
+    @property
+    def numeric_start(self):
+        return self.start
+
+    @property
+    def numeric_stop(self):
+        return self.stop
+
+    @property
+    def numeric_count(self):
+        return self.count
+
+    def unified_grid_draft(self, saved):
+        """Read historical sessions that stored two separate Fourier grids."""
+        keys=('start','count') if self.discrete and self.inverse else ('start','stop','count')
+        restored=dict(saved)
+        for key, default in zip(keys,self.grid_defaults,strict=True):
+            legacy='numeric_'+key
+            if legacy not in restored:
+                continue
+            numeric=restored.pop(legacy)
+            old=restored.get(key,default)
+            method=restored.get('method',2)
+            if method==1 or (method!=0 and numeric!=default) or old==default:
+                restored[key]=numeric
+        return restored
+
+    def grid_input(self):
+        return tuple(field.text() for field in self.grid_fields)
+
+    def validate_grid(self):
+        if self.discrete and self.inverse:
+            return integer_field(self.start), None, integer_field(self.count,minimum=1)
+        start,stop=real_field(self.start),real_field(self.stop)
+        ordered_interval(self.start,self.stop,start,stop)
+        return start,stop,integer_field(self.count,minimum=2)
+
+    def grid_changed(self):
+        self._sampled_plot=None
+        from .plot_view import hide_plot
+        hide_plot(self.output.canvas)
+        hide_plot(self.masked.canvas)
 
     def refresh_sample_action(self, *_):
         current = (self.last is not None and self.last[1]['evaluated'] and
@@ -158,7 +199,7 @@ class SymbolicFourierPanel(QWidget):
         if self.discrete and not self.inverse:request.update(lower=self.lower.text(),upper=self.upper.text())
         snapshot=self.result_state.snapshot()
         method=selected_method(self.method)
-        grid_inputs=tuple(field.text() for field in self.numeric_view_fields)
+        grid_inputs=self.grid_input()
 
         def numeric():
             return run_request({**request,'operation':'fourier_numerical',
@@ -166,9 +207,10 @@ class SymbolicFourierPanel(QWidget):
 
         def accept(outcome):
             if outcome.method is CalculationMode.NUMERIC:
-                self.accept_numeric(request,outcome,snapshot,parent)
+                self.accept_numeric(request,outcome,snapshot,parent,grid_inputs)
                 return
             self._numeric_key=None
+            self._numeric_input=None
             result=outcome.value
             key=self.window.publish({'request':request,'result':result},title='DTFT inversa algebraica' if self.discrete and self.inverse else 'DTFT algebraica' if self.discrete else 'Fourier inversa algebraica' if self.inverse else 'Fourier algebraica',operation=request['operation'],parents=[parent] if parent else [])
             from .plot_view import hide_plot
@@ -203,11 +245,12 @@ class SymbolicFourierPanel(QWidget):
         self.window._run_operation('Calculando transformada de Fourier…',
             lambda:resolve(method,lambda check:run_request(request,check=check),numeric),accept)
 
-    def accept_numeric(self, request, outcome, snapshot, parent):
+    def accept_numeric(self, request, outcome, snapshot, parent, grid):
         from .plot_view import hide_plot
-        from .result_summary import Formula, Section, Summary, sampled_values_section
+        from .result_summary import Formula, Section, Summary
         data=outcome.value
         self.last=None
+        self._numeric_input=(request,parent,grid,outcome.fallback)
         hide_plot(self.masked.canvas)
         self.tabs.setTabVisible(self.masked_index,False)
         self.tabs.setTabVisible(self.steps_index,False)
@@ -217,13 +260,13 @@ class SymbolicFourierPanel(QWidget):
         signal=Signal([complex(*v) for v in data['samples']],data['origin'],data['step'],units,name,domain,metadata={
             'operation':request['operation']+'_numeric','source_expression':request['expression'],
             'calculation_status':'approximate','automatic_fallback':outcome.fallback,'scope':data['scope'],
+            **({'evaluation_bounds':data['bounds']} if 'bounds' in data else {}),
         })
         self._numeric_key=self.window.publish(signal,operation='Fourier numérica',parents=[parent] if parent else [])
         if journal:=getattr(self.window,'_result_journal',None):
             journal.reported(data,outputs_registered=True)
         self.output.show_result(signal);self.output.result_ids=[self._numeric_key]
         self.output.views.setCurrentIndex(self.output.table_index)
-        self.tabs.setTabText(1,'Valores y gráfico')
         self.tabs.setTabVisible(1,True);self.tabs.setCurrentIndex(0)
         self.result_state.accept(snapshot);self.refresh_sample_action()
         self._sampled_plot=None
@@ -231,66 +274,89 @@ class SymbolicFourierPanel(QWidget):
         self.report.set_readable(Summary('Transformada de Fourier numérica',[
             Section('Método de cálculo',paragraphs=[outcome.notice,data['scope']]),
             Section('Definición de entrada',formulas=[Formula(request['expression'],request['expression'])]),
-            Section('Registro obtenido',rows=[('Puntos',str(len(data['samples']))),('Eje',units)]),
-            sampled_values_section(signal),
+            Section('Registro obtenido',paragraphs=['Consultá los valores completos en Registro numérico.'],
+                    rows=[('Puntos',str(len(data['samples']))),('Eje',units)]),
         ]))
+    def _open_numeric_plot(self):
+        from .plot_view import open_result_plot
+        self.tabs.setCurrentIndex(1)
+        open_result_plot(self.output,self)
+
     def sample(self):
-        from .plot_view import hide_plot, open_result_plot
-        if self.result_state.completed != self.result_state.snapshot():
+        from .plot_view import hide_plot
+        snapshot=self.result_state.snapshot()
+        if self.result_state.completed!=snapshot or not self.sample_button.isEnabled():
             return
-        if self._numeric_key is not None:
-            self.tabs.setCurrentIndex(1)
-            open_result_plot(self.output,self)
-            return
-        if self.last is None:
-            return
-        key,result=self.last
-        if not result['evaluated']:return
-        if self.discrete and self.inverse:
-            try:request=dict(operation='inverse_dtft_samples',expression=result['input_expression'],solved=result,start=integer_field(self.start),count=integer_field(self.count, minimum=1))
-            except ValueError as exc:self.sample_button.invalid_interval(exc);return
-            self.sample_button.settings.hide()
-            if self.reopen_plot(key, request):
-                return
-            def accept(data):
-                if self.last[0] != key or not self.sample_button.isEnabled():
-                    return
-                signal=Signal([complex(*v) for v in data['samples']],data['origin'],1,'n','DTFT inversa','discrete','',{'operation':'inverse_dtft_expression_samples','scope':result['scope'],'source_expression':result['input_expression']})
-                from .temporal_formula import attach_temporal_formula
-                attach_temporal_formula(signal,result)
-                output_id=self.window.publish(signal,operation='Muestras de DTFT inversa',parents=[key]);self.output.show_result(signal);self.output.result_ids=[output_id];self.tabs.setTabVisible(1,True);self.tabs.setCurrentIndex(1)
-                open_result_plot(self.output, self)
-                self._sampled_plot = (key, request, self.output.canvas)
-            self.window._run_operation('Evaluando DTFT inversa…',lambda:run_request(request),accept);return
+        grid=self.grid_input()
         try:
-            from .validation import ordered_interval
-            start, stop = real_field(self.start), real_field(self.stop)
-            ordered_interval(self.start, self.stop, start, stop)
-            request=dict(operation='expression_grid',expression=result['result'],variable=result['output_variable'],condition=result['condition'],encoded=result.get('cas_encoded'),allow_undefined=True,allow_distribution=True,periodic_frequency=self.discrete,start=start,stop=stop,start_exact=self.start.text(),stop_exact=self.stop.text(),count=integer_field(self.count, minimum=2))
-        except ValueError as exc:self.sample_button.invalid_interval(exc);return
-        self.sample_button.settings.hide()
-        if self.reopen_plot(key, request):
+            start,stop,count=self.validate_grid()
+        except ValueError as exc:
+            show_input_error(self,'Revisá la rejilla del resultado',exc)
             return
+
+        def current():
+            return self.result_state.snapshot()==snapshot and self.grid_input()==grid
+
+        if self._numeric_input is not None:
+            request,parent,stored_grid,fallback=self._numeric_input
+            if grid==stored_grid:
+                self._open_numeric_plot()
+                return
+            key=self._numeric_key
+            sampling={**request,'operation':'fourier_numerical','transform':request['operation'],'grid':grid}
+
+            def accept(data):
+                if key==self._numeric_key and current():
+                    self.accept_numeric(request,Resolution(data,CalculationMode.NUMERIC,fallback),snapshot,parent,grid)
+                    self._open_numeric_plot()
+
+            self.window._run_operation('Evaluando Fourier en la rejilla indicada…',lambda:run_request(sampling),accept)
+            return
+
+        key,result=self.last
+        discrete_inverse=self.discrete and self.inverse
+        if discrete_inverse:
+            request=dict(operation='inverse_dtft_samples',expression=result['input_expression'],
+                         solved=result,start=start,count=count)
+        else:
+            request=dict(operation='expression_grid',expression=result['result'],
+                         variable=result['output_variable'],condition=result['condition'],
+                         encoded=result.get('cas_encoded'),allow_undefined=True,allow_distribution=True,
+                         periodic_frequency=self.discrete,start=start,stop=stop,
+                         start_exact=grid[0],stop_exact=grid[1],count=count)
+        if self.reopen_plot(key,request):
+            return
+
         def accept(data):
-            if self.last[0] != key or not self.sample_button.isEnabled():
+            if self.last is None or self.last[0]!=key or not current():
                 return
             if data.get('undefined_count') or data.get('principal_value_poles'):
                 hide_plot(self.output.canvas)
                 units='s' if data['variable']=='t' else result['frequency_units']
+                data={**data,'evaluation_bounds':[start,stop]}
                 self.window.publish({'request':request,'result':{**data,'units':units}},operation='Valores condicionados del resultado algebraico',parents=[key])
                 self.tabs.setTabVisible(1,False);self.tabs.setTabVisible(self.masked_index,True);self.tabs.setCurrentIndex(self.masked_index);self.masked.set_grid(data,units)
-                self._sampled_plot = (key, request, self.masked.canvas)
+                self._sampled_plot=(key,request,self.masked.canvas)
                 return
-            temporal=data['variable']=='t'
-            signal=Signal([complex(*v) for v in data['samples']],data['origin'],data['step'],'s' if temporal else result['frequency_units'],'x(t)' if temporal else 'X(w)','continuous' if temporal else 'frequency',data['expression'],
-                {'operation':'fourier_expression_samples','scope':data['scope'],'source_condition':result['condition'],'convention':result['convention'],
-                 **{field:data[field] for field in ('distribution','lines_only','dirac_terms','dirac_at_zero') if field in data}})
-            if temporal:
+            if discrete_inverse:
+                signal=Signal([complex(*v) for v in data['samples']],data['origin'],1,'n','DTFT inversa','discrete',metadata={
+                    'operation':'inverse_dtft_expression_samples','scope':result['scope'],'source_expression':result['input_expression']})
+            else:
+                temporal=data['variable']=='t'
+                signal=Signal([complex(*v) for v in data['samples']],data['origin'],data['step'],
+                    's' if temporal else result['frequency_units'],'x(t)' if temporal else 'X(w)',
+                    'continuous' if temporal else 'frequency',data['expression'],
+                    {'operation':'fourier_expression_samples','scope':data['scope'],'source_condition':result['condition'],
+                     'convention':result['convention'],'evaluation_bounds':[start,stop],
+                     **{field:data[field] for field in ('distribution','lines_only','dirac_terms','dirac_at_zero') if field in data}})
+            if self.inverse:
                 from .temporal_formula import attach_temporal_formula
                 attach_temporal_formula(signal,result)
             hide_plot(self.masked.canvas)
             self.tabs.setTabVisible(self.masked_index,False)
-            output_id=self.window.publish(signal,operation='Muestreo de resultado Fourier algebraico',parents=[key]);self.output.show_result(signal);self.output.result_ids=[output_id];self.tabs.setTabVisible(1,True);self.tabs.setCurrentIndex(1)
-            open_result_plot(self.output, self)
-            self._sampled_plot = (key, request, self.output.canvas)
+            output_id=self.window.publish(signal,operation='Muestreo de resultado Fourier algebraico',parents=[key])
+            self.output.show_result(signal);self.output.result_ids=[output_id];self.tabs.setTabVisible(1,True)
+            self._open_numeric_plot()
+            self._sampled_plot=(key,request,self.output.canvas)
+
         self.window._run_operation('Evaluando expresión resuelta…',lambda:run_request(request),accept)

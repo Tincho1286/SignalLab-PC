@@ -5,6 +5,8 @@ from .resources import ensure_working_set
 
 
 def pairs(value, variable, output, *, inverse=False,trace=None):
+    from .algebraic_carriers import exponential_expansion
+
     q=sp.Dummy('angular_frequency',real=True)
     cache={};events=[]
     display_q=sp.Symbol('nu',real=True) if inverse else output
@@ -73,15 +75,6 @@ def pairs(value, variable, output, *, inverse=False,trace=None):
             if all(v is not None for v in results):
                 cache[term]=sp.Add(*results);emit('Linealidad: suma de transformadas',term,cache[term])
             return cache[term]
-
-        # Hyperbolic linearity is valid only when every exponential term has
-        # an ordinary convergent pair. Never infer convergence from a rewrite.
-        if term.has(sp.sinh,sp.cosh):
-            expanded=sp.expand_mul(term.replace(lambda v:v.func in (sp.sinh,sp.cosh),lambda v:v.rewrite(sp.exp)))
-            start=len(events);emit('Expresar sinh/cosh como exponenciales',term,expanded)
-            result=match(expanded)
-            if result is not None:cache[term]=result;return result
-            del events[start:]
 
         # Isolate certified real modulation even when stored in the same exp
         # as a decaying envelope. Exponential sums split without branch choices.
@@ -167,6 +160,12 @@ def pairs(value, variable, output, *, inverse=False,trace=None):
             if base.has(sp.Piecewise):
                 del events[start:];continue
             cache[term]=result;emit('Multiplicar en el tiempo y derivar en frecuencia',term,result,conditions='Se aplica el polinomio con la potencia correspondiente de i; la base no tiene saltos rectangulares.');return result
+        if term.has(sp.sin,sp.cos,sp.sinh,sp.cosh):
+            expanded=exponential_expansion(term,variable)
+            if expanded is not None and expanded!=term:
+                emit('Identidades de Euler y linealidad',term,expanded)
+                result=match(expanded)
+                if result is not None:cache[term]=result;return result
         return None
 
     known=[];known_inputs=[];remaining=[]

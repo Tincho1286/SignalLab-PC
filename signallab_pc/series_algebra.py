@@ -83,23 +83,16 @@ def discrete_coefficients(request):
 
 def tone_dtft(value,index,frequency,lower,upper):
     """Combine aliased exponential tones before constructing distributions."""
-    from .harmonic_measures import _exponential_terms
+    from .harmonic_measures import discrete_tones
     from .periodic_signals import ImpulseTrain
     from .periodic_generalized import _half_comb
     if lower.is_finite and upper.is_finite:
         return None
-    tones=_exponential_terms(value,index)
+    tones=discrete_tones(value,index)
     if tones is None:
         return None
-    grouped={}
-    for slope,weight in tones:
-        angle=sp.simplify(slope/sp.I)
-        if angle.is_real is not True or angle.free_symbols:
-            return None
-        angle=sp.simplify(sp.Mod(angle+sp.pi,2*sp.pi)-sp.pi)
-        grouped[angle]=grouped.get(angle,0)+weight
     result=[]
-    for angle,weight in grouped.items():
+    for angle,weight in tones:
         weight=_tone_weight(weight)
         difference=frequency-angle
         if lower==-sp.oo and upper==sp.oo:

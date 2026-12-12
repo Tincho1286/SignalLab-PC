@@ -17,7 +17,7 @@ class ExpressionGridView(QWidget):
         self.table=ResultTable();self.table.link_figure(self.canvas);self.tabs.addTab(self.table,'Valores');self.components.currentIndexChanged.connect(self.draw)
     def set_grid(self,data,units):
         self.data={**data,'units':units};values=np.array([complex(*v) if v is not None else complex(np.nan,np.nan) for v in data['samples']])
-        self.source=SimpleNamespace(values=values,origin=data['origin'],step=data['step'],units=units,name='Resultado condicionado',domain='continuous' if data['variable']=='t' else 'frequency',metadata={field:data[field] for field in ('dirac_terms','dirac_at_zero') if field in data})
+        self.source=SimpleNamespace(values=values,origin=data['origin'],step=data['step'],units=units,name='Resultado condicionado',domain='continuous' if data['variable']=='t' else 'frequency',metadata={field:data[field] for field in ('dirac_terms','dirac_at_zero','evaluation_bounds') if field in data})
         self.table.set_signals([self.source]);self.table.note.setText('N/D conserva la posición de cada valor indefinido. Para reutilizar la función usá el resultado algebraico.');self.table.note.show()
         self.note.setText(str(data['undefined_count'])+' posiciones no definidas. Condición: '+data['condition']+'. '+data['scope'])
         self.tabs.setCurrentIndex(0);self.draw()

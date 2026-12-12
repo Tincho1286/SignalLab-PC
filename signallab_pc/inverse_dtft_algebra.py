@@ -6,7 +6,8 @@ from .signal_notation import source
 from .resources import ensure_working_set
 
 def rational_z(value):
-    expanded=value.rewrite(sp.exp);replacements={}
+    from .algebraic_carriers import euler_form
+    expanded=euler_form(value,W,quotients=True);replacements={}
     for atom in expanded.atoms(sp.exp):
         if not atom.has(W):continue
         power=sp.simplify(sp.diff(atom.args[0],W)/sp.I)

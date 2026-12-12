@@ -18,7 +18,7 @@ ALGEBRAIC_SECONDS = 30.0
 METHOD_GUIDANCE = (
     ('Automático', 'Intenta resolver algebraicamente durante 30 segundos. Si vence el plazo, cambia al método numérico y avisa en el informe. Si la expresión queda pendiente antes del plazo, podés cambiar a Numérico.'),
     ('Algebraico', 'Busca una expresión matemática y sus condiciones de validez. Mantiene el método simbólico hasta que termina o cancelás.'),
-    ('Numérico', 'Calcula los valores de la rejilla indicada. El informe resume la salida y la pestaña Valores muestra el registro completo.'),
+    ('Numérico', 'Calcula los valores de la rejilla indicada. El informe resume la salida y la tabla de resultados reúne todos los valores obtenidos.'),
 )
 
 _Value = TypeVar('_Value')

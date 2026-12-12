@@ -95,7 +95,7 @@ class TransformNumericPanel(QWidget):
         self.tabs.setTabVisible(1,False)
         from .result_table import ResultTable
         self.values=ResultTable()
-        self.values_tab=self.tabs.addTab(self.values,'Valores')
+        self.values_tab=self.tabs.addTab(self.values,'Registro numérico')
         self.tabs.setTabVisible(self.values_tab,False)
         output_layout=QVBoxLayout(outputs)
         self.workspace=ToolWorkspace(inputs,outputs,self,titles=('Transformada y dominio','Valores y convergencia'))

@@ -155,6 +155,13 @@ def convolution(left, right, variable, *, causal=False, correlation=False, lag=N
 
 
 def _integrate_overlap(integrand, variable, start, stop):
+    from .harmonic_measures import _exponential_terms
+
+    if integrand.has(sp.sin, sp.cos, sp.sinh, sp.cosh) and start.is_finite and stop.is_finite:
+        terms = _exponential_terms(integrand, variable)
+        if terms is not None and all(rate.is_zero is not None for rate, _ in terms):
+            return sp.Add(*(weight * (stop-start if rate == 0 else
+                          (sp.exp(rate*stop)-sp.exp(rate*start))/rate) for rate, weight in terms))
     area = sp.integrate(integrand,(variable,start,stop))
     if not area.has(sp.Integral):
         return area

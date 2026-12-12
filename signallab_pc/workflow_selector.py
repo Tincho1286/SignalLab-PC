@@ -246,6 +246,10 @@ class WorkflowSelector(QWidget):
                 choice.addItems(labels)
                 choice.setCurrentText(selected)
             choice.setEnabled(len(labels)>1)
+            if index==1:
+                fixed_dft=len(labels)==1 and values and values[0]=='DFT / FFT'
+                choice.setToolTip('DFT/FFT se calcula numéricamente a partir del registro.' if fixed_dft else
+                                   '\n'.join(f'{name}. {text}' for name,text in METHOD_GUIDANCE))
             group.setVisible(bool(labels) and not self.compact)
         title = variant_title(self.entry, self.current_key)
         selection=[selected for index in range(2) if (selected:=self.header_values(index)[1])]
@@ -280,7 +284,9 @@ class WorkflowSelector(QWidget):
             action.triggered.connect(lambda _checked=False, target=key: self.select(target))
         for index,label in enumerate(('Dirección','Método')):
             choices,selected=self.header_values(index)
-            if len(choices)>1:
+            if index==1 and choices==['Numérico']:
+                menu.addAction('Método · Numérico').setEnabled(False)
+            elif len(choices)>1:
                 submenu=menu.addMenu(label)
                 for value in choices:
                     action=submenu.addAction(value)

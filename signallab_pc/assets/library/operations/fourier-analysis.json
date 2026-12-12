@@ -132,7 +132,7 @@
     "angular-plot": {
       "fields": {"count": "Cantidad entera de evaluaciones del gráfico. Usá un valor de al menos 2. El inicial es 501."},
       "field_labels": {"count": "Cantidad de puntos"},
-      "field_details": {"count": "Ajustalo desde Intervalo del gráfico. Una rejilla más densa puede mostrar el detalle de una curva. El cálculo algebraico y las posiciones de sus impulsos espectrales permanecen iguales."}
+      "field_details": {"count": "Una rejilla más densa muestra más detalle en la curva. La expresión algebraica y las posiciones de sus impulsos permanecen iguales."}
     }
   },
   "guides": [
@@ -528,16 +528,16 @@
       "fields": {"formula":"Expresión de x[n]. Usá n para el índice e i para la unidad imaginaria.",
                  "lower":"Primer índice incluido. El valor inicial -oo calcula la señal bilateral; usá 0 u otro entero si la señal empieza allí.",
                  "upper":"Último índice incluido. El valor inicial oo extiende la suma hacia la derecha.",
-                 "start":"Comienzo del período o tramo del gráfico, en rad/muestra. Empieza en −π.",
-                 "stop":"Final del gráfico en rad/muestra, mayor que el inicio. Empieza en π.",
+                 "start":"Primer valor de ω en la rejilla que evalúa X(ω). Vale −π de serie y se expresa en rad/muestra.",
+                 "stop":"Último valor de ω en la rejilla que evalúa X(ω). Debe superar Inicio. Vale π de serie y se expresa en rad/muestra.",
                  "choose_expression":"Copia una fórmula temporal compatible en n junto con sus condiciones."},
       "field_labels": {"formula":"Fórmula","lower":"Índice inicial (entero o -oo)","upper":"Índice final (entero u oo)",
                        "start":"Inicio (rad/muestra)","stop":"Final (rad/muestra)","choose_expression":"Copiar un resultado algebraico…"},
       "field_details": {"formula":"Si la expresión ya contiene Step(n) o tramos, podés mantener los límites bilaterales. Los límites sólo determinan qué índices entran en la suma. Un valor removible se trata según la definición y las condiciones conservadas por el motor.",
-                        "start":"Cambialo desde la flecha de Abrir gráfico. Por periodicidad, [0,2π] muestra la misma información básica que [−π,π], desplazada en el eje."},
+                        "start":"Inicio y Final son frecuencias. Por periodicidad, [0,2π] recorre el mismo espectro que [−π,π], desplazado en el eje."},
       "figure_sections": {"Tono bilateral y sus líneas": "Tono bilateral y secuencia geométrica"},
-      "procedure": "1. Ingresá una fórmula en n o copiá un resultado algebraico.\n2. Comprobá si querés incluir todo el eje, un semieje o un tramo finito.\n3. Calculá y leé Expresión y condiciones.\n4. Si la expresión es evaluable, abrí la figura desde los resultados. El intervalo del gráfico se ajusta después del cálculo.",
-      "reading": "El informe distingue una fórmula resuelta de una suma indicada. La vista ordinaria muestra el valor complejo por frecuencia. Para líneas, leé posición y peso. En una suma de tonos, las frecuencias equivalentes módulo 2π se combinan. Podés reutilizar la expresión evaluada en la inversa o enviarla a CAS con sus condiciones.",
+      "procedure": "1. Ingresá una fórmula en n o copiá un resultado algebraico.\n2. Comprobá si querés incluir todo el eje, un semieje o un tramo finito.\n3. Calculá y leé Expresión y condiciones.\n4. Si la expresión es evaluable, abrí la figura desde los resultados. Inicio y Final controlan la rejilla de evaluación y el tramo visible. Consultá la tabla de valores en Registro numérico.",
+      "reading": "El informe distingue una fórmula resuelta de una suma indicada. La vista ordinaria muestra el valor complejo por frecuencia. Para líneas, leé posición y peso. El álgebra de exponenciales reduce productos y potencias trigonométricas a una suma de tonos. Las frecuencias equivalentes módulo 2π se combinan. Podés reutilizar la expresión evaluada en la inversa o enviarla a CAS con sus condiciones.",
       "limits": "Una secuencia infinita requiere sus condiciones de convergencia o una interpretación distribucional admitida. Si queda una suma pendiente, el programa conserva esa representación. Para una medición por muestras, usá el método numérico y documentá el intervalo observado.",
       "example": "Para (1/2)^n de n=0 a oo, verificá X(0)=2 y X(π)=2/3. Es la misma suma geométrica con razones 1/2 y −1/2, respectivamente. Probá truncar en n=3. En ω=0 la suma pasa a 1+1/2+1/4+1/8=15/8.",
       "references": "dtft"
@@ -563,7 +563,7 @@
                        "choose_expression":"Copiar un resultado algebraico…"},
       "field_details": {"count":"Con primer índice −16 y 33 muestras, la evaluación incluye los enteros de −16 a 16. Ese intervalo sólo se aplica al gráfico y al registro que generás desde él."},
       "figure_sections": {"Un período y sus muestras": "Respuesta ideal por bandas"},
-      "procedure": "1. Ingresá una fórmula o definí los tramos de X.\n2. Calculá y revisá la expresión en n.\n3. Usá la flecha de Abrir gráfico para elegir el primer índice y la cantidad de muestras.\n4. Reutilizá la expresión o el registro numérico desde el menú de resultados.",
+      "procedure": "1. Ingresá una fórmula o definí los tramos de X.\n2. Calculá y revisá la expresión en n.\n3. Elegí el primer índice n de la salida y la cantidad de muestras en el formulario. Abrí el gráfico desde el resultado.\n4. Reutilizá la expresión o el registro numérico desde el menú de resultados.",
       "reading": "Leé la fórmula sobre n entero. Un tramo especial para n=0 completa el valor de una sinc sin dividir por cero. Si el espectro es conjugado simétrico, la secuencia temporal es real. La figura muestra las muestras como tallos independientes.",
       "limits": "Una respuesta por bandas debe definir el período completo. Si el motor conserva una integral sin evaluar, consultá su condición y el intervalo. Una lista de valores espectrales se procesa por cuadratura con la inversa numérica.",
       "example": "Ingresá where(abs(w)<=pi/3,1,0). Esperá x[0]=1/3 y x[n]=sin(πn/3)/(πn) para n distinto de 0. Para comprobar simetría, evaluá n=−1 y n=1. En ambos casos obtenés √3/(2π).",
@@ -631,7 +631,7 @@
       "field_details": {"formula":"Probá exp(-t^2), where(abs(t)<=1,1,0) o DiracDelta(t-2). En la tabla por tramos, el valor de En los demás casos forma parte de la definición integrada.",
                         "start":"El intervalo está en el menú de Abrir gráfico. Para centrar la observación en 0, usá límites simétricos. Esto no acota la integral en t ni modifica X(ω)."},
       "figure_sections": {"El par gaussiano en tiempo y frecuencia": "Significado de la convención angular"},
-      "procedure": "1. Ingresá la expresión en t o copiá una definición compatible.\n2. Calculá y leé la expresión y sus condiciones.\n3. Si el resultado admite evaluación, abrí el gráfico. Podés modificar el intervalo de frecuencias desde la flecha.\n4. Para operar con la fórmula conservando sus condiciones, usá el menú de reutilización o CAS.",
+      "procedure": "1. Ingresá la expresión en t o copiá una definición compatible.\n2. Calculá y leé la expresión y sus condiciones.\n3. Si el resultado admite evaluación, abrí el gráfico. Inicio y Final en rad/s controlan el intervalo evaluado y visible en el gráfico. Consultá las muestras en Registro numérico.\n4. Para operar con la fórmula conservando sus condiciones, usá el menú de reutilización o CAS.",
       "reading": "La fórmula utiliza frecuencia angular. En una parte ordinaria podés leer módulo y fase. Las líneas se interpretan por frecuencia y peso. Una expresión pendiente de evaluación sigue siendo una representación simbólica del problema y puede venir acompañada de condiciones.",
       "limits": "El soporte temporal debe estar incluido en la definición. El gráfico evalúa una rejilla finita y guarda por separado los impulsos que admite. Si sólo disponés de muestras temporales, usá Fourier continua numérica y verificá el intervalo observado y la interpolación.",
       "example": "Ingresá exp(-t^2). La integral gaussiana en t da √π en ω=0. Al completar el cuadrado se obtiene X(ω)=√π·exp(−ω²/4), real, par y positiva. Si cambiás la entrada a exp(-(t-2)^2), el módulo se conserva y la fase agrega −2ω donde el módulo es distinto de cero.",
@@ -657,7 +657,7 @@
       "field_labels": {"formula":"Fórmula","start":"Inicio (s)","stop":"Final (s)",
                        "choose_expression":"Copiar un resultado algebraico…"},
       "field_details": {"formula":"Para dejar una banda unitaria en ±1 rad/s, usá where(abs(w)<=1,1,0). También podés ingresar el valor y la condición en Por tramos y fijar En los demás casos en 0.",
-                        "start":"Se ajusta desde Intervalo del gráfico. Si buscás una sinc bilateral, elegí un inicio negativo y un final positivo para observar ambos lados de t=0."},
+                        "start":"Para observar una sinc bilateral, ingresá un inicio negativo y un final positivo en segundos. Así se evalúan ambos lados de t=0."},
       "figure_sections": {"El par gaussiano en tiempo y frecuencia": "Convención angular"},
       "procedure": "1. Elegí Fourier continua, Inversa y Algebraica.\n2. Ingresá el espectro complejo o cargá una fórmula del proyecto.\n3. Calculá y revisá la definición y las condiciones.\n4. Abrí la figura para observar el tiempo. Si necesitás muestras para otro cálculo, reutilizá el registro generado al graficar.",
       "reading": "La expresión regular se evalúa en segundos. Un impulso de Dirac temporal se lee por ubicación y área. Si el informe muestra un caso separado en t=0, evaluá ese caso antes de sustituir cero en el cociente de otra rama.",

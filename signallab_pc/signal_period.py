@@ -99,6 +99,16 @@ def expression_period(value, variable):
     if len(list(islice(sp.preorder_traversal(value), 401))) > 400 or value.has(sp.nan, sp.zoo, sp.oo, -sp.oo):
         return None
     try:
+        if value.has(sp.sin,sp.cos) and value.func not in (sp.sin,sp.cos):
+            from .harmonic_measures import _exponential_terms
+
+            tones = _exponential_terms(value, variable)
+            if tones is not None and all(sp.re(rate).is_zero is True for rate, _ in tones):
+                periods = _periods(sp.Add(*(weight*sp.exp(rate*variable) for rate, weight in tones)), variable)
+                if periods is not None:
+                    period = _common_period(periods) if periods else sp.S.Zero
+                    if period is not None and not period.free_symbols:
+                        return period
         periods = _periods(value, variable)
         if periods is None:
             return None

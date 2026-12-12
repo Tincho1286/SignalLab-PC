@@ -181,6 +181,10 @@
           "Los límites especifican qué índices entran en la suma. Con −oo y oo, la fórmula se evalúa sobre todo el eje. Para la parte derecha de aⁿ, usá un escalón o limitá el comienzo. La serie geométrica de razón a/z converge si |a/z|<1. Un extremo finito produce una suma distinta y puede eliminar la restricción radial."
         ],
         [
+          "Potencias y productos de tonos",
+          "Podés ingresar sin(n)^2. El motor obtiene un término constante y dos exponenciales en las frecuencias ±2 rad/muestra, equivalentes a (1−cos(2n))/2. Desde n=0 hasta oo, cada término se suma como serie geométrica con |z|>1. Desde −oo hasta oo, las colas exigen condiciones incompatibles y la DTFT se representa como líneas."
+        ],
+        [
           "Muestras con singularidad removible",
           "Si aparece un cociente indeterminado en algún índice, SignalLab revisa si existe un límite bilateral finito. Con sin(πn)/(πn), el límite en cero vale 1 y los demás enteros quedan en cero. Esa secuencia es δ[n] y su transformada es 1. En el informe podés consultar el punto que se completó."
         ]

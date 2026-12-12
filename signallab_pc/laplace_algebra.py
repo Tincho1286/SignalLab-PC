@@ -161,11 +161,14 @@ def direct(request):
         'roc_lower': str(lower), 'roc_upper': str(upper), 'inverse_laplace_hint': hint,
         'scope': ('No existe una ROC abierta común. No se presenta la cancelación formal de las dos mitades como una transformada válida.' if condition == sp.false else
                   'Se integra sobre toda la recta temporal. La ROC es la intersección de las convergencias de t≥0 y t≤0; sus bordes están excluidos. Los impulsos se integran una sola vez. Las condiciones adicionales también deben cumplirse.')}
-    if condition is sp.false and (split is not None or trains):
+    if condition is sp.false:
         from .periodic_fourier import windowed_periodic_fourier
         from .periodic_generalized import continuous_spectrum
-        spectrum=windowed_periodic_fourier(value,T,W)
-        if spectrum is None:spectrum=continuous_spectrum(value,T,W)
+        spectrum=continuous_spectrum(value,T,W) if split is not None or trains else None
+        if spectrum is None and split is not None:spectrum=windowed_periodic_fourier(value,T,W)
+        if spectrum is None and not value.has(sp.Mod,ImpulseTrain):
+            lines, remainder=fourier_pairs(value,T,W)
+            if remainder==0 and lines.has(sp.DiracDelta):spectrum=lines
         if spectrum is not None:
             answer.update(boundary_fourier=str(spectrum),boundary_distribution=True,
                           periodic_fourier_source=definition.source)

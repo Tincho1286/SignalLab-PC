@@ -245,13 +245,14 @@ class TransformLab(QWidget):
             self.last=None;self.result_state.completed=None;self.report.setPlainText('Completá la entrada y calculá. Aquí aparecerán la expresión y sus condiciones.');return
         request,result,key,snapshot,signal=record;self.last=result
         if result.get('numerical_resolution'):
-            from .result_summary import Formula, Section, Summary, sampled_values_section
+            from .result_summary import Formula, Section, Summary
             sections=[Section('Método de cálculo',paragraphs=[result['notice'],result['scope']])]
             if 'expression' in request:
                 sections.append(Section('Definición de entrada',formulas=[Formula(request['expression'],request['expression'])]))
             if result['indicator'] is not None:
                 sections.append(Section('Verificación',rows=[('Indicador máximo',format(result['indicator'],'.4g'))]))
-            sections.append(sampled_values_section(signal))
+            sections.append(Section('Registro obtenido',paragraphs=['Consultá los valores completos en Registro numérico.'],
+                                    rows=[('Puntos',str(signal.values.size)),('Eje',signal.units)]))
             self.report.set_readable(Summary(result['title'],sections))
         else:
             self.report.set_readable(transform_summary(request,result))
@@ -272,7 +273,7 @@ class TransformLab(QWidget):
             self.output.show_result(signal)
             self.output.result_ids = [sample_id]
             numerical=result.get('numerical_resolution')
-            self.tabs.setTabText(1,'Valores y gráfico' if numerical else 'Muestras de la inversa')
+            self.tabs.setTabText(1,'Registro numérico' if numerical else 'Muestras de la inversa')
             if numerical:
                 self.output.views.setCurrentIndex(self.output.table_index)
             self.tabs.setTabVisible(1,True)

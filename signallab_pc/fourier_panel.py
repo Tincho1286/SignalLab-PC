@@ -281,6 +281,7 @@ class FourierPanel(QWidget):
         summary.sections.insert(0,Section('Aproximación numérica',[outcome.notice],rows=[('Método',method)]))
         if 'cells' in signal.metadata:
             summary.sections[0].rows.append(('Celdas del período',str(signal.metadata['cells'])))
+        summary.sections[0].paragraphs.append('Todos los coeficientes están en Registro numérico.')
         self._accept(signal,summary=summary)
         self.owner.output.formula_keys=[]
 
@@ -307,6 +308,7 @@ class FourierPanel(QWidget):
             self.canvas.draw_idle()
         else:
             values=np.array([complex(*pair) for pair in numeric])
+            sections[0].paragraphs.append('Todos los coeficientes están en Registro numérico.')
             signal=Signal(values,-result['harmonics'],1,'k','Coeficientes_FS','discrete',request['expression'],
                           dict(operation='continuous_fourier_series',period_s=result['numeric_period'],period_exact=result['period_exact'],
                                period_start_s=start,harmonics_each_side=result['harmonics'],convention=result['scope']))
@@ -408,7 +410,9 @@ class FourierPanel(QWidget):
             expression='a[k] = '+result['result']
             summary=Summary('Serie discreta de Fourier',[Section('Coeficientes algebraicos',formulas=[Formula(expression,expression)]),
                 Section('Período y fase',[result['scope']],rows=[('Período N',result['period_exact']),('Inicio del período',result['period_start'])])])
-            if signal is not None:self._accept(signal,summary=summary)
+            if signal is not None:
+                summary.sections[0].paragraphs.append('Todos los coeficientes están en Registro numérico.')
+                self._accept(signal,summary=summary)
             else:
                 self.result=None;self.owner.result=None;self.comparison=None
                 self.spectral_interval=None;self.cross_report=None;self.psd_reference=None

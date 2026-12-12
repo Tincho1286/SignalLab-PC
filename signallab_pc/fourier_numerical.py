@@ -34,9 +34,9 @@ def _axis(request, transform):
         if count<1 or max(abs(origin),abs(origin+count-1))>2**53:
             raise ValueError('Ingresá índices representables y al menos una muestra.')
         ensure_working_set(count,live_arrays=12)
-        return origin+np.arange(count,dtype=np.int64),origin,1
+        return origin+np.arange(count,dtype=np.int64),origin,1,None
     lower,upper=map(_real,fields[:2])
-    return grid(lower,upper,count),lower,(upper-lower)/(count-1)
+    return grid(lower,upper,count),lower,(upper-lower)/(count-1),(lower,upper)
 
 
 def _dtft(request, axis):
@@ -151,10 +151,11 @@ def calculate(request):
     transform=request['transform']
     if request.get('input_conditions'):
         raise ValueError('La aproximación necesita una expresión con todas sus condiciones resueltas.')
-    axis,origin,step=_axis(request,transform)
+    axis,origin,step,bounds=_axis(request,transform)
     values,scope=(_dtft(request,axis) if transform=='dtft_expression' else
                   _integral(request,transform,axis))
     if not np.isfinite(values).all():
         raise ValueError('La aproximación contiene resultados fuera del rango finito.')
     return {'samples':np.column_stack((values.real,values.imag)).tolist(),
-            'origin':origin,'step':step,'scope':scope}
+            'origin':origin,'step':step,'scope':scope,
+            **({'bounds':bounds} if bounds is not None else {})}

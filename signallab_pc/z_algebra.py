@@ -84,7 +84,9 @@ def direct(request):
             if lower==-sp.oo and upper==sp.oo:
                 from .dtft_pairs import direct as dtft_pairs,windowed_periodic_spectrum
                 from .periodic_signals import ImpulseTrain,PVCot
-                boundary=windowed_periodic_spectrum(expression)
+                from .series_algebra import tone_dtft
+                boundary=tone_dtft(expression,N,W,lower,upper)
+                if boundary is None:boundary=windowed_periodic_spectrum(expression)
                 if boundary is None:boundary=dtft_pairs(expression)
                 if boundary is None and pair['periodic_tail']:
                     from .periodic_generalized import discrete_spectrum
@@ -93,7 +95,7 @@ def direct(request):
                     answer['boundary_dtft']=str(boundary)
                     if boundary.has(ImpulseTrain,sp.DiracDelta,PVCot):answer['boundary_distribution']=True
             answer['scope']='Las colas izquierda y derecha exigen condiciones incompatibles sobre |z|. Puede existir una DTFT sobre el círculo unitario, pero eso no constituye una ROC abierta para la transformada Z.'
-        else:answer['scope']+=' Se separaron los valores definidos por continuidad y se aplicaron linealidad y pares de potencias, exponenciales o series logarítmicas sobre cada tramo.'
+        else:answer['scope']+=' En cada tramo se aplican linealidad y los pares disponibles. Las identidades de Euler convierten productos y potencias trigonométricas en aportes exponenciales. Los valores completados por continuidad conservan su muestra.'
     if ((lower.is_finite and upper.is_finite) or (pair is not None and pair.get('finite_support'))) and evaluated and not branches:
         if result.free_symbols-{Z}:
             answer['roc_finite_plane']='Converge para 0<|z|<∞. La inclusión de z=0 y z=∞ depende del soporte efectivo y de los parámetros.'

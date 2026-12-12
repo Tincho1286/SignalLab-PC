@@ -132,6 +132,10 @@ def field_values(owner, records):
 
 
 def restore_fields(owner, values, project):
+    if isinstance(values,dict) and any(name in values for name in ('numeric_start','numeric_stop','numeric_count')):
+        from .symbolic_fourier_panel import SymbolicFourierPanel
+        if isinstance(owner,SymbolicFourierPanel):
+            values=owner.unified_grid_draft(values)
     named = controls(owner)
     if not isinstance(values, dict) or not values.keys() <= named.keys():
         raise ValueError('La sesión contiene un campo incompatible con la herramienta.')

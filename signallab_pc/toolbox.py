@@ -459,6 +459,7 @@ class ResultView(QWidget):
     def __init__(self,details=True,*,physical_samples=False,defer_plot=True):
         super().__init__();self.result=None;self.result_ids=[];self.expression_key=None;self.details=details;self.show_action_bar=True;layout=QVBoxLayout(self);layout.setContentsMargins(0,0,0,0);root=layout
         self.physical_samples=physical_samples
+        self.record_tab=None
         self.defer_plot=defer_plot;self._plot_pending=False
         from .active_stack import ActiveTabs
         self.views=ActiveTabs();layout.addWidget(self.views,1);plot=QWidget();layout=QVBoxLayout(plot);self.views.addTab(plot,'Gráfico')
@@ -498,6 +499,22 @@ class ResultView(QWidget):
 
     def show_content(self):
         self.empty.hide();self.views.show();self.label.show();self.actions.setVisible(self.show_action_bar)
+    def install_record_tab(self,tabs,canvas,prepare):
+        from .result_table import ResultTable
+        table=ResultTable()
+        table.link_figure(canvas,prepare=prepare)
+        index=tabs.addTab(table,'Registro numérico')
+        self.record_tab=(tabs,index,table)
+        tabs.setTabVisible(index,False)
+
+    def refresh_record_tab(self,result):
+        if self.record_tab is None:return
+        tabs,index,table=self.record_tab
+        sources=result if isinstance(result,tuple) else (result,)
+        records=tuple(source for source in sources if isinstance(source,Signal))
+        table.set_signals(records)
+        tabs.setTabVisible(index,bool(records))
+
     def bind_action_result(self,result,keys=(),*,exportable=True):
         """Bind captured output to commands without rebuilding its plot or report."""
         from .cas_transfer import can_send
@@ -508,9 +525,11 @@ class ResultView(QWidget):
         reusable=(numeric and hasattr(window,'send_signal')) or self.expression_key is not None
         self.send.setText('Usar expresión en…' if self.expression_key else 'Usar filtro en…' if numeric and values[0].data_kind=='frequency_response' else 'Usar señal en…' if numeric and values[0].data_kind=='temporal' else 'Usar resultado en…');self.send.setEnabled(reusable);self.send.setVisible(reusable)
         cas=hasattr(window,'open_cas') and can_send(result);self.cas_button.setEnabled(cas);self.cas_button.setVisible(cas);self.save.setEnabled(exportable);self.actions.setVisible(self.show_action_bar)
+        self.refresh_record_tab(result)
     def clear_result(self,message='El resultado aparecerá después de calcular.'):
         self.cancel_pending_plot()
         self.result=None;self.result_ids=[];self.expression_key=None
+        self.refresh_record_tab(None)
         for button in (self.send,self.cas_button,self.save):button.setEnabled(False)
         self.figure.clear();self.canvas._signallab_has_plot_result=False;self.canvas.draw_idle()
         refresh=getattr(self.canvas,'_signallab_plot_action_refresh',None)
@@ -526,6 +545,7 @@ class ResultView(QWidget):
         numeric=all(isinstance(value,Signal) for value in signals)
         self.dft_axis.setVisible(numeric and all(ops.is_centered_dft(value) for value in signals))
         self.table_view.set_signals(self.displayed_signals() if numeric else ())
+        self.refresh_record_tab(result)
         self.views.setTabVisible(self.table_index,numeric)
         self.views.setTabVisible(0,numeric);self.views.setTabVisible(1,self.details or not numeric);self.views.setTabVisible(self.details_index,self.details and numeric and any(signal.metadata for signal in signals));self.views.tabBar().show()
         window=self.window();self.result_ids=[window.published_signal_id(value) if isinstance(value,Signal) and hasattr(window,'published_signal_id') else None for value in signals]
@@ -1096,6 +1116,8 @@ class ToolPage(QWidget):
             if toolbar:plot_box.addWidget(toolbar)
             self.panel.canvas.setMinimumHeight(420 if kind=='systems' else 320);plot_box.addWidget(self.panel.canvas,1)
             self.result_tabs.addTab(plot,'Gráfico');self.result_tabs.addTab(report_panel(report),'Informe')
+            if kind=='fourier':
+                self.output.install_record_tab(self.result_tabs,self.panel.canvas,self.panel.draw_result)
             signal_tab=self.result_tabs.addTab(self.output,'Señal de salida');self.result_tabs.setTabVisible(signal_tab,False)
             def reveal():self.result_tabs.setTabVisible(signal_tab,True);self.result_tabs.setCurrentIndex(signal_tab)
         else:
