@@ -173,8 +173,14 @@ class ExpressionMeasuresPanel(QWidget):
                 from .result_summary import expression_measure_summary
                 self.report.set_readable(expression_measure_summary(request,result))
             self.tabs.setCurrentIndex(0)
+        method=CalculationMode(request['method'])
+        def algebraic(check):
+            if method is CalculationMode.AUTOMATIC:
+                return run_request(request,check=check)
+            return run_request(request)
+
         self.window._run_operation('Calculando medidas de la señal…',
-            lambda:resolve(request['method'],lambda check:run_request(request,check=check),numeric),accept)
+            lambda:resolve(method,algebraic,numeric),accept)
     def sample(self):
         if not self.last or self.last[0] != self.request():
             return
