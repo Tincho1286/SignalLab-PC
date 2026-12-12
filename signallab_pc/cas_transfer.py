@@ -88,6 +88,11 @@ def payload(value,window=None,seen=None):
                     'domain_condition':result.get('cas_domain_condition'),
                     'encoded':result.get('cas_encoded'),'numeric_source':expression.numerical_source,'frequency_units':expression.units,'frequency_condition':frequency_validity(value),'numeric_origin':value.get('kind')=='numerical-method','provenance':{name:result[name] for name in ('input_definition','calculation_notes','calculation_status','periodic_fourier_source') if name in result}}
         if _unavailable_formula(value):return None
+        if isinstance(value.get('result'),dict) and value['result'].get('operation')=='signal_measures_numerical':
+            measures=value['result']
+            return {'kind':'measures','items':{name:{'approximation':measures[name]}
+                    for name in ('energy','mean_square','rms')},
+                    'conditions':[measures['scope']],'numeric_origin':True}
         if isinstance(value.get('result'),dict) and value['result'].get('operation')=='signal_measures_expression':
             data={name:{'expression':value['result'][name]['exact']} for name in ('energy','mean_square','rms')}
             return {'kind':'measures','items':data,'conditions':[value['result']['scope'],value['result']['classification']]}
@@ -111,7 +116,8 @@ def payload(value,window=None,seen=None):
         return {'kind':'samples','axis':[int(v) if value.domain=='discrete' else float(v) for v in value.axis],
                 'values':pairs(value.values),'units':value.units,'domain':value.domain,
                 'dirac':[[float(t),[float(w.real),float(w.imag)]] for t,w in dirac_terms(value)],
-                'sample_record':describe(value)}
+                'sample_record':describe(value),
+                'numeric_origin':value.metadata.get('calculation_status')=='approximate'}
     if isinstance(value,StateModel):
         matrices=(value.A,value.B,value.C,value.D)
         ensure_working_set(sum(matrix.size for matrix in matrices),bytes_per_sample=2048,live_arrays=4)

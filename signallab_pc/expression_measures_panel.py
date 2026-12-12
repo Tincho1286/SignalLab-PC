@@ -8,6 +8,8 @@ from PySide6.QtWidgets import QWidget,QVBoxLayout,QFormLayout,QLineEdit,QComboBo
 from .report_view import ReportView,report_panel
 from .expression_editor import ExpressionEditor
 from .symbolic_process import run_request
+from .calculation_mode import CalculationMode, resolve
+from .calculation_mode_input import method_selector, selected_method
 from .model import Signal
 from .plot_actions import FormulaPlotButton, install_result_button
 
@@ -18,6 +20,9 @@ class ExpressionMeasuresPanel(QWidget):
         from .toolbox import ResultView
         root=QVBoxLayout(self);split=QSplitter(Qt.Orientation.Horizontal);split.setChildrenCollapsible(False);root.addWidget(split)
         controls=QWidget();form=QFormLayout(controls)
+        self.method=None if mode=='global' else method_selector()
+        if self.method is not None:
+            form.addRow('Método de cálculo',self.method)
         self.domain=QComboBox();self.domain.addItems(['Continua · x(t)','Discreta · x[n]']);form.addRow('Dominio',self.domain)
         self.expression=ExpressionEditor('sin(t)' if mode=='periodic' else 'exp(-abs(t))');self.expression.symbolic=True;form.addRow('Expresión',self.expression)
         self.help_fields = self.expression.guide_controls()
@@ -56,14 +61,16 @@ class ExpressionMeasuresPanel(QWidget):
         self.save_report.setProperty('actionRole','export');actions.addWidget(self.save_report);actions.addStretch()
         self.tabs=QTabWidget();result_layout.addWidget(self.tabs,1);attach(self.tabs,self.result_actions);split.addWidget(results);split.setSizes([350,740]);split.setStretchFactor(1,1)
         install_result_button(self.tabs,self.sample_button)
-        self.report=ReportView();self.numeric_report=ReportView();self.output=ResultView(details=False);self.tabs.addTab(report_panel(self.report),'Algebraico');self.tabs.addTab(report_panel(self.numeric_report),'Ventana numérica');self.tabs.addTab(self.output,'Gráfico')
+        self.report=ReportView();self.numeric_report=ReportView();self.output=ResultView(details=False);self.tabs.addTab(report_panel(self.report),'Informe');self.tabs.addTab(report_panel(self.numeric_report),'Ventana numérica');self.tabs.addTab(self.output,'Gráfico')
         self.report.setPlainText('Ingresá una expresión con t o n. Se conservan los valores exactos, sus condiciones y las aproximaciones disponibles. Los parámetros sin asignar permanecen simbólicos.')
-        self.numeric_report.setPlainText('Después del cálculo algebraico podés crear una ventana de muestras y consultar sus medidas aquí.')
+        self.numeric_report.setPlainText('Después del cálculo podés crear una ventana de muestras y consultar sus medidas aquí.')
         self._sampled_plot = None
         self.tabs.setTabVisible(1, False)
         self.tabs.setTabVisible(2, False)
         for field in (self.expression, self.lower, self.upper, self.period):
             field.textChanged.connect(self.refresh_sample_action)
+        if self.method is not None:
+            self.method.currentIndexChanged.connect(self.refresh_sample_action)
         self.domain.currentIndexChanged.connect(self.change_domain);self.domain.currentIndexChanged.connect(self.refresh_origin)
         if mode=='periodic':
             from .period_input import PeriodInput
@@ -82,7 +89,7 @@ class ExpressionMeasuresPanel(QWidget):
     def prepare_cas(self):
         from .cas_transfer import send_to_cas,can_send
         self.cas_menu.clear()
-        for label,key in (('Medidas algebraicas',self.last[2] if self.last else None),
+        for label,key in (('Medidas calculadas',self.last[2] if self.last else None),
                           ('Medidas de la ventana',self.measure_window_key),
                           ('Muestras de la ventana',self.sample_key)):
             if key and can_send(self.window.project.get(key)):
@@ -110,7 +117,8 @@ class ExpressionMeasuresPanel(QWidget):
         return 'discrete' if self.domain.currentIndex() else 'continuous'
     def request(self):
         intact=self._expression_origin and self._expression_origin[0]==self.expression.text() and self._expression_origin[2]==self.domain.currentIndex()
-        return dict(input_conditions=list(self._input_conditions) if intact else [],operation='signal_measures_expression',expression=self.expression.text(),domain=self.signal_domain(),mode=self.mode,lower=self.lower.text(),upper=self.upper.text(),period=self.period.text())
+        method=selected_method(self.method) if self.method is not None else CalculationMode.ALGEBRAIC
+        return dict(method=method.value,input_conditions=list(self._input_conditions) if intact else [],operation='signal_measures_expression',expression=self.expression.text(),domain=self.signal_domain(),mode=self.mode,lower=self.lower.text(),upper=self.upper.text(),period=self.period.text())
     def refresh_origin(self,*_):
         current=self._expression_origin and self._expression_origin[0]==self.expression.text() and self._expression_origin[2]==self.domain.currentIndex()
         self.source_note.setVisible(bool(current));self.source_note.setText('Definición cargada desde Resultados. Sus condiciones acompañan al cálculo.' if current else '')
@@ -133,8 +141,16 @@ class ExpressionMeasuresPanel(QWidget):
                 QMessageBox.warning(self,'Completá el período',str(exc))
                 return
         request=self.request();intact=self._expression_origin and self._expression_origin[0]==request['expression'] and self._expression_origin[2]==self.domain.currentIndex();parent=self._expression_origin[1] if intact else None;parents=[parent] if parent else []
-        def accept(result):
-            key=self.window.publish({'request':request,'result':result},title='Energía y potencia · '+request['expression'],operation='Medidas algebraicas de señal',parents=parents)
+        def numeric():
+            return run_request({**request,'operation':'signal_measures_numerical'})
+
+        def accept(outcome):
+            result=outcome.value
+            numerical=outcome.method is CalculationMode.NUMERIC
+            operation='Medidas aproximadas de señal' if numerical else 'Medidas algebraicas de señal'
+            if numerical:
+                result.update(operation='signal_measures_numerical',calculation_status='approximate',automatic_fallback=outcome.fallback)
+            key=self.window.publish({'request':request,'result':result},title='Energía y potencia · '+request['expression'],operation=operation,parents=parents)
             from .plot_view import hide_plot
             hide_plot(self.output.canvas)
             self._sampled_plot = None
@@ -144,9 +160,21 @@ class ExpressionMeasuresPanel(QWidget):
             self.last=(request,result,key);self.sample_button.setEnabled(request==self.request())
             self.measure_window_key=None;self.sample_key=None
             self.reuse_signal.setEnabled(False);self.cas_button.setEnabled(True)
-            from .result_summary import expression_measure_summary
-            self.report.set_readable(expression_measure_summary(request,result));self.tabs.setCurrentIndex(0)
-        self.window._run_operation('Calculando medidas algebraicas…',lambda:run_request(request),accept)
+            if numerical:
+                from .result_summary import Formula, Section, Summary, number
+                self.report.set_readable(Summary('Energía y potencia numéricas',[
+                    Section('Método de cálculo',paragraphs=[outcome.notice,result['scope']]),
+                    Section('Entrada',formulas=[Formula(request['expression'],request['expression'])]),
+                    Section('Medidas',rows=[('Desde',result['bounds'][0]),('Hasta',result['bounds'][1]),
+                        ('Energía del período' if self.mode=='periodic' else 'Energía del intervalo',number(result['energy'])),
+                        ('Promedio cuadrático',number(result['mean_square'])),('RMS',number(result['rms']))]),
+                ]))
+            else:
+                from .result_summary import expression_measure_summary
+                self.report.set_readable(expression_measure_summary(request,result))
+            self.tabs.setCurrentIndex(0)
+        self.window._run_operation('Calculando medidas de la señal…',
+            lambda:resolve(request['method'],lambda check:run_request(request,check=check),numeric),accept)
     def sample(self):
         if not self.last or self.last[0] != self.request():
             return
@@ -173,7 +201,7 @@ class ExpressionMeasuresPanel(QWidget):
                 self.measure_window_key=report_id
                 self.sample_key=self.window.publish(signal,operation='Muestras de expresión analizada',parents=[report_id])
                 self.output.show_result(signal);self.output.result_ids=[self.sample_key]
-                self.output.send.hide();self.output.cas_button.hide();self.reuse_signal.setEnabled(True)
+                self.output.send.hide();self.output.cas_button.hide();self.reuse_signal.setEnabled(True);self.cas_button.setEnabled(True)
                 self.tabs.setTabVisible(1, True)
                 self.tabs.setTabVisible(2, True)
                 self.numeric_report.setPlainText('Medidas de la ventana\n\nEnergía: '+str(data['energy'])+'\nPromedio cuadrático: '+str(data['mean_square'])+'\nRMS: '+str(data['rms'])+'\nMétodo: '+data['method']+'\n\n'+data['scope'])

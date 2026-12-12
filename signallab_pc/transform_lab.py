@@ -11,6 +11,8 @@ from .result_state import ResultState
 from .result_summary import transform_summary
 from .wrapping_row import WrappingRow
 from .field_section import FieldSection
+from .calculation_mode import CalculationMode, resolve
+from .calculation_mode_input import method_selector, selected_method
 
 class TransformLab(QWidget):
     def __init__(self,window,kind):
@@ -19,6 +21,7 @@ class TransformLab(QWidget):
         from .toolbox import ResultView,LocalInput
         root=QHBoxLayout(self);left=QWidget();form=QFormLayout(left);self.form=form;form.setProperty("stackFields",True)
         self.mode=QComboBox();self.mode.addItems(['Directa','Inversa']);directions=ChoiceButtons(self.mode);form.addRow('Operación',directions)
+        self.method=method_selector();form.addRow('Método de cálculo',self.method)
         self.direct_input=QComboBox();self.direct_input.addItems(['Expresión x[n]','Secuencia finita']);self.direct_buttons=ChoiceButtons(self.direct_input);form.addRow('Definición de la secuencia',self.direct_buttons)
         self.interpretation=QComboBox();self.interpretation.addItems(['Unilateral / causal','Bilateral · con ROC']);self.interpretation.setCurrentIndex(1);form.addRow('Interpretación',self.interpretation)
         self.laplace_roc=QComboBox();self.laplace_roc.addItems(['A la derecha de todos los polos','A la izquierda de todos los polos','Franja que contiene una línea elegida']);form.addRow('Región de convergencia (ROC)',self.laplace_roc)
@@ -47,6 +50,11 @@ class TransformLab(QWidget):
         self.sample_scope=QComboBox();self.sample_scope.addItems(['Intervalo indicado','Automático según el soporte']);self.sample_scope.setToolTip('Con soporte finito se muestra toda la secuencia. Con soporte infinito se usa el intervalo indicado.');samples_form.addRow('Intervalo',self.sample_scope)
         self.start=QLineEdit('-16');self.count=QLineEdit('65');samples_form.addRow('Primer índice a visualizar',self.start);samples_form.addRow('Cantidad de muestras',self.count)
         form.addRow(self.sample_settings)
+        self.laplace_grid=FieldSection('Tiempos para la aproximación numérica')
+        self.numeric_start,self.numeric_stop,self.numeric_count=(QLineEdit(value) for value in ('0.1','2','16'))
+        for title,field in (('Inicio (s)',self.numeric_start),('Final (s)',self.numeric_stop),('Puntos',self.numeric_count)):
+            self.laplace_grid.form.addRow(title,field)
+        form.addRow(self.laplace_grid)
         self.source=LocalInput('Secuencia finita','discrete');self.source.bind_project(window);form.addRow(self.source)
         self.help_fields = {
             **self.expression.guide_controls(),
@@ -58,7 +66,7 @@ class TransformLab(QWidget):
         self.copy_note=QLabel();self.copy_note.setObjectName('muted');self.copy_note.setWordWrap(True);form.addRow(self.copy_note);self.copy_note.hide()
         self.expression.textChanged.connect(lambda *_:self.set_copy_note(''))
         self.calculate_button=QPushButton('Calcular transformada');self.calculate_button.setObjectName('primary');self.calculate_button.clicked.connect(self.calculate);form.addRow(self.calculate_button)
-        fields=[self.mode,self.direct_input,self.sample_scope,self.interpretation,self.laplace_roc,self.sigma,self.expression,self.lower,self.upper,self.roc,self.radius,self.include_samples,self.start,self.count]
+        fields=[self.mode,self.direct_input,self.sample_scope,self.interpretation,self.laplace_roc,self.sigma,self.expression,self.lower,self.upper,self.roc,self.radius,self.include_samples,self.start,self.count,self.method,self.numeric_start,self.numeric_stop,self.numeric_count]
         self.result_state=ResultState(fields,self.calculate_button,[self.source]);form.insertRow(0,self.result_state)
         scroll=QScrollArea();scroll.setWidgetResizable(True);scroll.setWidget(left);root.addWidget(scroll,1)
         right=QWidget();layout=QVBoxLayout(right);layout.setContentsMargins(0,0,0,0);root.addWidget(right,2)
@@ -78,7 +86,10 @@ class TransformLab(QWidget):
             index=self.mode.currentIndex();changed=index!=self._mode_index
             if changed:
                 self.definitions[self._mode_index]=self.expression.text();self._mode_index=index;self.expression.setText(self.definitions[index])
-            inverse=index==1;z=kind=='z';finite=z and not inverse and self.direct_input.currentIndex()==1;samples=z and inverse and self.include_samples.isChecked();bilateral=not z and self.interpretation.currentIndex()==1
+            inverse=index==1;z=kind=='z';finite=z and not inverse and self.direct_input.currentIndex()==1
+            forced_numeric=inverse and selected_method(self.method) is CalculationMode.NUMERIC
+            samples=z and inverse and (self.include_samples.isChecked() or forced_numeric)
+            bilateral=not z and self.interpretation.currentIndex()==1
             self.expression.setProperty('variableHint', ('z' if z else 's') if inverse else ('n' if z else 't'))
             form.setRowVisible(self.direct_buttons,z and not inverse);form.setRowVisible(self.expression_actions,not finite)
             self.input_reuse_button.setVisible(inverse)
@@ -89,9 +100,17 @@ class TransformLab(QWidget):
             for field in (self.lower,self.upper):form.setRowVisible(field,z and not inverse and not finite)
             form.setRowVisible(self.roc,z and inverse);form.setRowVisible(self.radius,z and inverse and self.roc.currentIndex()==2)
             form.setRowVisible(self.sample_settings,z and inverse)
-            for field in (self.sample_scope,self.start,self.count):samples_form.setRowVisible(field,samples)
+            numerical=inverse and selected_method(self.method) is not CalculationMode.ALGEBRAIC
+            form.setRowVisible(self.method,inverse)
+            form.setRowVisible(self.laplace_grid,numerical and not z)
+            for field in (self.start,self.count):samples_form.setRowVisible(field,samples)
+            for field in (self.include_samples,self.sample_scope):
+                samples_form.setRowVisible(field,not forced_numeric and (field is self.include_samples or samples))
             form.setRowVisible(self.copy_note,not finite and bool(self.copy_note.text()))
-            if z and inverse:
+            if forced_numeric:
+                note=('La inversión numérica calcula las muestras del intervalo indicado. Conserva la ROC elegida.' if z else
+                      'La inversión numérica requiere una X(s) racional y tiempos con el signo correspondiente a la ROC.')
+            elif z and inverse:
                 note='La expresión describe toda la secuencia. El gráfico y la tabla muestran el intervalo de muestras.'
             elif z:
                 note='La secuencia vale cero fuera del registro.' if finite else 'Por defecto se suma sobre todo el eje (−∞ a +∞). Usá escalones o tramos para indicar el soporte; también podés limitarlo explícitamente.'
@@ -103,6 +122,8 @@ class TransformLab(QWidget):
                 note='El resultado de origen no indica una región de convergencia. Elegila antes de calcular.'
             self.note.setText(note)
             tracked=[self.mode]
+            if inverse:tracked.append(self.method)
+            if numerical and not z:tracked.extend((self.numeric_start,self.numeric_stop,self.numeric_count))
             if not z:tracked.append(self.interpretation)
             if bilateral and inverse:
                 tracked.append(self.laplace_roc)
@@ -113,13 +134,15 @@ class TransformLab(QWidget):
                 tracked.append(self.direct_input)
                 if not finite:tracked += [self.lower,self.upper]
             if z and inverse:
-                tracked += [self.roc,self.include_samples,self.sample_scope]
+                tracked.append(self.roc)
+                if not forced_numeric:tracked.extend((self.include_samples,self.sample_scope))
                 if self.roc.currentIndex()==2:tracked.append(self.radius)
                 if samples:tracked += [self.start,self.count]
             self.result_state.widgets=tracked;self.result_state.sources=[self.source] if finite else []
             if changed:self.display_record(self.records.get(self.record_key()))
             self.result_state.refresh()
         self._update_form=update
+        self.method.currentIndexChanged.connect(update)
         self.interpretation.currentIndexChanged.connect(update);self.laplace_roc.currentIndexChanged.connect(update)
         self.direct_input.currentIndexChanged.connect(lambda *_:(self.display_record(self.records.get(self.record_key())),update()));self.sample_scope.currentIndexChanged.connect(update)
         self.mode.currentIndexChanged.connect(update);self.roc.currentIndexChanged.connect(update);self.include_samples.toggled.connect(update);update();self.display_record(None)
@@ -204,7 +227,18 @@ class TransformLab(QWidget):
         if record is None:
             self.reuse_button.setEnabled(False)
             self.last=None;self.result_state.completed=None;self.report.setPlainText('Completá la entrada y calculá. Aquí aparecerán la expresión y sus condiciones.');return
-        request,result,key,snapshot,signal=record;self.last=result;self.report.set_readable(transform_summary(request,result));self.result_state.accept(snapshot)
+        request,result,key,snapshot,signal=record;self.last=result
+        if result.get('numerical_resolution'):
+            from .result_summary import Formula, Section, Summary
+            self.report.set_readable(Summary('Transformada inversa numérica',[
+                Section('Método de cálculo',paragraphs=[result['notice'],result['scope']]),
+                Section('Definición de entrada',formulas=[Formula(request['expression'],request['expression'])]),
+                Section('Verificación',rows=[('Indicador máximo',format(result['indicator'],'.4g')),
+                    ('Cantidad de muestras',str(len(signal.values)))]),
+            ]))
+        else:
+            self.report.set_readable(transform_summary(request,result))
+        self.result_state.accept(snapshot)
         from .transform_steps import summary as steps_summary
         self.steps.set_readable(steps_summary(result.get('derivation',[])));self.tabs.setTabVisible(self.steps_index,bool(result.get('derivation')))
         if result.get('boundary_dtft'):self.to_cas_button.setText('Enviar DTFT al CAS')
@@ -346,13 +380,38 @@ class TransformLab(QWidget):
                         if region:request['source_roc_condition']=region
             elif index==0 and not finite:request.update(operation='z_expression',lower=self.lower.text(),upper=self.upper.text())
             elif index==1:
-                samples=self.include_samples.isChecked();request.update(operation='z_inverse_expression',complete_finite=samples and self.sample_scope.currentIndex()==1,roc=['right','left','radius'][self.roc.currentIndex()],radius=self.radius.text(),include_samples=samples,start=self.start.text() if samples else 0,count=self.count.text() if samples else 1)
+                forced_numeric=selected_method(self.method) is CalculationMode.NUMERIC
+                samples=self.include_samples.isChecked() or forced_numeric
+                request.update(operation='z_inverse_expression',complete_finite=samples and not forced_numeric and self.sample_scope.currentIndex()==1,roc=['right','left','radius'][self.roc.currentIndex()],radius=self.radius.text(),include_samples=samples,start=self.start.text() if samples else 0,count=self.count.text() if samples else 1)
             else:
                 source,register_source=self.source.capture_input();request.pop('expression',None);request.update(operation='z_finite',origin=int(source.origin),samples=[[v.real,v.imag] for v in source.values])
             source=getattr(self,'_library_source',None)
             if source and source[0]==request.get('expression'):request['input_conditions']=list(getattr(self,'_library_conditions',()))
             snapshot=self.result_state.snapshot()
-            def accept(result):
+            method=selected_method(self.method) if index==1 else CalculationMode.ALGEBRAIC
+            laplace_grid=tuple(field.text() for field in (self.numeric_start,self.numeric_stop,self.numeric_count))
+
+            def numeric():
+                from .inverse_methods import inverse
+                return inverse(request,laplace_grid)
+
+            def accept(outcome):
+                if outcome.method is CalculationMode.NUMERIC:
+                    signal,scope,indicator=outcome.value
+                    signal.metadata.update(calculation_status='approximate',automatic_fallback=outcome.fallback,
+                        scope=scope,source_expression=request['expression'],indicator_max=indicator)
+                    published=self.window.publish(signal,operation='Transformada inversa numérica',parents=parents)
+                    if journal:=getattr(self.window,'_result_journal',None):
+                        journal.reported(outcome.value,outputs_registered=True)
+                    previous=self.records.get(record_key)
+                    if previous is not None:self._sample_ids.pop(previous[2],None)
+                    self._sample_ids[published]=published
+                    result={'numerical_resolution':True,'notice':outcome.notice,'scope':scope,'indicator':indicator}
+                    record=(request,result,published,snapshot,signal)
+                    self.records[record_key]=record
+                    if self.record_key()==record_key:self.display_record(record)
+                    return
+                result=outcome.value
                 accepted_parents=[key for key in (register_source(),) if key is not None] if finite else parents
                 key=self.window.publish({'request':request,'result':result},title=('Z' if self.kind=='z' else 'Laplace')+(' inversa' if index==1 else ' directa')+' · '+request.get('expression','registro finito')[:120],operation=result['operation'],parents=accepted_parents)
                 signal=None;values=result.get('numeric_samples')
@@ -365,5 +424,6 @@ class TransformLab(QWidget):
                     self._sample_ids[key] = self.window.publish(signal,operation='Muestras de Z inversa',parents=[key])
                 record=(request,result,key,snapshot,signal);self.records[record_key]=record
                 if self.record_key()==record_key:self.display_record(record)
-            self.window._run_operation('Calculando transformada…',lambda:run_request(request),accept)
+            self.window._run_operation('Calculando transformada…',
+                lambda:resolve(method,lambda check:run_request(request,check=check),numeric),accept)
         except Exception as exc:show_input_error(self,'Revisá la transformada',exc)

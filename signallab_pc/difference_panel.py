@@ -8,6 +8,8 @@ from .result_state import ResultState
 from .report_view import ReportView,report_panel
 from .symbolic_process import run_request
 from .model import Signal
+from .calculation_mode import CalculationMode, resolve
+from .calculation_mode_input import method_selector, selected_method
 
 
 class DifferencePanel(QWidget):
@@ -16,6 +18,7 @@ class DifferencePanel(QWidget):
         from .toolbox import ResultView
         root=QHBoxLayout(self);root.setContentsMargins(6,6,6,6);controls=QWidget();form=QFormLayout(controls);form.setProperty('stackFields',True);form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapAllRows)
         note=QLabel('a₀·y[n] + a₁·y[n−1] + … + aₚ·y[n−p] = f[n]');note.setWordWrap(True);form.addRow(note)
+        self.method=method_selector();form.addRow('Método de cálculo',self.method)
         self.coefficients=QLineEdit('1, -0.5');form.addRow('Coeficientes a₀, a₁, …, aₚ',self.coefficients)
         self.coefficients.setToolTip('Orden por retardos: a₀ multiplica y[n], a₁ multiplica y[n−1]. Se admiten pi, fracciones y 10^(-3). a₀ debe ser distinto de cero.')
         self.expression=ExpressionEditor('1');self.expression.symbolic=True;form.addRow('Entrada f[n]',self.expression)
@@ -30,7 +33,7 @@ class DifferencePanel(QWidget):
         self.count=QLineEdit('64');form.addRow('Muestras para gráfico y tabla',self.count)
         self.count.setToolTip('Desde n₀ hasta n₀+N−1. Este número no limita ni trunca la solución algebraica.')
         self.button=QPushButton('Resolver ecuación en diferencias');self.button.setObjectName('primary');self.button.clicked.connect(self.calculate);form.addRow(self.button)
-        self.state=ResultState([self.coefficients,self.expression,self.start,self.rest,self.initial,self.count],self.button);form.insertRow(0,self.state)
+        self.state=ResultState([self.method,self.coefficients,self.expression,self.start,self.rest,self.initial,self.count],self.button);form.insertRow(0,self.state)
         @passive_fields()
         def configure(*_):
             rest=self.rest.isChecked();form.setRowVisible(self.initial,not rest);self.initial.setProperty('calculationInput',not rest)
@@ -67,6 +70,10 @@ class DifferencePanel(QWidget):
         self.use_menu.clear()
         if self.result is None:return
         from .result_expressions import populate_reuse_menu
+        if getattr(self,'numeric_key',None) is not None:
+            from .toolbox import populate_signal_menu
+            populate_signal_menu(self.use_menu,self.window,self.window.project.get(self.numeric_key),self.numeric_key)
+            return
         for title,key in [('Usar señal y[n] en…',self.result_key),('Usar sistema H(z) en…',self.transfer_key)]:
             if key is not None and self.window.project.expression(key):
                 populate_reuse_menu(self.use_menu.addMenu(title),self.window,key)
@@ -74,6 +81,9 @@ class DifferencePanel(QWidget):
     def prepare_cas(self):
         self.cas_menu.clear()
         from .cas_transfer import can_send,send_to_cas
+        if getattr(self,'numeric_key',None) is not None:
+            self.cas_menu.addAction('Muestras de y[n]',lambda:send_to_cas(self.window,self.numeric_key))
+            return
         for title,key in [('Solución y[n]',self.result_key),('H(z) · condiciones iniciales nulas',self.transfer_key)]:
             if key is not None and can_send(self.window.project.get(key)):
                 self.cas_menu.addAction(title,lambda checked=False,record=key:send_to_cas(self.window,record))
@@ -92,7 +102,16 @@ class DifferencePanel(QWidget):
                 from .temporal_domain import validate_forcing
                 validate_forcing(self.window,parents,self.expression,self.start,request['start'],'n')
             snapshot=self.state.snapshot()
-            def accept(result):
+            method=selected_method(self.method)
+            def numeric():
+                return run_request({**request,'operation':'difference_equation_numerical'})
+
+            def accept(outcome):
+                if outcome.method is CalculationMode.NUMERIC:
+                    self.accept_numeric(request,outcome,parents,snapshot)
+                    return
+                self.numeric_key=None
+                result=outcome.value
                 from .difference_equations import summary
                 self.result={'request':request,'result':result};self.result_key=self.window.publish(self.result,title='Solución de ecuación en diferencias',operation='Ecuación en diferencias',parents=parents)
                 transfer={'request':{'operation':'difference_equation_transfer','domain':'digital'},'result':{'operation':'Transferencia de ecuación en diferencias','result':result['system_expression'],'output_variable':'z','evaluated':True,'scope':'Transferencia desde f[n] hacia y[n] bajo condiciones iniciales nulas; no incluye la respuesta del historial.'}}
@@ -106,5 +125,28 @@ class DifferencePanel(QWidget):
                     signal=Signal([complex(*v) for v in values],result['origin'],1,'n','Solución y[n] de ecuación en diferencias','discrete',result['display_result'],{'operation':'difference_equation_samples','equation_start':result['origin'],'source_condition':result['condition'],'scope':result['scope']})
                     key=self.window.publish(signal,operation='Muestras de solución en diferencias',parents=[self.result_key]);self.output.show_result(signal);self.output.result_ids=[key]
                 self.tabs.setCurrentIndex(0);self.state.accept(snapshot)
-            self.window._run_operation('Resolviendo ecuación en diferencias…',lambda:run_request(request),accept)
+            self.window._run_operation('Resolviendo ecuación en diferencias…',
+                lambda:resolve(method,lambda check:run_request(request,check=check),numeric),accept)
         except Exception as exc:show_input_error(self,'Revisá la ecuación en diferencias',exc)
+
+    def accept_numeric(self, request, outcome, parents, snapshot):
+        from .result_summary import Section, Summary
+        data=outcome.value
+        signal=Signal([complex(*value) for value in data['numeric_samples']],data['origin'],
+            1,'n','Solución numérica y[n]','discrete',metadata={'operation':'difference_equation_numeric',
+            'source_expression':request['expression'],'equation_start':data['origin'],
+            'calculation_status':'approximate','automatic_fallback':outcome.fallback,'scope':data['scope']})
+        self.numeric_key=self.window.publish(signal,operation='Ecuación en diferencias numérica',parents=parents)
+        if journal:=getattr(self.window,'_result_journal',None):
+            journal.reported(data,outputs_registered=True)
+        self.result={'request':request,'result':data};self.result_key=None;self.transfer_key=None
+        self.report.set_readable(Summary('Ecuación en diferencias numérica',[
+            Section('Método de cálculo',paragraphs=[outcome.notice,data['scope']]),
+            Section('Resultado',rows=[('Muestras',str(len(signal.values))),('Primer índice',str(signal.origin))],
+                    paragraphs=[data['residual_check'].get('status','Se comprobó el residuo de la ecuación.')]),
+        ]))
+        self.output.show_result(signal);self.output.result_ids=[self.numeric_key]
+        self.inspector.set_result(data)
+        self.tabs.setTabVisible(1,True);self.tabs.setTabVisible(self.inspector_index,True)
+        self.tabs.setTabVisible(self.steps_index,False);self.tabs.setCurrentIndex(0)
+        self.use_button.setEnabled(True);self.cas_button.setEnabled(True);self.state.accept(snapshot)

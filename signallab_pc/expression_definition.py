@@ -24,7 +24,7 @@ class Definition:
             'extensions':deepcopy(list(self.extensions)),'input_conditions':list(self.conditions),
             'extension_policy':'finite_equal_two_sided_real_limits','outside_support':'zero' if self.support_kind=='signal_support' and self.support else None}
 
-    def integral_expression(self):
+    def integral_expression(self, *, cancel=True):
         """Isolated ordinary point values have zero measure, unlike impulses."""
         from .periodic_signals import ImpulseTrain,PVCot
         if self.expression.has(sp.DiracDelta,ImpulseTrain,PVCot):return self.expression
@@ -41,7 +41,7 @@ class Definition:
         value=self.expression.replace(lambda v:isinstance(v,sp.Piecewise),strip)
         # Exact rational cancellation is valid almost everywhere for ordinary
         # integrals. Distribution coefficients keep their explicit definition.
-        return value if value.has(sp.DiracDelta) else sp.factor_terms(sp.cancel(value))
+        return value if not cancel or value.has(sp.DiracDelta) else sp.factor_terms(sp.cancel(value))
 
 
 def fold_discrete_gates(expression):

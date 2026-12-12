@@ -111,6 +111,20 @@ def _field_rows(route):
 
 def field_rows(route):
     rows=_field_rows(route);key=tuple(route[1:3])
+    paired=(key[0] in ('fourier_symbolic','dtft_symbolic','convolution_algebra','correlation_algebra',
+                       'difference_equation','transform_lab') or
+            key in (('fourier',4),('fourier',5),('symbolic',4),
+                    ('expression_measures','interval'),('expression_measures','periodic')))
+    if paired:
+        method=('Automático intenta obtener la expresión algebraica durante 30 segundos. '
+                'Al vencer ese plazo pasa al cálculo numérico y el informe identifica la aproximación. '
+                'Algebraico mantiene la resolución simbólica. Numérico calcula directamente los valores solicitados. '
+                'Si los datos o el dominio impiden la aproximación, el programa indica el motivo.')
+        if key[0]=='transform_lab':
+            method+=' El selector se usa en Inversa. La inversión numérica requiere una fórmula racional y respeta la ROC.'
+        elif key==('dtft_symbolic',0):
+            method+=' Para la suma numérica indicá un soporte discreto finito.'
+        rows=[('Método de cálculo',method),*rows]
     systems=key in {('system_analysis',0),('systems',9),('systems',6),('interconnection',0),('course_tools','gain'),('course_tools','phase'),('sampling',5)} or key[0]=='state_space'
     if systems:
         text='El mismo menú abre un JSON de sistema o reutiliza un resultado anterior. El selector incluye sistemas y expresiones guardadas en s o z, filtrados por el dominio permitido. Análisis de sistemas conserva expresiones generales en s o z. Los destinos que necesitan coeficientes b/a requieren una transferencia racional numérica y explican esa restricción antes de convertirla. Se conservan los coeficientes, las secciones y el reloj físico disponible. Una operación causal rechaza avances. Cargar prepara los datos: después calculá el estudio en esta herramienta.'

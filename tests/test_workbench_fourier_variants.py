@@ -42,11 +42,51 @@ class FourierVariantContracts(DesktopSessionFixture):
                 window.calculate_active();self.wait_for_calculation(window)
                 np.testing.assert_allclose(panel.result.values,expected,atol=1e-13)
 
+    def test_automatic_series_falls_back_and_marks_the_project_signal(self):
+        from unittest.mock import patch
+        from signallab_pc import calculation_mode
+        window=self.window()
+        route=ROUTES['fourier',4]
+        window.open_tool(route)
+        page=window.pages[route]
+        panel=page.panel
+        panel.expression.setText('PulseTrain(t,2,1)+1')
+        panel.harmonics.setText('1')
+        with patch.object(calculation_mode,'ALGEBRAIC_SECONDS',.1):
+            window.calculate_active()
+            self.wait_for_calculation(window)
+        self.assertIn('superó los 30 segundos',panel.report.toPlainText())
+        self.assertEqual(page.context.output.formula_keys,[])
+        stored=window.project.get(page.context.output.result_ids[0])
+        self.assertEqual(stored.metadata['calculation_status'],'approximate')
+        self.assertTrue(stored.metadata['automatic_fallback'])
+        np.testing.assert_allclose(stored.values,[1j/np.pi,1.5,-1j/np.pi],atol=1e-10)
+
+    def test_forced_numeric_dtft_inverse_publishes_a_signal_without_a_formula(self):
+        window=self.window()
+        route=ROUTES['dtft_symbolic',1]
+        window.open_tool(route)
+        panel=window.pages[route].panel
+        panel.method.setCurrentText('Numérico')
+        panel.expression.setText('exp(-2*i*w)')
+        panel.numeric_start.setText('0')
+        panel.numeric_count.setText('5')
+        window.calculate_active()
+        self.wait_for_calculation(window)
+        self.assertEqual(panel.tabs.currentIndex(),0)
+        self.assertIn('es una aproximación',panel.report.toPlainText())
+        self.assertIsNone(panel.last)
+        key=panel.output.result_ids[0]
+        signal=window.project.get(key)
+        self.assertEqual(signal.metadata['calculation_status'],'approximate')
+        self.assertFalse(signal.metadata['automatic_fallback'])
+        np.testing.assert_allclose(signal.values,[0,0,1,0,0],atol=1e-12)
+
     def test_discrete_series_defaults_to_an_exact_coefficient_with_cas_reuse(self):
         from signallab_pc.series_algebra import K
         window=self.window();route=ROUTES['fourier',5];window.open_tool(route)
         page=window.pages[route];panel=page.panel
-        self.assertEqual(panel.series_method.currentIndex(),0)
+        self.assertEqual(panel.series_method.currentText(),'Automático')
         page.context.source.mode.setCurrentIndex(1)
         page.context.source.samples.setText('1, 0, -1, 0')
         page.context.source.origin.setText('0')

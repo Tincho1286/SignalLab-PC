@@ -9,6 +9,8 @@ from PySide6.QtWidgets import (QWidget, QHBoxLayout, QVBoxLayout, QFormLayout, Q
     QLineEdit, QPushButton, QPlainTextEdit, QFileDialog, QLabel, QScrollArea)
 from .symbolic_process import run_request
 from .model import Signal
+from .calculation_mode import CalculationMode, resolve
+from .calculation_mode_input import method_selector, selected_method
 from .resources import ensure_working_set
 
 
@@ -19,6 +21,9 @@ class SymbolicPanel(QWidget):
         scroll=QScrollArea(); scroll.setWidgetResizable(True); scroll.setWidget(controls); root.addWidget(scroll,1)
         self.operation=QComboBox(); self.operation.addItems(["Laplace directa unilateral", "Laplace inversa causal", "Z del registro finito cargado", "Z inversa racional (rama derecha)", "EDO lineal de coeficientes constantes"])
         form.addRow("Operación",self.operation)
+        self.method=method_selector();form.addRow('Método de cálculo',self.method)
+        self.final_time=QLineEdit('5');form.addRow('Tiempo final numérico (s)',self.final_time)
+        self.points=QLineEdit('201');form.addRow('Puntos numéricos',self.points)
         self.expression=ExpressionEditor("exp(-t)"); self.expression.symbolic=True; form.addRow("Expresión",self.expression)
         self.help_fields = self.expression.guide_controls()
         from .expression_import import install_expression_import
@@ -35,12 +40,19 @@ class SymbolicPanel(QWidget):
             form.setRowVisible(self.expression,index!=2)
             form.setRowVisible(self.count,index==3)
             form.setRowVisible(self.coefficients,index==4)
+            form.setRowVisible(self.method,index==4)
+            numerical=index==4 and selected_method(self.method) is not CalculationMode.ALGEBRAIC
+            for field in (self.final_time,self.points):
+                form.setRowVisible(field,numerical)
+                field.setProperty('calculationInput',numerical)
+            self.method.setProperty('calculationInput',index==4)
             form.setRowVisible(self.initial,index==4 and self.ode_order()!=0)
             help_text.setText(["Laplace unilateral: x(t), con t ≥ 0. Ejemplo: exp(-t).",
                 "Inversa causal. Ejemplo: 1/(s+1). Revisá los supuestos del resultado.",
                 "Se utiliza la secuencia de entrada, con sus índices originales.",
                 "Expansión racional alrededor de z=infinito. Ejemplo: z/(z-1/2). Otra ROC puede definir otra señal.",
                 "a0·y + a1·y′ + … = f(t). Indicá una condición inicial por derivada."][index])
+        self.method.currentIndexChanged.connect(lambda *_:select_operation(self.operation.currentIndex()))
         self.operation.currentIndexChanged.connect(select_operation);self.coefficients.textChanged.connect(lambda *_:select_operation(self.operation.currentIndex()));select_operation(0)
         from PySide6.QtWidgets import QTabWidget
         from .report_view import report_panel
@@ -86,8 +98,17 @@ class SymbolicPanel(QWidget):
                 window=getattr(self.owner,'window',None)
                 validate_forcing(window if window is not None and not callable(window) else self.owner,
                                  parents,self.expression,self.expression,0,'t')
-        def accept(result):
+        method=selected_method(self.method) if operation=='ode' else CalculationMode.ALGEBRAIC
+        numerical_request={**request,'operation':'ode_numerical',
+                           'final_time':self.final_time.text(),'points':self.points.text()}
+        def accept(outcome):
+            result=outcome.value
+            if outcome.method is CalculationMode.NUMERIC:
+                self.accept_numeric_ode(numerical_request,outcome,parents)
+                return
             self.result={"request":request,"result":result}
+            if hasattr(self,'numeric_output_tab'):
+                self.result_tabs.setTabVisible(self.numeric_output_tab,False)
             remember=getattr(self.owner,"_remember_calculation",None)
             if remember:
                 if parents:remember(self.result,input_parents=parents)
@@ -112,10 +133,52 @@ class SymbolicPanel(QWidget):
                 self.report.set_readable(ode_summary(request,result))
             from .transform_steps import summary as steps_summary
             self.steps.set_readable(steps_summary(result.get('derivation',[])));self.result_tabs.setTabVisible(self.steps_index,bool(result.get('derivation')))
-        self.owner._run_operation("Calculando expresión simbólica…",lambda:run_request(request),accept)
+        self.owner._run_operation('Resolviendo el cálculo…',
+            lambda:resolve(method,lambda check:run_request(request,check=check),lambda:run_request(numerical_request)),accept)
+
+    def accept_numeric_ode(self,request,outcome,parents):
+        from .result_summary import Section, Summary
+        data=outcome.value
+        self.result={'request':request,'result':{**data,'calculation_status':'approximate',
+                                                'automatic_fallback':outcome.fallback}}
+        summary=Summary('Solución numérica de la EDO',[
+            Section('Método de cálculo',paragraphs=[outcome.notice,data['scope']]),
+            Section('Registro',rows=[('Tiempo inicial (s)','0'),('Tiempo final (s)',request['final_time']),
+                                     ('Puntos',request['points'])]),
+        ])
+        signal=Signal([complex(*value) for value in data['samples']],0.,data['step'],'s',
+            'Solución numérica y(t)','continuous',metadata={'operation':'ode_numerical',
+            'calculation_status':'approximate','automatic_fallback':outcome.fallback,
+            'source_expression':request['expression'],'scope':data['scope']})
+        window=getattr(self.owner,'window',None)
+        if window is None or callable(window):
+            window=self.owner
+        output=getattr(self.owner,'output',None)
+        if output is None:
+            if not hasattr(self,'numeric_output'):
+                from .toolbox import ResultView
+                self.numeric_output=ResultView()
+                self.numeric_output_tab=self.result_tabs.addTab(self.numeric_output,'Muestras de la EDO')
+            output=self.numeric_output
+            self.result_tabs.setTabVisible(self.numeric_output_tab,True)
+        publish=getattr(window,'publish',None)
+        if publish is not None:
+            key=publish(signal,operation='Solución numérica de la EDO',parents=parents)
+        else:
+            self.owner._remember_signal(signal)
+            key=None
+        if journal:=getattr(window,'_result_journal',None):
+            journal.reported(data,outputs_registered=True)
+        output.show_result(signal,summary=summary)
+        if key is not None:
+            output.result_ids=[key]
+        self.report.set_readable(summary)
+        self.result_tabs.setCurrentIndex(0)
+        self.result_tabs.setTabVisible(self.steps_index,False)
 
     def use_sequence(self):
-        if not self.result:raise ValueError("Calculá una Z inversa primero.")
+        if not self.result or self.result['request']['operation']!='inverse_z':
+            raise ValueError("Calculá una Z inversa primero.")
         result=self.result["result"]
         values=result.get("numeric_samples")
         if values is None:raise ValueError("No hay muestras numéricas finitas: puede haber parámetros simbólicos pendientes.")

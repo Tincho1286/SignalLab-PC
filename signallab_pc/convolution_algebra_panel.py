@@ -2,6 +2,8 @@
 from PySide6.QtWidgets import QWidget,QHBoxLayout,QFormLayout,QLineEdit,QComboBox,QPushButton,QLabel,QScrollArea
 from .expression_editor import ExpressionEditor
 from .symbolic_process import run_request
+from .calculation_mode import CalculationMode, resolve
+from .calculation_mode_input import method_selector, selected_method
 
 class ConvolutionAlgebraPanel(QWidget):
     def __init__(self,window,correlation=False):
@@ -21,7 +23,9 @@ class ConvolutionAlgebraPanel(QWidget):
         self.support=QComboBox();self.support.addItems(['Entradas causales: cero para t < 0','Bilateral: soporte incluido en las expresiones']);self.support.setCurrentIndex(1);form.addRow('Soporte',self.support)
         if correlation:form.setRowVisible(self.support,False)
         self.period=QLineEdit()
-        inputs=[self.left,self.right,self.support,self.period]
+        self.method=method_selector()
+        form.insertRow(0,'Método de cálculo',self.method)
+        inputs=[self.left,self.right,self.support,self.period,self.method]
         if correlation:
             from .period_input import PeriodInput
             from .signal_period import formula_period
@@ -51,7 +55,7 @@ class ConvolutionAlgebraPanel(QWidget):
             inputs.append(field)
         from .form_options import AdvancedOptions
         self.plot_options = AdvancedOptions(form, (self.plot_start, self.plot_stop))
-        self.calculate_button=QPushButton('Calcular correlación algebraica' if correlation else 'Calcular convolución algebraica');self.calculate_button.setObjectName('primary');self.calculate_button.clicked.connect(self.calculate);form.addRow(self.calculate_button)
+        self.calculate_button=QPushButton('Calcular correlación' if correlation else 'Calcular convolución');self.calculate_button.setObjectName('primary');self.calculate_button.clicked.connect(self.calculate);form.addRow(self.calculate_button)
         scroll=QScrollArea();scroll.setWidgetResizable(True);scroll.setWidget(controls);root.addWidget(scroll,1)
         from .toolbox import ResultView
         self.result = ResultView()
@@ -87,11 +91,41 @@ class ConvolutionAlgebraPanel(QWidget):
             return
         calculated_inputs=self.result_state.snapshot()
 
-        def accept(response):
-            self.show_result(request, response, parents)
+        method=selected_method(self.method)
+
+        def numeric():
+            return run_request({**request,'operation':'convolution_numerical','integral':request['operation']})
+
+        def accept(outcome):
+            if outcome.method is CalculationMode.NUMERIC:
+                self.show_numeric_result(request,outcome,parents)
+            else:
+                self.show_result(request,outcome.value,parents)
             self.result_state.accept(calculated_inputs)
 
-        self.window._run_operation('Calculando integral algebraica…',lambda:run_request(request),accept)
+        self.window._run_operation('Calculando la integral…',
+            lambda:resolve(method,lambda check:run_request(request,check=check),numeric),accept)
+
+    def show_numeric_result(self, request, outcome, parents):
+        from .model import Signal
+        from .result_summary import Section, Summary, number
+
+        title='Correlación numérica' if self.correlation else 'Convolución numérica'
+        label='R(τ)' if self.correlation else 'y(t)'
+        data=outcome.value
+        signal=Signal([complex(*value) for value in data['samples']],data['origin'],data['step'],
+            's',label,'continuous',metadata={'operation':request['operation']+'_numeric',
+            'calculation_status':'approximate','automatic_fallback':outcome.fallback,'scope':data['scope']})
+        key=self.window.publish(signal,title=title,operation=title,parents=parents)
+        self.result.expression_key=None
+        self.result.show_result(signal,summary=Summary(title,[
+            Section('Método de cálculo',paragraphs=[outcome.notice,data['scope']]),
+            Section('Resultado',rows=[('Intervalo (s)',f'[{number(signal.axis[0])}, {number(signal.axis[-1])}]'),
+                                     ('Puntos',str(len(signal.values)))]),
+        ]))
+        self.result.result_ids=[key]
+        if journal:=getattr(self.window,'_result_journal',None):
+            journal.reported(data,outputs_registered=True)
 
     def show_result(self, request, response, parents):
         from .model import Signal

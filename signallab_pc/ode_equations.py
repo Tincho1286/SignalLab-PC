@@ -2,15 +2,11 @@
 import sympy as sp
 
 
-def solve(request):
+def _input(request, *, cancel=True):
     from .symbolic import T,N,S,Z,W
     from .scalar_expression import exact_constant
     from .expression_definition import prepare
-    from .cas_domains import bare
-    from .cas_engine import encode
-    from .partial_fractions import coefficient_condition
     expression=request["expression"]
-    from .procedure import step
     coefficients=[exact_constant(value,parameters=True) for value in request["coefficients"]]
     while coefficients and coefficients[-1] == 0: coefficients.pop()
     if not coefficients:raise ValueError("La ecuación no determina y(t): todos sus coeficientes son cero.")
@@ -22,9 +18,68 @@ def solve(request):
     definition=prepare(expression,T,'continuous',(sp.S.Zero,sp.oo),conditions=request.get('input_conditions',()),support_kind='unilateral_0minus')
     # Algebraic equations hold at the assigned points too. Only actual
     # integral/Laplace paths may ignore isolated ordinary point values.
-    forcing_expression=definition.expression if order==0 else definition.integral_expression()
+    forcing_expression=definition.expression if order==0 else definition.integral_expression(cancel=cancel)
     if any(axis.name in {N.name,S.name,Z.name,W.name,'tau'} for axis in forcing_expression.free_symbols):
         raise ValueError('La entrada de la EDO debe estar expresada en t.')
+    return coefficients,initial,definition,forcing_expression
+
+
+def numerical(request):
+    import numpy as np
+    from .numeric_integration import expression_function
+    from .ode_numerical import integrate_ode, MAX_ODE_STATES
+    from .scalar_expression import integer_value, numerical_value, real_value
+    from .symbolic import T
+
+    if request.get('input_conditions'):
+        raise ValueError('La integración numérica requiere que sus condiciones estén resueltas.')
+    coefficients,initial,_,forcing=_input(request,cancel=False)
+    a=np.asarray([numerical_value(value) for value in coefficients])
+    initial=np.asarray([numerical_value(value) for value in initial])
+    end=real_value(request['final_time'])
+    count=integer_value(request['points'])
+    if end<=0 or not 2<=count<=1001:
+        raise ValueError('Ingresá un tiempo final positivo y entre 2 y 1.001 puntos.')
+    order=len(a)-1
+    if order>MAX_ODE_STATES:
+        raise ValueError(f'La integración numérica admite hasta {MAX_ODE_STATES} estados.')
+    evaluate=expression_function(forcing,T)
+    if order==0:
+        values=np.broadcast_to(evaluate(np.linspace(0,end,count))/a[0],(count,))
+    else:
+        def derivative(time,state):
+            result=np.empty_like(state)
+            result[:-1]=state[1:]
+            result[-1]=(evaluate(time)-a[:-1]@state)/a[-1]
+            return result
+
+        previous=None
+        for subdivision in (1,2,4,8,16):
+            steps=(count-1)*subdivision
+            trajectory=integrate_ode(derivative,(0.,end),initial,method='rk4',steps=steps,
+                                     complex_state=True,max_steps=16000)
+            current=trajectory.states[::subdivision]
+            if previous is not None and np.allclose(previous,current,atol=1e-8,rtol=1e-6):
+                values=current[:,0]
+                break
+            previous=current
+        else:
+            raise ValueError('El refinamiento no alcanzó la tolerancia. Acortá el intervalo o elegí el método algebraico.')
+    if not np.isfinite(values).all():
+        raise ValueError('La solución numérica excede el rango finito.')
+    return {'samples':np.column_stack((values.real,values.imag)).tolist(),'step':end/(count-1),
+            'scope':'Integración en [0, t final] con las condiciones iniciales indicadas.' if order else
+                    'Evaluación de f(t)/a₀ en el intervalo solicitado.'}
+
+
+def solve(request):
+    from .symbolic import T,S
+    from .cas_domains import bare
+    from .cas_engine import encode
+    from .partial_fractions import coefficient_condition
+    from .procedure import step
+    coefficients,initial,definition,forcing_expression=_input(request)
+    order=len(coefficients)-1
     validity=sp.And(T>=0,sp.Ne(coefficients[-1],0))
     if order==0:
         result=sp.cancel(forcing_expression/coefficients[0])

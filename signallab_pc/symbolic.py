@@ -144,6 +144,9 @@ def _execute(request):
     if operation=='roc_regions':
         from .roc_regions import regions
         return regions(request)
+    if operation=='difference_equation_numerical':
+        from .difference_equations import numerical
+        return numerical(request)
     if operation=="difference_equation":
         from .difference_equations import solve
         return solve(request)
@@ -167,6 +170,15 @@ def _execute(request):
         return discrete_coefficients(request)
     if operation=="cas_worksheet":
         from .cas_engine import calculate
+        return calculate(request)
+    if operation=='continuous_series_numerical':
+        from .fourier_numerical import series
+        return series(request)
+    if operation == 'fourier_numerical':
+        from .fourier_numerical import calculate
+        return calculate(request)
+    if operation=='signal_measures_numerical':
+        from .measures_numerical import calculate
         return calculate(request)
     if operation in ("signal_measures_expression","signal_measures_window"):
         from .measures_symbolic import measure_expression,sample_measure_expression
@@ -490,6 +502,9 @@ def _execute(request):
         return {'operation':'expression_grid','samples':[[float(v.real),float(v.imag)] for v in values],
                 'origin':start,'step':width/(count-1),'variable':request['variable'],'expression':expression,
                 'scope':'Ventana de la expresión. Los impulsos conservan su posición y área.' if distribution else 'Muestras de la expresión indicada en una ventana finita.',**extra}
+    if operation == 'convolution_numerical':
+        from .convolution_numerical import calculate
+        return calculate(request)
     if operation in ('continuous_correlation','continuous_convolution'):
         from .continuous_algebra import calculate
         return calculate(request)
@@ -665,6 +680,9 @@ def _execute(request):
                 "coefficients": [str(value) for value in coefficients], "numeric_samples": numeric,
                 "scope": "Rama de soporte acotado inferiormente; primeros N términos, no toda la señal infinita",
                 "roc": "Exterior de todos los polos finitos no cancelados. La misma expresión con otra ROC puede dar otra secuencia."}
+    if operation=='ode_numerical':
+        from .ode_equations import numerical
+        return numerical(request)
     if operation == "ode":
         from .ode_equations import solve
         return solve(request)

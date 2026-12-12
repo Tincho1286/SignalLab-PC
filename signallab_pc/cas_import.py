@@ -79,7 +79,8 @@ def _value(data,notices):
     if kind=='measures':
         notices.extend(data.get('conditions',[]))
         notices.append('Cada medida tiene una clave. Por ejemplo, usá rN[energy] para obtener la energía.')
-        return {_symbol(k):_expression(v['expression'])[0] for k,v in data['items'].items()}
+        return {_symbol(k):_number(v['approximation']) if 'approximation' in v else _expression(v['expression'])[0]
+                for k,v in data['items'].items()}
     if kind=='mapping':
         result = {}
         for label,item in data['items'].items():

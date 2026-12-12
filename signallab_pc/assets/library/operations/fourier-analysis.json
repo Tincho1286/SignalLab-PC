@@ -732,7 +732,7 @@
       "fields": {
         "expression": "Definí la señal en t. El intervalo elegido se interpreta como un período de la serie.",
         "period": "Período en segundos. En blanco se usa el valor detectado si está disponible.",
-        "series_method": "Algebraico obtiene la expresión de c[k] cuando se resuelve la integral. Cuadratura numérica aproxima los coeficientes.",
+        "series_method": "Automático intenta el cálculo algebraico por 30 segundos. Si vence el plazo, aproxima los coeficientes por cuadratura. Algebraico mantiene únicamente el método simbólico. Cuadratura numérica usa los centros de las celdas del período.",
         "t0": "Opcional: en blanco se integra desde t=0. Puede elegirse cualquier intervalo de longitud T para una fórmula periódica completa; la fase se refiere a t=0.",
         "nt": "Celdas de cuadratura por período.",
         "harmonics": "K entero no negativo. Se calculan los índices −K…K.",
@@ -840,7 +840,7 @@
       ],
       "fields": {
         "source": "Con fórmula, N se detecta si existe un período entero conocido; con una lista, N es la cantidad de muestras. Un inicio vacío equivale a n₀=0; en un registro importado se conserva el origen.",
-        "series_method": "Algebraico obtiene a[k] en función del índice armónico. Numérico (FFT) entrega solo los coeficientes evaluados; es apropiado para registros grandes.",
+        "series_method": "Automático intenta obtener a[k] algebraicamente por 30 segundos. Si vence el plazo, calcula los N coeficientes con FFT. Algebraico busca una fórmula. Numérico (FFT) evalúa los coeficientes del período cargado.",
         "series_operation": "Obtener coeficientes analiza una señal periódica. Reconstruir desde coeficientes aplica la síntesis de Fourier al conjunto cargado."
       },
       "field_labels": {

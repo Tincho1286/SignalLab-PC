@@ -99,11 +99,13 @@ class ResultJournal:
         self.records.append(key);self.values.append(value)
         if value is self.result or isinstance(value,dict) and value.get('result') is self.result:self.whole_result_stored=True
     def accept(self,result,callback):
-        self.result=result;previous=getattr(self.window,'_result_journal',None);self.window._result_journal=self
+        from .calculation_mode import Resolution
+        self.result=result.value if isinstance(result,Resolution) else result
+        previous=getattr(self.window,'_result_journal',None);self.window._result_journal=self
         try:
             try:callback(result)
             except Exception:
-                self.collect(result)
+                self.collect(self.result)
                 raise
             self.window._last_calculation_notes=self.calculation_notes
             from .report_view import ReportView
@@ -112,7 +114,7 @@ class ResultJournal:
                 if getattr(view,'_report_revision',0)!=self.report_versions.get(view,-1) and (getattr(view,'_raw','') or view.toPlainText()):
                     self.updated_reports.append(view)
                     if getattr(view,'_raw','') and hasattr(view,'set_calculation_notes'):view.set_calculation_notes(self.calculation_notes)
-            self.collect(result)
+            self.collect(self.result)
             if self.calculation_notes:
                 from .calculation_notes import plain_text
                 self.window.publish({'report':plain_text(self.calculation_notes),'calculation_notes':self.calculation_notes},title='Indeterminaciones · '+self.title,operation='Levantamiento de indeterminaciones',parents=self.records[:])

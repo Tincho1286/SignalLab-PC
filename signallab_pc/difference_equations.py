@@ -163,12 +163,9 @@ def _invert_forward(expression):
     return value,bool(result.get('display_numeric')),condition
 
 
-def solve(request):
-    from .signal_notation import source
-    from .cas_engine import encode
+def _input(request):
     from .scalar_expression import exact_constant,integer_value
     from .expression_definition import prepare
-    from .cas_domains import bare
     coefficients=[exact_constant(v,parameters=True) for v in request['coefficients']]
     if any(v.has(N,T,Z,S,W) or v.has(sp.nan,sp.zoo,sp.oo,-sp.oo) for v in coefficients):raise ValueError('Los coeficientes deben ser constantes finitas, independientes de n.')
     while coefficients and coefficients[-1]==0:coefficients.pop()
@@ -176,7 +173,6 @@ def solve(request):
     if coefficients[0]==0:raise ValueError('a₀ no puede ser cero: debe permitir despejar y[n].')
     order=len(coefficients)-1;start=integer_value(request.get('start',0));count=integer_value(request.get('count',64))
     if count<1:raise ValueError('La cantidad de muestras debe ser positiva.')
-    ensure_working_set(order*order,bytes_per_sample=2048,live_arrays=12)
     history=[] if order==0 else [sp.S.Zero]*order if request.get('rest',True) else [exact_constant(v,parameters=True) for v in request['initial']]
     if len(history)!=order:raise ValueError('Cargá '+str(order)+' valores: y['+str(start-1)+'], y['+str(start-2)+'], …, y['+str(start-order)+'].')
     if any(v.has(N,T,Z,S,W,sp.nan,sp.zoo,sp.oo,-sp.oo) for v in history):raise ValueError('Las condiciones iniciales deben ser constantes finitas.')
@@ -185,6 +181,57 @@ def solve(request):
     forcing=definition.expression
     if forcing.has(sp.DiracDelta) or any(axis.name in {T.name,Z.name,S.name,W.name,'tau'} for axis in forcing.free_symbols):
         raise ValueError('Usá n en f[n] e impulse(n−k) para impulsos discretos. Las variables t, z, s y w tienen otros dominios.')
+    return coefficients,history,start,count,definition
+
+
+def _recurrence(coefficients, history, forcing, start, count):
+    import numpy as np
+    from scipy.signal import lfilter,lfiltic
+    from .transform_samples import sample_pair,sample_budget,NumericSamplingError
+
+    sample_budget(count,bytes_per_sample=2048,live_arrays=12)
+    a=np.array([complex(*sample_pair(sp.cancel(v/coefficients[0]))) for v in coefficients])
+    initial=np.array([complex(*sample_pair(v)) for v in history])
+    inputs=[]
+    for i in range(count):
+        if i%64==0:checkpoint(i/max(count,1))
+        exact_input=forcing.subs(N,start+i)
+        if exact_input.is_finite is False:
+            raise ValueError('f[n] no tiene valor finito en n='+str(start+i)+'.')
+        inputs.append(complex(*sample_pair(sp.cancel(exact_input/coefficients[0]))))
+    b=np.array([1.+0j])
+    zi=lfiltic(b,a,initial)
+    with np.errstate(all='ignore'):
+        values=lfilter(b,a,np.asarray(inputs),zi=zi)[0]
+    if not np.isfinite(values).all():
+        raise NumericSamplingError('La recurrencia excede el rango numérico en el intervalo elegido.')
+    numeric=[sample_pair(v) for v in values]
+    numeric_trace={'coefficients':[sample_pair(v) for v in a], 'history':[sample_pair(v) for v in initial], 'forcing_over_a0':[sample_pair(v) for v in inputs], 'normalization':str(coefficients[0])}
+    return numeric,numeric_trace,(a,initial,values,np.asarray(inputs))
+
+
+def numerical(request):
+    if request.get('input_conditions'):
+        raise ValueError('La recurrencia numérica requiere que sus condiciones estén resueltas.')
+    coefficients,history,start,count,definition=_input(request)
+    forcing=definition.expression
+    if forcing.free_symbols-{N} or any(value.free_symbols for value in (*coefficients,*history)):
+        raise ValueError('Asigná valores numéricos a los parámetros antes de resolver la recurrencia.')
+    samples,trace,arrays=_recurrence(coefficients,history,forcing,start,count)
+    from .equation_checks import difference
+    checked=difference(request,{'origin':start,'numeric_samples':samples},arrays=arrays)
+    return {'origin':start,'numeric_samples':samples,'recurrence_trace':trace,
+            'residual_check':checked,'scope':f'Recurrencia desde n={start} con el historial indicado.'}
+
+
+def solve(request):
+    from .signal_notation import source
+    from .cas_engine import encode
+    from .cas_domains import bare
+    coefficients,history,start,count,definition=_input(request)
+    order=len(coefficients)-1
+    forcing=definition.expression
+    ensure_working_set(order*order,bytes_per_sample=2048,live_arrays=12)
     denominator=sum(a*Z**(-j) for j,a in enumerate(coefficients))
     correction=-sum(coefficients[j]*sum(history[r-1]*Z**(-(j-r)) for r in range(1,j+1)) for j in range(1,order+1))
     transformed=None;closed=True;conditions=[N>=start,sp.Ne(coefficients[0],0)]
@@ -212,29 +259,12 @@ def solve(request):
     parameters=sorted(str(v) for v in forcing.free_symbols.union(*(a.free_symbols for a in [*coefficients,*history]))-{N})
     numeric=None;numeric_trace=None;numeric_notice='';residual_check={'status':'Sin muestras numéricas: residuo de registro no disponible.'}
     if request.get('include_samples',True) and not parameters:
-        import numpy as np
-        from scipy.signal import lfilter,lfiltic
-        from .transform_samples import sample_pair,sample_budget,NumericSamplingError
+        from .transform_samples import NumericSamplingError
         try:
-            sample_budget(count,bytes_per_sample=2048,live_arrays=12)
-            a=np.array([complex(*sample_pair(sp.cancel(v/coefficients[0]))) for v in coefficients])
-            initial=np.array([complex(*sample_pair(v)) for v in history])
-            inputs=[]
-            for i in range(count):
-                if i%64==0:checkpoint(i/max(count,1))
-                exact_input=forcing.subs(N,start+i)
-                if exact_input.is_finite is False:
-                    raise ValueError('f[n] no tiene valor finito en n='+str(start+i)+'.')
-                inputs.append(complex(*sample_pair(sp.cancel(exact_input/coefficients[0]))))
-            b=np.array([1.+0j]);zi=lfiltic(b,a,initial)
-            with np.errstate(all='ignore'):values=lfilter(b,a,np.asarray(inputs),zi=zi)[0]
-            if not np.isfinite(values).all():
-                raise NumericSamplingError('La recurrencia excede el rango numérico en el intervalo elegido.')
-            numeric=[sample_pair(v) for v in values]
-            numeric_trace={'coefficients':[sample_pair(v) for v in a], 'history':[sample_pair(v) for v in initial], 'forcing_over_a0':[sample_pair(v) for v in inputs], 'normalization':str(coefficients[0])}
+            numeric,numeric_trace,arrays=_recurrence(coefficients,history,forcing,start,count)
             from .equation_checks import difference
             from .auxiliary import optional
-            checked,check_notice=optional('Comprobación del residuo',lambda:difference(request,{'origin':start,'numeric_samples':numeric},arrays=(a,initial,values,np.asarray(inputs))))
+            checked,check_notice=optional('Comprobación del residuo',lambda:difference(request,{'origin':start,'numeric_samples':numeric},arrays=arrays))
             if checked is not None:
                 residual_check=checked;residual_check['normalized_equation']=True
                 residual_check['scope']+=' El residuo corresponde a la ecuación dividida por a₀; el máximo absoluto usa esa escala.'

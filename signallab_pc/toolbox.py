@@ -1042,11 +1042,11 @@ class ToolPage(QWidget):
             def series_mode(mode):
                 synthesis=mode==1
                 if index==4:
-                    algebraic=self.panel.series_method.currentIndex()==0
+                    numeric=self.panel.series_method.currentIndex()==1
                     form.setRowVisible(source,synthesis);form.setRowVisible(self.panel.expression,not synthesis);form.setRowVisible(self.panel.harmonics,not synthesis);form.setRowVisible(self.panel.t1,synthesis)
                     form.setRowVisible(self.panel.period,not synthesis);form.setRowVisible(self.panel.synthesis_period,synthesis)
                     form.setRowVisible(self.panel.series_method,not synthesis)
-                    form.setRowVisible(self.panel.nt,synthesis or not algebraic)
+                    form.setRowVisible(self.panel.nt,synthesis or numeric)
                     form.labelForField(self.panel.t0).setText('Tiempo inicial de reconstrucción t₀ (s)' if synthesis else 'Inicio del período t₀ (s) · opcional')
                     self.panel.t0.setPlaceholderText('Automático · 0')
                     self.panel.t0.setToolTip('Si está vacío, se usa t=0. Para una señal periódica cualquier intervalo completo da los mismos coeficientes referidos a t=0.')
@@ -1054,11 +1054,10 @@ class ToolPage(QWidget):
                     self.panel.period.setProperty('calculationInput',not synthesis)
                     self.panel.synthesis_period.setProperty('calculationInput',synthesis)
                     self.panel.series_method.setProperty('calculationInput',not synthesis)
-                    self.panel.nt.setProperty('calculationInput',synthesis or not algebraic)
+                    self.panel.nt.setProperty('calculationInput',synthesis or numeric)
                 else:
                     source.series_analysis=not synthesis
                     source.refresh_series_fields()
-                    self.panel.series_method.setItemText(1,'Numérico (FFT)')
                     form.setRowVisible(self.panel.series_method,not synthesis)
                     self.panel.series_method.setProperty('calculationInput',not synthesis)
                 source.setTitle('Coeficientes c[k]' if synthesis else 'Un período de la señal');source.set_role('series_coefficients' if synthesis else 'time')
