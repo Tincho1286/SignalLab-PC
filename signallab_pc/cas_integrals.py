@@ -2,6 +2,13 @@
 import sympy as sp
 
 
+class NonintegrablePole(ValueError):
+    """The ordinary integral diverges at a certified point of its support."""
+
+    def __init__(self, coordinate, point):
+        super().__init__(f'La integral ordinaria diverge por un polo no integrable en {coordinate} = {point}.')
+
+
 def finite_singularities(value, coordinate, lower, upper):
     """Return the isolated singularities the engine can locate on an interval."""
     if value.free_symbols-{coordinate}:
@@ -33,8 +40,22 @@ def nonintegrable_pole(value, coordinate, lower, upper, *, poles=None):
     return None
 
 
-def complete_integer_coefficient(result, index, integrate_at):
-    """Reintegrate exceptional indices of a generic harmonic coefficient."""
+def one_sided_intervals(lower, upper, singularities):
+    """Split an interval so each part has at most one singular endpoint."""
+    cuts = sorted({lower,upper,*singularities},key=lambda point:point.evalf(30))
+    for start, stop in zip(cuts,cuts[1:]):
+        if (start<stop) is not sp.true:
+            raise ValueError('No se pudo ordenar los extremos de integración con precisión suficiente.')
+        if start in singularities and stop in singularities:
+            middle = (start+stop)/2
+            yield start,middle
+            yield middle,stop
+        else:
+            yield start,stop
+
+
+def complete_exceptional_values(result, variable, domain, integrate_at):
+    """Reintegrate at isolated removable singularities of a generic formula."""
     if result.has(sp.Integral,sp.Sum):
         return result
     from .jobs import checkpoint
@@ -46,10 +67,10 @@ def complete_integer_coefficient(result, index, integrate_at):
         # Removing the polar lift here locates zeros without changing branches
         # of the returned coefficient away from those zeros.
         factor = factor.replace(sp.polar_lift,lambda value:value)
-        if factor.free_symbols != {index} or factor.is_zero is False:
+        if factor.free_symbols != {variable} or factor.is_zero is False:
             continue
         try:
-            zeros = sp.solveset(factor,index,domain=sp.S.Integers)
+            zeros = sp.solveset(factor,variable,domain=domain)
         except (TypeError,ValueError,NotImplementedError):
             continue
         if isinstance(zeros,sp.FiniteSet):
@@ -57,8 +78,8 @@ def complete_integer_coefficient(result, index, integrate_at):
     branches = []
     for point in sorted(candidates,key=sp.default_sort_key):
         checkpoint()
-        if result.subs(index,point).has(sp.nan,sp.zoo,sp.oo,-sp.oo,sp.polar_lift(0)):
-            branches.append((integrate_at(point),sp.Eq(index,point)))
+        if result.subs(variable,point).has(sp.nan,sp.zoo,sp.oo,-sp.oo,sp.polar_lift(0)):
+            branches.append((integrate_at(point),sp.Eq(variable,point)))
     return sp.Piecewise(*branches,(result,True)) if branches else result
 
 

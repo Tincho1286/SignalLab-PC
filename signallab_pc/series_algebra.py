@@ -181,7 +181,7 @@ def _finite_integral(value, lower, upper):
 
 
 def _integral(value, lower, upper, kernel):
-    from .cas_integrals import complete_integer_coefficient, nonintegrable_pole
+    from .cas_integrals import complete_exceptional_values, nonintegrable_pole
 
     if value==0:
         return sp.S.Zero
@@ -189,7 +189,8 @@ def _integral(value, lower, upper, kernel):
         raise ValueError('El intervalo contiene un polo no integrable. Definí un período con una señal integrable.')
     integrand=value*kernel
     result=_finite_integral(integrand,lower,upper)
-    return complete_integer_coefficient(result,K,lambda index:_finite_integral(integrand.subs(K,index),lower,upper))
+    return complete_exceptional_values(result,K,sp.S.Integers,
+                                       lambda index:_finite_integral(integrand.subs(K,index),lower,upper))
 
 
 def _constant_cycle(pieces, period):

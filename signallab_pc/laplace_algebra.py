@@ -48,12 +48,31 @@ def require_source_roc(expression, result, region):
         raise ValueError('La ROC elegida no coincide con la de origen. Usá la ROC guardada o revisá la línea de inversión.')
 
 
+def divergent_pole(definition,value,error,*,bilateral):
+    from .expression_definition import attach
+
+    lower = -sp.oo if bilateral else sp.S.Zero
+    return attach({'operation':'Laplace bilateral' if bilateral else 'Laplace unilateral',
+                   'result':str(sp.Integral(value*sp.exp(-S*T),(T,lower,sp.oo))),
+                   'condition':'False','evaluated':False,'convergence_empty':True,
+                   'output_variable':'s','scope':str(error)},definition)
+
+
 def direct(request):
-    from .expression_definition import prepare,attach
+    from .expression_definition import prepare
+    from .cas_integrals import NonintegrablePole
     definition=prepare(request['expression'],T,'continuous',(-sp.oo,sp.oo),request.get('input_conditions',()),'integration_interval')
     value = definition.integral_expression()
     if value.has(S, N, Z, W):
         raise ValueError('Laplace directa: ingresá x(t) usando t.')
+    try:
+        return _direct(definition,value)
+    except NonintegrablePole as error:
+        return divergent_pole(definition,value,error,bilateral=True)
+
+
+def _direct(definition,value):
+    from .expression_definition import attach
     from .periodic_signals import affine_train_term
     from .periodic_fourier import finite_laplace_piece,periodic_fourier_pair,periodic_integral,periodic_laplace
     from .periodic_support import split_periodic_support

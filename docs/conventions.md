@@ -27,6 +27,8 @@ En H(s), los coeficientes se ordenan por potencias descendentes de s. En H(z), s
 
 La fracción racional y su región de convergencia determinan una transformada bilateral. Un mismo cociente puede corresponder a una señal derecha, izquierda o de dos lados. La respuesta en frecuencia como transformada de Fourier requiere que el eje imaginario, o el círculo unitario en discreto, pertenezca a la ROC.
 
+Una señal de soporte temporal acotado e integrable, como `where(abs(t)<1,1/sqrt(abs(t)),0)`, tiene transformada de Laplace para todo $s$ finito. En $s=0$ su transformada vale el área de la señal, que en este ejemplo es 4. Un polo no integrable dentro del mismo intervalo hace divergir la integral ordinaria para todo $s$, incluso si se asigna un valor aislado en el polo.
+
 La simplificación de una transferencia no demuestra estabilidad interna de una realización con cancelaciones. Las raíces se representan numéricamente y los órdenes altos o raíces múltiples pueden ser sensibles al redondeo.
 
 ## Ventanas y FIR

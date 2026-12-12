@@ -180,12 +180,20 @@ def exclude_origin_pole(expression, condition):
     """An annulus advertised for a Laurent expression cannot include its pole."""
     if condition in (sp.true,sp.false):
         return condition
-    if expression.is_rational_function(Z) and sp.fraction(sp.cancel(expression))[1].subs(Z,0) == 0:
-        try:
-            if condition.subs(Z,0) is sp.true:
-                return sp.And(sp.Abs(Z)>0,condition)
-        except (TypeError,ValueError):
-            pass  # The condition is already undefined at the origin.
+    try:
+        if condition.subs(Z,0) is not sp.true:
+            return condition
+        if expression.is_rational_function(Z):
+            pole = sp.fraction(sp.cancel(expression))[1].subs(Z,0) == 0
+        else:
+            # A left-sided series can include a finite number of positive
+            # indices even when its negative-time tail is nonrational.
+            at_zero = expression.subs(Z,0)
+            pole = at_zero.is_finite is not True and sp.limit(expression,Z,0).is_infinite is True
+        if pole:
+            return sp.And(sp.Abs(Z)>0,condition)
+    except (TypeError,ValueError,NotImplementedError):
+        pass
     return condition
 
 

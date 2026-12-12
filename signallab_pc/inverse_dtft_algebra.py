@@ -18,7 +18,7 @@ def rational_z(value):
 
 def _integral_on_real_branches(amplitude, lower, upper, singularities):
     """Use one-sided real frequency coordinates and harmonics of fixed sign."""
-    from .cas_integrals import integrate
+    from .cas_integrals import integrate, one_sided_intervals
     from .jobs import checkpoint
 
     rate = sp.S.Zero
@@ -35,19 +35,8 @@ def _integral_on_real_branches(amplitude, lower, upper, singularities):
     index = N+rate
     q = sp.Dummy('harmonic',integer=True,positive=True)
     u = sp.Dummy('distance',positive=True)
-    cuts = sorted({lower,upper,*singularities},key=lambda point:point.evalf(30))
-    intervals = []
-    for a,b in zip(cuts,cuts[1:]):
-        if (a<b) is not sp.true:
-            raise ValueError('No se pudo ordenar los extremos de integración con precisión suficiente.')
-        if a in singularities and b in singularities:
-            middle = (a+b)/2
-            intervals.extend(((a,middle),(middle,b)))
-        else:
-            intervals.append((a,b))
-
     dc, positive, negative = [], [], []
-    for a,b in intervals:
+    for a,b in one_sided_intervals(lower,upper,singularities):
         checkpoint()
         if a in singularities or b in singularities:
             origin, direction = (a,1) if a in singularities else (b,-1)
@@ -113,7 +102,7 @@ def inverse_expression(request):
                 'input_expression':request['expression'],
                 'scope':'La parte ordinaria se invirtió por propiedades de Z. Se sumó la contribución de las líneas espectrales.'},definition,exact=exact)
         return attach(result,definition)
-    from .cas_integrals import complete_integer_coefficient, finite_singularities, integrate, nonintegrable_pole
+    from .cas_integrals import complete_exceptional_values, finite_singularities, integrate, nonintegrable_pole
 
     intervals = _band_intervals(value,W,sp.Interval(lower,upper)) or [(value,lower,upper)]
     branches = []
@@ -139,7 +128,8 @@ def inverse_expression(request):
 
     has_singularities = any(singularities for _,_,_,singularities in branches)
     definition_integral = sp.Integral(integrand,(W,lower,upper))/(2*sp.pi)
-    result = definition_integral if has_singularities else complete_integer_coefficient(coefficient(N),N,coefficient)
+    result = (definition_integral if has_singularities else
+              complete_exceptional_values(coefficient(N),N,sp.S.Integers,coefficient))
     if has_singularities or result.has(sp.exp_polar,sp.polar_lift):
         try:
             real_branches = sp.Add(*(_integral_on_real_branches(*branch) for branch in branches))

@@ -378,13 +378,15 @@ def _execute(request):
                     'periodic_fourier_source':str(expression),
                     'convention':'X(w) = integral x(t) exp(-i*w*t) dt',
                     'scope':'Cada componente con período T aporta líneas separadas por 2π/T. Las líneas que coinciden suman sus áreas.'},definition,exact=exact)
-            windowed=windowed_periodic_fourier(value,T,W)
+            windowed=windowed_periodic_fourier(value,T,W,retain_integrals=True)
             if windowed is not None:
-                return attach({'operation':operation,'result':str(windowed),'condition':'True','evaluated':True,
+                evaluated=not windowed.has(sp.Integral)
+                return attach({'operation':operation,'result':str(windowed),'condition':'True','evaluated':evaluated,
                     'output_variable':'w','frequency_units':'rad/s','method':'windowed_periodic_fourier',
                     'periodic_fourier_source':str(expression),
                     'convention':'X(w) = integral x(t) exp(-i*w*t) dt',
-                    'scope':'Se integra exactamente la parte afectada por el recorte. Si queda una repetición común a ambos lados, sus líneas se suman a la corrección continua.'},definition,exact=windowed)
+                    'scope':('Se integra exactamente la parte afectada por el recorte. Si queda una repetición común a ambos lados, sus líneas se suman a la corrección continua.'
+                             if evaluated else 'Se identificó el soporte de la señal y se conservan las integrales pendientes. Podés usar el método numérico para aproximarlas.')},definition,exact=windowed)
             generalized=continuous_spectrum(value,T,W)
             if generalized is not None:
                 scope=SCOPE if generalized.has(PVCot) else 'Se conserva el área de cada impulso y se suman los aportes de los intervalos activos del tren.'
@@ -593,12 +595,16 @@ def _execute(request):
     if operation == "laplace":
         from .expression_definition import prepare,attach
         from .cas_engine import encode
-        from .laplace_algebra import convergence_condition,roc_fields
+        from .laplace_algebra import convergence_condition,divergent_pole,roc_fields
+        from .cas_integrals import NonintegrablePole
 
         definition=prepare(expression,T,'continuous',(sp.S.Zero,sp.oo),request.get('input_conditions',()),'unilateral_0minus');value=definition.integral_expression()
         if value.has(S,N,Z,W):raise ValueError('Laplace directa: ingresá x(t) usando t. Para una expresión en s elegí Inversa.')
         from .impulse_pairs import unilateral_laplace
-        result, plane, condition = unilateral_laplace(value, T, S)
+        try:
+            result, plane, condition = unilateral_laplace(value, T, S)
+        except NonintegrablePole as error:
+            return divergent_pole(definition,value,error,bilateral=False)
         scope = "Laplace unilateral: se integra desde 0− hasta infinito. El soporte anterior a cero queda fuera de la integral."
         region = convergence_condition(plane,sp.oo)
         empty = condition is sp.false or region is sp.false

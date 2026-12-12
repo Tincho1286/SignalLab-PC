@@ -149,9 +149,38 @@ def _cycle_laplace(cycle, time, output):
 
 
 def finite_laplace_piece(value,time,output,lower,upper):
-    result=sp.integrate(value*sp.exp(-output*time),(time,lower,upper))
-    # Parameter branches from integration can include real-line infinity
-    # guards. Here s ranges over all finite complex numbers.
+    from .cas_integrals import (NonintegrablePole, complete_exceptional_values, finite_singularities,
+                                nonintegrable_pole, one_sided_intervals)
+
+    singularities = finite_singularities(value,time,lower,upper)
+    pole = nonintegrable_pole(value,time,lower,upper,poles=singularities)
+    if pole is not None:
+        raise NonintegrablePole(time,pole)
+    distance = sp.Dummy('distance',positive=True)
+    integrals = []
+    for start,stop in one_sided_intervals(lower,upper,singularities):
+        if start in singularities or stop in singularities:
+            coordinate = start+distance if start in singularities else stop-distance
+            density = sp.simplify(value.subs(time,coordinate))
+            integrals.append(sp.Integral(density*sp.exp(-output*coordinate),(distance,0,stop-start)))
+        else:
+            integrals.append(sp.Integral(value*sp.exp(-output*time),(time,start,stop)))
+
+    def integrate_at(frequency):
+        terms = []
+        for integral in integrals:
+            checkpoint()
+            item = integral.subs(output,frequency)
+            try:
+                term = item.doit()
+            except (ValueError,TypeError,NotImplementedError):
+                term = item
+            # Preserve the integral when the backend needs complex-branch
+            # markers that cannot be transferred as ordinary expressions.
+            terms.append(item if term.has(sp.exp_polar,sp.polar_lift) else term)
+        return sp.Add(*terms)
+
+    result = complete_exceptional_values(integrate_at(output),output,sp.S.Complexes,integrate_at)
     return result.xreplace({output>-sp.oo:sp.true,output<sp.oo:sp.true,-sp.oo<output:sp.true,sp.oo>output:sp.true})
 
 
@@ -188,7 +217,7 @@ def periodic_integral(value, time, lower, upper, *, laplace_variable=None):
     return whole*repeat_count+factor**cycles*remainder
 
 
-def windowed_periodic_fourier(value,time,frequency):
+def windowed_periodic_fourier(value,time,frequency,*,retain_integrals=False):
     """Transform a periodic waveform with a finite portion replaced or removed."""
     if value.has(ImpulseTrain,sp.DiracDelta):return None
     from .periodic_support import finite_periodic_correction
@@ -207,7 +236,8 @@ def windowed_periodic_fourier(value,time,frequency):
         if branch==0:continue
         area=(periodic_integral(branch,time,left,right,laplace_variable=parameter) if branch.has(sp.Mod)
               else finite_laplace_piece(branch,time,parameter,left,right))
-        if area is None or area.has(sp.Integral,sp.nan,sp.oo,sp.zoo):return None
+        if area is None or area.has(sp.nan,sp.oo,sp.zoo):return None
+        if area.has(sp.Integral) and (not retain_integrals or exterior!=0):return None
         terms.append(area)
     return spectrum+sp.factor_terms(imaginary_axis(sp.Add(*terms),parameter,frequency))
 

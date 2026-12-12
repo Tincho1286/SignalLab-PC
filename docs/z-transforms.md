@@ -1,6 +1,6 @@
 # Transformada Z y expresiones con indeterminaciones
 
-La transformada Z depende de la secuencia y de su soporte. En la directa, **0 a oo** representa una secuencia causal; **-oo a oo** incluye ambos lados del eje. Los índices son inclusivos y fuera del soporte indicado se considera cero.
+La transformada Z depende de la secuencia y de su soporte. En la directa, **0 a oo** representa una secuencia causal y **-oo a oo** incluye ambos lados del eje. Los índices son inclusivos y la secuencia vale cero fuera del soporte indicado.
 
 ## Completar una muestra y transformar la secuencia
 
@@ -19,5 +19,7 @@ Esa sinc bilateral no decrece exponencialmente en ninguna de las dos colas. Para
 Si se elige soporte de 0 a oo, se transforma sólo la mitad causal. Su Z tiene una expresión logarítmica y ROC exterior al círculo unitario; su respuesta no es el mismo pulso bilateral.
 
 ## Resultados pendientes y restricciones
+
+Una cola izquierda puede aportar una ROC interior y aun así excluir el origen si la secuencia tiene muestras positivas. Por ejemplo, `where(n<0,1/n^2,0)+Dirac(n-1)` produce $\operatorname{Li}_2(z)+z^{-1}$, con ROC abierta $0<|z|<1$. En este ejemplo, mover el impulso a $n=-1$ reemplaza $z^{-1}$ por $z$ y permite incluir el origen.
 
 No toda expresión admite una forma cerrada reconocida. Cuando las tablas y el motor general no resuelven un caso, el informe conserva la suma y lo identifica como pendiente. Una ROC vacía se identifica por separado. Los polos reales, las divergencias y los límites laterales distintos no se completan por continuidad.

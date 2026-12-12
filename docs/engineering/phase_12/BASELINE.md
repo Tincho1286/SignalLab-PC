@@ -78,6 +78,14 @@ La cuadratura inversa continua aplicaba medio peso a los extremos antes de escal
 
 En la DTFT inversa algebraica, integrar primero sobre un intervalo que cruza una singularidad podía devolver un valor principal como si fuera la integral ordinaria. También se obtuvieron ramas complejas incorrectas para un espectro real par y una expresión indefinida en el índice que cancela la fase. La ruta de integración comprueba los polos por los límites laterales activos. Separa las singularidades integrables, usa una coordenada real de distancia a cada extremo y calcula los armónicos de signo fijo y el armónico de fase nula. La serie de Fourier y la inversa comparten la comprobación de polos identificados y el tratamiento de índices excepcionales. Las regresiones contrastan la fórmula y las muestras que se grafican con integrales independientes, incluido un espectro con fase lineal y una singularidad integrable.
 
+## Regiones de convergencia de Laplace y Z
+
+La integración de tramos acotados podía aceptar el valor principal de un polo como transformada ordinaria. En otros casos elegía una rama compleja incorrecta para una singularidad integrable y omitía el valor de continua. La integración acotada de Laplace y Fourier comparte ahora la verificación de polos laterales, la separación de extremos singulares y la evaluación directa en parámetros excepcionales. Se conservan como pendientes las integrales que el motor deja abiertas o expresa con continuaciones complejas sin una rama transferible. Se contrastaron fórmulas de ventanas con singularidades integrables por cuadratura independiente en puntos reales, complejos y sobre el eje imaginario.
+
+En Z, la comprobación del origen sólo se hacía para fracciones racionales. Al combinar una cola izquierda recíproca con una muestra positiva, el informe podía incluir $z=0$ aunque la expresión contuviera $1/z$. Ahora se comprueba también el límite de la expresión no racional cuando la condición inicial incluye el origen. Las pruebas usan series de polilogaritmo y Lerch, comparan la fórmula con la suma del registro y verifican la inclusión de $z=0$ según el soporte efectivo.
+
+Pasaron 75 pruebas focalizadas de Laplace, Z, Fourier, restricciones del CAS y soporte. El alcance de esa ejecución local es diagnóstico.
+
 ## Compatibilidad de versiones para distribución
 
 El esquema firmado de manifiestos conserva los campos vigentes. El cliente reconoce el sufijo `3.0.0-rc.N` en Preview y compara el número de candidato de forma numérica. Las comprobaciones de artefactos requieren el mismo nombre y versión en el archivo, el manifiesto y el comprobante de compilación. En Windows el portable y el instalador usan el cuarto componente de su versión binaria para ordenar los RC. Linux aplica el mismo orden al comparar el recibo de la instalación actual.

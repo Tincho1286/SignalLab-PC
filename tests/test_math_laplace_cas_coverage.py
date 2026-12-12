@@ -8,7 +8,7 @@ from scipy.integrate import quad
 import sympy as sp
 
 from signallab_pc.cas_engine import calculate, empty_state, restore
-from signallab_pc.symbolic import S, T, execute, parse
+from signallab_pc.symbolic import S, T, W, execute, parse
 
 
 def integrate_oracle(function, frequency, lower=0, upper=math.inf):
@@ -61,6 +61,39 @@ class RationalTimeLaplaceContracts(unittest.TestCase):
                 result = execute(dict(operation='laplace',expression=expression))
                 self.assertFalse(result['evaluated'])
                 self.assertEqual(result['condition'],'False')
+
+    def test_compact_signal_with_an_interior_or_endpoint_pole_has_empty_roc(self):
+        for expression, pole in (('where(abs(t)<1,1/t,0)',0),
+                                 ('where(abs(t-1)<1,t/(t-1),0)',1),
+                                 ('where(0<t and t<2,1/t^2,0)',0)):
+            for interpretation in ('unilateral','bilateral'):
+                with self.subTest(expression=expression,interpretation=interpretation):
+                    result = execute(dict(operation='laplace',expression=expression,interpretation=interpretation))
+                    self.assertEqual(result['calculation_status']['code'],'no_convergence')
+                    self.assertIn(f't = {pole}',result['scope'])
+                    self.assertNotIn('cas_encoded',result)
+            with self.assertRaisesRegex(ValueError,'polo no integrable'):
+                execute(dict(operation='fourier_angular',expression=expression))
+
+    def test_compact_integrable_singularity_is_exact_in_laplace_and_fourier(self):
+        for center in (0,1):
+            expression = f'where(abs(t-{center})<1,1/sqrt(abs(t-{center})),0)'
+            laplace = execute(dict(operation='laplace',expression=expression,interpretation='bilateral'))
+            fourier = execute(dict(operation='fourier_angular',expression=expression))
+            for response in (laplace,fourier):
+                self.assertTrue(response['evaluated'],response['result'])
+            self.assertEqual((laplace['roc_lower'],laplace['roc_upper']),('-oo','oo'))
+            window = restore(laplace['cas_encoded'])
+            spectrum = restore(fourier['cas_encoded'])
+            self.assertEqual(window.subs(S,0),4)
+            self.assertEqual(spectrum.subs(W,0),4)
+            for point in (1,-1,.7+.9j,1j,-.7j):
+                # On each side, t = center ± u² removes the improper endpoint.
+                reference = quad(lambda u: 2*(cmath.exp(-point*(center-u*u))+
+                                               cmath.exp(-point*(center+u*u))),0,1,complex_func=True)[0]
+                self.assertAlmostEqual(complex(window.subs(S,point)),reference,places=10)
+                if point.real==0:
+                    self.assertAlmostEqual(complex(spectrum.subs(W,point.imag)),reference,places=10)
 
     def test_canceled_poles_are_checked_after_grouping_the_same_exponential_shift(self):
         response = self.assert_matches_integral(

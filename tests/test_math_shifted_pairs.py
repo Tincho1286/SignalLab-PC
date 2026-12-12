@@ -75,6 +75,26 @@ class ShiftedPairContracts(unittest.TestCase):
                     self.assertEqual(sp.simplify(spectrum.subs(W,w)-height*sp.exp(-sp.I*folded*delay)),0)
                 bilateral=self.transform(source,lower='-oo');self.assertEqual(bilateral['calculation_status']['code'],'no_convergence');self.assertIn('boundary_dtft',bilateral)
 
+    def test_nonrational_left_tail_excludes_origin_only_with_positive_samples(self):
+        cases = [('where(n<0,1/n^2,0)+Dirac(n-1)','oo',False,
+                  lambda n:1/n**2 if n<0 else int(n==1)),
+                 ('where(n<0,1/n^2,0)+Dirac(n+1)','oo',True,
+                  lambda n:1/n**2+int(n==-1) if n<0 else 0),
+                 ('1/(n-3/2)^2','1',False,lambda n:1/(n-1.5)**2),
+                 ('1/(n-3/2)^2','0',True,lambda n:1/(n-1.5)**2 if n<=0 else 0)]
+        for expression,upper,includes_origin,sample in cases:
+            with self.subTest(expression=expression,upper=upper):
+                result = self.transform(expression,lower='-oo',upper=upper)
+                self.assertTrue(result['evaluated'],result['result'])
+                condition = restore(result['cas_domain_condition'])
+                self.assertEqual(condition.subs(Z,0),includes_origin)
+                self.assertIs(condition.subs(Z,2),sp.false)
+                z = -.35+.1j
+                self.assertIs(condition.subs(Z,z),sp.true)
+                value = restore(result['cas_encoded'])
+                reference = sum(sample(n)*z**(-n) for n in range(-90,2))
+                self.assertAlmostEqual(complex(value.subs(Z,z).evalf(18)),reference,places=11)
+
     def test_cutoffs_above_nyquist_include_spectral_images(self):
         for delay in (sp.Integer(2),sp.Rational(1,2)):
             source=f'sin(1.5*pi*(n-({delay})))/(pi*(n-({delay})))'
@@ -219,7 +239,7 @@ class ShiftedPairContracts(unittest.TestCase):
 
     def test_gated_removable_values_are_completed_before_impulses_and_steps(self):
         from signallab_pc.engine import evaluate_expression
-        from signallab_pc.symbolic import T,S
+        from signallab_pc.symbolic import S
         for name,expected in [('Dirac',1),('Impulse',1),('Step',1),('Heaviside',sp.Rational(1,2))]:
             with self.subTest(name=name):
                 text=f'sin(pi*n)/(pi*n)*{name}(n)'
