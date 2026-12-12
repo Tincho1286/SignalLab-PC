@@ -1,0 +1,45 @@
+# Biblioteca interna · Auditoría de campos y ejemplos
+
+Este registro documenta el primer relevamiento de WP10 posterior a la Fase 11. Se compararon dos árboles limpios en Windows mediante Qt offscreen. El recorrido abre cada herramienta, selecciona sus variantes configuradas y compara los controles visibles con el catálogo de ayudas. Los totales cuentan apariciones de los controles en estos recorridos. Un control puede aparecer en varias variantes.
+
+| Comprobación | Línea base `c7d79ea` | Revisión `8cc7e10` |
+| --- | ---: | ---: |
+| Rutas de cálculo | 125 | 125 |
+| Guías de variantes | 585 | 585 |
+| Apariciones de campos observadas | 11.967 | 11.967 |
+| Campos sin tooltip | 34 | 0 |
+| Campos sin ayuda enfocada por F1 | 34 | 0 |
+| Apariciones sin coincidencia exacta del rótulo | 7.233 | 7.208 |
+| Ejemplos del catálogo | 656 | 660 |
+| Enlaces internos a artículos relacionados sin destino | 0 | 0 |
+| Comandos y alias CAS con formulario de argumentos | 181 | 181 |
+| Bloques de Flujos inventariados | 48 | 48 |
+| Apariciones de parámetros de Flujos sin ayuda | 0 de 746 | 0 de 746 |
+
+Las 34 apariciones iniciales sin tooltip ni ayuda enfocada por F1 correspondían a 13 controles. Se documentaron el radio, las frecuencias y los puntos del contorno de Z directa, la parte real, las frecuencias y los puntos de Laplace directa, la rejilla temporal de Laplace inversa y los dos campos de integración numérica de la EDO.
+
+Las guías revisadas distinguen el soporte de la entrada de la rejilla donde se evalúa la salida. Explican la elección de un contorno y la diferencia entre evaluar sobre una línea y determinar la región de convergencia completa. Para Laplace inversa aclaran qué semieje temporal corresponde a cada ROC y cuándo se requiere la inversa algebraica. La ayuda de **Método de cálculo** lee las mismas definiciones que el selector del formulario.
+
+Se agregaron cuatro ejemplos que se cargan desde la Biblioteca. Una prueba abre cada formulario, verifica los campos y comprueba el eje, las unidades y los valores del resultado contra una expresión independiente.
+
+| Ejemplo | Referencia |
+| --- | --- |
+| Directa Z sobre un círculo de radio 2 | Para las muestras 1 y 2 en n=0 y n=1, la suma es 1+2/z. Sobre el círculo, los valores en 0, π/2 y π son 2, 1−j y 0. |
+| Directa Laplace sobre σ=1 | Al integrar exp(−t)u(t) con la ponderación se obtiene 1/(2+jΩ). |
+| Inversa Laplace con ROC izquierda | La integral de −exp(t)u(−t) devuelve 1/(s−1) para Re(s)<1. |
+| EDO de primer orden | El factor integrante de y′+y=exp(−t) con estado inicial nulo da y(t)=t·exp(−t). |
+
+## Reproducción
+
+Ejecutá los comandos desde la raíz del repositorio con el entorno fijado por el proyecto y el árbol limpio.
+
+```console
+python -B -X utf8 tools/audit_workbench_ux.py --output work/phase12-library/after/forms.json --operations work/phase12-library/after/operations.json
+python -B -X utf8 tools/audit_library.py --forms work/phase12-library/after/forms.json --output work/phase12-library/after/cross-reference.json
+```
+
+Las pruebas de `test_library_reference_examples`, `test_guided_examples` y `test_time_frequency_library` pasaron en Windows con PySide6 offscreen, 23 en total. [Huellas e inventarios resumidos](evidence/library-audit.json)
+
+## Alcance pendiente
+
+Quedan pendientes la revisión editorial individual de las demás guías y comandos CAS, la correspondencia entre cada figura y el formulario vigente, la verificación de referencias externas y la evaluación del candidato final en ambas plataformas. Las diferencias entre rótulos exactos se conservan en el inventario para revisar alias y nombres contextuales aunque F1 resuelva su parámetro. La auditoría automatizada aporta evidencia estructural para WP10. Su aprobación requiere la revisión de contenido y las comprobaciones sobre el candidato de 3.0.0.

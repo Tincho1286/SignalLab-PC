@@ -1,0 +1,93 @@
+{
+  "schema": 1,
+  "baseline": {
+    "source": {
+      "commit": "c7d79ea0e228d3191639dc545dd8ebd7f13b6257",
+      "patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "untracked_source": {}
+    },
+    "platform": "Windows-11-10.0.26300-SP0",
+    "python": "3.14.10",
+    "graphics": "offscreen",
+    "form_counts": {
+      "routes": 125,
+      "default_contexts": 125,
+      "choices": 618,
+      "operation_guides": 585,
+      "guide_input_choices": 991,
+      "input_choices": 281
+    },
+    "library_counts": {
+      "articles_concept": 18,
+      "missing_related_links": 0,
+      "articles_tool": 174,
+      "articles_example": 656,
+      "articles_reference": 19,
+      "calculation_routes": 125,
+      "operation_guides": 585,
+      "operation_guides_without_example_text": 0,
+      "observed_field_occurrences": 11967,
+      "occurrences_without_exact_documented_label": 7233,
+      "occurrences_without_tooltip": 34,
+      "occurrences_without_resolved_label": 0,
+      "occurrences_with_focused_parameter": 11933,
+      "occurrences_without_focused_parameter": 34,
+      "occurrences_without_focus_evidence": 0,
+      "workflow_blocks": 48,
+      "cas_commands_and_aliases": 181,
+      "workflow_configurable_occurrences": 746,
+      "workflow_occurrences_without_help": 0,
+      "cas_without_own_argument_form": 0
+    },
+    "sha256": {
+      "forms.json": "4e01bc778d5b89da42e12c641ecd7654f0e251e990e89e3a7a39dde0c7deeca0",
+      "operations.json": "9e1e19e928c5e56819312c7b69ecc1b30839306dce50f3836b0bb0d902ede209",
+      "cross-reference.json": "a6cf5fe26a1bfdebad4479ed9275e39b107ea85058c31c25e96275f63a68e086"
+    }
+  },
+  "review": {
+    "source": {
+      "commit": "8cc7e10b82a16dcd3dce73e9699d9ae0ded86b6c",
+      "patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "untracked_source": {}
+    },
+    "platform": "Windows-11-10.0.26300-SP0",
+    "python": "3.14.10",
+    "graphics": "offscreen",
+    "form_counts": {
+      "routes": 125,
+      "default_contexts": 125,
+      "choices": 618,
+      "operation_guides": 585,
+      "guide_input_choices": 991,
+      "input_choices": 281
+    },
+    "library_counts": {
+      "articles_concept": 18,
+      "missing_related_links": 0,
+      "articles_tool": 174,
+      "articles_example": 660,
+      "articles_reference": 19,
+      "calculation_routes": 125,
+      "operation_guides": 585,
+      "operation_guides_without_example_text": 0,
+      "observed_field_occurrences": 11967,
+      "occurrences_without_exact_documented_label": 7208,
+      "occurrences_without_tooltip": 0,
+      "occurrences_without_resolved_label": 0,
+      "occurrences_with_focused_parameter": 11967,
+      "occurrences_without_focused_parameter": 0,
+      "occurrences_without_focus_evidence": 0,
+      "workflow_blocks": 48,
+      "cas_commands_and_aliases": 181,
+      "workflow_configurable_occurrences": 746,
+      "workflow_occurrences_without_help": 0,
+      "cas_without_own_argument_form": 0
+    },
+    "sha256": {
+      "forms.json": "e4cddfb8b837031d8beb5f595edf33e432d07592477a28ad3915834a9cb1b811",
+      "operations.json": "2eb32324df6ca20fdb738ed39e084ac950eb04399a1edfec0a717cfa677e2e14",
+      "cross-reference.json": "d111dbb33243864eb166795d198aa1f2762831d7c7c6d976c52d3952e118da63"
+    }
+  }
+}
