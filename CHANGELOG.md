@@ -8,7 +8,7 @@ La versión LTS es la [2.0.0](https://github.com/Tincho1286/SignalLab-PC/release
 - **Resultados.** Los informes resumen los coeficientes y las muestras calculadas. La tabla Valores conserva el registro completo.
 - **Biblioteca.** Las guías explican Automático, Algebraico y Numérico en las herramientas que los ofrecen.
 
-[Novedades](docs/releases/v2.9.8.md)
+[Novedades](docs/releases/v2.9.8.md) · [Descargas](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.9.8)
 
 ## 2.9.7 · Preview
 

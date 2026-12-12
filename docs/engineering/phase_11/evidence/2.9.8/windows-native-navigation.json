@@ -1,0 +1,298 @@
+[
+  {
+    "commit": "64306ea20c5f20b8f5fc50a7dcb8ec500a4ecbf9",
+    "platform": "windows",
+    "scale": 0.85,
+    "startup_seconds": 0.5,
+    "startup_peak_bytes": 324849664,
+    "startup_pages": [
+      [
+        "browser"
+      ]
+    ],
+    "navigation": [
+      {
+        "route": [
+          "basic",
+          "generate"
+        ],
+        "first_ms": 1029.7,
+        "extra_windows": [],
+        "white_tiles": [
+          0,
+          0
+        ]
+      },
+      {
+        "route": [
+          "basic",
+          "dft"
+        ],
+        "first_ms": 597.7,
+        "extra_windows": [],
+        "white_tiles": [
+          0,
+          0
+        ]
+      },
+      {
+        "route": [
+          "fourier",
+          4
+        ],
+        "first_ms": 1058.5,
+        "extra_windows": [],
+        "white_tiles": [
+          0,
+          0
+        ]
+      },
+      {
+        "route": [
+          "dtft_symbolic",
+          1
+        ],
+        "first_ms": 622.9,
+        "extra_windows": [],
+        "white_tiles": [
+          0,
+          0
+        ]
+      },
+      {
+        "route": [
+          "transform_lab",
+          "z"
+        ],
+        "first_ms": 757.8,
+        "extra_windows": [],
+        "white_tiles": [
+          0,
+          0
+        ]
+      },
+      {
+        "route": [
+          "transform_lab",
+          "laplace"
+        ],
+        "first_ms": 716.8,
+        "extra_windows": [],
+        "white_tiles": [
+          0,
+          0
+        ]
+      },
+      {
+        "route": [
+          "system_analysis",
+          0
+        ],
+        "first_ms": 920.4,
+        "extra_windows": [],
+        "white_tiles": [
+          0,
+          0
+        ]
+      },
+      {
+        "route": [
+          "statistical_experiment",
+          "campaign"
+        ],
+        "first_ms": 354.6,
+        "extra_windows": [],
+        "white_tiles": [
+          0,
+          0
+        ]
+      },
+      {
+        "route": [
+          "statistical_experiment",
+          "bootstrap"
+        ],
+        "first_ms": 374.1,
+        "extra_windows": [],
+        "white_tiles": [
+          0,
+          0
+        ]
+      },
+      {
+        "route": [
+          "sdr_capture",
+          0
+        ],
+        "first_ms": 686.4,
+        "extra_windows": [],
+        "white_tiles": [
+          0,
+          0
+        ]
+      }
+    ],
+    "themes": [
+      true,
+      true,
+      true,
+      true
+    ],
+    "workflow": [
+      true,
+      true,
+      true,
+      true,
+      "Recorrido nativo"
+    ],
+    "errors": []
+  },
+  {
+    "commit": "64306ea20c5f20b8f5fc50a7dcb8ec500a4ecbf9",
+    "platform": "windows",
+    "scale": 1.0,
+    "startup_seconds": 0.427,
+    "startup_peak_bytes": 325423104,
+    "startup_pages": [
+      [
+        "browser"
+      ]
+    ],
+    "navigation": [
+      {
+        "route": [
+          "basic",
+          "generate"
+        ],
+        "first_ms": 982.1,
+        "extra_windows": [],
+        "white_tiles": [
+          0,
+          0
+        ]
+      },
+      {
+        "route": [
+          "basic",
+          "dft"
+        ],
+        "first_ms": 603.0,
+        "extra_windows": [],
+        "white_tiles": [
+          0,
+          0
+        ]
+      },
+      {
+        "route": [
+          "fourier",
+          4
+        ],
+        "first_ms": 1073.2,
+        "extra_windows": [],
+        "white_tiles": [
+          0,
+          0
+        ]
+      },
+      {
+        "route": [
+          "dtft_symbolic",
+          1
+        ],
+        "first_ms": 590.8,
+        "extra_windows": [],
+        "white_tiles": [
+          0,
+          0
+        ]
+      },
+      {
+        "route": [
+          "transform_lab",
+          "z"
+        ],
+        "first_ms": 768.6,
+        "extra_windows": [],
+        "white_tiles": [
+          0,
+          0
+        ]
+      },
+      {
+        "route": [
+          "transform_lab",
+          "laplace"
+        ],
+        "first_ms": 711.4,
+        "extra_windows": [],
+        "white_tiles": [
+          0,
+          0
+        ]
+      },
+      {
+        "route": [
+          "system_analysis",
+          0
+        ],
+        "first_ms": 916.8,
+        "extra_windows": [],
+        "white_tiles": [
+          0,
+          0
+        ]
+      },
+      {
+        "route": [
+          "statistical_experiment",
+          "campaign"
+        ],
+        "first_ms": 333.4,
+        "extra_windows": [],
+        "white_tiles": [
+          0,
+          0
+        ]
+      },
+      {
+        "route": [
+          "statistical_experiment",
+          "bootstrap"
+        ],
+        "first_ms": 338.0,
+        "extra_windows": [],
+        "white_tiles": [
+          0,
+          0
+        ]
+      },
+      {
+        "route": [
+          "sdr_capture",
+          0
+        ],
+        "first_ms": 705.6,
+        "extra_windows": [],
+        "white_tiles": [
+          0,
+          0
+        ]
+      }
+    ],
+    "themes": [
+      true,
+      true,
+      true,
+      true
+    ],
+    "workflow": [
+      true,
+      true,
+      true,
+      true,
+      "Recorrido nativo"
+    ],
+    "errors": []
+  }
+]

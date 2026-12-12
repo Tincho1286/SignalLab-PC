@@ -2,12 +2,13 @@
 
 [← Documentación](../README.md)
 
-La **2.0.0** es la versión LTS. La **2.9.7 Preview** agrega métodos algebraicos y numéricos con selección automática y vuelve a abrir las herramientas bajo demanda. Está calificada en Windows y Linux. [Descargas de la LTS](https://github.com/Tincho1286/SignalLab-PC/releases/latest) · [Notas de la LTS](v2.0.0.md) · [Notas de Preview](v2.9.7.md)
+La **2.0.0** es la versión LTS. La **2.9.8 Preview** reúne los métodos de transformada en el encabezado, extiende la resolución numérica de Laplace y Z y muestra los valores calculados en una tabla. Está calificada en Windows y Linux. [Descargas de la LTS](https://github.com/Tincho1286/SignalLab-PC/releases/latest) · [Notas de la LTS](v2.0.0.md) · [Notas de Preview](v2.9.8.md)
 
 Este índice conserva el canal y las notas de cada publicación.
 
 | Versión | Cambios principales | Canal |
 | --- | --- | --- |
+| [2.9.8](v2.9.8.md) | Métodos de transformada, Laplace y Z numéricas y tabla de valores | Preview |
 | [2.9.7](v2.9.7.md) | Métodos de cálculo, arranque bajo demanda, temas y Flujos | Preview |
 | [2.9.6](v2.9.6.md) | Biblioteca, precarga de herramientas y visualización SDR | Preview |
 | [2.9.5](v2.9.5.md) | Recepción Pluto, diagnóstico de pérdidas, espectro SDR y rendimiento del escritorio | Preview |
