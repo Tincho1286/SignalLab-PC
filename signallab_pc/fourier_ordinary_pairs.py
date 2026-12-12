@@ -163,7 +163,9 @@ def pairs(value, variable, output, *, inverse=False,trace=None):
         if term.has(sp.sin,sp.cos,sp.sinh,sp.cosh):
             expanded=exponential_expansion(term,variable)
             if expanded is not None and expanded!=term:
-                emit('Identidades de Euler y linealidad',term,expanded)
+                identity=('Expresar sinh/cosh como exponenciales' if term.has(sp.sinh,sp.cosh)
+                          else 'Identidades de Euler y linealidad')
+                emit(identity,term,expanded)
                 result=match(expanded)
                 if result is not None:cache[term]=result;return result
         return None

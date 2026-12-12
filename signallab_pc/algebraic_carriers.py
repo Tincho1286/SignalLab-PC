@@ -68,6 +68,8 @@ def exponential_expansion(value, variable):
             node = node.func(*(expand(arg) for arg in node.args))
         elif node.is_Pow and node.exp.is_Integer and node.exp > 0:
             node = expand(node.base)**node.exp
+        else:
+            return node
         return sp.expand(node, deep=False, basic=False, power_base=False,
                          power_exp=False, log=False)
 

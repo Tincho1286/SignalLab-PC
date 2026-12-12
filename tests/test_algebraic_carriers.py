@@ -79,3 +79,7 @@ class AlgebraicCarrierTests(TestCase):
         self.assertIsNone(exponential_expansion(parse('sin(n)^5000'),N))
         quotient=exponential_expansion(parse('1/(sin(n)^2)'),N)
         self.assertTrue(quotient.subs(N,0).has(sp.zoo))
+        regular=exponential_expansion(parse('sin(n)^2/(n+2)^2'),N)
+        self.assertEqual(len(sp.Add.make_args(regular)),3)
+        for term in sp.Add.make_args(regular):
+            self.assertTrue(any(power.exp==-2 and sp.expand(power.base-N)==2 for power in term.atoms(sp.Pow)))
