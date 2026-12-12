@@ -15,6 +15,8 @@ La revisión inicial de `main` es `70888ab1287fad9933d071562357310f7c82e344`. El
 
 Las diferencias de cobertura de plataforma se conservan. Para cuantificar las brechas, el número mínimo de unidades cubiertas se calcula redondeando hacia arriba el 99 % del denominador. Las cifras anteriores son históricas y deben actualizarse cuando cambie el código productivo. [Cobertura por plataforma](../phase_11/evidence/2.9.10/quality-gate-11.json) · [Conteos y artefactos](../phase_11/evidence/2.9.10/verified-build.json)
 
+La primera corrida diagnóstica de Fase 12 en Windows midió también las funciones. El expediente conserva los resultados, el único fallo encontrado y la corrección focalizada, junto con las brechas para el 99 % en las seis métricas. [Diagnóstico de Windows](DIAGNOSTICO_WINDOWS_0549ED7.md)
+
 El árbol inicial contiene 671 módulos Python bajo `signallab_pc/`, 239 archivos Python bajo `tests/` y 69 archivos JSON bajo `signallab_pc/assets/library/`. El inventario por función, herramienta, variante y guía requiere enumerar sus registros y puntos de entrada. Los conteos de archivos sirven para comprobar el alcance del inventario.
 
 ```powershell
