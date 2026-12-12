@@ -392,8 +392,13 @@ class MeasurementUi(unittest.TestCase):
         publish(Signal([1,2,3],-1));publish(Signal([1,4,6],-1))
         dialog=ComparisonDialog(window);self.widgets.append(dialog);dialog.refresh();dialog.calculate_button.click()
         self.assertIsNotNone(dialog.data);self.assertEqual(len(window.project.headers('signal')),2);self.assertTrue(dialog.frequency_label.isHidden())
-        dialog.trace_mode.setCurrentIndex(1);self.assertEqual(dialog.figure.axes[0].get_ylabel(),'Parte real')
-        self.assertIs(dialog.mode.window(),dialog.canvas._signallab_window)
+        selector = dialog.canvas._signallab_window.representation
+        selector.rebuild()
+        sections = {item.text():item.menu() for item in selector.menu().actions()}
+        self.assertNotIn('Parte',sections)
+        next(item for item in sections['Trazas'].actions() if item.text()=='Diferencia B−A').trigger()
+        self.assertEqual(dialog.figure.axes[0].get_ylabel(),'Parte real')
+        self.assertTrue(dialog.mode.isHidden())
         with tempfile.TemporaryDirectory() as temp:
             path=Path(temp)/'difference.csv'
             with patch('PySide6.QtWidgets.QFileDialog.getSaveFileName',return_value=(str(path),'')):dialog.export_button.click()
@@ -402,7 +407,9 @@ class MeasurementUi(unittest.TestCase):
         ka=publish(Signal([0,0],0,.5,'s','Impulso A','continuous',metadata={'dirac_at_zero':[2.,0.]}))
         kb=publish(Signal([0,0],0,.5,'s','Impulso B','continuous',metadata={'dirac_at_zero':[5.,0.]}))
         dialog.refresh();dialog.a.setCurrentIndex(dialog.a.findData(ka));dialog.b.setCurrentIndex(dialog.b.findData(kb));dialog.calculate_button.click()
-        self.assertFalse(dialog.part.isHidden());dialog.part.setCurrentIndex(1)
+        selector.rebuild()
+        parts = next(item.menu() for item in selector.menu().actions() if item.text()=='Parte')
+        next(item for item in parts.actions() if item.text()=='Pesos de Dirac').trigger()
         self.assertEqual(dialog.figure.axes[0].get_ylabel(),'Peso real')
 
 
