@@ -106,6 +106,7 @@ def discrete_series(x):
     coefficients = np.fft.fft(np.roll(samples,origin) if origin else samples)
     coefficients = restore_scale(coefficients,exponent,1/n)
     timing=spectrum_clock(x)
+    timing['input_units'] = x.units
     timing['input_clock'].update(complex_baseband_clock(x.metadata,timing['input_clock'].get('sample_rate_hz')))
     if isinstance(units:=x.metadata.get('amplitude_units'),str):
         timing['amplitude_units']=units
@@ -146,7 +147,10 @@ def synthesize_discrete(coefficients):
     clock = inverse_spectrum_clock(coefficients,origin,n)
     if isinstance(units:=coefficients.metadata.get('amplitude_units'),str):
         clock['amplitude_units']=units
-    return Signal(_finite_output(values, "La síntesis"), origin, 1, "n", "Síntesis_DFS", "discrete", "",
+    units = coefficients.metadata.get('input_units') or 'n'
+    if not isinstance(units, str):
+        raise ValueError('La unidad del eje de origen de la serie debe ser texto.')
+    return Signal(_finite_output(values, "La síntesis"), origin, 1, units, "Síntesis_DFS", "discrete", "",
                   {**clock, "operation": "discrete_series_synthesis", "period_samples": int(n),
                    "calculated_formula":synthesis_formula(coefficients.values,coefficients.origin)})
 

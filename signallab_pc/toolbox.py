@@ -289,6 +289,22 @@ class LocalInput(QGroupBox):
         self.reference_id=reference_id;self.loaded_reference_id=reference_id;self.fingerprint=None;self.loaded=source;self.remember_external_source();self.refresh_source_note();self.refresh_recent()
         self.source_revision=getattr(self,'source_revision',0)+1
         self.sourceChanged.emit()
+
+    def load_expression(self, text, reference_id, *, conditions=(), frequency_condition='True', start=None):
+        """Load a definition as given, with its own context and no draft repetition."""
+        if hasattr(self, 'repeat_period'):
+            self.repeat_period.setChecked(False)
+        self.entry_modes.select(0)
+        self.expression.setText(text)
+        self._expression_origin = (self.expression.text(), reference_id)
+        self._expression_conditions = tuple(conditions)
+        self._expression_frequency_condition = frequency_condition
+        if start is not None:
+            self.origin.setText(str(start))
+        self.fingerprint = None
+        self.source_revision += 1
+        self.sourceChanged.emit()
+
     def bind_project(self,window):
         self.project_window=window
         self.recent=QComboBox();self.recent.setAccessibleName('Señales recientes compatibles');self.recent.activated.connect(self.use_recent);self.layout().addRow('Reutilizar señal',self.recent)
@@ -356,18 +372,23 @@ class LocalInput(QGroupBox):
             key, signature, parents = self.input_registration(value)
             if key is None:
                 key = self.project_window.publish(value, operation='Entrada: '+self.title(), parents=parents)
-            self.remember_registration(key, signature)
+            self.remember_registration(key, signature, value=value)
         return value
 
     def input_registration(self, value):
-        if self.mode.currentIndex()==2 and self.loaded_reference_id:
+        loaded = self.mode.currentIndex() == 2
+        derived = self._regenerated_period(value)
+        if loaded and self.loaded_reference_id and not derived:
             return self.loaded_reference_id, self.fingerprint, ()
         header=json.dumps(dict(origin=value.origin,step=value.step,units=value.units,name=value.name,domain=value.domain,expression=value.expression,metadata=value.metadata),sort_keys=True,allow_nan=False)
         signature = (header, hashlib.sha256(memoryview(value.values)).digest())
         if signature == self.fingerprint:
             return self.reference_id, signature, ()
         origin = getattr(self, '_expression_origin', None)
-        parents = (origin[1],) if self.mode.currentIndex()==0 and origin and origin[1] and origin[0]==self.expression.text() else ()
+        if derived and self.loaded_reference_id:
+            parents = (self.loaded_reference_id,)
+        else:
+            parents = (origin[1],) if self.mode.currentIndex()==0 and origin and origin[1] and origin[0]==self.expression.text() else ()
         return None, signature, parents
 
     def capture_input(self):
@@ -384,14 +405,18 @@ class LocalInput(QGroupBox):
         def register():
             recorded = key if key is not None else publish(value, operation=operation, parents=parents)
             if self.entry_modes.view == view and getattr(self, 'source_revision', 0) == revision:
-                self.remember_registration(recorded, signature)
+                self.remember_registration(recorded, signature, value=value)
             return recorded
 
         return value, register
 
-    def remember_registration(self, key, signature):
+    def _regenerated_period(self, value):
+        return (self.mode.currentIndex() == 2 and getattr(self, 'series_analysis', False)
+                and self.loaded is not None and self.loaded.full_definition and value is not self.loaded)
+
+    def remember_registration(self, key, signature, *, value=None):
         self.reference_id, self.fingerprint = key, signature
-        if self.mode.currentIndex()==2:
+        if self.mode.currentIndex()==2 and (value is None or not self._regenerated_period(value)):
             self.loaded_reference_id = key
     def _read(self):
         mode=self.mode.currentIndex()
@@ -399,9 +424,21 @@ class LocalInput(QGroupBox):
             if self.loaded is None:raise ValueError('Elegí una señal compatible en Resultados.' if self.entry_modes.view==3 else 'Elegí un archivo de señal antes de calcular.')
             self.validate_data_kind(self.loaded)
             if getattr(self,'series_analysis',False) and self.loaded.full_definition:
+                from .system_clock import complex_baseband_clock, reindex_clock
                 self.series_length.text()
                 count=integer_field(self.series_length.field,minimum=1)
-                return sequence_from_expression(self.loaded.full_definition,self.loaded.origin,count,name=self.loaded.name)
+                source = self.loaded
+                metadata = reindex_clock(source.metadata, 0, count)
+                metadata.update(complex_baseband_clock(source.metadata, metadata.get('sample_rate_hz')))
+                for key in ('amplitude_units', 'periodic_definition', 'full_axis_definition'):
+                    if key in source.metadata:
+                        metadata[key] = source.metadata[key]
+                if 'source_conditions' in source.metadata:
+                    metadata['source_conditions'] = list(source.metadata['source_conditions'])
+                period = sequence_from_expression(source.full_definition,source.origin,count,name=source.name)
+                period.units = source.units
+                period.metadata.update(metadata)
+                return period
             return self.loaded
         expression=self.expression.text()
         periodic=hasattr(self,'repeat_period') and self.repeat_period.isChecked()

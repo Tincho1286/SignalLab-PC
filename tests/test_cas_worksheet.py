@@ -312,6 +312,44 @@ class CasWorksheetTests(unittest.TestCase):
         result=self.run_cas('idft([1,1,1,1])')
         self.assertEqual([complex(x) for x in result[:,1]],[1,0,0,0])
 
+    def test_unchanged_cas_sample_record_preserves_its_periodic_definition(self):
+        from signallab_pc.cas_dft import export_record
+        from signallab_pc.cas_import import import_result
+        from signallab_pc.cas_transfer import payload, saved_answer
+        from signallab_pc.model import Signal
+        from signallab_pc.project import decode
+        from numpy.testing import assert_array_equal
+
+        definition = 'Repeat(2*n+1,n,3,-1)'
+        source = Signal([1, 3], -3, units='índice', expression=definition,
+                        metadata={'periodic_definition': definition, 'sample_rate_hz': 8.,
+                                  'time_start_s': .125, 'source_conditions': ['N=3 muestras']})
+        imported = import_result({'cell':1, 'payload':payload(source)})
+        copied = calculate({'cell':2, 'source':'r1', 'state':imported['state']})
+        record = export_record(saved_answer(copied, copied['state'], 2))
+        signal = decode(record['type'], record['data'])
+        assert_array_equal(signal.values, source.values)
+        assert_array_equal(signal.axis, source.axis)
+        self.assertEqual(signal.full_definition, definition)
+        self.assertEqual(signal.metadata, source.metadata)
+        modified = calculate({'cell':3, 'source':'2*r1', 'state':copied['state']})
+        self.assertNotIn('sample_record', modified)
+
+    def test_temporal_export_respects_open_discrete_and_restricted_continuous_domains(self):
+        from signallab_pc.result_expressions import check_cas_destination
+
+        for coordinate, assumption, destination in (
+                ('n', 'assume(n>3/2)', 'discrete'),
+                ('t', 'assume(t>3/2)', 'continuous')):
+            with self.subTest(coordinate=coordinate):
+                context = calculate({'cell':1, 'source':assumption})['state']
+                result = calculate({'cell':2, 'source':coordinate+'+2', 'state':context})
+                if coordinate == 'n':
+                    self.assertEqual(check_cas_destination(result,destination), 2)
+                else:
+                    with self.assertRaisesRegex(ValueError, 'condiciones de validez'):
+                        check_cas_destination(result,destination)
+
     def test_calculus_and_serialized_pending_result(self):
         x=sp.Symbol('x');self.assertEqual(self.run_cas('diff(sin(x),x)'),sp.cos(x))
         self.assertEqual(self.run_cas('integrate(x^2,x,0,1)'),sp.Rational(1,3));self.assertEqual(self.run_cas('limit(sin(x)/x,x,0)'),1)

@@ -505,9 +505,10 @@ class CasWorksheet(QWidget):
                 unsupported={node.func.id for node in ast.walk(tree) if isinstance(node,ast.Call) and isinstance(node.func,ast.Name) and node.func.id.lower() not in {*_FUNCS,'piecewise','where'}}
                 if unsupported:raise ValueError('La expresión conserva funciones no evaluables como señal: '+', '.join(sorted(unsupported))+'.')
                 self.window.open_tool(ROUTES['basic','generate']);page=self.window.pages[self.window.current_operation];page.source_domain.setCurrentIndex(0 if destination=='discrete' else 1)
-                source=page.first;source.mode.setCurrentIndex(0);source.expression.setText(expression)
-                source._expression_origin=(source.expression.text(),entry['result_id'])
-                if bound is not None:source.origin.setText(str(bound))
+                source=page.first
+                from .result_expressions import expression_result
+                definition=expression_result({'cas_answer':answer})
+                source.load_expression(expression,entry['result_id'],conditions=definition.conditions,start=bound)
             else:
                 from .result_expressions import ExpressionResult
                 self.window.open_tool(ROUTES['system_analysis',0]);panel=self.window.pages[self.window.current_operation].panel

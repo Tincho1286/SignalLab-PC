@@ -17,7 +17,7 @@ RECORD_FIELDS = (
     'original_origin','input_dft_phase_reference','convention','sample_rate_hz',
     'time_start_s','time_mapping','amplitude_units','communications_representation',
     'symbol_rate_hz','samples_per_symbol','center_frequency_hz',
-    'period_samples','period_s','period_exact','period_start_s','cells','harmonics_each_side',
+    'period_samples','period_s','period_exact','period_start_s','cells','harmonics_each_side','input_units',
 )
 
 
@@ -36,10 +36,15 @@ def describe(signal, *, axis_unit=None):
     else:
         return None
     metadata={field:deepcopy(signal.metadata[field]) for field in RECORD_FIELDS if field in signal.metadata}
-    return dict(version=1,role=role,
-                axis_unit=axis_unit or signal.units,
-                header=dict(origin=signal.origin,step=signal.step,units=signal.units,name=signal.name,
-                            domain=domain,metadata=metadata))
+    header = dict(origin=signal.origin, step=signal.step, units=signal.units, name=signal.name,
+                  domain=domain, metadata=metadata)
+    if role == 'time':
+        if signal.expression:
+            header['expression'] = signal.expression
+        for field in ('periodic_definition', 'full_axis_definition', 'source_conditions'):
+            if field in signal.metadata:
+                metadata[field] = deepcopy(signal.metadata[field])
+    return dict(version=1, role=role, axis_unit=axis_unit or signal.units, header=header)
 
 
 def _matches(record,digest):

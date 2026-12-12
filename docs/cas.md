@@ -43,6 +43,8 @@ El primer resultado es $x+1$ válido para $x\ne 1$. La segunda celda da 3. La te
 
 `assume(a>0)` registra que $a$ es positivo. Con ese supuesto, `simplify(sqrt(a^2))` devuelve $a$ bajo la condición registrada. `purge(a)` quita el supuesto o la definición para cálculos posteriores. Revisá **Variables y supuestos…** antes de resolver una familia de ecuaciones. Una restricción de una hoja anterior puede cambiar el conjunto de soluciones.
 
+Para llevar una fórmula temporal condicionada al generador, probá `assume(t>=1)` y luego `t+2`. Seleccioná el segundo resultado y elegí **Usar expresión en… → Señal continua**. El generador carga el inicio en 1 s y verifica que se mantenga dentro del dominio. Con paso de 0,5 s y cinco puntos, se obtienen los valores 3, 3,5, 4, 4,5 y 5. El estado de repetición de un borrador anterior se desactiva al cargar la fórmula.
+
 ## Derivadas, sumas y matrices
 
 | Operación | Entrada de ejemplo | Resultado verificable |

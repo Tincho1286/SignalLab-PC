@@ -16,6 +16,49 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class VariantInputContracts(DesktopSessionFixture):
+    def test_cas_temporal_handoff_keeps_its_domain_and_replaces_old_repetition(self):
+        from signallab_pc.cas_reference import CAS_ROUTE
+        from signallab_pc.result_expressions import send_expression
+
+        window = self.window()
+        route = ROUTES['basic', 'generate']
+        window.open_tool(route)
+        generator = window.pages[route]
+        generator.source_domain.setCurrentIndex(1)
+        field = generator.first
+        field.expression.setText('t')
+        field.step.setText('1/2')
+        field.count.setText('5')
+        field.repeat_period.setChecked(True)
+        field.period.setText('1')
+
+        window.open_cas()
+        worksheet = window.pages[CAS_ROUTE]
+        for command in ('assume(t>=1)', 't+2'):
+            worksheet.evaluate_source(command)
+            self.wait_for_calculation(window)
+        key = worksheet.selected_entry()['result_id']
+        worksheet.send_result('continuous')
+        self.info.assert_not_called()
+        self.assertIs(window.pages[route].first, field)
+        self.assertFalse(field.repeat_period.isChecked())
+        self.assertEqual(field.origin.text(), '1')
+        value = field.read(register=False)
+        np.testing.assert_array_equal(value.axis, [1, 1.5, 2, 2.5, 3])
+        np.testing.assert_array_equal(value.values, [3, 3.5, 4, 4.5, 5])
+        self.assertTrue(any('Interval(1, oo)' in notice for notice in value.metadata['source_conditions']))
+        field.origin.setText('0')
+        with self.assertRaisesRegex(ValueError, 'queda fuera del dominio'):
+            field.read(register=False)
+
+        field.repeat_period.setChecked(True)
+        send_expression(window, key, 'signal')
+        self.assertFalse(field.repeat_period.isChecked())
+        self.assertEqual(field.origin.text(), '1')
+        value = field.read()
+        np.testing.assert_array_equal(value.values, [3, 3.5, 4, 4.5, 5])
+        self.assertEqual(window.project.headers('signal')[-1]['parents'], [key])
+
     def test_frequency_or_diagram_definition_leaves_temporal_draft_intact(self):
         window=self.window()
         analysis_key=('system_analysis',0)

@@ -14,6 +14,80 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class TransformReuseContracts(DesktopSessionFixture):
+    def test_periodic_series_cas_archive_and_flow_keep_the_scientific_record(self):
+        from signallab_pc import session
+        from signallab_pc.cas_transfer import send_to_cas
+        from signallab_pc.filters import Transfer
+        from signallab_pc.session_desktop import capture
+        from signallab_pc.workflow_application import WorkflowDefinition, run_workflow, workflow_definition
+
+        window = self.window()
+        definition = 'Repeat(2*n+1,n,3,-1)'
+        preview = Signal([1, 3], -3, units='índice', expression=definition,
+                         metadata={'periodic_definition': definition, 'sample_rate_hz': 8.,
+                                   'time_start_s': .125, 'amplitude_units': 'V'})
+        preview_id = window.publish(preview, operation='Vista parcial de un período')
+        route = ROUTES['fourier', 5]
+        window.send_signal(preview, preview_id, route)
+        page = window.pages[route]
+        page.panel.series_method.setCurrentIndex(1)
+        window.calculate_active()
+        self.wait_for_calculation(window)
+        self.warning.assert_not_called()
+        coefficients = page.panel.result
+        self.assertEqual(coefficients.metadata['input_clock']['sample_rate_hz'], 8.)
+        self.assertEqual(coefficients.metadata['input_clock']['time_start_s'], .125)
+        self.assertEqual(page.context.source.loaded_reference_id, preview_id)
+
+        parents = {row['id']: row['parents'] for row in window.project.headers()}
+        spectrum_id = page.context.output.result_ids[0]
+        period_id, = parents[spectrum_id]
+        self.assertEqual(parents[period_id], [preview_id])
+        self.assertEqual(window.project.get(period_id).full_definition, definition)
+        np.testing.assert_array_equal(window.project.get(period_id).values, [1, 3, -1])
+        expected = [sum(x*np.exp(-2j*np.pi*k*n/3) for n, x in zip(range(-3, 0), [1, 3, -1]))/3
+                    for k in range(3)]
+        np.testing.assert_allclose(coefficients.values, expected, atol=1e-14)
+
+        send_to_cas(window, spectrum_id)
+        self.wait_for_calculation(window)
+        worksheet = window.pages[CAS_ROUTE]
+        worksheet.evaluate_source('idfs(ans)')
+        self.wait_for_calculation(window)
+        inverse_id = worksheet.selected_entry()['result_id']
+        worksheet.send_result('dft_samples')
+        self.wait_for_calculation(window)
+        field = window.pages[ROUTES['basic', 'dft']].first
+        recovered_id = field.loaded_reference_id
+        recovered = window.project.get(recovered_id)
+        self.assertEqual(window.project.headers()[-1]['parents'], [inverse_id])
+        self.assertEqual((recovered.origin, recovered.units), (-3, 'índice'))
+        for name in ('sample_rate_hz', 'time_start_s', 'amplitude_units'):
+            self.assertEqual(recovered.metadata[name], preview.metadata[name])
+        np.testing.assert_allclose(recovered.values, [1, 3, -1], atol=1e-14)
+
+        system = window.publish(Transfer([.5, .5], [1], sample_period_s=1/8))
+        path = self.path/'serie-y-flujo.slproj'
+        session.save(path, window.project, capture(window))
+        reopened = self.window()
+        self.assertTrue(reopened.sessions.open_path(path))
+        project = reopened.project
+        self.assertEqual(reopened.pages[ROUTES['basic', 'dft']].first.loaded_reference_id, recovered_id)
+        self.assertEqual(reopened.pages[CAS_ROUTE].selected_entry()['result_id'], inverse_id)
+        document = WorkflowDefinition(dict(schema=1, title='Filtrar un período recuperado en CAS',
+            inputs=['x', 'fir'], steps=[
+                dict(id='filtered', operation='apply_fir', inputs=['x', 'fir'], parameters={}),
+                dict(id='power', operation='measure', inputs=['filtered'], parameters={}),
+            ], outputs=['filtered', 'power']))
+        run = run_workflow(project, document, {'x': recovered_id, 'fir': system})
+        result = project.get(run.outputs['filtered'])
+        np.testing.assert_allclose(result.values, [.5, 2, 1], atol=1e-14)
+        self.assertEqual((result.origin, result.units), (-3, 'índice'))
+        for name in ('sample_rate_hz', 'time_start_s', 'amplitude_units'):
+            self.assertEqual(result.metadata[name], preview.metadata[name])
+        self.assertAlmostEqual(project.get(run.outputs['power'])['energy'], 5.25)
+        self.assertEqual(workflow_definition(project, run.result_id)[1], {'x': recovered_id, 'fir': system})
+
     def test_fresh_algebraic_transforms_preserve_negative_time_and_index(self):
         from signallab_pc.symbolic import S,W,execute
         window=self.window()

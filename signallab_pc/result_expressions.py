@@ -125,7 +125,8 @@ def frequency_validity(record):
 def check_cas_destination(answer,destination):
     if not answer.get('domain_condition') or destination in ('copy','cas'):
         return
-    coordinate=answer.get('coordinate_variable')
+    from .temporal_domain import cas_coordinate
+    coordinate=cas_coordinate(answer)
     if coordinate in ('n','t') and destination in ('direct','signal','continuous','discrete'):
         from .temporal_domain import lower_bound
         bound=lower_bound(coordinate,answer['domain_condition'])
@@ -245,14 +246,14 @@ def send_expression(window,key,destination):
         panel.load_expression(expression,key,window.project.get(key))
     elif destination=='transform_signal':
         window.open_tool(ROUTES['basic','shift'] if v=='n' else ROUTES['time_transform',0]);panel=window.pages[window.current_operation].panel;field=panel.source
-        prepared=signal_source(expression.numerical_source or text);field.mode.setCurrentIndex(0);field.expression.setText(prepared);field._expression_origin=(field.expression.text(),key)
+        field.load_expression(signal_source(expression.numerical_source or text),key,conditions=expression.conditions)
     elif destination in ('sum','product','fir_window'):
         prepared=signal_source(expression.numerical_source or text)
         if destination=='fir_window':
             window.open_tool(ROUTES['fir_window',0]);field=window.pages[window.current_operation].panel.h
         else:
             window.open_tool(ROUTES['basic','sum'] if destination=='sum' else ROUTES['signal_product',0]);panel=window.pages[window.current_operation].panel;panel.domain.setCurrentIndex(0 if v=='n' else 1);field=panel.first
-        field.mode.setCurrentIndex(0);field.expression.setText(prepared);field._expression_origin=(field.expression.text(),key)
+        field.load_expression(prepared,key,conditions=expression.conditions)
         if destination!='fir_window':panel.show_source(field)
     elif destination=='signal':
         prepared=expression.numerical_source or text
@@ -260,8 +261,8 @@ def send_expression(window,key,destination):
             import re
             prepared=re.sub(r'\b'+v+r'\b','n' if v=='k' else 't',prepared)
         window.open_tool(ROUTES['basic','generate']);page=window.pages[window.current_operation];page.source_domain.setCurrentIndex(0 if v in ('n','k') else 1)
-        field=page.first;prepared=signal_source(prepared);field.mode.setCurrentIndex(0);field.expression.setText(prepared);field._expression_origin=(field.expression.text(),key)
-        if bound is not None:field.origin.setText(str(bound))
+        field=page.first
+        field.load_expression(signal_source(prepared),key,conditions=expression.conditions,start=bound)
     elif destination=='measures':
         window.open_tool(ROUTES['expression_measures','global']);panel=window.pages[window.current_operation].panel;panel.load_expression(expression,key)
     elif destination=='fourier_direct':
@@ -272,10 +273,10 @@ def send_expression(window,key,destination):
         window.open_tool(ROUTES['dtft_symbolic',1]);panel=window.pages[window.current_operation].panel;panel.load_expression(expression,key)
     elif destination=='inverse_dtft_numeric':
         window.open_tool(ROUTES['inverse_dtft',0]);panel=window.pages[window.current_operation].panel
-        prepared=signal_source(expression.numerical_source or text);panel.source.mode.setCurrentIndex(0);panel.source.frequency_units.setCurrentIndex(1);panel.source.expression.setText(prepared);panel.source._expression_origin=(panel.source.expression.text(),key)
-        panel.source._expression_frequency_condition=frequency_validity(record)
-        panel.source._expression_conditions=expression.conditions
         field=panel.source
+        field.frequency_units.setCurrentIndex(1)
+        field.load_expression(signal_source(expression.numerical_source or text),key,
+                              conditions=expression.conditions,frequency_condition=frequency_validity(record))
     else:raise ValueError('Destino de expresión no disponible.')
     if hasattr(window,'finish_handoff'):
         window.finish_handoff(origin,'Expresión cargada con sus condiciones',key,field)
