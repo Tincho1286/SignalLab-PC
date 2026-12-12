@@ -1,0 +1,250 @@
+[
+  {
+    "commit": "5fdef389d2b7857b34d0337531828247b29949c5",
+    "platform": "windows",
+    "scale": 0.85,
+    "startup_seconds": 0.427,
+    "startup_peak_bytes": 324612096,
+    "startup_pages": [
+      [
+        "browser"
+      ]
+    ],
+    "navigation": [
+      {
+        "route": [
+          "basic",
+          "generate"
+        ],
+        "first_ms": 966.9,
+        "extra_windows": [],
+        "white_tiles": [
+          0,
+          0
+        ]
+      },
+      {
+        "route": [
+          "basic",
+          "dft"
+        ],
+        "first_ms": 582.7,
+        "extra_windows": [],
+        "white_tiles": [
+          0,
+          0
+        ]
+      },
+      {
+        "route": [
+          "fourier",
+          4
+        ],
+        "first_ms": 1104.5,
+        "extra_windows": [],
+        "white_tiles": [
+          0,
+          0
+        ]
+      },
+      {
+        "route": [
+          "dtft_symbolic",
+          1
+        ],
+        "first_ms": 590.6,
+        "extra_windows": [],
+        "white_tiles": [
+          0,
+          0
+        ]
+      },
+      {
+        "route": [
+          "system_analysis",
+          0
+        ],
+        "first_ms": 861.8,
+        "extra_windows": [],
+        "white_tiles": [
+          0,
+          0
+        ]
+      },
+      {
+        "route": [
+          "statistical_experiment",
+          "campaign"
+        ],
+        "first_ms": 317.2,
+        "extra_windows": [],
+        "white_tiles": [
+          0,
+          0
+        ]
+      },
+      {
+        "route": [
+          "statistical_experiment",
+          "bootstrap"
+        ],
+        "first_ms": 352.5,
+        "extra_windows": [],
+        "white_tiles": [
+          0,
+          0
+        ]
+      },
+      {
+        "route": [
+          "sdr_capture",
+          0
+        ],
+        "first_ms": 729.2,
+        "extra_windows": [],
+        "white_tiles": [
+          0,
+          0
+        ]
+      }
+    ],
+    "themes": [
+      true,
+      true,
+      true,
+      true
+    ],
+    "workflow": [
+      true,
+      true,
+      true,
+      true,
+      "Recorrido nativo"
+    ],
+    "errors": []
+  },
+  {
+    "commit": "5fdef389d2b7857b34d0337531828247b29949c5",
+    "platform": "windows",
+    "scale": 1.0,
+    "startup_seconds": 0.433,
+    "startup_peak_bytes": 325214208,
+    "startup_pages": [
+      [
+        "browser"
+      ]
+    ],
+    "navigation": [
+      {
+        "route": [
+          "basic",
+          "generate"
+        ],
+        "first_ms": 1005.3,
+        "extra_windows": [],
+        "white_tiles": [
+          0,
+          0
+        ]
+      },
+      {
+        "route": [
+          "basic",
+          "dft"
+        ],
+        "first_ms": 585.2,
+        "extra_windows": [],
+        "white_tiles": [
+          0,
+          0
+        ]
+      },
+      {
+        "route": [
+          "fourier",
+          4
+        ],
+        "first_ms": 1057.3,
+        "extra_windows": [],
+        "white_tiles": [
+          0,
+          0
+        ]
+      },
+      {
+        "route": [
+          "dtft_symbolic",
+          1
+        ],
+        "first_ms": 605.1,
+        "extra_windows": [],
+        "white_tiles": [
+          0,
+          0
+        ]
+      },
+      {
+        "route": [
+          "system_analysis",
+          0
+        ],
+        "first_ms": 912.7,
+        "extra_windows": [],
+        "white_tiles": [
+          0,
+          0
+        ]
+      },
+      {
+        "route": [
+          "statistical_experiment",
+          "campaign"
+        ],
+        "first_ms": 336.2,
+        "extra_windows": [],
+        "white_tiles": [
+          0,
+          0
+        ]
+      },
+      {
+        "route": [
+          "statistical_experiment",
+          "bootstrap"
+        ],
+        "first_ms": 352.8,
+        "extra_windows": [],
+        "white_tiles": [
+          0,
+          0
+        ]
+      },
+      {
+        "route": [
+          "sdr_capture",
+          0
+        ],
+        "first_ms": 680.2,
+        "extra_windows": [],
+        "white_tiles": [
+          0,
+          0
+        ]
+      }
+    ],
+    "themes": [
+      true,
+      true,
+      true,
+      true
+    ],
+    "workflow": [
+      true,
+      true,
+      true,
+      true,
+      "Recorrido nativo"
+    ],
+    "errors": []
+  }
+]

@@ -10,7 +10,7 @@ La versión LTS es la [2.0.0](https://github.com/Tincho1286/SignalLab-PC/release
 
 - **Métodos de cálculo.** Las herramientas compatibles ofrecen Automático, Algebraico y Numérico. Automático intenta resolver algebraicamente durante 30 segundos y señala la aproximación si recurre al método numérico.
 
-[Novedades](docs/releases/v2.9.7.md)
+[Novedades](docs/releases/v2.9.7.md) · [Descargas](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.9.7)
 
 ## 2.9.6 · Preview
 
