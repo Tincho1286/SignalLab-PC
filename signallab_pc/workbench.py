@@ -39,8 +39,6 @@ class WorkbenchWindow(ToolboxWindow):
         QMainWindow.__init__(self);self.setWindowTitle('SignalLab '+__version__+' · Escritorio de señales y sistemas');self.resize(1440,900)
         self.project=Project();self._published_signals={};self._workers=[];self._thread_pool=QThreadPool(self);self._thread_pool.setMaxThreadCount(1)
         self.current_operation=None;self.pages={};self.views={};self.category='Inicio';self.active_route=None
-        self._preloaded_tools = set()
-        self._all_tools_prepared = False
         self._project_catalog_dirty = True
         self._workspace_tree_dirty = True
         from .theme_presets import restore
@@ -542,7 +540,6 @@ class WorkbenchWindow(ToolboxWindow):
         if entry is None:raise ValueError('La herramienta no tiene una ubicación pública: '+str(key))
         doc_route, document, view = self.prepare_tool(route, entry)
         page=self.pages[route]
-        self._preloaded_tools.discard(route)
         document.select_page(page);self.pages[requested]=page if requested[1]!='workspace' else document
         view.active_page=page;view.panel=getattr(page,'panel',None);view.context=getattr(page,'context',None)
         from .navigation import TRANSFORM_ALIASES
@@ -559,12 +556,13 @@ class WorkbenchWindow(ToolboxWindow):
         from .problem_document import ProblemDocument, document_route
         doc_route = document_route(entry)
         if doc_route not in self.pages:
-            document = ProblemDocument(entry)
-            self.pages[doc_route] = document
             view = QScrollArea(self.stack)
+            view.setProperty('desktopDocument', True)
             view.setWidgetResizable(True)
             view.setFrameShape(QFrame.Shape.NoFrame)
+            document = ProblemDocument(entry, view.viewport())
             view.setWidget(document)
+            self.pages[doc_route] = document
             self.views[doc_route] = view
         document, view = self.pages[doc_route], self.views[doc_route]
         if route not in self.pages:
@@ -595,7 +593,6 @@ class WorkbenchWindow(ToolboxWindow):
     @document_transition
     def open_cas(self,*_):
         page=self.ensure_cas();self.active_route=CAS_ROUTE;self.current_operation=CAS_ROUTE;self.current_entry=None;self.category='CAS';self.navigation_area=None
-        self._preloaded_tools.discard(CAS_ROUTE)
         self.variant_strip.hide();self.operation_menu.hide();self.back.hide();self.help.show();self.activate_view(CAS_ROUTE,'Calculadora CAS',self.views[CAS_ROUTE])
         self._render_tools(self.search.text());self._refresh_primary_action();page.input.setFocus()
 
@@ -607,7 +604,7 @@ class WorkbenchWindow(ToolboxWindow):
     def _add_auxiliary_view(self,key,page,*,scroll=True):
         view = page
         if scroll:
-            view=QScrollArea();view.setWidgetResizable(True);view.setFrameShape(QFrame.Shape.NoFrame);view.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff);view.setWidget(page);view.active_page=page
+            view=QScrollArea(self.stack);view.setProperty('desktopDocument',True);view.setWidgetResizable(True);view.setFrameShape(QFrame.Shape.NoFrame);view.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff);view.setWidget(page);view.active_page=page
         view.setProperty('auxiliaryDocument',True);self.views[key]=view;self.stack.addWidget(view)
     def prepare_menu(self, category):
         key=('menu',category)
@@ -651,7 +648,7 @@ class WorkbenchWindow(ToolboxWindow):
         apply_example(self,example)
 
     def has_tool_draft(self, route):
-        return route in self.pages and route not in self._preloaded_tools
+        return route in self.pages
     def show_function_help(self, article=None, *, formula=None):
         origin = self.current_operation if self.category not in ('Inicio','Proyecto','Biblioteca') else None
         self.show_menu('Biblioteca', browse=False)

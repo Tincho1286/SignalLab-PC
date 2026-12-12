@@ -108,12 +108,12 @@ class _OperationPicker(QDialog):
 
 class WorkflowBuilder(QDialog):
     def __init__(self, window, definition=None, bindings=None, *, run_key=None):
-        super().__init__(window)
+        super().__init__(window, Qt.WindowType.Window | Qt.WindowType.WindowMinMaxButtonsHint |
+                         Qt.WindowType.WindowCloseButtonHint)
         self.window = window
         self.project = window.project
         self.setWindowTitle('Constructor de flujos')
         self.setObjectName('workflowEditor')
-        self.setWindowFlag(Qt.WindowType.WindowMinimizeButtonHint, True)
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         self.draft = WorkflowDraft(definition, bindings)
         self.saved_document = deepcopy(self.draft.document)

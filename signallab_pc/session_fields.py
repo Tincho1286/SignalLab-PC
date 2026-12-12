@@ -60,7 +60,8 @@ def controls(owner):
             continue
         if isinstance(owner, LocalInput) and name in ('mode', 'recent'):
             continue
-        named[name] = widget
+        # Keep the saved key when a Python widget attribute has to be renamed.
+        named[widget.property('sessionFieldName') or name] = widget
         seen.add(id(widget))
     return named
 

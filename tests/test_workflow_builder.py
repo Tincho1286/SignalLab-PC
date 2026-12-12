@@ -82,13 +82,18 @@ class WorkflowBuilderTests(unittest.TestCase):
 
         self.editor = open_workflow_builder(self.host)
         self.assertTrue(self.editor.windowFlags() & Qt.WindowType.WindowMinimizeButtonHint)
+        self.assertTrue(self.editor.windowFlags() & Qt.WindowType.WindowMaximizeButtonHint)
         self.editor.title.setText('Borrador de prueba')
         self.editor.add_input()
+        self.editor.showMaximized()
+        self.app.processEvents()
+        self.assertTrue(self.editor.isMaximized())
         self.editor.showMinimized()
         self.app.processEvents()
         self.assertTrue(self.editor.isMinimized())
         self.assertIs(open_workflow_builder(self.host),self.editor)
         self.assertFalse(self.editor.isMinimized())
+        self.assertTrue(self.editor.isMaximized())
         self.assertEqual(self.editor.title.text(),'Borrador de prueba')
         self.assertEqual(self.editor.selection_name(),'entrada_1')
 

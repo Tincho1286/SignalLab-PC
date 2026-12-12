@@ -174,7 +174,7 @@ def stylesheet():
     # Containers reveal the image painted once by the main window. Inputs,
     # reports, figures and popup lists retain their own reading surfaces.
     rules=[
-        'QWidget#desktop,QWidget#workspaceWallpaper {background:transparent;}',
+        'QWidget#desktop,QWidget#workspaceWallpaper,QWidget#documentStack,QScrollArea[desktopDocument="true"] > QWidget#qt_scrollarea_viewport {background:transparent;}',
         'QWidget#desktop > QLabel,QWidget#workspaceWallpaper > QLabel {background:'+shade('window',reading)+';padding:4px;border-radius:5px;}',
         'QWidget#documentHeading {background:'+shade('chrome')+';}',
         'QWidget#explorerPanel {background:'+shade('chrome')+';}',

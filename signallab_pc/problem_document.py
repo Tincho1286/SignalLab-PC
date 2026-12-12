@@ -5,8 +5,8 @@ from .active_stack import ActiveStack
 def document_route(entry):return (entry['title'],'workspace',entry['key'],None)
 
 class ProblemDocument(QWidget):
-    def __init__(self,entry):
-        super().__init__();self.entry=entry;self.pages={};self.current_page=None;self.current_route=None
+    def __init__(self,entry,parent=None):
+        super().__init__(parent);self.entry=entry;self.pages={};self.current_page=None;self.current_route=None
         root=QVBoxLayout(self);root.setContentsMargins(0,0,0,0);self.stack=ActiveStack();root.addWidget(self.stack)
     def hasHeightForWidth(self):return True
     def heightForWidth(self,width):

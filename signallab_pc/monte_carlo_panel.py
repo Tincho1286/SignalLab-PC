@@ -37,11 +37,13 @@ class MonteCarloPanel(QWidget):
         self.form = QFormLayout(controls)
         self.form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapAllRows)
         self.fields = []
-        self.metric = QComboBox()
+        self.statistic = QComboBox()
+        self.statistic.setProperty('sessionFieldName', 'metric')
         for key,label in _METRICS.items():
-            self.metric.addItem(label,key)
-        self.form.addRow('Qué querés estimar',self.metric)
-        self.fields.append(self.metric)
+            self.statistic.addItem(label,key)
+        self.form.addRow('Qué querés estimar',self.statistic)
+        self.fields.append(self.statistic)
+        self.help_fields = {'metric': self.statistic}
         self.low = self._line('Extremo inferior del evento')
         self.high = self._line('Extremo superior del evento')
         self.replicas = self._line('Réplicas', '128' if task=='campaign' else '1000')
@@ -55,7 +57,7 @@ class MonteCarloPanel(QWidget):
             self.source = LocalInput('Registro observado','discrete')
             self.source.bind_project(window)
             self.form.addRow(self.source)
-            self.help_fields = self.source.guide_controls()
+            self.help_fields.update(self.source.guide_controls())
             self.block = self._line('Longitud del bloque de remuestreo','1')
             self.block.setToolTip('1 remuestrea observaciones individuales. Un bloque mayor conserva dependencia dentro de cada tramo.')
             sources.append(self.source)
@@ -102,7 +104,7 @@ class MonteCarloPanel(QWidget):
             layout.addLayout(buttons)
             self.family.currentIndexChanged.connect(self.configure_family)
             self.configure_family()
-        self.metric.currentIndexChanged.connect(self.configure_metric)
+        self.statistic.currentIndexChanged.connect(self.configure_metric)
         self.configure_metric()
         from .operation_guides import bind_operation_help
         bind_operation_help(('statistical_experiment', task), self)
@@ -176,7 +178,7 @@ class MonteCarloPanel(QWidget):
         if hasattr(self,'state'):self.state.refresh()
 
     def configure_metric(self):
-        event = self.metric.currentData()=='probability'
+        event = self.statistic.currentData()=='probability'
         for field in (self.low,self.high):
             self.form.setRowVisible(field,event)
             field.setProperty('calculationInput',event)
@@ -215,7 +217,7 @@ class MonteCarloPanel(QWidget):
                               Distribution(family,parameters|{axis:value})) for value in values)
 
     def _metrics(self):
-        metric = self.metric.currentData()
+        metric = self.statistic.currentData()
         if not self.seed.text().strip():
             self.seed.setText(str(secrets.randbits(128)))
         confidence=real_field(self.confidence,minimum=0,strict=True)

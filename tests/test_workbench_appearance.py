@@ -10,6 +10,40 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class WallpaperContracts(DesktopSessionFixture):
+    def test_palette_changes_repaint_statistical_tools_and_keep_the_saved_selector(self):
+        from signallab_pc import theme_presets
+        from signallab_pc.appearance import apply
+        from signallab_pc.library_actions import fill_example
+        from signallab_pc.session_fields import field_values, restore_fields
+        from signallab_pc.workspaces import ROUTES
+
+        window = self.window()
+        window.show()
+        original_theme = theme_presets.CURRENT
+        errors = []
+        with patch('sys.excepthook', side_effect=lambda kind, error, trace: errors.append(str(error))):
+            try:
+                for mode in ('campaign', 'bootstrap'):
+                    route = ROUTES['statistical_experiment', mode]
+                    window.open_tool(route)
+                    panel = window.pages[route].panel
+                    self.assertTrue(callable(panel.metric))
+                    fill_example(panel, {'metric': 'probability'})
+                    saved = field_values(panel, set())
+                    self.assertEqual(saved['metric'], panel.statistic.currentIndex())
+                    self.assertNotIn('statistic', saved)
+                    fill_example(panel, {'metric': 'mean'})
+                    restore_fields(panel, saved, window.project)
+                    apply(window, 'light', persist=False)
+                    self.app.processEvents()
+                    self.assertFalse(panel.grab().isNull())
+                    self.assertEqual(panel.statistic.currentData(), 'probability')
+                    apply(window, 'vanta', persist=False)
+                    self.app.processEvents()
+            finally:
+                apply(window, original_theme, persist=False)
+        self.assertEqual(errors, [])
+
     def test_photo_backdrop_uses_only_the_opacity_needed_for_readability(self):
         colors = {'window':'#000000','panel':'#070707','muted':'#bfc0c5'}
         config = {'photo':'example.png','surface_opacity':34,'opacity':40}

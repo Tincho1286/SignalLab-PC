@@ -52,7 +52,7 @@ def assess_critical(coverage):
     return {name:within_threshold(files.get('signallab_pc/'+name,{}),90,85) for name in CRITICAL}
 
 
-def assess_library_profile(profile,candidate,platform):
+def assess_library_profile(profile,candidate,platform,*,preloaded=False):
     from signallab_pc.tool_catalog import DETAIL_ENTRIES
 
     source = profile.get('source',{})
@@ -68,7 +68,10 @@ def assess_library_profile(profile,candidate,platform):
     routes = trial.get('navigation',[])
     timings = ('startup_ms','recent_tool_open_ms','library_open_ms','lti_guide_ms',
                'cas_arguments_ms','library_search_ms','recent_tool_reopen_ms')
-    return (trial.get('preloaded') is True and trial.get('recent_view_reused') is True
+    startup_ok = (trial.get('preloaded') is True and trial.get('recent_view_reused') is True
+                  if preloaded else trial.get('shell_only_at_startup') is True
+                  and all(row.get('created_on_open') is True for row in routes))
+    return (startup_ok
             and len(routes) == len(expected) and {tuple(row.get('route',[])) for row in routes} == expected
             and all(row.get('reused') is True and _valid_metrics(row,('first_ms','reopen_ms')) for row in routes)
             and _valid_metrics(trial.get('timings',{}),timings)
@@ -91,8 +94,11 @@ def evaluate(folder,candidate,version):
             and qualification.get('requirements')==requirements and all(item['passed'] for item in requirements.values()))
         row['checks']['frozen_exact_fourier']=(read(folders,'packaged-smoke.json') or {}).get('executable_check',{}).get('checks',{}).get('exact_fourier_runtime') is True
         row['checks'].update(assess_profiles(qualification,candidate,platform))
-        if int(version.rsplit('.',1)[1]) >= 6:
+        if version == '2.9.6':
             row['checks']['same_candidate_library_and_all_tools_preload'] = assess_library_profile(
+                qualification.get('library',{}),candidate,platform,preloaded=True)
+        elif int(version.rsplit('.',1)[1]) >= 7:
+            row['checks']['same_candidate_library_and_document_navigation'] = assess_library_profile(
                 qualification.get('library',{}),candidate,platform)
         critical=assess_critical(read(folders,'coverage.json') or {})
         row['checks']['phase_11_critical_coverage']=all(metric['state']=='pass' for values in critical.values() for metric in values.values())

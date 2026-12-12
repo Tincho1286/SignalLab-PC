@@ -76,6 +76,7 @@ QComboBox QAbstractItemView {background:@panel@;color:@text@;border:1px solid @b
 QGroupBox {background:@panel@;border:1px solid @border@;border-radius:12px;margin-top:12px;padding:11px;}
 QGroupBox::title {subcontrol-origin:margin;left:12px;padding:0 5px;color:@accent@;font-weight:500;}
 QScrollArea {background:transparent;border:0;}
+QWidget#documentStack,QScrollArea[desktopDocument="true"] > QWidget#qt_scrollarea_viewport {background:@window@;}
 QScrollArea > QWidget > QWidget {background:@window@;}
 QTreeWidget,QListWidget,QTableWidget,QTableView,QPlainTextEdit,QTextBrowser {background:@input@;color:@text@;border:1px solid @border@;border-radius:9px;alternate-background-color:@panel@;selection-background-color:@selected@;selection-color:@text@;padding:4px;}
 QTextBrowser#resultReport {background:@report@;color:@text@;font-family:'Cambria';font-size:11pt;border:1px solid @border@;border-radius:12px;padding:9px;}

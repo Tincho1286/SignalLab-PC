@@ -2,6 +2,14 @@
 
 La versión LTS es la [2.0.0](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.0.0). Los objetivos pendientes se consultan en la [hoja de ruta](docs/roadmap.md).
 
+## 2.9.7 · Preview
+
+- **Escritorio.** Las herramientas se crean al abrirlas y conservan el formulario para las siguientes aperturas. La transición prepara la vista nueva dentro del escritorio y pinta el fondo con el color del tema.
+- **Temas.** Se corrigió el error de repintado que afectaba a Monte Carlo y Bootstrap al cambiar de tema.
+- **Flujos.** El constructor se puede maximizar y conserva ese estado al recuperarlo después de minimizarlo.
+
+[Novedades](docs/releases/v2.9.7.md)
+
 ## 2.9.6 · Preview
 
 - **Biblioteca.** Guías por herramienta y variante, ayuda de los campos mediante F1, ejemplos cargables y referencias del CAS y Flujos.

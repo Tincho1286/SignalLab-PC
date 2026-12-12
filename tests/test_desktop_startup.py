@@ -3,6 +3,7 @@
 from unittest.mock import patch
 
 from PySide6.QtCore import QEvent, QObject, Qt
+from PySide6.QtWidgets import QWidget
 
 from signallab_pc import __version__
 from signallab_pc.desktop_startup import StartupSplash, build_desktop
@@ -32,7 +33,6 @@ class StartupContracts(DesktopSessionFixture):
 
     def test_startup_paints_loading_stage_then_opens_the_real_desktop(self):
         from signallab_pc.session_desktop import capture
-        from signallab_pc.tool_catalog import DETAIL_ENTRIES
         from signallab_pc.workspaces import ROUTES
 
         observed = []
@@ -63,14 +63,14 @@ class StartupContracts(DesktopSessionFixture):
         self.assertEqual(observed[0].progress.value(), 100)
         self.assertFalse(observed[0].isVisible())
         self.assertIsNone(window.current_operation)
-        self.assertTrue(all(ROUTES[detail['key']] in window.pages for detail in DETAIL_ENTRIES))
+        self.assertEqual(set(window.pages), {('browser',)})
+        self.assertFalse(hasattr(window, '_workflow_builder'))
         self.assertEqual(window.documents.count(), 1)
         self.assertEqual(capture(window)['tools'], [])
         self.assertNotIn('cas', capture(window))
 
         route = ROUTES['system_analysis', 0]
-        with patch.object(window, '_configure_readable_layouts', side_effect=AssertionError('Se volvió a configurar una herramienta')):
-            window.open_tool(route)
+        window.open_tool(route)
         self.app.processEvents()
         page = window.pages[route]
         self.assertTrue(page.isVisible())
@@ -92,86 +92,56 @@ class StartupContracts(DesktopSessionFixture):
                 build_desktop()
         self.assertFalse(observed[0].isVisible())
 
-    def test_first_open_uses_the_preloaded_widget_and_keeps_session_pristine_until_then(self):
-        from signallab_pc.problem_document import document_route
+    def test_first_open_assembles_each_view_in_the_desktop_and_reuses_drafts(self):
         from signallab_pc.session_desktop import capture
-        from signallab_pc.tool_catalog import BY_KEY, DETAIL_ENTRIES
         from signallab_pc.toolbox import ToolPage
         from signallab_pc.cas_reference import CAS_ROUTE
-        from signallab_pc.workbench import WorkbenchWindow
         from signallab_pc.workspaces import ROUTES
 
-        recent = ('basic', 'dft'), ('system_analysis', 0), ('basic', 'generate')
-        route = ROUTES[recent[0]]
-        route_view = document_route(BY_KEY[recent[0]])
-        rendered = []
+        window = self.window()
+        window.show()
+        self.app.processEvents()
+        unexpected = []
 
-        class PaintTrace(QObject):
+        class WindowTrace(QObject):
             def eventFilter(self, watched, event):
-                if event.type() == QEvent.Type.Paint:
-                    rendered.append(watched)
+                if (event.type() == QEvent.Type.Show and isinstance(watched, QWidget)
+                        and watched.isWindow() and watched is not window):
+                    unexpected.append(type(watched).__name__)
                 return False
 
-        trace = PaintTrace()
-
-        def construct(**options):
-            window = WorkbenchWindow(recovery_directory=self.path, **options)
-            self.windows.append(window)
-            window.recent_tools = list(recent)
-            prepare = window.prepare_tool
-
-            def observe(route, entry):
-                result = prepare(route, entry)
-                window.pages[route].installEventFilter(trace)
-                return result
-
-            window.prepare_tool = observe
-            return window
-
-        with patch('signallab_pc.workbench.WorkbenchWindow', side_effect=construct):
-            window = build_desktop()
-        page = window.pages[route]
-        view = window.views[route_view]
-        self.assertIn(page, rendered)
-        self.assertFalse(view.isVisible())
-        self.assertIn(ROUTES[recent[1]], window.pages)
-        self.assertIn(ROUTES[recent[2]], window.pages)
-        self.assertIn(('menu','Biblioteca'), window.pages)
-        self.assertEqual(capture(window)['tools'], [])
-        self.assertNotIn('cas', capture(window))
-        self.assertFalse(window.has_tool_draft(route))
-        expected = {ROUTES[detail['key']] for detail in DETAIL_ENTRIES}
-        self.assertEqual(window._preloaded_tools, expected | {CAS_ROUTE})
-        self.assertEqual(set(rendered), {window.pages[item] for item in expected})
-
-        preloaded = {item:window.pages[item] for item in expected}
-        with patch.object(ToolPage, '__init__', side_effect=AssertionError('Se reconstruyó la precarga')):
-            for item in expected:
-                window.open_tool(item)
-                self.assertIs(window.pages[item], preloaded[item])
-                self.assertIs(window.stack.currentWidget().active_page, preloaded[item])
+        trace = WindowTrace()
+        self.app.installEventFilter(trace)
+        self.addCleanup(self.app.removeEventFilter, trace)
+        routes = [ROUTES[key] for key in (('basic','generate'), ('basic','dft'), ('system_analysis',0))]
+        for route in routes:
+            self.assertFalse(window.has_tool_draft(route))
             window.open_tool(route)
-        self.assertIs(window.pages[route], page)
-        self.assertIs(window.stack.currentWidget(), view)
-        self.assertTrue(page.isVisible())
-        self.assertTrue(window.has_tool_draft(route))
-        self.assertEqual({tuple(row['route']) for row in capture(window)['tools']}, {item[1:3] for item in expected})
+            page = window.pages[route]
+            self.app.processEvents()
+            self.assertIs(page.window(), window)
+            self.assertIs(window.stack.currentWidget().active_page, page)
+            self.assertTrue(page.isVisible())
+            window.show_home()
+            with patch.object(ToolPage, '__init__', side_effect=AssertionError('Se reconstruyó el formulario')):
+                window.open_tool(route)
+            self.assertIs(window.pages[route], page)
+        self.assertEqual({tuple(row['route']) for row in capture(window)['tools']}, {item[1:3] for item in routes})
+        self.assertNotIn(CAS_ROUTE, window.pages)
+        window.open_cas()
         cas = window.pages[CAS_ROUTE]
+        window.show_menu('Biblioteca')
+        self.app.processEvents()
         window.open_cas()
         self.assertIs(window.pages[CAS_ROUTE], cas)
         self.assertIn('cas', capture(window))
-        builder = window._workflow_builder
-        window.open_flow_builder()
-        self.assertIs(window._workflow_builder, builder)
-        self.assertTrue(builder.isVisible())
-        builder.hide()
+        self.assertEqual(unexpected, [])
 
-    def test_session_recovery_has_priority_over_preloading_default_forms(self):
+    def test_session_recovery_replaces_open_forms_and_keeps_other_tools_lazy(self):
         from signallab_pc import session
         from signallab_pc.model import Signal
         from signallab_pc.project import Project
         from signallab_pc.session_desktop import capture
-        from signallab_pc.tool_catalog import DETAIL_ENTRIES
         from signallab_pc.workbench import WorkbenchWindow
         from signallab_pc.workspaces import ROUTES
 
@@ -191,17 +161,14 @@ class StartupContracts(DesktopSessionFixture):
         self.assertTrue(window.sessions.protected)
         dft_route = ROUTES['basic','dft']
         edited_route = ROUTES['basic','generate']
-        dft = window.pages[dft_route]
-        builder = window._workflow_builder
+        self.assertNotIn(dft_route, window.pages)
         window.open_tool(edited_route)
         edited = window.pages[edited_route]
         edited.first.expression.setText('3*n')
         self.assertTrue(window.sessions.open_path(path, recovery=True))
-        self.assertIs(window.pages[dft_route], dft)
-        self.assertIsNot(window.pages[edited_route], edited)
-        self.assertIs(window._workflow_builder, builder)
-        self.assertIs(builder.project, window.project)
-        self.assertTrue(all(ROUTES[detail['key']] in window.pages for detail in DETAIL_ENTRIES))
+        self.assertNotIn(edited_route, window.pages)
         self.assertFalse(window.has_tool_draft(dft_route))
         self.assertEqual(capture(window)['tools'], [])
         self.assertEqual(len(window.project.headers()), 1)
+        window.open_tool(edited_route)
+        self.assertIsNot(window.pages[edited_route], edited)

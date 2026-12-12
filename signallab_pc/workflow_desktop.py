@@ -185,27 +185,15 @@ def _prepare_reference_study(project, definition, bindings, ctx):
     return publish
 
 
-def prepare_workflow_builder(window):
-    from .workflow_builder import WorkflowBuilder
-
-    editor = getattr(window, '_workflow_builder', None)
-    if editor is None:
-        editor = window._workflow_builder = WorkflowBuilder(window)
-        editor._pristine_preload = True
-    return editor
-
-
 def open_workflow_builder(window, key=None):
     from .workflow_builder import WorkflowBuilder
 
     previous = getattr(window, '_workflow_builder', None)
     if previous is not None:
         if key is None and previous.project is window.project:
-            previous._pristine_preload = False
             if previous.isMinimized():
-                previous.showNormal()
-            else:
-                previous.show()
+                previous.setWindowState(previous.windowState() & ~Qt.WindowState.WindowMinimized)
+            previous.show()
             previous.raise_()
             previous.activateWindow()
             return previous
@@ -217,12 +205,8 @@ def open_workflow_builder(window, key=None):
     except (ValueError, OSError, MemoryError, KeyError) as exc:
         QMessageBox.warning(window, 'No se pudo editar el flujo', str(exc))
         return
-    if key is None:
-        editor = prepare_workflow_builder(window)
-        editor._pristine_preload = False
-    else:
-        editor = WorkflowBuilder(window, definition, bindings, run_key=key)
-        window._workflow_builder = editor
+    editor = WorkflowBuilder(window, definition, bindings, run_key=key)
+    window._workflow_builder = editor
     editor.show()
     return editor
 
