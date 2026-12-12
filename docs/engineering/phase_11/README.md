@@ -1,5 +1,7 @@
 # Fase 11 · Scientific Usability & Performance
 
+**Estado.** Cerrada e integrada en `main` el 12 de diciembre de 2026 con la 2.9.10 Preview. El cierre corresponde a la Fase 11. La Fase 12 permanece planificada. [Integración](https://github.com/Tincho1286/SignalLab-PC/pull/1) · [Controles posteriores](https://github.com/Tincho1286/SignalLab-PC/actions/runs/49005547705)
+
 **Última entrega** · [2.9.10 Preview](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.9.10). [Calificación](QUALIFICATION_2.9.10.md) · [Notas](../../releases/v2.9.10.md) · [Evidencia de Biblioteca](library_redesign/VALIDATION_2.9.6.md).
 
 **Cambios de 2.9.5.** Recepción Pluto de mayor caudal, lectura del espectro con promedio opcional y menor costo de arranque y repintado. [Notas](../../releases/v2.9.5.md).
@@ -101,4 +103,4 @@ La calificación 2.9.x añade a los componentes críticos acumulativos `series_a
 5. El candidato común aprueba los controles de calidad, cobertura, seguridad, compatibilidad y distribución en Windows y Linux. Se conservan el alcance diagnóstico de las comprobaciones de escalado y el criterio de tratar regresiones por severidad. [Criterios vigentes](../VALIDATION_MATRIX.md#criterios-vigentes)
 6. La definición de terminado de la fase exige un Quality Gate aprobado, una Preview calificada según la política vigente, aceptación funcional del propietario y autorización expresa de integración. El merge se verifica y se registra como decisión separada. [Política de entregas](../RELEASE_POLICY.md#de-una-fase-autorizada-a-su-cierre)
 
-La fase cuenta con autorización de ejecución y publicación Preview tras aprobar su Quality Gate. El candidato se califica con los controles acumulativos y perfiles repetibles de navegación y cálculo algebraico. La aceptación funcional y el merge a `main` siguen sujetos a autorización expresa. El paso a Fase 12 requiere su propia autorización. [Plan de Fase 12](../phase_12/README.md)
+El candidato `fc82e64` aprobó el Quality Gate con 2.481 pruebas por plataforma. El cierre y la integración se registraron tras la aprobación del propietario. El inicio de la Fase 12 requiere su propia autorización. [Plan de Fase 12](../phase_12/README.md)
