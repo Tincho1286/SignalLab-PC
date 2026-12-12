@@ -186,6 +186,8 @@ class StftBandPowerView(QWidget):
         self.selector=QComboBox();self.selector.setProperty('sessionTransient',True);self.selector.currentIndexChanged.connect(self.display);layout.addWidget(self.selector)
         from .toolbox import ResultView
         self.view=ResultView();layout.addWidget(self.view,1);self.note=QLabel('Integra la densidad de cada ventana. El relleno en los extremos puede reducir su potencia respecto de las ventanas completas.');self.note.setWordWrap(True);layout.addWidget(self.note)
+        from .figure_representation import register_choices
+        register_choices(self.view.canvas, ('Banda', self.selector))
     def set_data(self,data,parents):
         self.data=data;self.parents=list(parents);self.outputs=[];self.view.clear_result();self.selector.clear();self.state.completed=None
         continuous=data['metadata']['input_domain']=='continuous';self.units.setCurrentIndex(1 if continuous else 0);self.units.setEnabled(not continuous and 'sample_rate_hz' in data['metadata']['input_clock']);self.state.refresh()

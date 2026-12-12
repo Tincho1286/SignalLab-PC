@@ -480,6 +480,8 @@ class ResultView(QWidget):
         self.dft_axis.currentIndexChanged.connect(self.update_dft_axis)
         root.insertWidget(1,self.dft_axis)
         self.figure=Figure(figsize=(7,3));self.canvas=FigureCanvasQTAgg(self.figure);self.canvas.setMinimumHeight(260);layout.addWidget(NavigationToolbar2QT(self.canvas,self));layout.addWidget(self.canvas,1)
+        from .figure_representation import register_choices
+        register_choices(self.canvas, ('Componentes', self.plot_mode), ('Eje horizontal', self.dft_axis))
         self.text=ReportView();self.views.addTab(report_panel(self.text),'Informe');self.views.setTabVisible(1,details)
         from .result_table import ResultTable
         self.table_view=ResultTable();self.table_view.link_figure(self.canvas,prepare=self.plot_canvas);self.table_index=self.views.addTab(self.table_view,'Valores');self.views.setTabVisible(self.table_index,False)

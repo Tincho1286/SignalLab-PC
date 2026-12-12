@@ -106,6 +106,8 @@ class RandomPanel(QWidget):
             self.sample_choice.setProperty('sessionTransient', True)
             self.sample_choice.currentIndexChanged.connect(self._show_sample)
             self.sample_choice.hide()
+            from .figure_representation import register_choices
+            register_choices(self.output.canvas, ('Realización o componente', self.sample_choice))
             signal_layout.addWidget(self.sample_choice);signal_layout.addWidget(self.output,1)
             self.tabs.addTab(signals,'Realizaciones')
             self._samples=()
@@ -122,6 +124,8 @@ class RandomPanel(QWidget):
             self._statistics=None
             box.addWidget(self.plot_kind)
             self.figure=Figure(figsize=(7,4),layout='constrained');self.canvas=FigureCanvasQTAgg(self.figure);self.canvas.setMinimumHeight(280)
+            from .figure_representation import register_choices
+            register_choices(self.canvas, ('Diagnóstico estadístico', self.plot_kind))
             box.addWidget(NavigationToolbar2QT(self.canvas,self));box.addWidget(self.canvas,1);self.tabs.addTab(plot,'Gráficos')
 
     def _statistics_controls(self, form, source_type):

@@ -271,6 +271,8 @@ class CascadePanel(QWidget):
         self.canvas=FigureCanvasQTAgg(Figure(layout='constrained'))
         self.canvas._signallab_explicit_plot=True
         self.canvas._signallab_plot_label='Trayectoria'
+        from .figure_representation import register_choices
+        register_choices(self.canvas, ('Trayectoria', self.plot_choices))
         chart.addWidget(NavigationToolbar2QT(self.canvas,self))
         chart.addWidget(self.canvas)
         page.hide()

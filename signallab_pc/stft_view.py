@@ -46,6 +46,8 @@ class StftExplorer(QWidget):
         self.canvas._signallab_explicit_plot=True
         self.canvas.mpl_connect('button_press_event',self.pick_frame)
         self.frame_view=ResultView();self.tabs.addTab(self.frame_view,'Ventana seleccionada')
+        from .figure_representation import register_choices
+        register_choices(self.frame_view.canvas, ('Vista de la ventana', self.part), ('Referencia de fase', self.phase))
         page=QWidget();inverse_layout=QVBoxLayout(page);self.tabs.addTab(page,'Reconstrucción')
         self.reconstruct=QPushButton('Reconstruir registro desde STFT');self.reconstruct.setObjectName('primary');self.reconstruct.clicked.connect(self.inverse);inverse_layout.addWidget(self.reconstruct)
         self.inverse_note=QLabel('La inversa verifica que las ventanas conserven información en cada muestra.');self.inverse_note.setWordWrap(True);inverse_layout.addWidget(self.inverse_note)

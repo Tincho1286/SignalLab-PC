@@ -41,6 +41,8 @@ class FrequencyFilterPanel(QWidget):
         self.selector.setAccessibleName('Datos para el gráfico, la tabla y la reutilización')
         self.selector.setToolTip('Elegí la respuesta que querés ver en el gráfico y la tabla, o reutilizar como muestras.')
         self.tabs=QTabWidget();self.view=ResultView();self.report=ReportView()
+        from .figure_representation import register_choices
+        register_choices(self.view.canvas, ('Resultado', self.selector))
         self.fir_button=QPushButton('Diseñar FIR por ventana…')
         self.fir_button.setToolTip('Usá H(ω) para diseñar un filtro causal que se pueda aplicar a muestras en vivo.')
         self.fir_button.clicked.connect(self.send_to_fir)

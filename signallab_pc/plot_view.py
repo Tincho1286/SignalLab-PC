@@ -6,6 +6,7 @@ from .design import icon
 from .theme_tokens import COLORS as C
 from .window_fit import WatchWorkArea, fit_window
 from matplotlib.backends.backend_qtagg import NavigationToolbar2QT
+from .figure_representation import RepresentationButton
 
 class FigureWindow(QDialog):
     """Persistent non-modal figure; closing hides it without discarding the data."""
@@ -55,6 +56,9 @@ class FigureWindow(QDialog):
         self.alternatives.setMenu(QMenu(self.alternatives))
         self.alternatives.hide()
         row.addWidget(self.alternatives)
+
+        self.representation = RepresentationButton(canvas, header)
+        row.addWidget(self.representation)
 
         self.controls_action = QToolButton()
         self.controls_action.setObjectName('figureCompactControls')
@@ -173,7 +177,7 @@ class FigureWindow(QDialog):
         orientation = Qt.Orientation.Horizontal if self.width() >= 955 else Qt.Orientation.Vertical
         compact = visible and orientation == Qt.Orientation.Vertical
         self.canvas.figure._signallab_compact_labels = compact
-        hide_controls = compact or self._short_screen
+        hide_controls = compact or self._short_screen or self.height()<440
         self.controls_action.setVisible(not focused and hide_controls)
         show_controls = not focused and (not hide_controls or self.controls_action.isChecked())
         self.tools.setVisible(show_controls)
@@ -202,6 +206,7 @@ class FigureWindow(QDialog):
         style = (Qt.ToolButtonStyle.ToolButtonIconOnly if self.width() < 550
                  else Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
         self.alternatives.setToolButtonStyle(style)
+        self.representation.setToolButtonStyle(style)
         self.focus_action.setToolButtonStyle(style)
         self.controls_action.setToolButtonStyle(style)
         self.update_inspector()

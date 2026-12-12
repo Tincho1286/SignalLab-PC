@@ -91,8 +91,10 @@ class RandomModelPanel(QWidget):
         self.tabs=QTabWidget();box.addWidget(self.tabs,1)
         self.report=ReportView();self.tabs.addTab(report_panel(self.report),'Informe')
         self.output=ResultView();self.selector=QComboBox();self.selector.setProperty('sessionTransient',True);result=QWidget();results=QVBoxLayout(result);results.setContentsMargins(0,0,0,0);results.addWidget(self.selector);results.addWidget(self.output,1);self.tabs.addTab(result,'Curvas y realizaciones')
+        from .figure_representation import register_choices
+        register_choices(self.output.canvas, ('Curva', self.selector))
         self.actions=SystemResultActions(window);self.actions.reuse.setText('Usar modelo en…');self.actions.export_button.setText('Exportar modelo…');box.addWidget(self.actions);self.actions.hide()
-        self.selector.currentIndexChanged.connect(self.show_signal);self.tabs.currentChanged.connect(self.show_signal)
+        self.selector.currentIndexChanged.connect(self.show_signal)
         if action=='model':
             from .operation_guides import bind_operation_help
             bind_operation_help(('random_model','model'), self)
@@ -103,7 +105,6 @@ class RandomModelPanel(QWidget):
         self.kind.setCurrentIndex(2);self.b.setText(list_text(system.b));self.a.setText(list_text(system.a));self.source_key=key;self.sample_period_s=system.sample_period_s
 
     def show_signal(self,*_):
-        if self.tabs.currentIndex()!=1:return
         index=self.selector.currentIndex()
         if 0<=index<len(self.signals):
             self.output.show_result(self.signals[index]);self.output.result_ids=[self.records[index]]
@@ -224,6 +225,7 @@ class RandomModelPanel(QWidget):
                 self.selector.blockSignals(True);self.selector.clear();self.selector.addItems([value.name for value in values])
                 if len(self.comparison)>1:self.selector.addItem('Comparación de densidades espectrales')
                 self.selector.blockSignals(False)
+                self.show_signal()
                 self.actions.set_result(model.system,system_key);self.actions.show();self.tabs.setCurrentIndex(0);self.state.accept(snapshot)
             self.window._run_operation('Calculando el modelo aleatorio…',compute,accept)
         except Exception as exc:show_input_error(self,'Revisá el modelo aleatorio',exc)

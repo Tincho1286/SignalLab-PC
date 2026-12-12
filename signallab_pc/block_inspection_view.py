@@ -16,6 +16,8 @@ class BlockInspector(QWidget):
         self.part=QComboBox();self.part.addItems(['Entrada con historia','Salida de la FFT','Contribución / salida válida','Salida total en ese intervalo']);row.addWidget(self.part,1)
         self.note=QLabel();self.note.setWordWrap(True);layout.addWidget(self.note)
         self.view=ResultView(defer_plot=False);layout.addWidget(self.view,1)
+        from .figure_representation import register_choices
+        register_choices(self.view.canvas, ('Parte del bloque', self.part))
         self.index.valueChanged.connect(self.calculate);self.part.currentIndexChanged.connect(self.display)
 
     def set_trace(self,trace,parents):

@@ -299,6 +299,8 @@ class CourseToolsPanel(QWidget):
             title=QLabel('Bandas solicitadas');title.setObjectName('cardTitle');self.band_preview_layout.addWidget(title)
             out.insertWidget(0,self.band_preview);self.band_preview.hide();self._band_preview_external=False
         self.system_view=QComboBox();self.system_view.addItems(['Módulo, fase y retardo','Módulo (dB)','Retardo de grupo','Módulo |H| · amplitud']);self.system_view.setAccessibleName('Vista de la respuesta del sistema');self.system_view.hide();result_options.addWidget(self.system_view,1);self.system_view.currentIndexChanged.connect(self.display)
+        from .figure_representation import register_choices
+        register_choices(self.view.canvas, ('Respuesta del sistema', self.system_view), ('Resultado', self.selector))
         if action=='fir':
             from .fir_comparison_view import FirComparisonView
             self.fir_comparison_view=FirComparisonView();self.fir_comparison_index=self.tabs.addTab(self.fir_comparison_view,'Comparación');self.tabs.setTabVisible(self.fir_comparison_index,False);self.fir_comparison_view.selected.connect(self.selector.setCurrentIndex)
@@ -306,12 +308,7 @@ class CourseToolsPanel(QWidget):
         if action=='convert':
             self.system_view.blockSignals(True);self.system_view.clear();self.system_view.addItems(['Módulo, fase y retardo','Sólo módulo','Retardo de grupo']);self.system_view.blockSignals(False)
             self.magnitude_scale=QComboBox();self.magnitude_scale.addItems(['|H| · lineal','Módulo · dB']);self.magnitude_scale.setAccessibleName('Escala del módulo');self.magnitude_scale.currentIndexChanged.connect(self.display);result_options.addWidget(self.magnitude_scale)
-            from matplotlib.backends.backend_qtagg import NavigationToolbar2QT
-            toolbar=self.view.findChild(NavigationToolbar2QT)
-            if toolbar is not None:
-                toolbar.addSeparator();toolbar.addWidget(QLabel('Módulo:'))
-                self.figure_magnitude=QComboBox(toolbar);self.figure_magnitude.addItems(['Lineal |H|','dB']);self.figure_magnitude.setAccessibleName('Escala del módulo del gráfico');toolbar.addWidget(self.figure_magnitude)
-                self.figure_magnitude.currentIndexChanged.connect(self.magnitude_scale.setCurrentIndex);self.magnitude_scale.currentIndexChanged.connect(self.figure_magnitude.setCurrentIndex)
+            register_choices(self.view.canvas, ('Escala del módulo', self.magnitude_scale))
         self.comparing_systems=False
         self.show_all_systems=QCheckBox('Superponer diseños');self.show_all_systems.setToolTip('La figura muestra todos los diseños; exportar y reutilizar usan únicamente el filtro seleccionado.');self.show_all_systems.setChecked(True);self.show_all_systems.hide();out.insertWidget(1,self.show_all_systems);self.show_all_systems.toggled.connect(self.display)
         self.reference_spectrum=None
@@ -640,7 +637,6 @@ class CourseToolsPanel(QWidget):
         value=self.items[index];is_system=isinstance(value,Transfer);self.system_actions.setVisible(is_system);self.system_actions.set_result(value if is_system else None,self.records[index]);self.view.actions.setVisible(not is_system);self.view.plot_mode.setVisible(not is_system);self.system_view.setVisible(is_system)
         if self.action=='convert':
             self.magnitude_scale.setVisible(is_system);self.magnitude_scale.setEnabled(is_system and self.system_view.currentIndex()!=2)
-            if hasattr(self,'figure_magnitude'):self.figure_magnitude.setEnabled(is_system and self.system_view.currentIndex()!=2)
         for control in (self.view.label,self.view.send,self.view.save):control.setVisible(not is_system)
         if not is_system:
             self.view.show_result(value)
@@ -720,7 +716,9 @@ class CourseToolsPanel(QWidget):
         from .signal_plot import configure_axis
         configure_axis(axes[-1],units='rad/muestra' if value.domain=='digital' else 'rad/s')
         if previous is not None:axes[-1].set_xlim(previous)
-        axes[-1].set_xlabel('ω (rad/muestra)' if value.domain=='digital' else 'Ω (rad/s)');self.view.figure.tight_layout();self.view.canvas.draw_idle()
+        axes[-1].set_xlabel('ω (rad/muestra)' if value.domain=='digital' else 'Ω (rad/s)')
+        if not getattr(self.view.canvas,'_signallab_layout',False):self.view.figure.tight_layout()
+        self.view.canvas.draw_idle()
         self.view.text.setPlainText('Sistema calculado\n\nNumerador: '+list_text(value.b)+'\nDenominador: '+list_text(value.a)+'\n\nEl retardo de grupo se calcula mediante la derivada analítica de la transferencia, sin diferencias entre puntos de la gráfica. Se omiten ceros, polos y evaluaciones mal condicionadas. Las unidades son muestras en discreto y segundos en continuo. En continuo se muestra Ω entre 0.01 y 100 rad/s; usá Respuesta en frecuencia para elegir otro rango.')
     def draw_specifications(self,axis,spec,linear=False):
         wp=spec['wp'];ws=spec['ws'];kind=spec['kind'];analog=spec.get('domain')=='analog';low,high=spec.get('plot_range',[0,np.pi]);unit='rad/s' if analog else 'rad/muestra'

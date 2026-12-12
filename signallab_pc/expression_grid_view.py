@@ -13,6 +13,8 @@ class ExpressionGridView(QWidget):
         export.setProperty('resultExport',True)
         self.tabs=QTabWidget();layout.addWidget(self.tabs);plot=QWidget();box=QVBoxLayout(plot)
         self.figure=Figure(figsize=(7,4));self.canvas=FigureCanvasQTAgg(self.figure);self.toolbar=NavigationToolbar2QT(self.canvas,self);box.addWidget(self.toolbar);box.addWidget(self.canvas);self.tabs.addTab(plot,'Gráfico')
+        from .figure_representation import register_choices
+        register_choices(self.canvas, ('Componentes', self.components))
         from .result_table import ResultTable
         self.table=ResultTable();self.table.link_figure(self.canvas);self.tabs.addTab(self.table,'Valores');self.components.currentIndexChanged.connect(self.draw)
     def set_grid(self,data,units):

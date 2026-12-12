@@ -129,6 +129,8 @@ class OdePanel(QWidget):
                 self.component.setProperty('sessionTransient',True)
                 layout.insertWidget(0,self.component)
         self.component.currentIndexChanged.connect(self.draw_time_curve)
+        from .figure_representation import register_choices
+        register_choices(self.plots[0][0], ('Estado', self.component))
         self.workspace = ToolWorkspace(inputs,outputs,self,titles=('Problema de valor inicial','Resultado'))
         QVBoxLayout(self).addWidget(self.workspace)
         self.method.currentIndexChanged.connect(self.update_form)

@@ -35,6 +35,8 @@ class FourierPanel(QWidget):
         right = QWidget(); layout = QVBoxLayout(right); root.addWidget(right, 2)
         self.comparison=None;self.spectral_interval=None;self.cross_report=None;self.psd_reference=None;self.plot_mode=QComboBox();self.plot_mode.addItems(['Módulo y fase','Parte real e imaginaria','Análisis ampliado: dB y retardo']);self.plot_mode.currentIndexChanged.connect(self.draw_result);layout.addWidget(self.plot_mode)
         self.figure = Figure(figsize=(8, 6)); self.canvas = FigureCanvasQTAgg(self.figure)
+        from .figure_representation import register_choices
+        register_choices(self.canvas, ('Componentes', self.plot_mode))
         empty = self.figure.add_subplot(111); empty.set_axis_off()
         empty.text(0.5, 0.5, 'El espectro de tu señal aparecerá aquí', ha="center", va="center", color="#8194ae", transform=empty.transAxes)
         layout.addWidget(NavigationToolbar2QT(self.canvas, self)); layout.addWidget(self.canvas, 3)
@@ -634,6 +636,15 @@ class FourierPanel(QWidget):
 
     def draw_result(self,*_):
         result=self.result
+        if self.cross_report is not None or result is not None:
+            periodogram=result is not None and result.data_kind=='irregular_periodogram'
+            self.plot_mode.setVisible(result is not None and not periodogram)
+            expanded=self.cross_report is None and not periodogram
+            item=self.plot_mode.model().item(2)
+            if item.isEnabled()!=expanded:item.setEnabled(expanded)
+            if self.cross_report is not None and self.plot_mode.currentIndex()==2:
+                from PySide6.QtCore import QSignalBlocker
+                with QSignalBlocker(self.plot_mode):self.plot_mode.setCurrentIndex(0)
         if self.cross_report is not None:
             self._draw_cross();return
         if result is None:return

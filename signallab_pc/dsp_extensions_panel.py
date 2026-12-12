@@ -64,6 +64,8 @@ class DspExtensionsPanel(QWidget):
         else:
             self.selector=QComboBox();self.selector.setProperty('sessionTransient',True);self.selector.currentIndexChanged.connect(self.display);out.addWidget(self.selector);self.selector.hide()
             self.view=ResultView();self.report=self.view.text;out.addWidget(self.view,1)
+            from .figure_representation import register_choices
+            register_choices(self.view.canvas, ('Resultado', self.selector))
             if action=='blocks':
                 from .block_inspection_view import BlockInspector
                 self.inspector=BlockInspector(window);self.inspector_index=self.view.views.addTab(self.inspector,'Inspeccionar bloques');self.view.views.setTabVisible(self.inspector_index,False)

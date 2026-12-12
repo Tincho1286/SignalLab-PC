@@ -116,6 +116,8 @@ class PrecisionPanel(QWidget):
         self.tabs=ActiveTabs();out.addWidget(self.tabs,1)
         self.report=TransferResultReport();self.tabs.addTab(report_panel(self.report),'Informe')
         plot=QWidget();pl=QVBoxLayout(plot);self.figure=Figure(figsize=(7,5));self.canvas=FigureCanvasQTAgg(self.figure);self.toolbar=NavigationToolbar2QT(self.canvas,self);pl.addWidget(self.toolbar);pl.addWidget(self.canvas,1);self.tabs.addTab(plot,'Comparación')
+        from .figure_representation import register_choices
+        register_choices(self.canvas, ('Perfil de cuantización', self._quantization_selection))
         self.table=QTableView();self.table_model=CoefficientTable(self.table);self.table.setModel(self.table_model);self.table.setAlternatingRowColors(True);self.tabs.addTab(self.table,'Coeficientes')
         self.output_view=ResultView(details=False);self.output_index=self.tabs.addTab(self.output_view,'Salida y');self.tabs.setTabVisible(self.output_index,False)
         self.actions=SystemResultActions(window);self.actions.reuse_excluded.add(('sampling',5));out.addWidget(self.actions);self.actions.hide()

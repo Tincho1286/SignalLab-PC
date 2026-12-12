@@ -87,6 +87,8 @@ class KalmanPanel(QWidget):
         self.selector.currentIndexChanged.connect(self.show_result)
         view.addWidget(self.selector)
         self.output = ResultView()
+        from .figure_representation import register_choices
+        register_choices(self.output.canvas, ('Trayectoria', self.selector))
         view.addWidget(self.output, 1)
         self.tabs.addTab(graph, 'Trayectorias')
         self.tabs.setTabVisible(1, False)

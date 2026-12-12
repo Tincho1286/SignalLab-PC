@@ -2,6 +2,12 @@
 
 La versión LTS es la [2.0.0](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.0.0). Los objetivos pendientes se consultan en la [hoja de ruta](docs/roadmap.md).
 
+## 2.9.10 · Preview
+
+- **Gráficos.** La figura permite elegir las representaciones y resultados disponibles en la herramienta. El selector del gráfico y el de la herramienta comparten la selección. En una ventana baja se pueden desplegar los controles sin quitar espacio al gráfico por defecto.
+
+[Novedades](docs/releases/v2.9.10.md)
+
 ## 2.9.9 · Preview
 
 - **Fourier.** Inicio y Final controlan la rejilla de evaluación y el intervalo visible. DFT / FFT muestra el método Numérico como opción fija.

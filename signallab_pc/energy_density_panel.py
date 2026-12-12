@@ -34,6 +34,8 @@ class EnergyDensityPanel(QWidget):
         right=QWidget();out=QVBoxLayout(right);self.state=ResultState([self.input_kind,self.w0,self.w1,self.points],button,self.inputs);out.addWidget(self.state)
         self.selector=QComboBox();self.selector.addItems(['Densidad de energía |X|²','Espectro complejo X']);self.selector.currentIndexChanged.connect(self.display);out.addWidget(self.selector)
         self.view=ResultView();out.addWidget(self.view,1);split.addWidget(right);split.setSizes([370,850]);split.setStretchFactor(1,1)
+        from .figure_representation import register_choices
+        register_choices(self.view.canvas, ('Resultado', self.selector))
         self.form=form;self.input_kind.currentIndexChanged.connect(self.update_inputs);self.update_inputs()
     def update_inputs(self,*_):
         index=self.input_kind.currentIndex()

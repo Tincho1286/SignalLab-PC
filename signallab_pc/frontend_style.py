@@ -190,12 +190,12 @@ QToolButton#resultHistoryMenu::menu-indicator {subcontrol-position:right center;
 QDialog#scientificFigure {background:@window@;}
 QLabel#figureHeading {font-size:13pt;font-weight:700;color:@text@;}
 QLabel#figureOrigin {font-size:9pt;color:@muted@;}
-QToolButton#figureAlternatives,QToolButton#figureFocus,QToolButton#figureCompactControls {
+QToolButton#figureAlternatives,QToolButton#figureRepresentation,QToolButton#figureFocus,QToolButton#figureCompactControls {
     background:@panel@;border:1px solid @border@;border-radius:4px;padding:7px 9px;
 }
-QToolButton#figureAlternatives {padding-right:22px;}
-QToolButton#figureAlternatives::menu-indicator {subcontrol-position:right center;right:7px;width:8px;}
-QToolButton#figureAlternatives:hover,QToolButton#figureFocus:hover,QToolButton#figureFocus:checked,QToolButton#figureCompactControls:hover,QToolButton#figureCompactControls:checked {
+QToolButton#figureAlternatives,QToolButton#figureRepresentation {padding-right:22px;}
+QToolButton#figureAlternatives::menu-indicator,QToolButton#figureRepresentation::menu-indicator {subcontrol-position:right center;right:7px;width:8px;}
+QToolButton#figureAlternatives:hover,QToolButton#figureRepresentation:hover,QToolButton#figureFocus:hover,QToolButton#figureFocus:checked,QToolButton#figureCompactControls:hover,QToolButton#figureCompactControls:checked {
     background:@selected@;border-color:@accent@;
 }
 QFrame#figureCanvasFrame {background:@report@;border:1px solid @rule@;border-radius:4px;}

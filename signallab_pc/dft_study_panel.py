@@ -107,6 +107,8 @@ class DFTStudyPanel(QGroupBox):
         label = QLabel('Ver')
         self.output = QComboBox()
         self.output.setAccessibleName('Resultado del análisis DFT')
+        from .figure_representation import register_choices
+        register_choices(view.canvas, ('Resultado del análisis DFT', self.output))
         label.setBuddy(self.output)
         pin = QPushButton('Fijar DFT de referencia')
         adjust = QPushButton('Ajustar resolución')
