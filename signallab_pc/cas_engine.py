@@ -51,7 +51,7 @@ FUNCTIONS.update({'int':sp.integrate,'derive':sp.diff,'chebyshevt':symbolic_term
     'exp2trig':lambda value:value.replace(lambda v:v.func==sp.exp,lambda v:sp.cos(v.args[0]/sp.I)+sp.I*sp.sin(v.args[0]/sp.I))})
 from .hyperbolic import symbolic_functions
 FUNCTIONS.update(symbolic_functions())
-FUNCTIONS.update({name.lower():getattr(sp,name) for name in ('Ei','Si','Ci')})
+FUNCTIONS.update({name.lower():getattr(sp,name) for name in ('Ei','Si','Ci','fresnelc','fresnels')})
 from .periodic_signals import ImpulseTrain, PVCot, SYMBOLIC_FUNCTIONS as periodic_functions
 FUNCTIONS.update(periodic_functions)
 SCOPED_COMMANDS=TRANSFORM_COMMANDS.keys() | SERIES_COMMANDS | SIGNAL_FORMULAS | LTI_COMMANDS | LINEAR_EQUATIONS | STATE_COMMANDS

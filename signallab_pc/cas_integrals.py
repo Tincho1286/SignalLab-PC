@@ -2,6 +2,66 @@
 import sympy as sp
 
 
+def finite_singularities(value, coordinate, lower, upper):
+    """Return the isolated singularities the engine can locate on an interval."""
+    if value.free_symbols-{coordinate}:
+        return sp.S.EmptySet
+    try:
+        poles = sp.singularities(value,coordinate,domain=sp.S.Reals).intersect(sp.Interval(lower,upper))
+    except (TypeError,ValueError,NotImplementedError):
+        return sp.S.EmptySet
+    return poles if isinstance(poles,sp.FiniteSet) else sp.S.EmptySet
+
+
+def nonintegrable_pole(value, coordinate, lower, upper, *, poles=None):
+    """Identify a real pole with a nonzero or infinite one-sided residue."""
+    from .jobs import checkpoint
+
+    if poles is None:
+        poles = finite_singularities(value,coordinate,lower,upper)
+    for point in poles:
+        for side, bound in (('-',lower),('+',upper)):
+            if point == bound:
+                continue
+            checkpoint()
+            try:
+                residue = sp.limit((coordinate-point)*value,coordinate,point,dir=side)
+            except (TypeError,ValueError,NotImplementedError):
+                continue
+            if residue.is_infinite is True or (residue.is_finite is True and residue.is_zero is False):
+                return point
+    return None
+
+
+def complete_integer_coefficient(result, index, integrate_at):
+    """Reintegrate exceptional indices of a generic harmonic coefficient."""
+    if result.has(sp.Integral,sp.Sum):
+        return result
+    from .jobs import checkpoint
+
+    factors = {power.base for power in result.atoms(sp.Pow) if power.exp.is_negative is True}
+    factors.update(term.args[0] for term in result.atoms(sp.log,sp.Ei))
+    candidates = set()
+    for factor in factors:
+        # Removing the polar lift here locates zeros without changing branches
+        # of the returned coefficient away from those zeros.
+        factor = factor.replace(sp.polar_lift,lambda value:value)
+        if factor.free_symbols != {index} or factor.is_zero is False:
+            continue
+        try:
+            zeros = sp.solveset(factor,index,domain=sp.S.Integers)
+        except (TypeError,ValueError,NotImplementedError):
+            continue
+        if isinstance(zeros,sp.FiniteSet):
+            candidates.update(zeros)
+    branches = []
+    for point in sorted(candidates,key=sp.default_sort_key):
+        checkpoint()
+        if result.subs(index,point).has(sp.nan,sp.zoo,sp.oo,-sp.oo,sp.polar_lift(0)):
+            branches.append((integrate_at(point),sp.Eq(index,point)))
+    return sp.Piecewise(*branches,(result,True)) if branches else result
+
+
 def sum_on_indices(value, *limits):
     if isinstance(value,sp.Expr) and len(limits)==1 and isinstance(limits[0],(tuple,list,sp.Tuple)):
         coordinate,lower,upper = limits[0] if len(limits[0])==3 else (None,None,None)

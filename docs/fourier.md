@@ -55,5 +55,6 @@ Una magnitud en dB y una densidad de potencia responden a preguntas distintas. E
 
 - Una fase distinta con el mismo módulo puede provenir de un origen temporal diferente. Confirmá la referencia antes de comparar.
 - Para invertir una DFT, usá los $N$ bins complejos completos. Un recorte visual, una columna de módulo o una PSD no contienen las mismas muestras complejas.
+- La DTFT inversa integra un período completo del espectro. Un polo como $1/\omega$ hace divergir la integral ordinaria incluso si se asigna un valor aislado en $\omega=0$. Un valor principal requiere su propia definición espectral. Una singularidad integrable, como $1/\sqrt{|\omega|}$, sí admite la inversa en $[-\pi,\pi]$ y da $x[0]=2/\sqrt{\pi}$.
 - En una CTFT, una aproximación que integra un intervalo finito solo representa el registro y la cuadratura indicados. Revisá el soporte al comparar con la forma algebraica.
 - Para preservar el cálculo y las relaciones con su entrada, guardá la sesión. En **Resultados** se puede abrir el registro original y llevarlo a una herramienta compatible. [Sesiones e intercambio](file-formats.md)

@@ -152,6 +152,7 @@ GROUPS = (
         ('Gamma', 'gamma(expr)'), ('Error de Gauss', 'erf(expr)'), ('Error complementaria', 'erfc(expr)'),
         ('Error imaginaria', 'erfi(expr)'), ('Integral de seno', 'si(expr)'), ('Integral de coseno', 'ci(expr)'),
         ('Integral exponencial Ei', 'ei(expr)'), ('Integral exponencial generalizada', 'expint(n,expr)'),
+        ('Fresnel de coseno', 'fresnelc(expr)'), ('Fresnel de seno', 'fresnels(expr)'),
         ('Polilogaritmo', 'polylog(n,expr)'), ('Trascendente de Lerch', 'lerchphi(expr,s,a)'),
         ('Polinomio de Chebyshev', 'chebyshevt(n,expr)'), ('Cotangente en valor principal', 'pvcot(expr,P)'),
     )),

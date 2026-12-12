@@ -40,10 +40,12 @@ def _inverse_trig(value,kind):
     return np.where((value.imag==0)&(value.real>1),np.conj(result),result)
 
 
-def _special_function(name):
+def _special_function(name, component=None):
     def evaluate(value):
         from scipy import special
-        return getattr(special,name)(value)
+        if component is None:
+            return getattr(special,name)(value)
+        return getattr(special,name)(np.asarray(value,dtype=np.complex128))[component]
     return evaluate
 
 
@@ -62,6 +64,8 @@ _FUNCS = {"sin": np.sin, "cos": np.cos, "tan": np.tan, "exp": np.exp,
           "diracdelta": lambda v: np.asarray(v) == 0,
           "erf": _special_function('erf'), "erfc": _special_function('erfc'),
           "erfi": _special_function('erfi'), "ei": _special_function('expi'),
+          "gamma": _special_function('gamma'), "si": _special_function('sici',0), "ci": _special_function('sici',1),
+          "fresnels": _special_function('fresnel',0), "fresnelc": _special_function('fresnel',1),
           "sinc": np.sinc, "chebyshevt":numeric_term}
 
 

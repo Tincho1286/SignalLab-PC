@@ -48,6 +48,39 @@ class DistributionTransformContracts(unittest.TestCase):
         for n in range(-4,6):
             self.assertEqual(sp.simplify(result.subs(N,n)), sp.Integer((-1)**abs(n)+3*(n==2)))
 
+    def test_dtft_inverse_rejects_ordinary_poles_inside_the_period_or_at_the_endpoint(self):
+        cases = [('1/w','-pi'), ('1/w^2','0'), ('where(w==0,0,1/w)','-pi')]
+        for expression, origin in cases:
+            with self.subTest(expression=expression,origin=origin), self.assertRaisesRegex(ValueError,'polo no integrable'):
+                self.transform('inverse_dtft_expression',expression,period_origin=origin)
+
+    def test_dtft_inverse_integrates_exceptional_indices_from_the_spectrum(self):
+        from scipy.integrate import quad
+        from signallab_pc.engine import evaluate_expression
+        from signallab_pc.expression_dialects import to_numeric
+
+        cases = [('1/sqrt(abs(w))',0,2/sp.sqrt(sp.pi)),
+                 ('exp(-2*i*w)/sqrt(abs(w))',2,2/sp.sqrt(sp.pi)),
+                 ('where(w>1,1/w,0)',0,sp.log(sp.pi)/(2*sp.pi))]
+        for expression, index, expected in cases:
+            with self.subTest(expression=expression,index=index):
+                solved = execute(dict(operation='inverse_dtft_expression',expression=expression))
+                self.assertTrue(solved['evaluated'],solved['result'])
+                self.assertEqual(sp.simplify(restore(solved['cas_encoded']).subs(N,index)-expected),0)
+                samples = execute(dict(operation='inverse_dtft_samples',expression=expression,
+                                       solved=solved,start=index-2,count=5))
+                if expression.startswith('where'):
+                    reference = [quad(lambda w:np.exp(1j*k*w)/w,1,np.pi,complex_func=True)[0]/(2*np.pi)
+                                 for k in range(-2,3)]
+                else:
+                    # Substitution w = u² removes the integrable singularity in the oracle.
+                    reference = [2/np.pi*quad(lambda u:np.cos(k*u*u),0,np.sqrt(np.pi))[0]
+                                 for k in range(-2,3)]
+                self.assertEqual(samples['origin'],index-2)
+                np.testing.assert_allclose([complex(*value) for value in samples['samples']],reference,atol=3e-14)
+                reused = evaluate_expression(to_numeric(solved['result']),np.arange(index-2,index+3))
+                np.testing.assert_allclose(reused,reference,atol=3e-14)
+
     def test_distribution_weight_at_a_jump_is_rejected_with_cause(self):
         for expression in ['Step(t)*DiracDelta(t)', 'sign(t)*DiracDelta(t,1)',
                            'DiracDelta(t)*DiracDelta(t-1)', 'DiracDelta(t)**2']:

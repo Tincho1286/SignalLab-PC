@@ -888,11 +888,11 @@
     },
     {
       "title": "Integrales especiales",
-      "syntax": "ei(v), si(v), ci(v), expint(n,v), erfi(v)",
+      "syntax": "ei(v), si(v), ci(v), expint(n,v), erfi(v), fresnelc(v), fresnels(v)",
       "arguments": [
         [
           "v",
-          "Argumento de la integral exponencial, seno integral, coseno integral, exponencial generalizada o función error imaginaria. Las ramas complejas siguen la convención matemática del motor."
+          "Argumento de la función especial. Las integrales de Fresnel acumulan cos(πu²/2) y sin(πu²/2) desde u=0 hasta u=v. Aparecen al integrar espectros con potencias fraccionarias, entre otros casos."
         ],
         [
           "n",
@@ -915,6 +915,10 @@
         [
           "erfi(0)",
           "0"
+        ],
+        [
+          "diff(fresnelc(x),x)",
+          "cos(pi*x^2/2)"
         ]
       ]
     },

@@ -166,28 +166,6 @@ def _exponential_coefficient(value, period, start):
     return sp.Add(*result)
 
 
-def _check_poles(value,lower,upper):
-    if value.free_symbols-{T}:
-        return
-    try:
-        poles=sp.singularities(value,T).intersect(sp.Interval(lower,upper))
-    except (TypeError,ValueError,NotImplementedError):
-        return
-    if not isinstance(poles,sp.FiniteSet):
-        return
-    for point in poles:
-        for side,bound in (('-',lower),('+',upper)):
-            if point==bound:
-                continue
-            checkpoint()
-            try:
-                limit=sp.limit((T-point)*value,T,point,dir=side)
-            except (TypeError,ValueError,NotImplementedError):
-                continue
-            if limit.is_infinite is True or limit.is_finite is True and limit.is_zero is False:
-                raise ValueError('El intervalo contiene un polo no integrable. Definí un período con una señal integrable.')
-
-
 def _finite_integral(value, lower, upper):
     from .cas_integrals import integrate
     fallback=sp.Integral(value,(T,lower,upper))
@@ -203,32 +181,15 @@ def _finite_integral(value, lower, upper):
 
 
 def _integral(value, lower, upper, kernel):
+    from .cas_integrals import complete_integer_coefficient, nonintegrable_pole
+
     if value==0:
         return sp.S.Zero
-    _check_poles(value,lower,upper)
+    if nonintegrable_pole(value,T,lower,upper) is not None:
+        raise ValueError('El intervalo contiene un polo no integrable. Definí un período con una señal integrable.')
     integrand=value*kernel
     result=_finite_integral(integrand,lower,upper)
-    if result.has(sp.Integral,sp.Sum):
-        return result
-    candidates=set()
-    for power in result.atoms(sp.Pow):
-        base=power.base
-        if power.exp.is_negative is not True or base.free_symbols!={K} or base.is_zero is False:
-            continue
-        try:
-            zeros=sp.solveset(base,K,domain=sp.S.Integers)
-        except (TypeError,ValueError,NotImplementedError):
-            continue
-        if isinstance(zeros,sp.FiniteSet):
-            candidates.update(zeros)
-    branches=[]
-    for index in sorted(candidates,key=sp.default_sort_key):
-        checkpoint()
-        if result.subs(K,index).has(sp.nan,sp.zoo,sp.oo,-sp.oo):
-            # A closed form for generic k can divide by a removable zero.
-            # Evaluate the original coefficient at that index, not the quotient.
-            branches.append((_finite_integral(integrand.subs(K,index),lower,upper),sp.Eq(K,index)))
-    return sp.Piecewise(*branches,(result,True)) if branches else result
+    return complete_integer_coefficient(result,K,lambda index:_finite_integral(integrand.subs(K,index),lower,upper))
 
 
 def _constant_cycle(pieces, period):

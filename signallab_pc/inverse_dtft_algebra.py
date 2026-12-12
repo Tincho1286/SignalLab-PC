@@ -16,6 +16,59 @@ def rational_z(value):
     candidate=sp.cancel(expanded.xreplace(replacements))
     return candidate if not candidate.has(W) and candidate.is_rational_function(Z) else None
 
+def _integral_on_real_branches(amplitude, lower, upper, singularities):
+    """Use one-sided real frequency coordinates and harmonics of fixed sign."""
+    from .cas_integrals import integrate
+    from .jobs import checkpoint
+
+    rate = sp.S.Zero
+    factors = []
+    for factor in sp.Mul.make_args(amplitude):
+        if factor.func is sp.exp:
+            exponent = sp.expand(factor.args[0])
+            slope = exponent.coeff(W)/sp.I
+            if slope.is_Integer and not (exponent-sp.I*slope*W).has(W):
+                rate += slope
+                factor = sp.exp(exponent-sp.I*slope*W)
+        factors.append(factor)
+    amplitude = sp.Mul(*factors)
+    index = N+rate
+    q = sp.Dummy('harmonic',integer=True,positive=True)
+    u = sp.Dummy('distance',positive=True)
+    cuts = sorted({lower,upper,*singularities},key=lambda point:point.evalf(30))
+    intervals = []
+    for a,b in zip(cuts,cuts[1:]):
+        if (a<b) is not sp.true:
+            raise ValueError('No se pudo ordenar los extremos de integración con precisión suficiente.')
+        if a in singularities and b in singularities:
+            middle = (a+b)/2
+            intervals.extend(((a,middle),(middle,b)))
+        else:
+            intervals.append((a,b))
+
+    dc, positive, negative = [], [], []
+    for a,b in intervals:
+        checkpoint()
+        if a in singularities or b in singularities:
+            origin, direction = (a,1) if a in singularities else (b,-1)
+            density = sp.simplify(amplitude.subs(W,origin+direction*u))
+            axis, start, stop = u,sp.S.Zero,b-a
+        else:
+            density, axis, start, stop = amplitude,W,a,b
+            origin, direction = sp.S.Zero,1
+        bounds = (axis,start,stop)
+        mean = integrate(density,bounds)
+        cosine = integrate(density*sp.cos(q*axis),bounds,conds='piecewise')
+        sine = integrate(density*sp.sin(q*axis),bounds,conds='piecewise')
+        phase = sp.exp(sp.I*q*origin)
+        dc.append(mean)
+        positive.append(phase*(cosine+sp.I*direction*sine))
+        negative.append((cosine-sp.I*direction*sine)/phase)
+    pos = sp.simplify(sp.Add(*positive)).subs(q,index)
+    neg = sp.simplify(sp.Add(*negative)).subs(q,-index)
+    return sp.Piecewise((sp.Add(*dc),sp.Eq(index,0)),(pos,index>0),(neg,True))/(2*sp.pi)
+
+
 def inverse_expression(request):
     from .expression_definition import prepare,attach
     lower=sp.simplify(parse(request.get('period_origin','-pi')))
@@ -32,7 +85,7 @@ def inverse_expression(request):
     from .periodic_signals import PVCot
     if value.has(PVCot):
         raise ValueError('Para invertir este valor principal, usá una cotangente con período entero y pesos de desplazamiento entero.')
-    from .fourier_bands import inverse_bands
+    from .fourier_bands import _band_intervals, inverse_bands
     records=[]
     exact=inverse_bands(value,W,N,discrete=True,period_origin=lower,trace=records) if value==0 or value.has(sp.Piecewise,sp.Heaviside) else None
     if exact is not None:
@@ -60,14 +113,43 @@ def inverse_expression(request):
                 'input_expression':request['expression'],
                 'scope':'La parte ordinaria se invirtió por propiedades de Z. Se sumó la contribución de las líneas espectrales.'},definition,exact=exact)
         return attach(result,definition)
-    integral=sp.Integral(value*sp.exp(sp.I*W*N),(W,lower,upper))
-    from .cas_integrals import integrate
-    try:result=integrate(value*sp.exp(sp.I*W*N),(W,lower,upper),conds='piecewise')/(2*sp.pi)
-    except (NotImplementedError,ValueError):result=integral/(2*sp.pi)
-    result=sp.simplify(result)
-    if result.has(W):
-        # A bound frequency left free by conditional integration is not x[n].
-        result=integral/(2*sp.pi)
+    from .cas_integrals import complete_integer_coefficient, finite_singularities, integrate, nonintegrable_pole
+
+    intervals = _band_intervals(value,W,sp.Interval(lower,upper)) or [(value,lower,upper)]
+    branches = []
+    for amplitude, start, stop in intervals:
+        singularities = finite_singularities(amplitude,W,start,stop)
+        pole = nonintegrable_pole(amplitude,W,start,stop,poles=singularities)
+        if pole is not None:
+            raise ValueError(f'La DTFT inversa ordinaria diverge por un polo no integrable en ω = {pole}. '
+                             'Un valor principal requiere una definición espectral explícita.')
+        if amplitude != 0:
+            branches.append((amplitude,start,stop,singularities))
+    integrand = value*sp.exp(sp.I*W*N)
+
+    def coefficient(index):
+        density = integrand.subs(N,index)
+        fallback = sp.Integral(density,(W,lower,upper))/(2*sp.pi)
+        try:
+            result = sp.simplify(integrate(density,(W,lower,upper),conds='piecewise')/(2*sp.pi))
+        except (NotImplementedError,TypeError,ValueError):
+            return fallback
+        # A frequency left free by conditional integration is not x[n].
+        return fallback if W in result.free_symbols else result
+
+    has_singularities = any(singularities for _,_,_,singularities in branches)
+    definition_integral = sp.Integral(integrand,(W,lower,upper))/(2*sp.pi)
+    result = definition_integral if has_singularities else complete_integer_coefficient(coefficient(N),N,coefficient)
+    if has_singularities or result.has(sp.exp_polar,sp.polar_lift):
+        try:
+            real_branches = sp.Add(*(_integral_on_real_branches(*branch) for branch in branches))
+        except (NotImplementedError,TypeError,ValueError):
+            real_branches = None
+        if (real_branches is not None and W not in real_branches.free_symbols
+                and not real_branches.has(sp.Integral,sp.exp_polar,sp.polar_lift)):
+            result = real_branches
+        elif result.has(sp.exp_polar,sp.polar_lift):
+            result = definition_integral
     result=sp.simplify(result+lines) if lines!=0 else result
     evaluated=not result.has(sp.Integral,sp.Sum) and not result.has(sp.oo,-sp.oo,sp.zoo,sp.nan)
     answer={'operation':'DTFT inversa algebraica','result':source(result),'display_result':source(result),'evaluated':evaluated,
