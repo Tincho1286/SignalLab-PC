@@ -1,10 +1,12 @@
 """Finite reconstruction kernels, common-clock comparisons and nodal error measures."""
+from bisect import bisect_right
 import math
 from copy import deepcopy
 from fractions import Fraction
 import numpy as np
 from .model import Signal
 from . import sampling
+from .interpolation_kernels import linear_grid, linear_value, subnormal_product, weighted_sum
 from .operations import _discrete
 from .record_measurements import _physical,_scaled
 from .resources import ensure_working_set
@@ -16,7 +18,9 @@ METHODS={'zoh':'ZOH','linear':'Lineal','sinc':'SINC'}
 
 def weights(method,position,count):
     if method not in METHODS:raise ValueError('Elegí ZOH, lineal o SINC.')
-    position=real_value(position);out=np.zeros(count,float)
+    if method != 'linear' or not isinstance(position, Fraction):
+        position = real_value(position)
+    out=np.zeros(count,float)
     if method=='zoh':
         index=math.floor(position)
         if 0<=index<count:out[index]=1.
@@ -35,54 +39,19 @@ def weights(method,position,count):
     return out
 
 
-def weighted_sum(coefficients,values):
-    """Compensated sum; preserve terms lost by intermediate range limitations."""
-    with np.errstate(over='ignore',under='ignore',invalid='ignore'):
-        real=coefficients*values.real;imag=coefficients*values.imag
-    unsafe=(~np.isfinite(real))|(~np.isfinite(imag))|((real==0)&(coefficients!=0)&(values.real!=0))|((imag==0)&(coefficients!=0)&(values.imag!=0))
-    try:
-        if unsafe.any():raise OverflowError
-        result=complex(math.fsum(real),math.fsum(imag))
-    except OverflowError:
-        def component(part):
-            total=Fraction(0)
-            for i,(a,b) in enumerate(zip(coefficients,part)):
-                if i%256==0:checkpoint()
-                total+=Fraction(float(a))*Fraction(float(b))
-            value=float(total)
-            if value==0 and total:raise FloatingPointError('La suma no nula queda por debajo de float64; no se sustituye por cero.')
-            return value
-        result=complex(component(values.real),component(values.imag))
-    if not np.isfinite(result):raise FloatingPointError('La reconstrucción supera el rango numérico representable.')
-    return result
-
-
-def _linear(padded,factor):
-    count=(len(padded)-1)*factor+1;indices=np.arange(count,dtype=np.int64);left=indices//factor;alpha=(indices%factor)/factor
-    a=padded[left];b=padded[np.minimum(left+1,len(padded)-1)]
-    with np.errstate(over='ignore',under='ignore',invalid='ignore'):
-        real_a=a.real*(1-alpha);real_b=b.real*alpha;imag_a=a.imag*(1-alpha);imag_b=b.imag*alpha
-        out=np.empty(count,complex);out.real=real_a+real_b;out.imag=imag_a+imag_b
-    same=a==b;out[same]=a[same]
-    unsafe=(~np.isfinite(out))|(((real_a==0)&(a.real!=0)&(alpha!=1))|((real_b==0)&(b.real!=0)&(alpha!=0))|((imag_a==0)&(a.imag!=0)&(alpha!=1))|((imag_b==0)&(b.imag!=0)&(alpha!=0)))&~same
-    for j in np.flatnonzero(unsafe):
-        checkpoint();out[j]=weighted_sum(np.array([1-alpha[j],alpha[j]]),np.array([a[j],b[j]]))
-    return out
-
-
 def _sinc(values,factor,before,after):
     count=(len(values)-1+before+after)*factor+1
-    scale=max(float(np.max(abs(values.real))),float(np.max(abs(values.imag))))
-    normalized=_scaled(values,scale)
-    erased=np.any((normalized.real==0)&(values.real!=0)) or np.any((normalized.imag==0)&(values.imag!=0))
-    if count*len(values)>2_000_000 and not erased:
-        padded=np.zeros(len(values)+before+after,complex);padded[before:before+len(values)]=normalized
-        result=sampling.resample(Signal(padded),factor,'sinc').values
-        with np.errstate(over='ignore',under='ignore',invalid='ignore'):
-            projected=np.empty(len(result),complex);projected.real=result.real*scale;projected.imag=result.imag*scale
-        if np.isfinite(projected).all():
-            projected[before*factor:(before+len(values)-1)*factor+1:factor]=values
-            return projected,'Convolución FFT del núcleo SINC, con nudos conservados por construcción.'
+    if count * len(values) > 2_000_000:
+        padded = np.zeros(len(values) + before + after, complex)
+        padded[before:before + len(values)] = values
+        try:
+            result = sampling.resample(Signal(padded), factor, 'sinc').values
+        except FloatingPointError:
+            # The compensated direct sum can keep terms that cannot be scaled
+            # safely for the FFT and can succeed even when its roundoff overshoots.
+            pass
+        else:
+            return result, 'Convolución FFT del núcleo SINC, con nudos conservados por construcción.'
     result=np.empty(count,complex)
     for j in range(count):
         if j%64==0:checkpoint()
@@ -132,7 +101,7 @@ def analyze(source,rate,start,factor=16,before=0,after=0,*,override_clock=False,
         checkpoint();error='';signal=None;algorithm='Retención por la derecha.' if method=='zoh' else 'Interpolación convexa entre muestras, con extensión nula.'
         try:
             if method=='zoh':values=padded[positions]
-            elif method=='linear':values=_linear(padded,factor)
+            elif method=='linear':values=linear_grid(padded,factor)
             else:values,algorithm=_sinc(source.values,factor,before,after)
             signal=Signal(values,origin,step,'s',label+' · '+source.name,'continuous','',{**metadata,'method':method,'method_label':label,'input_interpolation':'hold' if method=='zoh' else 'linear','algorithm':algorithm,'scope':'Extensión nula de la secuencia original. ZOH retiene cada muestra un período; lineal utiliza núcleos triangulares y SINC conserva todas las colas del registro finito dentro de la ventana mostrada.'})
             signal.metadata['calculated_formula']=reconstruction_formula(source.values,method,rate,start,
@@ -158,24 +127,67 @@ def analyze(source,rate,start,factor=16,before=0,after=0,*,override_clock=False,
 
 
 def inspect(run,time,method):
-    time=real_value(time);source=run['source'];rate=run['source_rate'];start=run['source_start']
-    try:position=float((Fraction(time)-Fraction(start))*Fraction(rate))
-    except OverflowError:raise ValueError('Ese instante no se puede expresar respecto del reloj guardado.') from None
-    if not math.isfinite(position):raise ValueError('Ese instante no se puede expresar respecto del reloj guardado.')
-    coeff=weights(method,position,len(source.values));value=weighted_sum(coeff,source.values)
+    from .system_clock import reconstruction_hold_end
+
+    time = real_value(time)
+    source, rate, start = run['source'], run['source_rate'], run['source_start']
+    origin, end = run['interval']
+    factor = run['factor']
+    first = run['before'] * factor
+    count = len(source.values)
+    last = first + (count - 1) * factor
+    step = 1 / rate / factor
+
+    def grid_time(index):
+        return origin + step * index
+
+    # Compare actual plotted coordinates. An epsilon here would merge times
+    # immediately to the left and right of a discontinuity.
+    index = bisect_right(range(run['count']), time, key=grid_time) - 1
+    on_grid = index >= 0 and grid_time(index) == time
+    exact_position = (Fraction(index - first, factor) if on_grid else
+                      (Fraction(time) - Fraction(start)) * Fraction(rate))
+    try:
+        position = float(exact_position)
+    except OverflowError:
+        raise ValueError('Ese instante no se puede expresar respecto del reloj guardado.') from None
+    if method == 'zoh':
+        selected = bisect_right(range(first, last + 1, factor), time, key=grid_time) - 1
+        if time >= reconstruction_hold_end(origin, step, last, factor):
+            selected = count
+        coeff = weights(method, selected, count)
+    else:
+        coeff = weights(method, exact_position if method == 'linear' else position, count)
+    if method == 'linear':
+        left = math.floor(exact_position)
+        fraction = exact_position - left
+        a = source.values[left] if 0 <= left < count else 0j
+        b = source.values[left + 1] if -1 <= left < count - 1 else 0j
+        value = linear_value(a, b, fraction)
+    else:
+        value = weighted_sum(coeff, source.values)
     with np.errstate(over='ignore',under='ignore',invalid='ignore'):
         products=np.empty(len(coeff),complex);products.real=coeff*source.values.real;products.imag=coeff*source.values.imag
-    unsafe=(~np.isfinite(products))|((products.real==0)&(coeff!=0)&(source.values.real!=0))|((products.imag==0)&(coeff!=0)&(source.values.imag!=0))
+    unsafe = ~np.isfinite(products)
+    tiny = (subnormal_product(products.real, source.values.real, coeff)
+            | subnormal_product(products.imag, source.values.imag, coeff))
+    for i in np.flatnonzero(tiny & ~unsafe):
+        checkpoint()
+        if method == 'linear':
+            weight = 1 - fraction if i == left else fraction
+        else:
+            weight = Fraction(float(coeff[i]))
+        sample, product = source.values[i], products[i]
+        unsafe[i] = (weight * Fraction(float(sample.real)) != Fraction(float(product.real))
+                     or weight * Fraction(float(sample.imag)) != Fraction(float(product.imag)))
     metadata=deepcopy(source.metadata);metadata.update(operation='reconstruction_kernel',method=method,query_time_s=time,query_position=position,source_time_start_s=start,source_rate_hz=rate)
     kernel=source.copy_with(values=coeff,name='Pesos '+METHODS[method]+' en t='+format(time,'.12g'),metadata=metadata,expression='')
     contributions=None if unsafe.any() else source.copy_with(values=products,name='Aportes '+METHODS[method]+' en t='+format(time,'.12g'),metadata={**metadata,'operation':'reconstruction_contributions'},expression='')
-    rows=[dict(index=int(source.origin)+i,time=start+i/rate,weight=float(w),sample=complex(x),contribution=None if bad else complex(p)) for i,(w,x,p,bad) in enumerate(zip(coeff,source.values,products,unsafe))]
-    signal=run['signals'].get(method);stored=None;residual=None
-    if signal is not None and run['interval'][0]<=time<=run['interval'][1]:
-        j=round((time-signal.origin)/signal.step)
-        if 0<=j<len(signal.values) and signal.origin+j*signal.step==time:
-            stored=complex(signal.values[j]);residual=stored-value
-    return dict(method=method,time=time,position=position,value=value,stored=stored,residual=residual,weights=kernel,contributions=contributions,rows=rows,outside_window=not run['interval'][0]<=time<=run['interval'][1])
+    rows=[dict(index=int(source.origin)+i,time=grid_time(first+i*factor),weight=float(w),sample=complex(x),contribution=None if bad else complex(p)) for i,(w,x,p,bad) in enumerate(zip(coeff,source.values,products,unsafe))]
+    signal = run['signals'].get(method)
+    stored = complex(signal.values[index]) if on_grid and signal is not None else None
+    residual = stored - value if stored is not None else None
+    return dict(method=method,time=time,position=position,value=value,stored=stored,residual=residual,weights=kernel,contributions=contributions,rows=rows,outside_window=not origin<=time<=end)
 
 
 def summary(run,*,selected=None):
@@ -202,4 +214,6 @@ def inspection_summary(data):
     rows=[('Método',METHODS[data['method']]),('Instante',number(data['time'])+' s'),('Posición local Fs·(t−t₀)',number(data['position'])),('Suma de aportes',number(data['value']))]
     if data['stored'] is not None:rows.extend([('Punto guardado en la figura',number(data['stored'])),('Guardado menos suma',number(data['residual']))])
     paragraphs=['El instante consultado queda fuera de la ventana del gráfico.'] if data['outside_window'] else []
+    if data['contributions'] is None:
+        paragraphs.append('Los aportes fuera de la precisión disponible se omiten en la tabla. La suma conserva sus efectos.')
     return Summary('Aportes de las muestras a la reconstrucción',[Section('Instante consultado',rows=rows,paragraphs=paragraphs)])

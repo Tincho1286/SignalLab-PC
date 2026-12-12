@@ -184,6 +184,7 @@ def synthesis_formula(values, first, *, period=None):
 
 def reconstruction_formula(values, method, rate, start, *, origin, step, before, factor):
     import math
+    from .system_clock import reconstruction_hold_end
 
     position=f'({literal(rate)}*{_difference("t",start)})'
     kernels={'zoh':'Pulso','linear':'Tri','sinc':'Sinc'}
@@ -192,11 +193,13 @@ def reconstruction_formula(values, method, rate, start, *, origin, step, before,
         u=_difference(position,index)
         if method=='zoh':
             # Use the same representable edge as the graph at discontinuities.
-            lower=origin+step*((before+index)*factor)
-            upper=origin+step*((before+index+1)*factor)
-            if math.isfinite(upper) and lower<upper:
-                return f'where({literal(lower)}<=t<{literal(upper)},1,0)'
-            return f'where(0<={u}<1,1,0)'
+            offset = (before + index) * factor
+            lower = origin + step * offset
+            upper = reconstruction_hold_end(origin, step, offset, factor)
+            condition = f'{literal(lower)}<=t'
+            if math.isfinite(upper):
+                condition += f'<{literal(upper)}'
+            return f'where({condition},1,0)'
         if method=='linear':return f'where(abs({u})<1,1-abs({u}),0)'
         return f'sinc({u})'
 

@@ -20,6 +20,36 @@ class Numerical(unittest.TestCase):
         for key in calc.METHODS:
             assert_allclose(calc.weights(key,1,3),[0,1,0])
         r=calc.analyze(Signal([1,2,3],2**53+17),4,2,2);d=calc.inspect(r,2.125,'linear');self.assertEqual(d['rows'][0]['index'],2**53+17);self.assertEqual(d['value'],1.5);self.assertEqual(d['stored'],1.5);self.assertEqual(d['residual'],0)
+    def test_inspector_and_exported_hold_agree_at_represented_edges(self):
+        from signallab_pc.engine import evaluate_expression
+        from signallab_pc.finite_formula import stored
+
+        values = [1+2j, 2-3j, -4+1j]
+        record = calc.analyze(Signal(values, -8), 7, .3, 5, 1, 2)
+        hold = record['signals']['zoh']
+        formula = stored(hold)['source']
+        for i, (left, right) in enumerate(zip([0, *values], [*values, 0]), start=1):
+            edge = hold.axis[5*i]
+            times = np.array([np.nextafter(edge, -np.inf), edge, np.nextafter(edge, np.inf)])
+            np.testing.assert_array_equal(evaluate_expression(formula, times), [left, right, right])
+            self.assertEqual([calc.inspect(record, time, 'zoh')['value'] for time in times],
+                             [left, right, right])
+            for method in calc.METHODS:
+                result = calc.inspect(record, edge, method)
+                self.assertEqual(result['stored'], right)
+                self.assertEqual(result['value'], right)
+                self.assertEqual(result['residual'], 0)
+        report = calc.inspect(record, hold.axis[15], 'zoh')
+        self.assertEqual(report['rows'][2]['time'], hold.axis[15])
+
+    def test_fft_reconstruction_keeps_weak_quadrature_with_a_large_in_phase_signal(self):
+        values = np.zeros(100, complex)
+        values[50] = 1e290+1e-200j
+        record = calc.analyze(Signal(values), 1, 0, 256)
+        result = calc.inspect(record, 49.5, 'sinc')
+        self.assertIn('FFT', record['signals']['sinc'].metadata['algorithm'])
+        self.assertAlmostEqual(result['stored'].real/1e290, 2/np.pi, places=13)
+        self.assertAlmostEqual(result['stored'].imag/1e-200, 2/np.pi, places=13)
     def test_recorded_clock_conflicts_require_explicit_reinterpretation(self):
         x=Signal([1,2],-2,metadata={'sample_rate_hz':4,'time_start_s':2})
         r=calc.analyze(x,None,None,2,1,0);self.assertEqual(r['interval'],[1.75,2.25]);self.assertEqual(r['source_rate'],4)

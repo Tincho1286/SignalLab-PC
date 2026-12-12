@@ -26,7 +26,7 @@ THRESHOLD = 99
 ADDITIONAL_CRITICAL = {
     'model.py', 'filters.py', 'jobs.py', 'ode_numerical.py',
     'fourier_phase.py', 'fourier_numerical.py', 'inverse_dtft.py',
-    'spectral_scaling.py', 'symbolic.py', 'symbolic_process.py',
+    'spectral_scaling.py', 'interpolation_kernels.py', 'symbolic.py', 'symbolic_process.py',
     'expression_definition.py', 'numeric_integration.py', 'numeric_modes.py',
     'z_algebra.py', 'laplace_algebra.py', 'cas_engine.py',
     'matlab_import.py', 'matlab_process.py', 'session.py', 'project_json.py',

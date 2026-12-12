@@ -4,11 +4,11 @@ from dataclasses import dataclass, field
 import math
 
 import numpy as np
-from scipy.signal import firwin
 
 from .execution import ExecutionContext
 from .operation_provenance import settings_digest
 from .resources import ResourceLimitError
+from .sampling import resampling_fir
 
 
 MAX_FACTOR = 1024
@@ -64,7 +64,7 @@ class PolyphasePlan:
         length=2*half_width*maximum+1
         if length>MAX_TAPS:
             raise ResourceLimitError(f'El FIR antialias admite hasta {MAX_TAPS} coeficientes.')
-        taps=(1.,) if maximum==1 else tuple(up*firwin(length,1/maximum,window=('kaiser',beta)))
+        taps=(1.,) if maximum==1 else tuple(up*resampling_fir(length,maximum,beta))
         return cls(up,down,taps,phase)
 
     @property

@@ -474,7 +474,7 @@
         ],
         [
           "Aportes por muestra",
-          "Elegí un instante y un método. La tabla muestra el peso calculado para cada muestra y el producto entre peso y amplitud. La suma de esos productos es el valor reconstruido."
+          "Elegí un instante y un método. La tabla muestra el peso de cada muestra y su aporte a la suma. En ZOH, al consultar el instante exacto de un salto se toma la muestra del intervalo que empieza allí. El inspector, la fórmula exportada y la figura usan los mismos bordes."
         ]
       ],
       "procedure": "Cargá las muestras y revisá el reloj. Definí cuántos puntos por intervalo y si querés incluir bordes. Pulsá Comparar reconstrucciones. Abrí Aportes por muestra para inspeccionar un tiempo intermedio.",

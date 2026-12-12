@@ -141,6 +141,58 @@ class SamplingReferences(unittest.TestCase):
                 self.assertEqual(signal.metadata['sample_rate_hz'], 8)
                 self.assertEqual(signal.metadata['time_start_s'], -.125)
 
+    def test_real_interpolation_filters_keep_independent_iq_components(self):
+        samples = Signal([0, 1e290+1e-200j, 0], -7,
+                         metadata={'sample_rate_hz': 8, 'time_start_s': -.125})
+        interpolated = sampling.resample(samples, 2, 'sinc')
+        expected = [sinc(j/2-1) for j in range(5)]
+        assert_allclose(interpolated.values.real/1e290, expected, rtol=0, atol=2e-15)
+        assert_allclose(interpolated.values.imag/1e-200, expected, rtol=0, atol=2e-15)
+        self.assertEqual(interpolated.metadata['time_start_s'], -.125)
+        assert_array_equal(interpolated.axis, [-14, -13, -12, -11, -10])
+
+        converted, kernel, note = sampling.resample_rational(
+            samples, 2, 1, half_width=2, beta=0, return_filter=True)
+        # A shifted impulse produces the corresponding segment of the centered
+        # FIR, whose rectangular-window coefficients are normalized sinc values.
+        unscaled_taps = [sinc(n/2) for n in range(-4, 5)]
+        gain = 2/sum(unscaled_taps)
+        expected = [gain*sinc((j-2)/2) for j in range(6)]
+        assert_allclose(converted.values.real/1e290, expected, rtol=0, atol=2e-15)
+        assert_allclose(converted.values.imag/1e-200, expected, rtol=0, atol=2e-15)
+        self.assertEqual(kernel.sample_period_s, 1/16)
+        self.assertEqual(converted.metadata['sample_rate_hz'], 16)
+        self.assertEqual(converted.metadata['time_start_s'], -.125)
+        self.assertIsNone(note)
+
+    def test_linear_subnormal_weights_round_after_summing_in_all_routes(self):
+        from signallab_pc.reconstruction_studies import analyze, inspect
+
+        unit = float(np.nextafter(0., 1.))
+        samples = Signal([complex(3*unit, 7*unit), complex(7*unit, 3*unit)], -7,
+                         metadata={'sample_rate_hz': 2, 'time_start_s': -.125})
+        # Halfway, both components are exactly five of the smallest float64 unit.
+        expected = complex(5*unit, 5*unit)
+        record = analyze(samples, None, None, 2)
+        self.assertEqual(sampling.resample(samples, 2, 'linear').values[1], expected)
+        self.assertEqual(sampling.reconstruct(samples, None, None, 2, 'linear').values[1], expected)
+        self.assertEqual(record['signals']['linear'].values[1], expected)
+        detail = inspect(record, .125, 'linear')
+        self.assertEqual(detail['value'], expected)
+        self.assertIsNone(detail['contributions'])
+        self.assertEqual([row['contribution'] for row in detail['rows']], [None, None])
+        tie = analyze(Signal([6*unit, 3*unit]), 1, 0, 6)
+        time = tie['signals']['linear'].axis[1]
+        self.assertEqual(inspect(tie, time, 'linear')['stored'], 6*unit)
+        self.assertEqual(inspect(tie, time, 'linear')['value'], 6*unit)
+
+    def test_interpolation_reports_an_unrepresentable_scaling_within_one_component(self):
+        samples = Signal([1e308, np.nextafter(0., 1.)])
+        for calculate in (lambda: sampling.resample(samples, 2, 'sinc'),
+                          lambda: sampling.resample_rational(samples, 2, 1, rate=8)):
+            with self.assertRaisesRegex(FloatingPointError, 'perdería muestras'):
+                calculate()
+
     def test_quantization_levels_residual_and_selected_snr(self):
         samples = [-3, -1.5, -1.25, 0, .25, 1.75, 2]
         for method, expected in (

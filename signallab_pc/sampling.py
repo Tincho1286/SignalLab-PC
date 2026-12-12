@@ -11,6 +11,7 @@ from .engine import evaluate_expression
 from .model import Signal
 from .operations import _discrete, _finite_output
 from .resources import ensure_working_set
+from .jobs import checkpoint
 
 
 def positive_integer(value, label):
@@ -69,6 +70,34 @@ def alias_angular_frequency(omega, rate):
         frequency_hz=omega/(2*math.pi),signed_alias_hz=alias/(2*math.pi),nyquist_hz=rate/2,real_sinusoid_alias_hz=abs(alias)/(2*math.pi),strict_nyquist=abs(omega)<nyquist,at_nyquist=abs(omega)==nyquist,alias_at_nyquist=abs(alias)==nyquist)
 
 
+def _filter_real_components(values, count, apply_filter):
+    """Apply a real kernel without mixing noise or scale between I and Q."""
+    result = np.zeros(count, dtype=complex)
+    for source, target in ((values.real, result.real), (values.imag, result.imag)):
+        checkpoint()
+        peak = float(np.max(np.abs(source)))
+        if not peak:
+            continue
+        _, exponent = math.frexp(peak)
+        # Leave range for the DSP intermediates. The smallest required shift
+        # retains more small input values than normalizing all the way to one.
+        shift = exponent - min(450, max(-450, exponent))
+        if not shift:
+            target[:] = apply_filter(source)
+            continue
+        with np.errstate(over='ignore', under='ignore'):
+            scaled = np.ldexp(source, -shift)
+            if np.any(np.ldexp(scaled, shift) != source):
+                raise FloatingPointError(
+                    'La amplitud dentro de una componente supera el rango de trabajo '
+                    'del filtro. El cambio de escala perdería muestras.')
+        filtered = apply_filter(scaled)
+        with np.errstate(over='ignore', under='ignore'):
+            target[:] = np.ldexp(filtered, shift)
+    checkpoint()
+    return result
+
+
 def resample(x, factor, method, phase=0):
     """fase local al registro, salida de interpolación (N-1)L+1.
 
@@ -103,7 +132,7 @@ def resample(x, factor, method, phase=0):
         if method not in {"expand", "linear", "zoh", "sinc"}:
             raise ValueError("Método de remuestreo desconocido.")
         count = (x.values.size - 1) * factor + 1
-        ensure_working_set(count, live_arrays=30 if method == "sinc" else 8)
+        ensure_working_set(count, live_arrays={"sinc": 30, "linear": 14}.get(method, 8))
         origin = int(x.origin) * factor
         limit = np.iinfo(np.int64)
         if origin < limit.min or origin + count - 1 > limit.max:
@@ -112,22 +141,21 @@ def resample(x, factor, method, phase=0):
             values = np.zeros(count, dtype=complex)
             values[::factor] = x.values
             if method == "sinc" and count > 1 and factor > 1:
-                from .spectral_scaling import bounded, restore_scale
                 radius = count - 1
                 lag = np.arange(-radius, radius + 1, dtype=np.int64)
                 kernel = np.sinc(lag / factor)
                 kernel[(lag % factor == 0) & (lag != 0)] = 0
-                scaled, exponent = bounded(values)
-                interpolated = fftconvolve(scaled, kernel, mode="full")[radius:radius + count]
-                values = restore_scale(interpolated, exponent)
+
+                def interpolate(component):
+                    return fftconvolve(component, kernel, mode="full")[radius:radius + count]
+
+                values = _filter_real_components(values, count, interpolate)
                 values[::factor] = x.values
         elif method == "zoh":
             values = x.values[np.arange(count, dtype=np.int64) // factor]
         else:
-            positions = np.arange(count, dtype=np.int64)
-            left = positions // factor
-            weight = (positions % factor) / factor
-            values = (1-weight)*x.values[left] + weight*x.values[np.minimum(left+1, x.values.size-1)]
+            from .interpolation_kernels import linear_grid
+            values = linear_grid(x.values, factor)
         if rate is not None:
             metadata["sample_rate_hz"] = positive_finite(float(rate)*factor, "Fs de salida")
         metadata["support"] = "Finite input, zero outside; output ends at last original sample"
@@ -334,14 +362,31 @@ def fixed_point(value, integer_bits, fractional_bits, method="round"):
             "saturation_error_exact": str(source-clipped/scale),
             "conversion_error_exact": str(clipped/scale-represented), "rounding": method}
 
+def resampling_fir(taps, factor, beta):
+    """Unit-DC Kaiser low-pass shared by centered and causal conversion."""
+    from scipy.signal import firwin
+
+    cutoff = 1 / factor
+    with np.errstate(over='ignore', under='ignore', invalid='ignore'):
+        coefficients = firwin(taps, cutoff, window=('kaiser', beta))
+    if np.isfinite(coefficients).all():
+        return coefficients
+    # Keep the usual coefficients (and persisted plan digests) when SciPy's
+    # window is in range. At large beta use the generator's scaled Bessel form.
+    from .window_signals import window_samples
+    window = window_samples('kaiser', taps, beta=beta)
+    offsets = np.arange(taps) - (taps - 1) // 2
+    coefficients = window * np.sinc(offsets * cutoff)
+    return coefficients / np.sum(coefficients)
+
+
 def resample_rational(x, up, down, *, rate=None, start=None, half_width=10, beta=5.0, boundary='zero', override_clock=False, return_filter=False):
     """Conversión L/M con FIR polifásico simétrico, alineado al primer instante.
 
     Fuente: scipy.signal.resample_poly. La extensión fuera del registro es
     explícita; la compensación de retardo corresponde a procesamiento offline.
     """
-    from scipy.signal import resample_poly, firwin
-    from .jobs import checkpoint
+    from scipy.signal import resample_poly
     _discrete(x)
     up=positive_integer(up,'L');down=positive_integer(down,'M');half_width=positive_integer(half_width,'Semilongitud por fase')
     divisor=math.gcd(up,down);up//=divisor;down//=divisor
@@ -377,11 +422,13 @@ def resample_rational(x, up, down, *, rate=None, start=None, half_width=10, beta
     checkpoint()
     if up==down:values=x.values.copy();kernel=np.ones(1)
     else:
-        from .spectral_scaling import bounded, restore_scale
-        kernel=firwin(taps,1/max(up,down),window=('kaiser',beta))
-        normalized, exponent = bounded(x.values)
-        filtered = resample_poly(normalized,up,down,window=kernel,padtype='constant' if boundary=='zero' else 'line')
-        values = restore_scale(filtered, exponent)
+        kernel = resampling_fir(taps, max(up, down), beta)
+        padding = 'constant' if boundary == 'zero' else 'line'
+
+        def interpolate(component):
+            return resample_poly(component, up, down, window=kernel, padtype=padding)
+
+        values = _filter_real_components(x.values, count, interpolate)
     checkpoint()
     metadata=dict(operation='resample_rational',up=up,down=down,input_rate_hz=rate,sample_rate_hz=output_rate,
         input_origin=int(x.origin),input_length=int(x.values.size),antialias_filter=up!=down,filter_taps=taps,kaiser_beta=beta,

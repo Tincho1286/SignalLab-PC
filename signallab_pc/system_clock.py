@@ -29,6 +29,13 @@ def validate_time_step(start,step,count):
         raise ValueError('El reloj de salida excede la resolución o el rango numérico.') from exc
 
 
+def reconstruction_hold_end(origin, step, last, factor):
+    """The last retained sample extends to the next representable hold edge."""
+    lower = origin + step * last
+    upper = origin + step * (last + factor)
+    return max(upper, math.nextafter(lower, math.inf))
+
+
 def common_period(*systems):
     periods=[system.sample_period_s for system in systems if system.sample_period_s is not None]
     if not periods:return None
