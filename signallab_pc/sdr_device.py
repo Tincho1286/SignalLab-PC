@@ -1,6 +1,6 @@
 """Device capabilities, admitted settings and lifecycle shared by SDR adapters."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, fields
 from typing import Protocol, runtime_checkable
 
 from .experimental_signal import MAX_BLOCK_SAMPLES, SampleBlock, _finite, _text
@@ -118,6 +118,12 @@ class SdrTelemetry:
     overflows: int = 0
     reconnects: int = 0
     transmitted_samples: int = 0
+
+    def since(self, previous):
+        """Report one acquisition using cumulative device counters."""
+        counters = {field.name: getattr(self, field.name)-getattr(previous, field.name)
+                    for field in fields(self) if field.name != 'state'}
+        return SdrTelemetry(state=self.state, **counters)
 
 
 def admit_configuration(request, capabilities, *, allow_unknown_center=False):

@@ -164,16 +164,20 @@ class VirtualSdr:
         dropped = next(self._iterator, None)
         if dropped is None:
             return 0
-        if kind == 'overflow':
-            self._telemetry = replace(self.telemetry, overflows=self.telemetry.overflows+1,
-                                      unknown_loss_events=self.telemetry.unknown_loss_events+1)
+        counters = self.telemetry
+        before = dropped.lost_before
+        overflow = kind == 'overflow'
+        lost = (before or 0) + (0 if overflow else len(dropped.values))
+        self._telemetry = replace(counters, overflows=counters.overflows+int(overflow),
+                                  known_lost_samples=counters.known_lost_samples+lost,
+                                  unknown_loss_events=counters.unknown_loss_events+int(overflow)+int(before is None))
+        if overflow or before is None:
             self._observed = True
             self._restart = True
             if self._next_index is None:
                 self._next_index = dropped.first_index
             return None
-        lost = len(dropped.values)
-        self._telemetry = replace(self.telemetry, known_lost_samples=self.telemetry.known_lost_samples+lost)
+        self._restart |= dropped.discontinuity == 'restart'
         return lost
 
     def _make_context(self, raw, index):
@@ -212,18 +216,19 @@ class VirtualSdr:
         raw, lost = self._pending
         skipped = (lost or 0) + (raw.lost_before or 0)
         self._pace(skipped, timeout_ms, ctx)
+        gap = None if lost is None or raw.lost_before is None else skipped
         if self._observed:
             # Unknown loss starts an observed index grid. A later known drop
             # retains its explicit count in that grid.
-            index = self._next_index + (lost or 0)
+            index = self._next_index + (gap or 0)
         else:
             index = raw.first_index
         initial = self._context is None
         context_changed = not initial and self._base_context != raw.context
-        if initial or self._restart or context_changed:
+        restart = self._restart or context_changed or raw.discontinuity == 'restart'
+        if initial or restart:
             self._make_context(raw, index)
-        kind = 'restart' if self._restart or context_changed else 'gap' if lost else raw.discontinuity
-        gap = None if lost is None or raw.lost_before is None else skipped
+        kind = 'restart' if restart else 'gap' if gap else raw.discontinuity
         settings = self.configuration.effective
         gain = 10**(settings.gain_db/20)
         values = raw.values if gain == 1. else raw.values*gain

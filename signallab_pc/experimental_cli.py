@@ -237,7 +237,8 @@ def _capture(args, execution):
         session.save(args.output, project, session.empty_workspace(), checkpoint=execution.checkpoint)
     return {'result_ids': keys, 'reference': result.reference, 'source_reference':result.source_reference,
             'source_reference_id':source_id,'configuration': asdict(result.configuration),
-            'telemetry': asdict(result.telemetry), 'capture': asdict(result.continuity), 'finish': result.finish_reason}
+            'telemetry': asdict(result.telemetry), 'capture': asdict(result.continuity),
+            'queue': asdict(result.queue), 'rx_refill': result.rx_refill, 'finish': result.finish_reason}
 
 
 def _capture_instrument(args, execution):

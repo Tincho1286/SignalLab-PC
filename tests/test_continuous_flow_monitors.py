@@ -2,6 +2,7 @@
 
 from itertools import islice
 from unittest import TestCase
+from unittest.mock import patch
 
 import numpy as np
 
@@ -65,16 +66,37 @@ class ContinuousMonitorTests(TestCase):
         self.assertEqual([name for name,_,_ in plan.stages], ['gain'])
         mailboxes = {name:DisplayMailbox() for name in definition.outputs}
         request = SdrConfiguration(None,48_000.,buffer_samples=256)
-        result = acquire(VirtualSdr(plan.generator),request,AcquisitionOptions(samples=1024),monitor=True,
-                         display=DisplayOptions(StreamingSpectrumPlan(256,0,256),processor=plan),
-                         monitor_mailboxes=mailboxes)
+        display = DisplayOptions(StreamingSpectrumPlan(256,0,256),processor=plan)
+        options = AcquisitionOptions(samples=1024, maximum_wall_s=None)
+        device = VirtualSdr(plan.generator)
+        with patch('signallab_pc.sdr_acquisition.monotonic', return_value=0.):
+            result = acquire(device,request,options,monitor=True,
+                             display=display,monitor_mailboxes=mailboxes)
         self.assertFalse(result.records)
+        self.assertEqual(result.telemetry.known_lost_samples, 0)
+        self.assertEqual(result.queue.rejected_samples, 0)
+        self.assertEqual(result.continuity.received_samples, 1024)
+        self.assertEqual(result.display_replacements, 3)
+        self.assertEqual(dict(result.monitor_replacements), dict.fromkeys(definition.outputs,1))
         raw, spectrum, iq = (mailboxes[name].take() for name in definition.outputs)
         self.assertEqual(raw.block_index, iq.block_index)
         np.testing.assert_allclose(iq.values, .25*raw.values)
         self.assertEqual(spectrum.frequencies_hz[np.argmax(abs(spectrum.fft))], 3000.)
         self.assertTrue(all(frame.context.clock.sample_rate_hz == 48_000. for frame in (raw,spectrum,iq)))
         self.assertFalse(project.headers())
+        duplicate = dict.fromkeys(definition.outputs, mailboxes['clock'])
+        with self.assertRaisesRegex(ValueError,'buzones de cuadros independientes'):
+            acquire(VirtualSdr(plan.generator),request,options,monitor=True,
+                    display=display,monitor_mailboxes=duplicate)
+        for name, box in mailboxes.items():
+            box.publish(raw)
+            box.publish(raw)
+        with patch('signallab_pc.sdr_acquisition.monotonic', return_value=0.):
+            repeated = acquire(device,request,options,monitor=True,
+                               display=display,monitor_mailboxes=mailboxes)
+        self.assertEqual(repeated.monitor_replacements, result.monitor_replacements)
+        self.assertEqual(repeated.telemetry.samples, 1024)
+        self.assertEqual(device.telemetry.samples, 2048)
 
     def test_fft_can_feed_frequency_monitor_but_not_a_temporal_monitor(self):
         project = Project()

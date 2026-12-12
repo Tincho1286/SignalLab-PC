@@ -803,8 +803,9 @@ class SdrPanel(QWidget):
             rate = f' · {self._display_rate/1e6:.2f} MS/s' if self._display_rate is not None else ''
             if refresh_status:
                 self.status.setText(f'RX activo{rate} · {telemetry.samples:,} recibidas · {continuity.received_samples:,} procesadas · '
-                                    f'{queue.rejected_samples:,} omitidas en vivo · '
-                                    f'{continuity.unknown_loss_events} interrupciones sin conteo · {continuity.restarts} reinicios')
+                                    f'{telemetry.known_lost_samples:,} perdidas en recepción · '
+                                    f'{queue.rejected_samples:,} descartadas por la cola · '
+                                    f'{telemetry.unknown_loss_events} eventos RX sin conteo · {continuity.restarts} reinicios')
         if self._job is not None and self._job not in self.window._workers:
             self.timer.stop()
             cancelled = self._cancelling_rx
@@ -847,22 +848,24 @@ class SdrPanel(QWidget):
                 ('Tasa efectiva (muestras/s)', timing.sample_rate_hz), ('Centro efectivo (Hz)', timing.center_hz if timing.center_hz is not None else 'No declarado en el archivo'),
                 ('Filtro RF solicitado (Hz)', result.configuration.requested.bandwidth_hz or 'Automático'),
                 ('Filtro RF efectivo (Hz)', timing.bandwidth_hz or 'Sin lectura del equipo'),
-                ('Pérdidas conocidas', result.continuity.known_lost_samples),
-                ('Eventos de pérdida sin conteo', result.continuity.unknown_loss_events),
-                ('Desbordamientos del dispositivo', result.telemetry.overflows),
+                ('Pérdidas conocidas informadas por la fuente RX', result.telemetry.known_lost_samples),
+                ('Eventos de pérdida RX sin conteo', result.telemetry.unknown_loss_events),
+                ('Desbordamientos informados por el controlador', result.telemetry.overflows),
+                ('Lecturas vencidas del controlador', result.telemetry.timeouts),
                 ('Reconexiones recuperadas',result.recoveries),('Reinicios de segmento',result.continuity.restarts),
-                ('Cuadros visuales reemplazados', result.display_replacements),
-                ('Pico de búfer (bytes)', result.queue.peak_bytes), ('Tiempo de recepción (s)', result.elapsed_s)]
+                ('Muestras descartadas por la cola de análisis', result.queue.rejected_samples),
+                ('Cuadros sustituidos antes de dibujarse', result.display_replacements),
+                ('Pico de la cola (bytes)', result.queue.peak_bytes), ('Tiempo de recepción (s)', result.elapsed_s)]
         if monitoring:
-            rows.extend([('Muestras omitidas por saturación del visor', result.queue.rejected_samples),
-                         ('Grabación', 'Sin guardar')])
+            rows.append(('Grabación', 'Sin guardar'))
         if result.input_encoding:
             rows.append(('Canal RX efectivo (índice)',timing.channel))
             rows.append(('Formato I/Q de recepción',result.input_encoding))
             rows.append(('Antena / puerto RF efectivo',timing.antenna or 'Sin lectura del equipo'))
             rows.append(('Ganancia', 'Automática (AGC)' if timing.agc else f'{timing.gain_db:g} dB' if timing.gain_db is not None else 'Sin lectura del equipo'))
-        if (refill := result.rx_refill) is not None and refill['reading_ns']:
-            rows.append(('Lectura de libiio en el último tramo (MB/s)', f"{1000*refill['bytes']/refill['reading_ns']:.2f}"))
+        if (refill := result.rx_refill) is not None:
+            if refill['reading_ns']:
+                rows.append(('Lectura de libiio en el último tramo (MB/s)', f"{1000*refill['bytes']/refill['reading_ns']:.2f}"))
             rows.append(('Tiempo de espera por espacio en el anillo (s)', f"{refill['waiting_ns']/1e9:.3f}"))
         if timing.agc_mode:
             rows.append(('Modo AGC efectivo',timing.agc_mode))
@@ -887,6 +890,8 @@ class SdrPanel(QWidget):
                 ('occupied_bandwidth_99_hz', 'Ancho ocupado al 99 % (Hz)'),
                 ('average_windows', 'Ventanas promediadas'), ('samples','Muestras medidas'), ('energy','Energía acumulada'), ('power','Potencia media'), ('rms','Valor RMS')) if values.get(key) is not None]
         sections = [Section('Configuración y recepción', rows=rows)]
+        if result.monitor_replacements:
+            sections.append(Section('Cuadros sustituidos por visor', rows=list(result.monitor_replacements)))
         if details:
             paragraphs = (['La PSD y el waterfall usan ventanas tomadas a intervalos del flujo.']
                           if values.get('sampled_spectrum') else [])

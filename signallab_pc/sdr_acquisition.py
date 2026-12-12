@@ -19,7 +19,7 @@ from .experimental_stream_analysis import StreamingSpectrumPlan, process_spectru
 from .iq_encoding import IQEncoding
 from .model import Signal
 from .resources import ResourceLimitError
-from .sdr_device import SdrError, check_timeout
+from .sdr_device import SdrError, SdrTelemetry, check_timeout
 from .sigmf_metadata import MAX_SEGMENTS
 from .sigmf_storage import DEFAULT_MAX_BYTES, SigmfWriter
 
@@ -179,6 +179,12 @@ class DisplayMailbox:
         self._pending = None
         self._replaced = 0
         self._status = None
+
+    def begin_acquisition(self):
+        with self._lock:
+            self._pending = None
+            self._replaced = 0
+            self._status = None
 
     def publish(self, frame):
         with self._lock:
@@ -497,6 +503,10 @@ class _MonitorGroup:
         self.retained_bytes = 0
         if set(mailboxes) != {monitor.name for monitor in self.flow.monitors}:
             raise ValueError('Cada visor del flujo requiere su propio buzón de cuadros.')
+        if (any(not isinstance(box, DisplayMailbox) for box in mailboxes.values())
+                or len({id(box) for box in mailboxes.values()}) != len(mailboxes)):
+            raise ValueError('Los visores del flujo requieren buzones de cuadros independientes.')
+        self.mailboxes = {monitor.name:mailboxes[monitor.name] for monitor in self.flow.monitors}
         for monitor in self.flow.monitors:
             spectrum = monitor.spectrum or options.spectrum
             rows = min(options.waterfall_rows, MAX_WATERFALL_CELLS//spectrum.nfft) if monitor.view == 'waterfall' else 1
@@ -520,6 +530,9 @@ class _MonitorGroup:
         for _, analyzer in self.displays:
             analyzer.publish(final=final)
 
+    def replacements(self):
+        return tuple((name, box.replaced) for name, box in self.mailboxes.items())
+
 
 @dataclass(frozen=True, slots=True)
 class AcquisitionResult:
@@ -537,6 +550,7 @@ class AcquisitionResult:
     input_encoding: str | None = None
     recoveries: int = 0
     rx_refill: dict | None = None
+    monitor_replacements: tuple[tuple[str, int], ...] = ()
 
 
 def _run_receiver(device, request, options, queue, stop, ctx, outcome, memory_limit, overflow_policy, monitor=False):
@@ -634,7 +648,7 @@ def _run_receiver(device, request, options, queue, stop, ctx, outcome, memory_li
             original_context=block.context
             if context_override is not None:
                 original,mapped=context_override
-                if original_context==original and block.discontinuity=='continuous':
+                if original_context==original and block.discontinuity!='restart':
                     block=replace(block,context=mapped)
                 else:context_override=None
             size = len(block.values)
@@ -748,6 +762,12 @@ def acquire(device, request, options: AcquisitionOptions, *, path=None, encoding
                     name='SignalLab SDR RX', daemon=True)
     reserved = options.queue_bytes + retained
     with ctx.reserve(reserved), sink as writer, ExitStack() as memory:
+        previous = device.telemetry
+        baseline = None if previous == SdrTelemetry(state=previous.state) else previous
+        box.begin_acquisition()
+        if isinstance(analyzer, _MonitorGroup):
+            for monitor_box in analyzer.mailboxes.values():
+                monitor_box.begin_acquisition()
         capture = None
         worker.start()
         segments = []
@@ -755,7 +775,9 @@ def acquire(device, request, options: AcquisitionOptions, *, path=None, encoding
         try:
             for block in _receive(queue, stop, options, ctx):
                 tracker.accept(block)
-                box.update_status(device.telemetry, tracker.progress, queue.progress)
+                telemetry = device.telemetry
+                box.update_status(telemetry if baseline is None else telemetry.since(baseline),
+                                  tracker.progress, queue.progress)
                 if writer is not None:
                     writer.write(block)
                 elif not monitor:
@@ -804,6 +826,11 @@ def acquire(device, request, options: AcquisitionOptions, *, path=None, encoding
     from .sigmf_storage import SigmfRecording
     source=getattr(device,'source',None)
     source_reference=source.reference() if isinstance(source,SigmfRecording) else None
-    return AcquisitionResult(outcome['configuration'], outcome['telemetry'], tracker.progress, queue.progress,
-                             finish, target, outcome['elapsed_s'], box.replaced, tuple(records), reference,source_reference,
-                             outcome.get('input_encoding'),outcome.get('recoveries',0),outcome.get('rx_refill'))
+    monitor_replacements = analyzer.replacements() if isinstance(analyzer, _MonitorGroup) else ()
+    replacements = sum(count for _, count in monitor_replacements) if monitor_replacements else box.replaced
+    telemetry = outcome['telemetry']
+    return AcquisitionResult(outcome['configuration'], telemetry if baseline is None else telemetry.since(baseline),
+                             tracker.progress, queue.progress,
+                             finish, target, outcome['elapsed_s'], replacements, tuple(records), reference,source_reference,
+                             outcome.get('input_encoding'),outcome.get('recoveries',0),outcome.get('rx_refill'),
+                             monitor_replacements)

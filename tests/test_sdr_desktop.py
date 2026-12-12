@@ -285,6 +285,10 @@ class SdrDesktopTests(DesktopSessionFixture):
         self.assertTrue(self.host.calculation_status.isHidden())
         self.assertIn('Muestras procesadas', panel.report.toPlainText())
         self.assertIn('Sin guardar', panel.report.toPlainText())
+        report = panel.report.toPlainText()
+        for text in ('Pérdidas conocidas informadas por la fuente RX', 'Lecturas vencidas del controlador',
+                     'Muestras descartadas por la cola de análisis', 'Cuadros sustituidos antes de dibujarse'):
+            self.assertIn(text, report)
 
     def test_workflow_builder_receives_a_converted_signal_in_its_live_dialog(self):
         from PySide6.QtCore import QTimer

@@ -22,7 +22,7 @@ from signallab_pc.resources import ResourceLimitError
 from signallab_pc.sdr_acquisition import AcquisitionOptions, DisplayMailbox, DisplayOptions, acquire, virtual_tone_source
 from signallab_pc.sdr_device import ConfiguredSdr, DeviceDescriptor, SdrConfiguration, SdrError, SdrTelemetry
 from signallab_pc.sdr_virtual import VirtualFault, VirtualSdr
-from signallab_pc.sigmf_storage import open_sigmf
+from signallab_pc.sigmf_storage import SigmfWriter, open_sigmf
 
 
 class ScriptedReceiver:
@@ -65,6 +65,11 @@ class ScriptedReceiver:
             self.elapsed += 2.25
         if isinstance(value, Exception):
             raise value
+        if value is not None:
+            counters = self.telemetry
+            self.telemetry = replace(counters, samples=counters.samples+len(value.values),
+                                     known_lost_samples=counters.known_lost_samples+(value.lost_before or 0),
+                                     unknown_loss_events=counters.unknown_loss_events+int(value.lost_before is None))
         return value
 
 
@@ -81,6 +86,7 @@ class AcquisitionTests(unittest.TestCase):
                                      SdrError('clock_changed','Dashboard changed decimation'),
                                      SampleBlock(np.ones(8), 6, reduced),
                                      SampleBlock(np.ones(8), 14, reduced),
+                                     SampleBlock(np.ones(8), 24, reduced, 'gap', 2),
                                      SampleBlock(np.ones(4), 6, new_segment, 'restart', None), None),
                                     open_results=(None, SdrError('disconnected','USB todavía desconectado'), None),
                                     rates=(8192.,2048.))
@@ -90,7 +96,10 @@ class AcquisitionTests(unittest.TestCase):
         self.assertEqual((receiver.opens, receiver.starts), (3, 2))
         self.assertEqual(receiver.configured_rates,[8192.,2048.])
         self.assertEqual(result.recoveries,1)
-        self.assertEqual(result.continuity.received_samples,28)
+        self.assertEqual(result.continuity.received_samples,36)
+        self.assertEqual(result.continuity.known_lost_samples,2)
+        self.assertEqual(result.telemetry.known_lost_samples,2)
+        self.assertEqual(result.telemetry.unknown_loss_events,1)
         self.assertEqual(result.continuity.unknown_loss_events,2)
         self.assertEqual(result.continuity.restarts,2)
         self.assertEqual(blocks[1].discontinuity,'restart')
@@ -100,7 +109,8 @@ class AcquisitionTests(unittest.TestCase):
         self.assertEqual(blocks[1].context.clock.anchor_index,6)
         self.assertEqual(blocks[1].context.clock.anchor_time_s,.5+6/2048)
         self.assertEqual(blocks[2].context,blocks[1].context)
-        self.assertEqual(blocks[3].context,new_segment)
+        self.assertEqual((blocks[3].context, blocks[3].lost_before), (blocks[1].context, 2))
+        self.assertEqual(blocks[4].context,new_segment)
         self.assertEqual(result.configuration.effective.sample_rate_hz,2048.)
 
     def test_recovery_retries_transient_open_failures_but_stops_at_configuration_errors(self):
@@ -241,13 +251,15 @@ class AcquisitionTests(unittest.TestCase):
                     processing_second.set()
 
         settings = AcquisitionOptions(samples=512,maximum_wall_s=None,queue_blocks=1)
-        outcome = acquire(Receiver(self.plan),self.config,settings,monitor=True,mailbox=SlowMailbox())
+        source = Receiver(self.plan, faults=[VirtualFault(4, 'drop')])
+        outcome = acquire(source,self.config,settings,monitor=True,mailbox=SlowMailbox())
         self.assertEqual(outcome.telemetry.samples,512)
+        self.assertEqual(outcome.telemetry.known_lost_samples,128)
         self.assertEqual(outcome.queue.rejected_samples,128)
         self.assertEqual(outcome.continuity.received_samples,384)
-        self.assertEqual(outcome.continuity.known_lost_samples,128)
+        self.assertEqual(outcome.continuity.known_lost_samples,256)
         self.assertEqual(outcome.continuity.restarts,1)
-        self.assertEqual([item.next_index for item in checkpoints],[112,240,496])
+        self.assertEqual([item.next_index for item in checkpoints],[112,240,624])
 
     def test_snapshot_monitor_keeps_iq_bandwidth_and_skips_irrelevant_fft_work(self):
         from signallab_pc.sdr_acquisition import _LiveAnalyzer
@@ -427,6 +439,34 @@ class AcquisitionTests(unittest.TestCase):
             for original, recovered in zip(data.records, replay.records):
                 np.testing.assert_array_equal(original.values, recovered.values)
                 self.assertEqual(original.origin, recovered.origin)
+
+    def test_virtual_replay_preserves_recorded_gaps_when_injecting_new_loss(self):
+        context = ExperimentalContext(ExperimentalClock(8192.), center_hz=433e6)
+        config = replace(self.config, buffer_samples=2)
+        settings = AcquisitionOptions(samples=10)
+        with TemporaryDirectory() as folder:
+            path = Path(folder)/'recorded-gap.sigmf'
+            with SigmfWriter(path, IQEncoding('cf64_le')) as writer:
+                for start, value, gap in ((0,1,0), (2,3,0), (4,5,0), (9,7,3), (11,9,0)):
+                    writer.write(SampleBlock([value,value+1], start, context,
+                                             'gap' if gap else 'continuous', gap))
+                writer.finish()
+            recording = open_sigmf(path)
+            overflow = acquire(VirtualSdr(recording, faults=[VirtualFault(2,'overflow')]), config, settings)
+            dropped = acquire(VirtualSdr(recording, faults=[VirtualFault(4,'drop')]), config, settings)
+
+        self.assertEqual([signal.origin for signal in overflow.records], [0,2,7])
+        self.assertEqual([signal.metadata['lost_before'] for signal in overflow.records], [0,None,3])
+        self.assertEqual(overflow.telemetry.known_lost_samples, 3)
+        self.assertEqual((overflow.telemetry.overflows, overflow.telemetry.unknown_loss_events), (1,1))
+        np.testing.assert_array_equal(np.concatenate([signal.values for signal in overflow.records]),
+                                      [1,2,5,6,7,8,9,10])
+        self.assertEqual([signal.origin for signal in dropped.records], [0,11])
+        self.assertEqual([signal.metadata['lost_before'] for signal in dropped.records], [0,5])
+        self.assertEqual(dropped.telemetry.known_lost_samples, 5)
+        self.assertEqual(dropped.queue.rejected_samples, 0)
+        np.testing.assert_array_equal(np.concatenate([signal.values for signal in dropped.records]),
+                                      [1,2,3,4,5,6,9,10])
 
     def test_stop_saves_an_explicit_partial_capture_and_errors_keep_previous_file(self):
         import threading
