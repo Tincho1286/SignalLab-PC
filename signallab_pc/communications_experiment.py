@@ -13,7 +13,7 @@ from .communications_data import MAX_SEED, BitSequence, ConstellationSpec, Symbo
 from .communications_metrics import QualityMetrics, QualitySpec, TheoreticalError, measure_quality, theoretical_error
 from .communications_modulation import decide_symbols, generate_bits, group_bits, modulate, ungroup_symbols
 from .communications_fading import FadingSpec
-from .communications_impairments import TimingOffset
+from .communications_impairments import TimingOffset, timing_output_rate
 from .communications_pipeline import ChannelPipelineResult, ChannelPipelineSpec, encode_pipeline_spec, run_channel_pipeline
 from .communications_pulses import Pulse, PulseSpec, apply_pulse, design_pulse, upsample_symbols
 from .communications_receiver import ReceiveResult, Synchronization, SynchronizationSpec, recover_symbols
@@ -178,6 +178,56 @@ def experiment_signal_sizes(spec: ExperimentSpec, *, calibrated=False):
     if spec.eb_n0_db is not None or calibrated:
         sizes['awgn']=arrivals
     return sizes
+
+
+def experiment_signal_clocks(spec: ExperimentSpec, sizes):
+    """Plan only the coordinates implied by the frame and channel settings."""
+    stride = spec.pulse.samples_per_symbol
+    symbol_rate = spec.symbol_rate_hz
+    transmitted_rate = symbol_rate * stride
+    received_rate = transmitted_rate
+    stages = spec.channel_pipeline.stages if spec.channel_pipeline is not None else ()
+    for stage in stages:
+        if isinstance(stage.operation, TimingOffset) and stage.operation.sfo_ppm:
+            received_rate = timing_output_rate(received_rate, stage.operation.sfo_ppm)
+    matched_clock = math.isclose(received_rate, transmitted_rate, rel_tol=1e-12)
+    rates = {
+        'symbols': symbol_rate, 'pilot': symbol_rate, 'observed': symbol_rate,
+        'upsampled': transmitted_rate, 'tx': transmitted_rate,
+        'channel_output': received_rate, 'awgn': received_rate,
+        'matched': transmitted_rate if matched_clock else received_rate,
+    }
+    clocks = {role: {'sample_rate_hz': rates[role], 'time_start_s': 0.} for role in sizes}
+    if not matched_clock:
+        # The receiver rejects a clock mismatch before it produces any symbols.
+        clocks.pop('observed', None)
+        return clocks
+    last = sizes['matched'] - 1 - (sizes['observed'] - 1) * stride
+    sync = spec.synchronization
+    if sync.mode == 'estimated':
+        offset = None
+        if sync.search_first > last:
+            clocks.pop('observed')
+            return clocks
+    elif sync.mode == 'assisted':
+        offset = sync.sample_offset
+    elif any(isinstance(stage.operation, (MultipathSpec, FadingSpec)) for stage in stages):
+        # The receiver needs the first effective path, after combining taps.
+        offset = None
+    else:
+        delay = math.fsum(stage.operation.delay_samples for stage in stages
+                          if isinstance(stage.operation, TimingOffset))
+        if not delay.is_integer():
+            clocks.pop('observed')
+            return clocks
+        offset = spec.pulse.tap_count - 1 + int(delay)
+    if offset is None:
+        clocks['observed'].pop('time_start_s')
+    elif not 0 <= offset <= last:
+        clocks.pop('observed')
+    else:
+        clocks['observed']['time_start_s'] = offset / transmitted_rate
+    return clocks
 
 
 def _working_set(spec, pilot_count):

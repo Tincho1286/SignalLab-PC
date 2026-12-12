@@ -320,9 +320,7 @@ def estimate_psd(request: PSDRequest, execution: ExecutionContext | None = None)
     ctx = execution or ExecutionContext()
     ctx.checkpoint(0)
     source = request.signal
-    rate = request.rate if request.rate is not None else source.metadata.get('sample_rate_hz')
-    if rate is None:
-        raise ValueError('Indicá Fs para estimar la densidad espectral.')
+    rate = fourier.psd_sample_rate(request.rate, source.metadata.get('sample_rate_hz'))
     if request.sidedness not in {'two-sided', 'one-sided'}:
         raise ValueError('Elegí una PSD unilateral o bilateral.')
     if request.sidedness == 'one-sided' and (request.method == 'legacy' or np.any(source.values.imag)):

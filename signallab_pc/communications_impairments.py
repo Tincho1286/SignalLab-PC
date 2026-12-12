@@ -50,6 +50,14 @@ class TimingOffset:
         object.__setattr__(self, 'sfo_ppm', ppm)
 
 
+def timing_output_rate(rate, sfo_ppm):
+    rate = real(rate, 'La frecuencia de muestreo Fs', positive=True)
+    output = rate * (1 + sfo_ppm / 1_000_000)
+    if sfo_ppm and output == rate:
+        raise ValueError('El error en ppm no se distingue a la tasa de muestreo registrada.')
+    return real(output, 'La frecuencia de muestreo de salida', positive=True)
+
+
 def _integer_offset(source, delay):
     size = source.size
     values = np.zeros_like(source)
@@ -110,9 +118,7 @@ def apply_timing_offset(signal: Signal, spec: TimingOffset,
         clock = channel_clock(signal, 0, size)
         if spec.sfo_ppm:
             rate = real(clock.get('sample_rate_hz'), 'La frecuencia de muestreo Fs', positive=True)
-            output_rate = rate * ratio
-            if output_rate == rate:
-                raise ValueError('El error en ppm no se distingue a la tasa de muestreo registrada.')
+            output_rate = timing_output_rate(rate, spec.sfo_ppm)
             validate_clock_resolution(clock.get('time_start_s', 0.0), output_rate, size)
             clock['sample_rate_hz'] = output_rate
             old_sps = metadata.pop('samples_per_symbol', None)

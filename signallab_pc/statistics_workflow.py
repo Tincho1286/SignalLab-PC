@@ -166,6 +166,11 @@ def plan_step(operation, options, inputs):
     segment=count if options['method']=='periodogram' else options['segment']
     if segment>count:
         raise ValueError('El segmento de PSD debe caber en el registro.')
+    clock = inputs[0].get('physical_clock')
+    recorded = inputs[0].get('sample_rate_hz', (clock or {}).get('sample_rate_hz'))
+    if clock is not None or recorded is not None or options['rate'] is not None:
+        from .fourier import psd_sample_rate
+        psd_sample_rate(options['rate'], recorded)
     unit=inputs[0]['comparison_traits'][0]
     side='two-sided' if options['sidedness']=='two-sided' else 'one-sided'
     bins=segment if side=='two-sided' else segment//2+1

@@ -28,6 +28,16 @@ La validación previa de Flujos comprueba las frecuencias y las referencias inte
 
 La interpolación cartesiana conserva los extremos y los valores finitos cuando una pendiente intermedia desborda. Las pruebas cubren un punto medio con extremos de signos opuestos y un caso donde el peso redondeado a cero todavía produce un valor representable. Se conserva el cálculo directo habitual en rangos ordinarios. En Windows, la mediana de 11 repeticiones sobre una red de dos puertos con 32.768 frecuencias pasó de 13,16 a 14,40 ms. Con ocho puertos y 4.096 frecuencias pasó de 20,20 a 22,51 ms. En ambos perfiles se obtuvo la misma matriz que en `e1dca5b`.
 
+## De un enlace simulado a comparación I/Q y densidad espectral
+
+Flujos conserva la tasa, el origen temporal y la representación I/Q de las señales producidas por un enlace dentro de la misma ejecución. La validación previa usa esos datos para comparar dos registros y para rechazar una Fs de PSD incompatible con la señal antes de modificar el proyecto. Cuando el receptor debe estimar el arribo, la hora de la primera decisión queda pendiente del cálculo. Un error de reloj que impide decodificar sigue permitiendo estudiar las formas de onda disponibles.
+
+La prueba usa una señal BPSK de 32 símbolos a 2.000 símbolos/s y cuatro muestras por símbolo. Se alinea una copia invertida en fase y se verifica que el residuo sea menor que 2×10⁻¹⁴. La integral de la PSD es 0,25, la potencia que se obtiene directamente de la amplitud de las muestras. Se comprueban la unidad, el reloj de 8.000 muestras/s y el vínculo de origen. El proyecto se guarda, se vuelve a abrir y repite la PSD con los mismos valores. Un segundo recorrido distingue un retardo entero de una muestra de un cambio de reloj del 1 %. El primero desplaza el arribo. El segundo deja disponible la PSD de la señal del filtro adaptado a 8.080 muestras/s aunque el receptor no pueda decidir los símbolos.
+
+Welch y Bartlett acumulan las potencias en una escala binaria por frecuencia y aplican el promedio antes de convertir el resultado al rango de float64. Para dos bloques de dos muestras, `[10^154, 10^154]` y `[0, 0]`, el primer bloque aporta 2×10³⁰⁸ en continua y la PSD promedio es 10³⁰⁸ a Fs = 1 Hz con ventana rectangular. El cálculo informa un desbordamiento si la PSD promedio tampoco es representable.
+
+En Windows, con 11 repeticiones de Welch sobre I/Q sintético a 48 kHz, segmentos de 1.024 muestras y 50 % de solapamiento, la mediana pasó de 15,33 a 20,65 ms para 65.536 muestras y de 61,10 a 82,31 ms para 262.144 muestras. Los valores coincidieron con los de `36b4dcc` dentro de una tolerancia relativa de 10⁻¹³ en ambos perfiles.
+
 ## Reproducción local
 
 ```powershell
@@ -37,6 +47,7 @@ $env:OPENBLAS_NUM_THREADS='1'
 $env:OMP_NUM_THREADS='1'
 python -B -X utf8 -m unittest test_cas_worksheet test_workbench_cas_controls test_workbench_transform_reuse test_workbench_variant_inputs test_workbench_transfer test_project_workflows
 python -B -X utf8 -m unittest test_rf_network test_rf_application test_touchstone_rf_storage test_project_link_workflow test_rf_workbench
+python -B -X utf8 -m unittest test_project_link_workflow test_project_statistics_workflow test_communications_experiment test_communications_storage test_communications_channel_link test_communications_pipeline test_communications_impairments test_math_dsp_application test_math_sampling_fourier test_experimental_comparison
 ```
 
-En Windows pasaron 107 pruebas del conjunto de CAS y procesamiento de señales y 56 del conjunto de RF. Para cerrar WP06, quedan por revisar otros recorridos de RF, comunicaciones, estadística e instrumentación y por repetir la validación sobre el candidato final de 3.0.0 en Windows y Linux.
+En Windows pasaron 107 pruebas del conjunto de CAS y procesamiento de señales, 56 del conjunto de RF y 88 del conjunto de comunicaciones y estadística. Para cerrar WP06, quedan por revisar los recorridos de instrumentación y otros cruces entre herramientas y por repetir la validación sobre el candidato final de 3.0.0 en Windows y Linux.

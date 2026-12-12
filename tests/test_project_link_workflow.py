@@ -183,6 +183,77 @@ class ProjectLinkWorkflowTests(unittest.TestCase):
         self.assertEqual(project.dependencies()[comparison], (baseline, inverted))
         self.assertEqual(project.describe(comparison)['status'], 'measured')
 
+    def test_link_signals_keep_their_clock_in_comparison_psd_and_session_replay(self):
+        project = Project()
+        document = example('communications-comparison.json')
+        psd_settings = {'method': 'periodogram', 'window': 'boxcar', 'rate': 2000}
+        document['steps'].extend([
+            dict(id='tx', operation='communications_signal', inputs=['reference'], parameters={'role':'tx'}),
+            dict(id='rx', operation='communications_signal', inputs=['inverted'],
+                 parameters={'role':'channel_output'}),
+            dict(id='aligned', operation='compare', inputs=['tx','rx'],
+                 parameters={'alignment':'experimental', 'experiment':{'phase_rad':math.pi}}),
+            dict(id='density', operation='psd', inputs=['rx'], parameters=psd_settings),
+        ])
+        document['outputs'].extend(['tx','rx','aligned','density'])
+        before = project.document()
+        with self.assertRaisesRegex(ValueError, 'Etapa density.*Fs no coincide'):
+            validate_workflow(project, WorkflowDefinition(document), {})
+        self.assertEqual(project.document(), before)
+        del psd_settings['rate']
+        definition = WorkflowDefinition(document)
+        self.assertEqual(validate_workflow(project, definition, {})['status'], 'preflight_validated')
+        run = run_workflow(project, definition, {})
+        comparison = project.get(run.outputs['aligned'])
+        self.assertEqual(comparison['experimental_basis']['rate_a_hz'], 8000.)
+        self.assertEqual(comparison['experimental_basis']['first_b_s'], 0.)
+        self.assertLess(comparison['metrics']['absolute_max'], 2e-14)
+        power = project.get(run.outputs['density'])
+        self.assertEqual(power.units, 'Hz')
+        self.assertEqual(power.metadata['density_units'], '1²/Hz')
+        self.assertAlmostEqual(np.sum(power.values.real)*power.step, .25)
+        self.assertEqual(project.dependencies()[run.outputs['density']], (run.outputs['rx'],))
+        with TemporaryDirectory() as folder:
+            source = Path(folder) / 'comparison.slproj'
+            session.save(source, project, session.empty_workspace())
+            reopened, _ = session.load(source)
+            saved, bindings = workflow_definition(reopened, run.result_id)
+            replay = run_workflow(reopened, saved, bindings)
+            repeated = reopened.get(replay.outputs['density'])
+            np.testing.assert_array_equal(repeated.values, power.values)
+            self.assertEqual(repeated.metadata['sample_rate_hz'], 8000.)
+
+    def test_link_preflight_distinguishes_delay_from_a_changed_receiver_clock(self):
+        project = Project()
+        spec = example('communications-comparison.json')['steps'][0]['parameters']['specification']
+        timing = {'delay_samples': 1}
+        spec['channel_pipeline'] = {'schema':1, 'stages': [{'kind':'timing', 'parameters':timing}]}
+        extract = {'role':'observed'}
+        document = dict(schema=1, title='Reloj y arribo del receptor', inputs=[], steps=[
+            dict(id='link', operation='communications_link', inputs=[], parameters={'specification':spec}),
+            dict(id='receive', operation='communications_signal', inputs=['link'], parameters=extract),
+        ], outputs=['receive'])
+        definition = WorkflowDefinition(document)
+        validate_workflow(project, definition, {})
+        observed = project.get(run_workflow(project, definition, {}).outputs['receive'])
+        self.assertEqual(observed.metadata['sample_rate_hz'], 2000.)
+        self.assertEqual(observed.metadata['time_start_s'], 4/8000)
+        self.assertEqual(len(observed.values), 32)
+        before = project.document()
+        timing['sfo_ppm'] = 10_000
+        with self.assertRaisesRegex(ValueError, 'Etapa receive.*no produjo'):
+            validate_workflow(project, WorkflowDefinition(document), {})
+        self.assertEqual(project.document(), before)
+        extract['role'] = 'matched'
+        document['steps'].append(dict(id='density', operation='psd', inputs=['receive'],
+                                     parameters={'method':'periodogram', 'window':'boxcar'}))
+        document['outputs'].append('density')
+        definition = WorkflowDefinition(document)
+        validate_workflow(project, definition, {})
+        outputs = run_workflow(project, definition, {}).outputs
+        self.assertEqual(project.get(outputs['receive']).metadata['sample_rate_hz'], 8080.)
+        self.assertEqual(project.get(outputs['density']).metadata['sample_rate_hz'], 8080.)
+
     def test_rf_loading_noise_conversion_saved_lineage_and_headless_replay(self):
         project = Project()
         network_id = rf_input(project)

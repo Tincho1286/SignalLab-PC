@@ -2,7 +2,8 @@
 
 from . import __version__
 from .communications_data import integer, real
-from .communications_experiment import experiment_signal_sizes, experiment_working_set, run_experiment
+from .communications_experiment import (experiment_signal_clocks, experiment_signal_sizes,
+                                        experiment_working_set, run_experiment)
 from .communications_storage import decode_bits, decode_experiment_spec, load_experiment, store_experiment
 from .execution import ExecutionContext
 from .operation_provenance import encoded_digest
@@ -83,6 +84,8 @@ def plan_step(operation, options, descriptions):
     if not all(accepts_source(operation, info, index, options) for index, info in enumerate(descriptions)):
         if operation == 'communications_compare':
             raise ValueError('Elegí dos experimentos verificados con recepción válida para comparar BER, SER y EVM.')
+        if operation == 'communications_signal' and descriptions[0].get('data_kind') == 'communications_experiment':
+            raise ValueError('La corrida no produjo la señal I/Q solicitada o su configuración impide generarla.')
         raise ValueError('Los registros del proyecto no corresponden al tipo de entrada del enlace.')
     calculated = {'kind': 'calculation', 'verified': True}
     if operation in ('rf_match', 'rf_cascade'):
@@ -122,8 +125,16 @@ def plan_step(operation, options, descriptions):
         raise ValueError('La cantidad de bits del registro debe coincidir con la especificación.')
     stages = 0 if spec.channel_pipeline is None else len(spec.channel_pipeline.stages)
     sizes=experiment_signal_sizes(spec,calibrated=operation=='communications_from_rf')
-    signals={role:{'kind':'signal','domain':'discrete','count':count,'units':'n','data_kind':'temporal',
-                   'comparison_traits':('1',None,None,None,None)} for role,count in sizes.items()}
+    clocks = experiment_signal_clocks(spec, sizes)
+    from .experimental_comparison import record_reference
+    reference = record_reference({'communications_representation': 'complex_baseband', 'amplitude_units': '1'})
+    signals = {
+        role: {'kind':'signal', 'domain':'discrete', 'count':sizes[role], 'units':'n', 'data_kind':'temporal',
+               'comparison_traits':('1',None,None,None,None), 'origin':0, 'step':1, **clock,
+               'experimental_reference': reference,
+               'physical_clock': clock if 'time_start_s' in clock else None}
+        for role, clock in clocks.items()
+    }
     # The estimate holds the staged payload through publication, separately from each engine's scratch budget.
     return {**calculated, 'data_kind': 'communications_experiment','signals':signals}, 16_384 + (
         2 + stages

@@ -371,6 +371,15 @@ class FourierReferences(unittest.TestCase):
                                        sum(abs(v)**2 for block in blocks for v in block)/12)
                 self.assertEqual((result.metadata['segments_used'], result.metadata['unused_tail']), (3, 1))
 
+    def test_bartlett_averages_large_block_power_before_converting_to_float64(self):
+        options = dict(method='bartlett', segment=2, window='boxcar')
+        result = fourier.spectral_density(Signal([1e154,1e154,0,0], 0), 1., **options)
+        assert_array_equal(result.axis, [-.5, 0.])
+        assert_allclose(result.values, [0.,1e308], rtol=4e-16)
+        self.assertAlmostEqual((sum(result.values.real)*result.step)/5e307, 1.)
+        with self.assertRaisesRegex(FloatingPointError, 'potencia espectral'):
+            fourier.spectral_density(Signal([1e154]*4, 0), 1., **options)
+
     def test_energy_report_separates_full_parseval_and_displayed_band(self):
         signal = Signal([2-1j, 0, 0, 0], -2)
         for stop, integrated in ((0, 2.5), (math.pi, 5)):

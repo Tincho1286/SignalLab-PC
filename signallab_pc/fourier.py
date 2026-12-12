@@ -263,13 +263,21 @@ def synthesize_continuous(coefficients, start, stop, count):
                    "convention": "Finite sum of harmonics; may exhibit Gibbs near jumps"})
 
 
+def psd_sample_rate(requested, recorded):
+    rate = requested if requested is not None else recorded
+    if rate is None:
+        raise ValueError('Indicá Fs para estimar la densidad espectral.')
+    rate = positive_finite(rate, 'Fs')
+    if recorded is not None and not math.isclose(rate, positive_finite(recorded, 'Fs registrada'),
+                                                  rel_tol=1e-12, abs_tol=0):
+        raise ValueError('Fs no coincide con el reloj de la señal. Ajustá el reloj de la entrada antes de calcular su PSD.')
+    return rate
+
+
 def spectral_density(x, rate, *, method="welch", segment=256, overlap=128,
                      window="hann", beta=5.0, remove_mean=False):
     _discrete(x)
-    rate = positive_finite(rate, "Fs")
-    recorded=x.metadata.get('sample_rate_hz')
-    if recorded is not None and not math.isclose(rate,positive_finite(recorded,'Fs registrada'),rel_tol=1e-12,abs_tol=0):
-        raise ValueError('Fs no coincide con el reloj de la señal. Ajustá el reloj de la entrada antes de calcular su PSD.')
+    rate = psd_sample_rate(rate, x.metadata.get('sample_rate_hz'))
     if method not in {"welch", "bartlett", "periodogram", "legacy"}:
         raise ValueError("Estimador desconocido.")
     if method == 'bartlett':
@@ -295,6 +303,7 @@ def spectral_density(x, rate, *, method="welch", segment=256, overlap=128,
     hop = segment-overlap
     blocks = 1+(x.values.size-segment)//hop
     power = np.zeros(segment)
+    power_exponent = np.zeros(segment, dtype=np.int64)
     normalization=math.sqrt(segment) if method=='legacy' else math.sqrt(rate)*math.sqrt(energy)
     norm_mantissa,norm_exponent=math.frexp(normalization)
     for block in range(blocks):
@@ -306,13 +315,20 @@ def spectral_density(x, rate, *, method="welch", segment=256, overlap=128,
             if remove_mean:values=values-np.mean(values)
             transformed=np.fft.fft(values*weights)
             mantissa,exponent=math.frexp(scale)
+            amplitude, shifts = np.frexp(abs(transformed)*(mantissa/norm_mantissa))
+            bin_exponent = 2*(shifts.astype(np.int64)+exponent-norm_exponent)
+            # Sum power with a separate binary scale per bin. A block may
+            # exceed float64 by itself while the average remains finite.
+            combined = np.where(amplitude == 0, power_exponent,
+                                np.where(power == 0, bin_exponent, np.maximum(power_exponent, bin_exponent)))
             with np.errstate(over='ignore',under='ignore',invalid='ignore'):
-                amplitude=np.ldexp(abs(transformed)*(mantissa/norm_mantissa),exponent-norm_exponent)
-                estimate=amplitude**2
-        else:estimate=np.zeros(segment)
-        if not np.all(np.isfinite(estimate)):
-            raise FloatingPointError("La potencia espectral excede float64.")
-        power += (estimate-power)/(block+1)
+                power = (np.ldexp(power, power_exponent-combined)
+                         + np.ldexp(amplitude**2, bin_exponent-combined))
+            power_exponent = combined
+    with np.errstate(over='ignore',under='ignore'):
+        power = np.ldexp(power/blocks, power_exponent)
+    if not np.isfinite(power).all():
+        raise FloatingPointError("La potencia espectral excede float64.")
     checkpoint(1)
     # Work from Fs directly. Its reciprocal can overflow even with resolvable bins.
     origin = -(segment // 2) / segment * rate
