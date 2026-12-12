@@ -1,0 +1,139 @@
+{
+  "format": "signallab-session",
+  "schema_version": 3,
+  "project": {
+    "format": "signallab-project",
+    "schema_version": 2,
+    "records": [
+      {
+        "id": "dbff46a300184c81aac9dde11c7d19d1",
+        "kind": "signal",
+        "title": "Entrada",
+        "operation": "",
+        "parents": [],
+        "created": "2026-12-12T19:57:27.652151+00:00",
+        "data": {
+          "values": [
+            [
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              2.0
+            ],
+            [
+              3.0,
+              0.0
+            ],
+            [
+              -1.0,
+              0.0
+            ]
+          ],
+          "origin": -2,
+          "step": 1.0,
+          "units": "n",
+          "name": "Entrada",
+          "domain": "discrete",
+          "expression": "",
+          "metadata": {
+            "sample_rate_hz": 8.0,
+            "time_start_s": 0.25
+          }
+        },
+        "tool": null
+      },
+      {
+        "id": "db645bf0677b40a48928a4e5f5068cda",
+        "kind": "signal",
+        "title": "Espectro",
+        "operation": "DFT",
+        "parents": [
+          "dbff46a300184c81aac9dde11c7d19d1"
+        ],
+        "created": "2026-12-12T19:57:27.660953+00:00",
+        "data": {
+          "values": [
+            [
+              5.0,
+              -2.0
+            ],
+            [
+              -4.0,
+              1.0
+            ],
+            [
+              3.0,
+              2.0
+            ],
+            [
+              0.0,
+              -1.0
+            ]
+          ],
+          "origin": -3.141592653589793,
+          "step": 1.5707963267948966,
+          "units": "rad/muestra",
+          "name": "DFT X[k]",
+          "domain": "frequency",
+          "expression": "",
+          "metadata": {
+            "operation": "DFT",
+            "input_length": 4,
+            "N": 4,
+            "input_action": "unchanged",
+            "input_origin": -2,
+            "input_clock": {
+              "sample_rate_hz": 8.0,
+              "time_start_s": 0.25
+            },
+            "convention": "sum x[m] exp(-2*pi*i*k*m/N), m is stored offset from 0; no forward normalization",
+            "dft_order": "centered"
+          }
+        },
+        "tool": null
+      },
+      {
+        "id": "bc3146ac1d3a44b7945017c24e4921ef",
+        "kind": "system",
+        "title": "Sistema izquierdo",
+        "operation": "Análisis LTI",
+        "parents": [],
+        "created": "2026-12-12T19:57:27.672416+00:00",
+        "data": {
+          "b": [
+            [
+              1.0,
+              0.0
+            ]
+          ],
+          "a": [
+            [
+              1.0,
+              0.0
+            ],
+            [
+              -0.5,
+              0.0
+            ]
+          ],
+          "domain": "digital",
+          "name": "H",
+          "sos": null,
+          "advance": 0,
+          "sample_period_s": 0.125,
+          "roc": {
+            "mode": "left"
+          }
+        },
+        "tool": null
+      }
+    ]
+  },
+  "workspace": {
+    "tools": [],
+    "tabs": [],
+    "active": -1
+  }
+}

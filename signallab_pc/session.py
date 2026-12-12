@@ -6,12 +6,13 @@ from .project import Project, read_document
 
 
 def save(path, project, workspace, *, before_commit=None, checkpoint=None):
+    if checkpoint is not None:
+        checkpoint()
+    _validate_workspace(workspace)
     if Path(path).suffix.lower() == '.slproj':
         from .project_archive import save as save_archive
         save_archive(path, project, workspace, before_commit=before_commit, checkpoint=checkpoint)
         return
-    if checkpoint is not None:
-        checkpoint()
     document = dict(format='signallab-session', schema_version=4 if 'cas' in workspace else 3,
                     project=project.document(), workspace=workspace)
     write_json(Path(path), document, before_commit=before_commit, checkpoint=checkpoint)

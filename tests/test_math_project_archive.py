@@ -56,6 +56,22 @@ class ProjectArchiveTests(unittest.TestCase):
             self.assertEqual(loaded_result['parents'], [loaded_source['id']])
             assert_array_equal(merged.get(loaded_result['id']).values, result.spectrum.values)
 
+    def test_invalid_session_envelope_cannot_replace_a_valid_file(self):
+        with TemporaryDirectory() as folder:
+            project = Project()
+            key = project.add(Signal([2,3]))
+            for extension in ('.json','.slproj'):
+                path = Path(folder)/('session'+extension)
+                session.save(path,project,session.empty_workspace())
+                original = path.read_bytes()
+                invalid = {**session.empty_workspace(),'active':0}
+                with self.subTest(extension=extension), self.assertRaisesRegex(ValueError,'pestaña activa'):
+                    session.save(path,project,invalid)
+                self.assertEqual(path.read_bytes(),original)
+                recovered, workspace = session.load(path)
+                self.assertEqual(workspace,session.empty_workspace())
+                assert_array_equal(recovered.get(key).values,[2,3])
+
     def test_snapshot_copies_and_archive_validation_are_atomic(self):
         with TemporaryDirectory() as folder:
             root = Path(folder)

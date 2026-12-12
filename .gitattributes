@@ -9,3 +9,5 @@
 *.ttf binary
 *.otf binary
 *.zip binary
+tests/fixtures/phase12-persistence/2.0.0-dft.json -text !eol whitespace=cr-at-eol
+tests/fixtures/phase12-persistence/*.slproj binary

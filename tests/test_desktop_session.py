@@ -552,6 +552,31 @@ class DesktopSessionTests(DesktopSessionFixture):
         self.info.assert_called_once()
         self.question.return_value = QMessageBox.StandardButton.Discard
 
+    def test_recovery_captures_catalog_edits_with_the_same_number_of_records(self):
+        window = self.window()
+        window.show()
+        key = window.publish(Signal([2+3j],-2,metadata={'sample_rate_hz':8}),operation='Entrada')
+        window.sessions.autosave()
+        self.wait_for_recovery(window)
+        path = window.sessions.path
+        before, workspace = session.load(path)
+
+        window.project.organize(key,title='Resultado calibrado',tags=['captura'],archived=True)
+        self.assertEqual(capture(window),workspace)
+        window.sessions.autosave()
+        self.wait_for_recovery(window)
+
+        recovered, same_workspace = session.load(path)
+        self.assertEqual(same_workspace,workspace)
+        first, current = before.headers()[0], recovered.headers()[0]
+        self.assertEqual(current['id'],first['id'])
+        self.assertEqual(current['parents'],first['parents'])
+        self.assertEqual(current['title'],'Resultado calibrado')
+        self.assertEqual(current['organization']['tags'],['captura'])
+        self.assertIs(current['organization']['archived'],True)
+        np.testing.assert_array_equal(recovered.get(key).values,before.get(key).values)
+        self.assertEqual(recovered.get(key).metadata,before.get(key).metadata)
+
     def test_recovery_writes_a_snapshot_and_remains_responsive_during_io(self):
         from threading import Event
         from PySide6.QtCore import QTimer
@@ -685,6 +710,25 @@ class DesktopSessionTests(DesktopSessionFixture):
             self.assertTrue(window.sessions.save_dialog())
         self.assertFalse(window.project.dirty)
         self.assertEqual(session.load(path)[0].get(record).values[0], 3)
+
+    def test_manual_save_keeps_catalog_edits_after_snapshot_pending(self):
+        window = self.window()
+        key = window.publish(Signal([3]),title='Original')
+        path = self.path/'manual.slproj'
+        real_save = session.save
+
+        def save_with_edit(target, snapshot, workspace):
+            window.project.organize(key,title='Editado durante el guardado')
+            real_save(target,snapshot,workspace)
+
+        with patch('signallab_pc.session_desktop.QFileDialog.getSaveFileName',return_value=(str(path),'')):
+            with patch('signallab_pc.session_desktop.session.save',side_effect=save_with_edit):
+                self.assertTrue(window.sessions.save_dialog())
+            self.assertEqual(session.load(path)[0].headers()[0]['title'],'Original')
+            self.assertTrue(window.sessions.changed())
+            self.assertTrue(window.sessions.save_dialog())
+        self.assertEqual(session.load(path)[0].headers()[0]['title'],'Editado durante el guardado')
+        self.assertFalse(window.sessions.changed())
 
     def test_recovery_created_by_another_instance_is_offered_and_discarded_explicitly(self):
         window = self.window()

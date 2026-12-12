@@ -228,12 +228,14 @@ class SessionController(QObject):
             path = str(Path(path).with_suffix('.slproj'))
         try:
             workspace = capture(self.window)
-            session.save(path, self.window.project, workspace)
+            project = self.window.project
+            snapshot = project.snapshot()
+            session.save(path, snapshot, workspace)
         except (ValueError, OSError, TypeError, MemoryError) as exc:
             QMessageBox.warning(self.window, 'No se pudo guardar la sesión', str(exc))
             return False
         self.saved = workspace
-        self.window.project.dirty = False
+        project.mark_saved(snapshot.revision)
         self.window.statusBar().showMessage('Sesión guardada con sus herramientas y resultados. '+self.scope())
         return True
 
@@ -339,7 +341,7 @@ class SessionController(QObject):
         try:
             current = capture(self.window)
             project = self.window.project
-            key = (self.generation, len(project._stable_records()), current)
+            key = (self.generation, project.revision, current)
             if key == self.checkpoint or (not project.dirty and current == self.saved):
                 return
             if self.take_lock():
@@ -349,7 +351,9 @@ class SessionController(QObject):
                     return
                 cancel = Event()
                 execution = ExecutionContext(cancel=cancel)
-                future = self.writer.submit(session.save, self.path, project.snapshot(), current,
+                snapshot = project.snapshot()
+                key = (self.generation, snapshot.revision, current)
+                future = self.writer.submit(session.save, self.path, snapshot, current,
                                             checkpoint=execution.checkpoint)
                 self.writing = future, key, cancel
                 self.writer_timer.start()

@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "files": [
+    {
+      "file": "2.0.0-dft.json",
+      "version": "2.0.0",
+      "commit": "adfad5c093a236b0565f00f5e97845acf040ec96",
+      "sha256": "7a1aa1247c084ff6f254babacb32561cbaa50d1193d36f7a329e5e67a9f92caa"
+    },
+    {
+      "file": "2.4.1-rf.slproj",
+      "version": "2.4.1",
+      "commit": "05ae5e238908b9bfba948a27f8123835b4d01104",
+      "sha256": "3a983bb3a351ce9be35c791be7e5a1656b262d2181a7a14678e7dc62d092fd94"
+    },
+    {
+      "file": "2.5.1-iq.slproj",
+      "version": "2.5.1",
+      "commit": "1a8d8bebf62bd6a7f43edc416053dd44c492d751",
+      "sha256": "8e2a421205d25a21c42feb334fa3532aee841d25a3bed4bb717ffbc4467d5c39"
+    },
+    {
+      "file": "2.9.10-flow-cas.slproj",
+      "version": "2.9.10",
+      "commit": "fc82e6404cb778bd4eaca04dea4cb3571b52d995",
+      "sha256": "f4d25fc87006adaaf3bf62801656dffb991fd08ae4b831799b83257d9ce66460"
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+# Compatibilidad de proyectos y recuperación
+
+[Fase 12](README.md) · [Sesiones e intercambio](../../file-formats.md)
+
+## Archivos de versiones publicadas
+
+El corpus se generó con el escritor de cada versión a partir de su commit publicado. Usa señales y redes de prueba, sin datos personales. El [manifiesto de productores](../../../tests/fixtures/phase12-persistence/producer-manifest.json) identifica la versión, el SHA y la huella SHA-256 de cada archivo. Git conserva los bytes originales, incluidos los saltos de línea del JSON de la LTS.
+
+| Productor | Archivo | Verificación científica |
+| --- | --- | --- |
+| 2.0.0 LTS | Sesión JSON con muestras complejas, DFT y sistema LTI | La DFT responde a la convención de fase histórica. La inversa recupera las muestras, el índice, la tasa y el instante inicial. El modelo conserva la ROC izquierda. |
+| 2.4.1 Preview | Proyecto binario con una red RF | Se verifican nombres de puertos, frecuencias, impedancias y parámetros complejos junto con la procedencia almacenada. |
+| 2.5.1 Preview | Proyecto binario con cuantización I2Q6 | Se conservan los códigos enteros, la saturación, la señal cuantizada y las dependencias del registro de error. |
+| 2.9.10 Preview | Sesión binaria con una ejecución DFT/IDFT y hoja CAS | El flujo conserva su entrada vinculada y se puede repetir. Se recuperan la variable simbólica exacta, la celda, el borrador y la configuración de la hoja. |
+
+La suite abre cada archivo histórico, guarda copias con el escritor actual en JSON y `.slproj`, reabre las copias y compara datos, referencias y escritorio. Verifica también que los originales conservan su huella. Las pruebas históricas existentes siguen cubriendo los esquemas de proyecto y sesión anteriores a estas entregas y los diagramas de realización en sus tres versiones.
+
+## Generar otras copias de prueba
+
+Desde un clon que tenga los commits de los productores y el entorno de Python fijado por el proyecto, ejecutá el generador con un directorio de salida nuevo. Los productores se ejecutan en directorios temporarios. Los identificadores de proyecto y sus fechas se generan en cada ejecución, de modo que una copia nueva tiene su propio manifiesto.
+
+```text
+python -B -X utf8 tools/generate_phase12_persistence_corpus.py work/phase12-persistence-corpus
+```
+
+La suite integral descubre estas comprobaciones junto con las de recuperación. En desarrollo pueden ejecutarse en forma focalizada.
+
+```text
+python -B -X utf8 -m unittest discover -s tests -p test_math_historical_project.py
+```
+
+## Recuperación y guardado
+
+La recuperación periódica identifica cada cambio del catálogo, incluidos el título, las etiquetas y el estado archivado. El escritor toma una instantánea y las ediciones posteriores quedan pendientes de guardado. El guardado manual sigue la misma regla. La envolvente de la sesión se valida antes de sustituir un JSON o un proyecto binario existente.
+
+El corpus local cubre sesiones guardadas y ejecuciones de Flujos. El editor de Flujos guarda su definición de trabajo en un archivo JSON propio. Las preferencias globales del escritorio se verifican por separado del proyecto. Queda pendiente la evidencia integral de persistencia sobre el candidato que se califique en Windows y Linux.

@@ -120,7 +120,25 @@ class Project:
     def __init__(self):
         self._records={};self.dirty=False
         self._records_lock=RLock()
+        self._revision = 0
         self._verification_cache = None
+
+    @property
+    def revision(self):
+        """Version of the in-memory catalog, including changes to metadata."""
+        with self._records_lock:
+            return self._revision
+
+    def _mark_changed(self):
+        # Called by writers while holding the records lock.
+        self._revision += 1
+        self.dirty = True
+
+    def mark_saved(self, revision):
+        """Clear the dirty flag only if this exact revision was saved."""
+        with self._records_lock:
+            if self._revision == revision:
+                self.dirty = False
 
     @contextmanager
     def stage_records(self, *, before_commit):
@@ -131,8 +149,9 @@ class Project:
             staged._verification_cache = {}
             yield staged
             before_commit()
-            self._records = staged._records
-            self.dirty = self.dirty or staged.dirty
+            if staged._revision:
+                self._records = staged._records
+                self._mark_changed()
 
     def add(self,value,*,title=None,operation='',parents=(),tool=None,verification=None):
         kind,data=encode(value, compact=True)
@@ -148,7 +167,8 @@ class Project:
                 record['verified_provenance'] = {'schema': 1, 'content': expected, 'parents': list(parent_digests)}
                 cache = self._verification_cache if self._verification_cache is not None else {}
                 self._verify_record(record, checkpoint, cache)
-            self._records[record['id']]=record;self.dirty=True
+            self._records[record['id']] = record
+            self._mark_changed()
         return record['id']
 
     def _record_digest(self, record, checkpoint):
@@ -201,6 +221,7 @@ class Project:
         snapshot = Project()
         with self._records_lock:
             snapshot._records = self._records.copy()
+            snapshot._revision = self._revision
         return snapshot
 
     def publish_prepared(self, source, *, before_commit, based_on=None):
@@ -223,8 +244,9 @@ class Project:
                    for parent in dependencies):
                 raise ValueError('Una entrada del cálculo cambió o ya no está en el proyecto.')
             before_commit()
-            self._records.update(prepared)
-            self.dirty = self.dirty or bool(prepared)
+            if prepared:
+                self._records.update(prepared)
+                self._mark_changed()
     def _same_dependency(self,key,original):
         current=self._records.get(key)
         return current is not None and current['data'] is original['data'] and current['parents']==original['parents']
@@ -252,7 +274,7 @@ class Project:
                 changed['organization']=organization({**current.get('organization',{}),**updates})
             if changed['title']!=current['title'] or changed.get('organization')!=current.get('organization'):
                 self._records[key]=changed
-                self.dirty=True
+                self._mark_changed()
 
     def dependencies(self):
         """Return the direct project links, including historical result references."""
@@ -275,7 +297,7 @@ class Project:
                     raise ValueError('Otro resultado depende de este registro: '+record['title'])
             checkpoint()
             del self._records[key]
-            self.dirty=True
+            self._mark_changed()
 
     def describe(self,key):
         record=self._records[key];data=record['data']
@@ -575,7 +597,9 @@ class Project:
                                     for parent,digest in zip(record['parents'],proof['parents'],strict=True)]
             imported[new_key] = copied
         with self._records_lock:
-            self._records.update(imported);self.dirty=self.dirty or bool(imported)
+            if imported:
+                self._records.update(imported)
+                self._mark_changed()
         return mapping
 
 

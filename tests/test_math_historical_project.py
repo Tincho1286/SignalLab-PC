@@ -2,6 +2,7 @@
 
 from cmath import exp
 from copy import deepcopy
+from hashlib import sha256
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -21,9 +22,87 @@ from signallab_pc.realization_graph import RealizationGraph
 from signallab_pc.system_conditions import record
 
 FIXTURES = Path(__file__).with_name('fixtures')
+PUBLISHED = FIXTURES/'phase12-persistence'
 
 
 class HistoricalProjects(unittest.TestCase):
+    def test_published_sessions_roundtrip_both_formats_without_touching_input(self):
+        from tools.generate_phase12_persistence_corpus import PRODUCERS
+
+        manifest = json.loads((PUBLISHED/'producer-manifest.json').read_bytes())
+        self.assertEqual({row['version']:(row['commit'],row['file']) for row in manifest['files']},PRODUCERS)
+        self.assertEqual(len(manifest['files']),len(PRODUCERS))
+        for entry in manifest['files']:
+            with self.subTest(release=entry['version']), TemporaryDirectory() as folder:
+                source = PUBLISHED/entry['file']
+                self.assertEqual(sha256(source.read_bytes()).hexdigest(),entry['sha256'])
+                project, workspace = session.load(source)
+                for extension in ('.json','.slproj'):
+                    destination = Path(folder)/('migrado'+extension)
+                    session.save(destination,project,workspace)
+                    restored, reopened = session.load(destination)
+                    self.assertEqual(restored.document(),project.document())
+                    self.assertEqual(reopened,workspace)
+                self.assertEqual(sha256(source.read_bytes()).hexdigest(),entry['sha256'])
+
+    def test_lts_dft_restores_historical_phase_and_clock(self):
+        from signallab_pc.operations import idft
+
+        project, _ = session.load(PUBLISHED/'2.0.0-dft.json')
+        raw, transformed = project.headers('signal')
+        signal = project.get(transformed['id'])
+        samples = [1,2j,3,-1]
+        expected = [sum(value*exp(-2j*np.pi*k*offset/4) for offset,value in enumerate(samples))
+                    for k in (-2,-1,0,1)]
+        assert_allclose(signal.values,expected,atol=3e-15)
+        self.assertEqual(transformed['parents'],[raw['id']])
+        reconstructed = idft(signal,restore_origin=True)
+        self.assertEqual(reconstructed.origin,-2)
+        self.assertEqual(reconstructed.metadata['sample_rate_hz'],8.)
+        self.assertEqual(reconstructed.metadata['time_start_s'],.25)
+        assert_allclose(reconstructed.values,samples,atol=2e-15)
+        system = project.get(project.headers('system')[0]['id'])
+        self.assertEqual(system.roc,{'mode':'left'})
+        self.assertEqual(system.sample_period_s,.125)
+
+    def test_rf_and_fixed_point_records_keep_scientific_payloads(self):
+        from signallab_pc.rf_storage import load_network
+
+        project, _ = session.load(PUBLISHED/'2.4.1-rf.slproj')
+        network = load_network(project,project.headers()[0]['id'])
+        self.assertEqual(tuple(network.port_names),('Entrada','Salida'))
+        assert_array_equal(network.frequencies_hz,[1e6,2e6])
+        assert_array_equal(network.reference_ohm,[[50,75],[50,75]])
+        assert_array_equal(network.values[:,1,0],[.5,.25j])
+
+        project, _ = session.load(PUBLISHED/'2.5.1-iq.slproj')
+        source, output, error, receipt = project.headers()
+        codes = [6,80,-16,-128]
+        self.assertEqual(project.get(receipt['id'])['codes'],codes)
+        self.assertEqual(project.get(receipt['id'])['metrics']['overflow_count'],1)
+        assert_array_equal(project.get(output['id']).values,np.array(codes)/64)
+        self.assertEqual(output['parents'],[source['id']])
+        self.assertEqual(error['parents'],[source['id'],output['id']])
+
+    def test_latest_preview_replays_flow_and_resumes_exact_cas_sheet(self):
+        from signallab_pc.cas_engine import restore
+        from signallab_pc.cas_worksheet import prepare
+        from signallab_pc.workflow_application import run_workflow, workflow_definition
+
+        project, workspace = session.load(PUBLISHED/'2.9.10-flow-cas.slproj')
+        flow = next(row for row in project.headers() if row['operation']=='Flujo de proyecto')
+        definition, bindings = workflow_definition(project,flow['id'])
+        self.assertEqual([step.operation for step in definition.steps],['dft','idft'])
+        receipt = run_workflow(project,definition,bindings)
+        restored = project.get(receipt.outputs['restaurada'])
+        self.assertEqual(restored.origin,-2)
+        self.assertEqual(restored.metadata['time_start_s'],.25)
+        assert_allclose(restored.values,[1,2j,3,-1],atol=2e-15)
+        sheet = prepare(workspace['cas'],project)
+        self.assertEqual(sheet['input'],'abs(a)')
+        result = calculate({'cell':2,'source':'a + r1','state':sheet['state']})
+        self.assertEqual(restore(result['state']['results']['2']),sp.Rational(5,4)+sp.I/2)
+
     def test_project_versions_reopen_with_clock_and_transitive_provenance(self):
         for schema, name in ((1,'project-v1-legacy-clock.json'),(2,'project-v2-roc-cas-2.0.0.json')):
             with self.subTest(schema=schema), TemporaryDirectory() as folder:

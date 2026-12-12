@@ -68,4 +68,4 @@ La ausencia de ROC se conserva explícitamente: una expresión racional no fija 
 
 **Abrir sesión completa** valida el archivo antes de reemplazar la sesión abierta y admite formatos desde la 1.9.3. Para sumar resultados exportados o proyectos anteriores a la sesión abierta, usá **Incorporar resultados**.
 
-Tras un cierre inesperado, SignalLab ofrece recuperar el último punto local. La sesión incluye los resultados, la hoja CAS con variables y borrador y las entradas compatibles. Los gráficos se pueden regenerar desde sus herramientas. [Detalles del formato y la migración](development/README.md#sesiones-de-escritorio)
+Tras un cierre inesperado, SignalLab ofrece recuperar el último punto local. La sesión incluye los resultados con sus títulos y etiquetas, la hoja CAS con variables y borrador y las entradas compatibles. Los gráficos se pueden regenerar desde sus herramientas. Para migrar una sesión histórica, abrila y guardá una copia con otro nombre en JSON o `.slproj`. [Detalles del formato y la migración](development/README.md#sesiones-de-escritorio) · [Compatibilidad verificada](engineering/phase_12/PERSISTENCE.md)
