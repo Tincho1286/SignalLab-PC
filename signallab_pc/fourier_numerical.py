@@ -5,7 +5,7 @@ import math
 import numpy as np
 import sympy as sp
 
-from .fourier import _sum, grid
+from .fourier import _dtft_sum, grid
 from .jobs import checkpoint
 from .numeric_integration import breakpoints, expression_function, integrate
 from .resources import ensure_working_set
@@ -39,7 +39,7 @@ def _axis(request, transform):
     return grid(lower,upper,count),lower,(upper-lower)/(count-1),(lower,upper)
 
 
-def _dtft(request, axis):
+def _dtft(request, axis, bounds):
     from .expression_definition import fold_discrete_gates
     from .singularities import sample_symbolic
 
@@ -58,10 +58,7 @@ def _dtft(request, axis):
     values=np.broadcast_to(sample_symbolic(expression,N,indices),indices.shape)
     if not np.isfinite(values).all():
         raise ValueError('La secuencia tiene muestras no definidas en el soporte indicado.')
-    if np.any(indices):
-        # Reduce the phase to the same period for all output frequencies.
-        axis=np.remainder(axis+math.pi,math.tau)-math.pi
-    return _sum(values,indices,axis), f'Suma sobre los índices inclusivos {first} a {last}.'
+    return _dtft_sum(values,axis,first,*bounds), f'Suma sobre los índices inclusivos {first} a {last}.'
 
 
 def _integrate_harmonics(regular, variable, axis, lower, upper, sign):
@@ -152,7 +149,7 @@ def calculate(request):
     if request.get('input_conditions'):
         raise ValueError('La aproximación necesita una expresión con todas sus condiciones resueltas.')
     axis,origin,step,bounds=_axis(request,transform)
-    values,scope=(_dtft(request,axis) if transform=='dtft_expression' else
+    values,scope=(_dtft(request,axis,bounds) if transform=='dtft_expression' else
                   _integral(request,transform,axis))
     if not np.isfinite(values).all():
         raise ValueError('La aproximación contiene resultados fuera del rango finito.')

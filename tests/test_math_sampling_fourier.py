@@ -212,6 +212,31 @@ class SamplingReferences(unittest.TestCase):
 
 
 class FourierReferences(unittest.TestCase):
+    def test_dtft_rotates_scaled_sum_before_checking_float_range(self):
+        amplitude = 1.2e308
+        phase = math.pi/4
+        signal = Signal([amplitude, amplitude*exp(1j*phase)], 1)
+        result = fourier.dtft(signal, phase-.001, phase+.001, 3)
+        expected = [exp(-1j*w)+exp(1j*(phase-2*w)) for w in result.axis]
+        assert_allclose(result.values.real/amplitude, np.real(expected), rtol=2e-15)
+        assert_allclose(result.values.imag/amplitude, np.imag(expected), rtol=2e-15)
+        with self.assertRaisesRegex(FloatingPointError, 'rango numérico'):
+            fourier.dtft(Signal([amplitude, amplitude], 1), 0, .001, 3)
+
+    def test_numeric_expression_and_record_dtft_share_exact_grid_phase(self):
+        from signallab_pc.fourier_numerical import calculate
+
+        first = 2**53-3
+        values = (1, 1+1j)
+        spectrum = fourier.dtft(Signal(values, first), -math.pi/2, math.pi/2, 5)
+        expression = calculate(dict(transform='dtft_expression', expression=f'1+i*(n-{first})',
+                                    lower=str(first), upper=str(first+1), grid=['-pi/2','pi/2','5']))
+        expected = [sum(value*exp(-1j*math.pi*((k*(first+j)) % 8)/4)
+                        for j, value in enumerate(values)) for k in range(-2, 3)]
+        parts = np.asarray(expression['samples'])
+        assert_allclose(parts[:,0]+1j*parts[:,1], expected, rtol=0, atol=2e-15)
+        assert_allclose(spectrum.values, expected, rtol=0, atol=2e-15)
+
     def test_continuous_coefficients_and_synthesis_are_independent_of_cycle_start(self):
         expected = [0, -1.5j, 1, 1, 1, 1.5j, 0]
         for start in (-.25, .125):

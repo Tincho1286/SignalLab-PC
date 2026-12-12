@@ -25,7 +25,7 @@ def grid(start, stop, count):
     return values
 
 
-def _sum(values, input_axis, output_axis, sign=-1, factors=()):
+def _sum(values, input_axis, output_axis, sign=-1, factors=(), *, phase_shift=None):
     """Suma compleja por bloques: no construye una matriz N por M completa."""
     ensure_working_set(int(len(values)+len(output_axis)), live_arrays=10)
     rows, cols = min(128, len(output_axis)), min(2048, len(values))
@@ -42,18 +42,26 @@ def _sum(values, input_axis, output_axis, sign=-1, factors=()):
             if not np.all(np.isfinite(phase)):
                 raise ValueError("El producto de coordenadas excede el rango numérico de fase.")
             accumulator += np.exp(sign*1j*phase) @ values[offset:offset+cols]
+        if phase_shift is not None:
+            # Rotate before restoring the scale; either final component may be smaller.
+            accumulator *= phase_shift[start:start+rows]
         result[start:start+rows] = accumulator
     checkpoint(1)
     return _finite_output(restore_scale(result,exponent,*factors), "La transformada")
 
 
+def _dtft_sum(values, omega, first, start, stop):
+    from .fourier_phase import dtft_angles
+
+    local, shift = dtft_angles(omega, start, stop, first)
+    return _sum(values, np.arange(values.size, dtype=float), local, phase_shift=shift)
+
+
 def dtft(x, start=-math.pi, stop=math.pi, count=1025):
     _discrete(x)
-    from .fourier_phase import dtft_angles
     omega = grid(start, stop, count)
     step = (float(stop)-float(start))/(count-1)
-    local, shift = dtft_angles(omega, float(start), float(stop), int(x.origin))
-    values = _sum(x.values, np.arange(x.values.size, dtype=float), local) * shift
+    values = _dtft_sum(x.values, omega, int(x.origin), float(start), float(stop))
     from .system_clock import spectrum_clock
     result = Signal(values, float(start), step, 'rad/muestra', f'DTFT_{x.name}', 'frequency', '',
         {"operation": "DTFT", **spectrum_clock(x), "input_length": int(x.values.size),

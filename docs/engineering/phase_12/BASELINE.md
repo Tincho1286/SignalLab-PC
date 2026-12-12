@@ -57,3 +57,9 @@ La figura ofrecía dos vías de configuración. Algunos selectores se incorporab
 El normalizador del escritorio aplicaba ajuste de línea al rótulo «Coordenadas del plano». Ahora se trata como rótulo de parámetro y conserva su ancho de una línea, con el selector en el espacio restante.
 
 La primera verificación local en Windows ejecutó 51 pruebas focalizadas con Qt offscreen. Incluyó cambios de representación en LTI, polos y ceros, DFT, FIR, espectrograma y SDR, controles en el monitor en vivo y regresiones de inspección y RF. La validación integral de Fase 12 permanece pendiente.
+
+## Auditoría científica de Fourier
+
+En la DTFT de un registro, el motor verificaba el rango de la suma con referencia al primer dato antes de rotarla al índice real. Cerca del límite de `float64`, esa suma podía exceder el rango aunque las dos componentes finales fueran representables. La corrección conserva la escala interna hasta aplicar la fase de origen.
+
+La DTFT numérica de una expresión multiplicaba los índices absolutos por la frecuencia en `float64`. Un registro que comenzaba en `2**53 - 3` daba fases diferentes según cómo se hubiese ingresado. Las dos rutas ahora comparten la suma y la reducción de fase. Se verificaron con una suma directa de dos términos y una grilla de múltiplos de `π/4`, usando aritmética entera para reducir el índice en la referencia. También se verificó que un desbordamiento en el resultado final siga dando un error. Pasaron las 39 pruebas de muestreo, Fourier y espectros ejecutadas localmente para este lote.
