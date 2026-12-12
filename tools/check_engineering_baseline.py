@@ -2,6 +2,7 @@
 
 import argparse
 from collections import deque
+from hashlib import sha256
 from importlib.metadata import distributions, version
 import json
 import os
@@ -131,12 +132,16 @@ def run(output, *, keep_going=False, measure_functions=False):
         (output/'function-coverage.json').write_text(
             json.dumps(functions, indent=2, sort_keys=True)+'\n', encoding='utf-8')
     fingerprint_end = clean_revision()
+    artifact_sha256 = {name: sha256((output/name).read_bytes()).hexdigest()
+                       for name in ('integral-checks.json', 'coverage.json', 'function-coverage.json')
+                       if (output/name).is_file()}
     report = dict(commit=revision, commit_after=fingerprint_end, os=platform.platform(),
                   machine=platform.machine(), python=platform.python_version(),
                   coverage_version=version('coverage'), profile='Qt offscreen, BLAS/OMP 1 thread',
                   packages={dist.metadata['Name']: dist.version for dist in distributions()},
                   stages=stages, coverage=line_and_branch_coverage, coverage_parts=parts,
                   functions=functions['totals'] if functions else None,
+                  artifact_sha256=artifact_sha256,
                   passed=revision == fingerprint_end and all(code == 0 for code in stages.values()))
     (output/'baseline.json').write_text(json.dumps(report, indent=2, sort_keys=True)+'\n', encoding='utf-8')
     print('Engineering baseline:', 'PASS' if report['passed'] else 'FAIL', revision, flush=True)

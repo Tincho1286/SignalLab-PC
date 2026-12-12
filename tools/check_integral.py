@@ -44,7 +44,8 @@ def source_snapshot():
     from audit_mathematics import fingerprint as math_fingerprint
     from check_static import fingerprint as static_fingerprint
     digest=hashlib.sha256()
-    for path in sorted([*ROOT.joinpath('tests').glob('test_*.py'),*ROOT.joinpath('tools').glob('*.py')]):
+    tool_files = [*ROOT.joinpath('tools').glob('*.py'), *ROOT.joinpath('tools/function_probe').glob('*.py')]
+    for path in sorted([*ROOT.joinpath('tests').glob('test_*.py'), *tool_files]):
         digest.update(path.relative_to(ROOT).as_posix().encode());digest.update(b'\0');digest.update(path.read_bytes().replace(b'\r\n',b'\n'));digest.update(b'\0')
     return dict(mathematics=math_fingerprint(),application=static_fingerprint(),tests_and_tools=digest.hexdigest())
 

@@ -31,6 +31,14 @@ La medición de funciones compila el mismo directorio para inventariar los objet
 
 La evidencia combina el proceso principal y los hijos que escribieron sus observaciones al salir. Las entradas de procesos terminados a la fuerza no se estiman. `function-coverage.json` conserva el SHA, los totales y cada función pendiente por archivo. El inventario preliminar detectó 9.716 funciones. La prueba con nueve recorridos de figuras observó 1.456 entradas distintas en dos procesos y ejecutó simultáneamente la medición de líneas y ramas. Es un diagnóstico de la instrumentación. El inventario crítico completo y la medición de la suite integral en las dos plataformas siguen pendientes.
 
+El control de Fase 12 conserva los componentes anteriormente designados como críticos y agrega los puntos de entrada científicos, de datos y de actualización que participan en la calificación definitiva. Su inventario inicial comprende 160 archivos. Compara cada componente por separado y el conjunto crítico. La reconciliación de líneas, ramas y funciones incluye módulos de espacios de nombres, como los scripts nativos de `assets/` sin `__init__.py`. El diagnóstico posterior al arreglo de DTFT encontró los mismos 671 archivos en los dos informes, con 95.313 líneas, 33.872 ramas y 9.717 funciones. Esos denominadores corresponden a esa revisión, que incluye código nuevo y el descubrimiento de archivos del espacio de nombres.
+
+El verificador exige Windows y Linux sobre el SHA limpio del candidato, la misma suite aprobada, el mismo inventario y denominadores por archivo, y las huellas de cada informe de entrada. Se puede evaluar este control de forma independiente del resto del Quality Gate.
+
+```text
+python -B -X utf8 tools/check_phase12_coverage.py --candidate <sha> --windows <evidencia-windows> --linux <evidencia-linux> --output <informe.json>
+```
+
 ## Matriz inicial de consolidación
 
 | Componente | Evidencia de partida y dependencia | Riesgo a comprobar | Evidencia para aceptación |

@@ -7,3 +7,4 @@ patch = subprocess
 
 [report]
 precision = 2
+include_namespace_packages = True
