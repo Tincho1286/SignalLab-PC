@@ -25,7 +25,7 @@ Both channels support **Windows x64** and **Linux x86_64** and include Python. T
 | Transforms, CAS, and numerical methods | Solve Laplace and Z-transform problems. Work with equations, matrices, and exact or approximate expressions. [CAS manual](docs/cas.md) · [Scientific conventions](docs/conventions.md) |
 | Probability and communications · Preview | Generate random processes, estimate parameters, and simulate digital links, channels, and symbol recovery. [Statistics](docs/engineering/phase_05/README.md) · [Communications](docs/engineering/phase_03/README.md) |
 | RF, embedded DSP, and simulation · Preview | Analyze multiport networks and impedance matching, quantize filters, and investigate state models and equations. [RF](docs/engineering/phase_06/README.md) · [Embedded DSP](docs/engineering/phase_07/README.md) · [Simulation](docs/engineering/phase_08/README.md) |
-| Workflows and instrumentation · Preview | Chain calculations, replay recordings, and configure compatible SDR sources or instruments. Virtual workflows run on the computer alone. [Workflows and experiments](docs/engineering/phase_10/DEMONSTRATORS.md) · [Hardware compatibility](docs/engineering/phase_10/DEVICE_QUALIFICATION.md) |
+| Workflows and instrumentation · Preview | Chain calculations, replay recordings, and configure compatible SDR sources or instruments. Virtual workflows run on the computer alone. [Workflow manual](docs/flujos.md) · [Hardware compatibility](docs/engineering/phase_10/DEVICE_QUALIFICATION.md) |
 
 ## First calculation
 

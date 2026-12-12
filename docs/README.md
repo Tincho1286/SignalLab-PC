@@ -32,7 +32,7 @@ Dentro de la aplicación, **F1** abre la ayuda de la herramienta activa. La bibl
 
 ## Construir un flujo
 
-El Constructor de Flujos combina operaciones sobre datos guardados y fuentes en vivo. El ejemplo **Tono filtrado en vivo** conecta un generador digital, un filtro FIR y visores de espectro y tiempo. Sirve para comparar una señal antes y después del filtro en un recorrido reproducible. [Demostradores de ingeniería experimental](engineering/phase_10/DEMONSTRATORS.md)
+El Constructor de Flujos combina operaciones sobre datos guardados y fuentes en vivo. El ejemplo **Tono filtrado en vivo** conecta un generador digital, un filtro FIR y visores de espectro y tiempo. Sirve para comparar una señal antes y después del filtro en un recorrido reproducible. [Manual de Flujos](flujos.md) · [Demostradores de ingeniería experimental](engineering/phase_10/DEMONSTRATORS.md)
 
 ![Constructor de Flujos con un tono de 6 kHz conectado a un filtro FIR y a visores de espectro y tiempo](assets/engineering-workflow.png)
 

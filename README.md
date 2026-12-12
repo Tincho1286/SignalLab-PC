@@ -25,7 +25,7 @@ Ambos canales ofrecen **Windows x64** y **Linux x86_64** e incluyen Python. El i
 | Transformadas, CAS y métodos numéricos | Resolver problemas de Laplace y Z. Trabajar con ecuaciones, matrices y expresiones exactas o aproximadas. [Manual del CAS](docs/cas.md) · [Convenciones](docs/conventions.md) |
 | Probabilidad y comunicaciones · Preview | Generar procesos aleatorios, estimar parámetros y simular enlaces, canales y recuperación de símbolos. [Estadística](docs/engineering/phase_05/README.md) · [Comunicaciones](docs/engineering/phase_03/README.md) |
 | RF, DSP embebido y simulación · Preview | Analizar redes multipuerto y adaptación, cuantizar filtros e investigar modelos de estado y ecuaciones. [RF](docs/engineering/phase_06/README.md) · [DSP embebido](docs/engineering/phase_07/README.md) · [Simulación](docs/engineering/phase_08/README.md) |
-| Flujos e instrumentación · Preview | Encadenar cálculos, reproducir grabaciones y configurar fuentes SDR o instrumentos compatibles. Los recorridos virtuales se pueden ejecutar con la computadora sola. [Flujos y experimentos](docs/engineering/phase_10/DEMONSTRATORS.md) · [Compatibilidad física](docs/engineering/phase_10/DEVICE_QUALIFICATION.md) |
+| Flujos e instrumentación · Preview | Encadenar cálculos, reproducir grabaciones y configurar fuentes SDR o instrumentos compatibles. Los recorridos virtuales se pueden ejecutar con la computadora sola. [Manual de Flujos](docs/flujos.md) · [Compatibilidad física](docs/engineering/phase_10/DEVICE_QUALIFICATION.md) |
 
 ## Primer cálculo
 

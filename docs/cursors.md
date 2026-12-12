@@ -4,7 +4,9 @@
 
 La ventana muestra el nombre de la figura y la herramienta de origen. Cuando hay otras figuras disponibles, **Cambiar figura** permite pasar de una a otra desde la misma cabecera. Cada figura conserva su zoom. Con **Solo figura** o **F11** podés ganar espacio y recuperar después los controles y las lecturas. Las referencias se ubican fuera de los ejes y se acomodan debajo cuando el ancho y la altura lo permiten.
 
-En análisis LTI, después de calcular, podés abrir la respuesta en frecuencia, el plano de polos y ceros o la transferencia desde el mismo menú de gráficos. El plano de polos y ceros permite cambiar entre coordenadas binómicas y polares. La figura de transferencia incluye su intervalo de evaluación.
+En la compilación de la Fase 12, **Representación** aparece en la cabecera de las figuras que admiten varias vistas. Reúne opciones como módulo y fase, parte real e imaginaria, escala de amplitud o unidades de los ejes, según los datos que muestra la figura.
+
+En análisis LTI, después de calcular, podés abrir la respuesta en frecuencia, el plano de polos y ceros o la transferencia desde el mismo menú de gráficos. En el plano de polos y ceros, **Representación** permite cambiar entre coordenadas binómicas y polares. El informe conserva el selector **Coordenadas del plano** junto al resultado del análisis. La figura de transferencia incluye su intervalo de evaluación.
 
 En los gráficos 2D, **Cursores** muestra la lectura debajo de la figura. **Tabla A/B** muestra los valores y sus diferencias. Cuando **Curvas y medidas** está abierto, la tabla pasa a su propia pestaña para dejar espacio al gráfico.
 
@@ -78,9 +80,9 @@ Abrí **Resultados → Comparar resultados** o el botón de la biblioteca. Eleg�
 
 Las señales conservan su origen y fase. Las métricas usan sólo coordenadas almacenadas exactamente coincidentes, sin relleno ni interpolación. No tener puntos comunes significa que no hay comparación numérica, no que sean iguales. El RMS es un promedio sobre los puntos comparados.
 
-En la ventana gráfica, **Vista** permite elegir **Superponer A y B** o **Diferencia B−A**; **Componentes** cambia entre parte real/imaginaria y módulo/fase sin repetir el cálculo. **Exportar comparación CSV…**, junto a los resultados, guarda las coordenadas comunes y las componentes de A, B y B−A. No se exporta una diferencia si no hay puntos comunes. El CSV identifica las entradas no definidas y las diferencias fuera de rango.
+En la cabecera de la figura, abrí **Representación → Trazas** para elegir **Superponer A y B** o **Diferencia B−A**. **Representación → Componentes** cambia entre real e imaginaria y módulo y fase. **Exportar comparación CSV…**, junto a los resultados, guarda las coordenadas comunes y las componentes de A, B y B−A. El CSV identifica las entradas no definidas y las diferencias fuera de rango. Para exportar una diferencia hacen falta puntos comunes.
 
-Si existen impulsos de Dirac, el selector **Parte** de la figura distingue muestras ordinarias y pesos. El CSV exporta ambas partes con una columna que las identifica. Los pesos se comparan en la unión de sus posiciones; la ausencia de un término implica peso cero en esa posición, sin rellenar huecos de muestras ordinarias.
+Si existen impulsos de Dirac, **Representación → Parte** permite elegir muestras ordinarias o pesos. El CSV exporta ambas partes con una columna que las identifica. Los pesos se comparan en la unión de sus posiciones. La ausencia de un impulso equivale a peso cero en esa posición.
 
 Las métricas distinguen una diferencia nula de un valor positivo que queda fuera del rango de float64. Los datos se capturan al calcular: editar después las fuentes no modifica el informe ni su exportación. La biblioteca registra el informe y sus dos entradas; la comparación no vuelve a publicar esas señales como resultados nuevos.
 
