@@ -12,6 +12,44 @@ from .workflow_inputs import prepare_inputs
 from .wrapping_row import WrappingRow
 
 
+def input_column(entry, values):
+    """Identify data sources, including routes that share a column with operations."""
+    for i, name in enumerate(entry['dimensions']):
+        if name in ('Definición', 'Modelo'):
+            return i
+        if name == 'Entrada' and values[i] in ('Fórmula', 'Fórmulas', 'Muestras'):
+            return i
+    return None
+
+
+class InputVariants(QWidget):
+    """Persistent controls on the input form, independent of header compaction."""
+
+    def __init__(self, parent, selector, column, choices):
+        super().__init__(parent)
+        self.setObjectName('inputVariants')
+        self.buttons = []
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 8)
+        layout.setSpacing(4)
+        layout.addWidget(QLabel('Definición de entrada'))
+        row = WrappingRow()
+        row.flow.setSpacing(4)
+        layout.addWidget(row)
+        for index, name in enumerate(choices):
+            button = QToolButton(self)
+            button.setText(name)
+            button.setAccessibleName('Entrada · '+name)
+            button.setProperty('segment', True)
+            button.setCheckable(True)
+            button.setAutoExclusive(True)
+            button.setCursor(Qt.CursorShape.PointingHandCursor)
+            button.setSizePolicy(QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Fixed)
+            button.clicked.connect(lambda _=False, i=index: selector.selectors[column][1].activate_choice(i))
+            self.buttons.append(button)
+            row.flow.addWidget(button)
+
+
 class WorkflowChoice(QComboBox):
     """Keep the current calculation's choices in a freshly sized themed menu."""
 
@@ -225,6 +263,10 @@ class WorkflowSelector(QWidget):
             return
         values = values_for(self.entry, self.current_key)
         available = self.variants()
+        page = self.window.pages.get(self.window.current_operation)
+        workspace = getattr(page, 'workspace', None)
+        column = input_column(self.entry, values) if workspace is not None else None
+        has_header = False
         # A downstream choice depends on the selections to its left.
         for index, (group, combo, fixed) in enumerate(self.selectors):
             choices = list(dict.fromkeys(row[index] for _, row in available if row[:index] == values[:index]))
@@ -237,7 +279,19 @@ class WorkflowSelector(QWidget):
             fixed.setText(values[index])
             fixed.setVisible(not adjustable)
             # Laplace and Z use the live direction and method on their main page.
-            show_route_choice=self.current_key[0]!='transform_lab'
+            if index == column and adjustable:
+                form = workspace.inputs.content.widget()
+                control = getattr(workspace, 'input_variants', None)
+                if control is None:
+                    control = workspace.input_variants = InputVariants(form, self, index, choices)
+                    form.layout().insertWidget(0, control)
+                control.buttons[combo.currentIndex()].setChecked(True)
+            show_route_choice=self.current_key[0]!='transform_lab' and index != column
+            if self.entry['dimensions'][index]=='Entrada' and show_route_choice:
+                group.layout().itemAt(0).widget().setText('Operación')
+                combo.setAccessibleName('Operación')
+                show_route_choice = adjustable
+            has_header |= show_route_choice
             group.setVisible(show_route_choice and not self.compact)
         for index,(group,choice) in enumerate(self.header_groups):
             labels,selected=self.header_values(index)
@@ -251,13 +305,14 @@ class WorkflowSelector(QWidget):
                 choice.setToolTip('DFT/FFT se calcula numéricamente a partir del registro.' if fixed_dft else
                                    '\n'.join(f'{name}. {text}' for name,text in METHOD_GUIDANCE))
             group.setVisible(bool(labels) and not self.compact)
-        title = variant_title(self.entry, self.current_key)
+        title = self.header_title(self.current_key, values)
         selection=[selected for index in range(2) if (selected:=self.header_values(index)[1])]
-        self.short_choice.setText(' · '.join([title,*selection]))
+        self.short_choice.setText(' · '.join(filter(None,[title,*selection])))
         self.short_choice.setToolTip('Cambiar operación o método · ' + title)
         self.short_choice.setVisible(self.compact)
+        self.has_header_choices = (has_header and len(available) > 1) or bool(selection)
         self.update_copy_visibility()
-        self.setVisible(len(available) > 1 or any(self.header_values(i)[0] for i in range(2)))
+        self.setVisible(self.has_header_choices or self.copy_source is not None)
         self.flow.invalidate()
         self.tray.reserve_rows()
 
@@ -272,12 +327,26 @@ class WorkflowSelector(QWidget):
         super().resizeEvent(event)
         self.adapt_height(self.window.height())
 
+    def header_title(self, key, values):
+        column = input_column(self.entry, values)
+        if column is None or key[0]=='transform_lab':
+            return variant_title(self.entry, key)
+        return ' · '.join(value for i,value in enumerate(values) if i!=column)
+
     def prepare_short_menu(self):
         menu = self.short_choice.menu()
         menu.clear()
         variants=self.variants()
-        for key, _ in variants if len(variants)>1 else ():
-            action = menu.addAction(variant_title(self.entry,key))
+        current = values_for(self.entry,self.current_key)
+        destinations = {}
+        for key, row in variants if len(variants)>1 else ():
+            title = self.header_title(key,row)
+            column = input_column(self.entry,row)
+            if title and (title not in destinations or key==self.current_key or
+                          (column is not None and row[column]==current[column])):
+                destinations[title] = key
+        for title,key in destinations.items():
+            action = menu.addAction(title)
             action.setData(key)
             action.setCheckable(True)
             action.setChecked(key == self.current_key)
@@ -363,6 +432,10 @@ class WorkflowSelector(QWidget):
         visible = self.copy_source is not None and not self.compact
         self.copy_button.setVisible(visible)
         self.copy_group.setVisible(visible)
+        if self.entry is not None and not getattr(self,'has_header_choices',True):
+            self.setVisible(self.copy_source is not None)
+            if self.compact and self.copy_source is not None:
+                self.short_choice.setText('Usar entrada anterior')
 
     def clear_copy(self):
         self.copy_source = None

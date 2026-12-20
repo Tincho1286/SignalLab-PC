@@ -12,7 +12,11 @@ Desde **2.9.2 Preview**, la barra lateral muestra las disciplinas en filas. En v
 
 Elegí un área en la barra lateral para explorar su catálogo. **Ctrl+K** abre **Acceso rápido** desde cualquier página. Podés buscar una variante por su nombre, por una abreviatura como **IFFT** o por lo que querés hacer. Consultas como **Z inversa** y **respuesta al escalón discreta** abren la herramienta con esas opciones ya seleccionadas. También podés cambiar a un documento abierto o encontrar un resultado guardado por su nombre.
 
-1. Elegí la herramienta y completá sus entradas. Según la operación, podés usar fórmulas, tramos, muestras, archivos o resultados compatibles.
+En la versión en desarrollo, elegí la operación, la dirección y el método en la barra superior. La forma de ingresar los datos se elige en el panel izquierdo. Si la ventana es angosta, abrí la pestaña **Datos de entrada** para acceder a esos mismos controles.
+
+Por ejemplo, en **Transformada de Fourier** elegí **DTFT** y **Directa** arriba. En **Definición de entrada**, seleccioná **Fórmula** para escribir una expresión o **Muestras** para trabajar con un registro. Si querés evaluar la fórmula numéricamente, mantené **Fórmula** y cambiá **Método** a **Numérico**.
+
+1. Completá los datos de entrada. Según la operación, podés usar fórmulas, tramos, muestras, archivos o resultados compatibles.
 2. Presioná **Calcular** o **Ctrl+Enter**.
 3. Leé el **Informe**, que se abre al terminar cada cálculo. **Valores** muestra los registros y **Abrir gráfico** abre la figura en otra ventana.
 4. Exportá la salida o elegí **Usar señal en…** o **Usar filtro en…** para continuar con ese resultado.

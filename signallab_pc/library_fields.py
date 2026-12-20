@@ -126,7 +126,7 @@ def calculation_method_rows(route):
     elif key==('transform_lab','z'):
         rows.append(('Directa e inversa','En Directa, indicá el radio y el soporte finito de x[n], o cargá una secuencia. En Inversa, cargá una X(z) racional, elegí la ROC y los índices que querés evaluar.'))
     elif key[0] in ('fourier_symbolic','dtft_symbolic','inverse_dtft') or key in (('fourier',0),('fourier',1),('fourier',3)):
-        rows.append(('Entrada','Fórmula usa una definición matemática. Muestras usa un registro y calcula numéricamente. Para evaluar una fórmula con Numérico, conservá Entrada en Fórmula. La suma numérica de DTFT desde fórmula requiere límites de soporte finitos.'))
+        rows.append(('Definición de entrada','En el panel de datos, elegí Fórmula para escribir una expresión o Muestras para trabajar con un registro. Las muestras se procesan numéricamente. Para evaluar una expresión con el método numérico, mantené Fórmula y elegí Numérico en el encabezado. La suma numérica de la DTFT requiere un intervalo finito de índices.'))
     return rows
 
 

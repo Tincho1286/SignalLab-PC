@@ -22,7 +22,7 @@ class ExpressionEditor(QWidget):
         box=QVBoxLayout(self);box.setContentsMargins(0,0,0,0);box.setSpacing(6)
         self.mode=QComboBox();self.mode.addItems(['Fórmula','Por tramos']);
         from .choice_buttons import ChoiceButtons
-        self.method_buttons=ChoiceButtons(self.mode);box.addWidget(self.method_buttons)
+        self.method_buttons=ChoiceButtons(self.mode, labels=('Una expresión','Por tramos'));box.addWidget(self.method_buttons)
         self.field=QLineEdit();self.field.setPlaceholderText('Ingresá la expresión');self.field.setAccessibleName('Fórmula');self.setFocusProxy(self.field);box.addWidget(self.field)
         tools = WrappingRow()
         self.functions_button = QToolButton()
