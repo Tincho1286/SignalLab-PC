@@ -1,5 +1,15 @@
 # Auditoría complementaria de la Fase 12
 
+## Audio, matrices y transferencia de informes
+
+**1bc85a5.** Los informes de comparación usaban identificadores literales como claves de un diccionario. Al incorporar el informe a un proyecto nuevo cambiaban los identificadores de las señales y quedaban referencias al proyecto anterior. El informe ahora usa las referencias estructuradas que reconoce el sistema de proyectos. La prueba de regresión comprueba el remapeo de X y de dos salidas tras guardar y recuperar el documento.
+
+**85a8261.** El selector permite [importar WAV y matrices NPY](CHANNELS.md#importar-audio-y-matrices). El lector comprueba formato y dimensiones antes de reservar memoria, inspecciona el intervalo por bloques y verifica si cambió el archivo. Se ensayaron PCM de 8 a 32 bits, flotantes, endianidad, órdenes C y Fortran, vectores fila y columna, intervalos, entradas inválidas, cancelación, presupuesto y proyecto desde Qt. Una matriz de 100 000 columnas requirió leer 16 bytes de muestras para recuperar una columna de dos elementos float64.
+
+En Windows con Qt fuera de pantalla pasaron 71 pruebas en 38,418 s al combinar `test_sample_file test_math_numpy_exchange test_workbench_signal_import test_channel_analysis test_channels test_matlab_channels test_stft_storage test_stft_profiles test_workbench_results`. Tras unificar la estimación de memoria, pasaron 28 en 28,414 s con `python -B -X utf8 -m unittest test_sample_file test_math_core_cli test_workbench_signal_import test_math_numpy_exchange`. Ambos conjuntos se solapan.
+
+Una ejecución local de lectura y preparación de proyecto con datos int16 pseudoaleatorios (semilla 10, 1 000 000 × 2, 48 kHz) tomó 0,971 s para WAV y 0,039 s para NPY. Se comprobó igualdad exacta de ambos canales y Fs. El WAV se abrió primero e incluyó la inicialización de módulos. Estas observaciones de una sola ejecución sirven para comprobar el recorrido, sin establecer una diferencia de rendimiento entre formatos. La reserva de memoria es estimativa. Falta la verificación integral del candidato en Linux y Windows.
+
 ## Canales y análisis de sistemas
 
 En Windows, el lote local de 1f793b4 aprobó 47 pruebas en 26,240 s con Qt fuera de pantalla. Se ejecutó `python -B -X utf8 -m unittest test_channel_analysis test_channels test_workbench_results test_matlab_channels test_stft_profiles test_stft_storage` con `PYTHONPATH=tools;tests;.`. Es evidencia focalizada. Falta validar el conjunto integral en ambas plataformas.

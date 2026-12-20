@@ -11,6 +11,29 @@ Abrí **Resultados → Administrador de canales**. Cada fila representa un regis
 
 Al seleccionar una fila podés consultar el historial, cambiar el color, renombrarla o enviarla a otra herramienta. El nombre se guarda en el proyecto. Los datos originales permanecen disponibles. Para un gráfico XY, marcá **Ver** en dos filas. La primera ocupa el eje horizontal. Si necesitás comparar niveles, superponé los canales o activá la misma escala vertical en los paneles vinculados.
 
+## Importar audio y matrices
+
+Desde la importación de señales del proyecto, elegí un archivo WAV o NPY. La numeración de las muestras y los canales del diálogo empieza en 1. En **Canales** escribí **Todos** o una lista como `3,1` para importar primero el tercero y después el primero. Una herramienta con una sola entrada pide elegir un único canal.
+
+En un archivo WAV cada trama contiene una muestra de cada canal. El reloj procede del archivo. Se aceptan RIFF de un bloque de audio con PCM de 8, 16, 24 o 32 bits y flotante IEEE de 32 o 64 bits. Los enteros conservan las cuentas PCM. Para 8 bits se resta 128, de manera que el silencio quede en cero. Los datos flotantes conservan su nivel incluso si superan la unidad. Ningún formato se normaliza por el pico del archivo. Antes de comparar grabaciones de distinta profundidad, convertí a una escala común.
+
+Para una matriz NPY de 48 000 filas y 2 columnas con audio estéreo elegí **Muestras × canales**. Si cada fila es una señal, elegí **Canales × muestras**. La matriz conserva la parte imaginaria y su orden de almacenamiento. El formato NPY por sí solo no define un reloj. Indicá Fs en Hz si conocés la tasa, o usá índices sin unidades de tiempo. Los vectores de objetos y las matrices de más de dos dimensiones se rechazan.
+
+**Origen del archivo** corresponde a la primera muestra, incluso al importar un recorte. Por ejemplo, con origen 0 y Fs de 48 kHz, las muestras 48 001 a 96 000 inclusive abarcan un segundo. El registro comienza en n = 48 000, que corresponde a t = 1 s. **Ver primeras muestras del intervalo** muestra hasta cinco tramas y seis canales. La validación de todos los datos seleccionados se hace durante la importación.
+
+En Python, el intervalo incluye el primer índice y excluye el último. Los canales se numeran desde cero. Este ejemplo recupera el segundo de audio anterior con los canales invertidos.
+
+```python
+from signallab_pc.sample_file import inspect_samples, read_samples
+
+audio = inspect_samples("estereo.wav")
+proyecto = read_samples(audio, channels=[1, 0], interval=(48000, 96000), project=True)
+for canal in proyecto.channel_headers():
+    print(canal["title"], canal["count"], canal["metadata"]["time_start_s"])
+```
+
+La entrada directa `--signal` de la CLI admite WAV mono. Para un WAV multicanal, guardá el proyecto y elegí el registro mediante `--session` y `--record`.
+
 ## Medir un sistema con una entrada y varias salidas
 
 1. Cargá la entrada y las salidas como registros discretos. Verificá las unidades, el inicio, la longitud y la frecuencia de muestreo. Para medir retardo físico necesitás una captura sincronizada.
