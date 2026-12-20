@@ -1,5 +1,7 @@
 # Canales de un proyecto
 
+[Consultar la compatibilidad de cada herramienta](CHANNEL_COMPATIBILITY.md)
+
 Abrí **Resultados → Administrador de canales**. Cada fila representa un registro. Las dos casillas de la izquierda son independientes.
 
 | Procesar | Ver | Uso |
@@ -53,6 +55,12 @@ Supongamos que un instrumento guarda esta tabla con el tiempo en milisegundos.
 En una secuencia discreta, **Índice n** exige enteros consecutivos. Las opciones de tiempo conservan un reloj físico junto con los índices. Si solo importás una fila con tiempo, indicá Fs porque un único instante no permite deducir el período. Con una tabla de amplitudes sin eje, seleccioná **Sin columna** e indicá el origen y, si lo conocés, el muestreo. El intervalo cuenta las filas de datos desde 1 y omite líneas vacías.
 
 En una entrada individual, elegí las columnas real e imaginaria de una sola señal. Los archivos CSV propios de SignalLab se abren directamente con su dominio y su definición guardada.
+
+## Procesar los canales por separado
+
+Con **Medidas por canal**, los registros marcados quedan reunidos en un informe. Cada fila usa el intervalo y la unidad de su señal. La energía de una secuencia se calcula sumando las muestras al cuadrado en módulo. En una señal continua muestreada el cálculo integra la reconstrucción indicada en el informe. Compará energías solo cuando tengan el mismo significado físico.
+
+Para señales reales, **Transformada de Hilbert** entrega la componente en cuadratura. **Señal analítica** la incorpora como parte imaginaria y **Envolvente** calcula el módulo de esa señal compleja. El motor usa una extensión periódica del registro y los extremos pueden verse afectados si los valores inicial y final no encajan. Si una entrada ya es compleja se detiene el lote sin descartar su parte imaginaria.
 
 ## Medir un sistema con una entrada y varias salidas
 

@@ -1,5 +1,11 @@
 # Auditoría complementaria de la Fase 12
 
+## Alcance multicanal del catálogo
+
+**f088c8e.** Las medidas por lote conservan la convención de cada dominio. El registro [0, 1] tiene energía discreta 1 y energía continua 1/3 con interpolación lineal entre 0 y 1 s. Para la señal analítica, Hilbert y envolvente se comprobaron dos cosenos de 7 y 11 ciclos en 128 muestras, amplitudes 1 y 3, con sus correspondientes senos y exponenciales complejas. También se comprobó que una segunda entrada compleja interrumpe el lote sin publicar la primera.
+
+La [matriz de compatibilidad](CHANNEL_COMPATIBILITY.md) clasifica las 125 variantes de las 68 entradas visibles. La comprobación automática coteja la lista con el catálogo y detecta omisiones y duplicaciones. No certifica por sí sola la operación de cada menú. Pasaron 30 pruebas en 10,450 s en Windows con Qt fuera de pantalla mediante `python -B -X utf8 -m unittest test_channel_compatibility test_channels test_table_channels test_channel_analysis test_figure_representations`.
+
 ## CSV y TSV multicanal
 
 **fbb07d6.** El importador externo solo aceptaba una pareja de columnas y exigía índices enteros para toda señal discreta. El nuevo recorrido interpreta tiempos en s, ms o µs, comprueba la uniformidad del intervalo y conserva el reloj junto con los índices. Las parejas real e imaginaria, unidades y nombres se eligen por canal. Las columnas compartidas por error se rechazan. Se valida el conjunto antes de incorporarlo al proyecto. Los CSV nativos conservan su recorrido de lectura.
