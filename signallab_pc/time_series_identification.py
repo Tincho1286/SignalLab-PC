@@ -3,6 +3,7 @@
 import math
 
 import numpy as np
+from .polynomial_roots import polynomial_roots
 from scipy import signal as dsp, stats
 from scipy.optimize import least_squares
 
@@ -192,7 +193,7 @@ def fit_arma(source, p, q, *, differences=0, validation=0, hold_back=None,
         if not math.isfinite(mse):
             raise ValueError('La varianza de innovación excede el rango numérico del ajuste.')
         log_variance = 2*exponent*math.log(2) + math.log(mse) if mse else -math.inf
-        poles, zeros = np.roots(a), np.roots(b)
+        poles, zeros = polynomial_roots(a), polynomial_roots(b)
         pole_radius, zero_radius = float(np.max(abs(poles),initial=0.)), float(np.max(abs(zeros),initial=0.))
         shared_root = bool(len(poles) and len(zeros) and np.any(np.abs(poles[:,None]-zeros) <= 1e-7))
         stationary_core = bool(pole_radius < 1-64*np.finfo(float).eps)

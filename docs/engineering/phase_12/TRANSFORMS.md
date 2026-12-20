@@ -101,3 +101,24 @@ En un cero sin cancelar, la respuesta vale cero y el retardo queda indefinido. E
 Las pruebas de test_transfer_contracts contrastan 160 transferencias complejas en 17 frecuencias con sumas directas independientes de la evaluación polinómica. También incluyen un polo a un paso de precisión de la frontera, secciones de segundo orden, cancelaciones exactas, los valores representables inmediatamente vecinos de un cero y un FIR de 8193 coeficientes. La prueba preventiva que antes esperaba una respuesta indeterminada en 2π para (1 − z⁻¹)/(1 − r z⁻¹) exige ahora cero en cada réplica de continua y retardo indefinido en todas ellas.
 
 En Windows pasaron las 78 pruebas de test_transfer_contracts, test_math_preventive, test_filters, test_noncausal_design, test_filter_profiles, test_workbench_filter_studies y test_rf_link_bessel con Qt fuera de pantalla.
+
+## Polos y ceros repetidos en modelos racionales
+
+El cálculo anterior obtenía todas las raíces de la matriz compañera de una vez. El redondeo podía separar una raíz múltiple en una nube de puntos y crear intervalos de convergencia inexistentes.
+
+| Denominador almacenado | Observación anterior en Windows | Resultado corregido |
+| --- | --- | --- |
+| (1 − 0,5 z⁻¹)⁸ | Admitía 0,49612 < ∣z∣ < 0,50393 como ROC para radio 0,5 | Ocho polos en 0,5. Se rechaza el radio y la ROC causal empieza en 0,5. |
+| (1 − (1023/1024) z⁻¹)⁵ | El radio máximo calculado era 1,000386 y se declaraba inestable | Los cinco polos están dentro del círculo y la ROC exterior incluye el círculo unitario. |
+| (s + 1)¹² | El límite causal era −0,91788 y se aceptaba la línea σ = −1 | La frontera es −1 y la línea sobre el polo se rechaza. |
+| (s² + 1)³ | Admitía una franja estrecha alrededor del eje imaginario | Hay tres polos en cada uno de ±j. La línea σ = 0 los atraviesa. |
+
+El motor retira primero las potencias explícitas del origen y las repone al final. Comprueba si el polinomio y su derivada son coprimos mediante reducción modular con conservación del grado. Si esa prueba resulta inconclusa, descompone el polinomio sobre los racionales reales o complejos de los coeficientes almacenados. Calcula las raíces de cada factor sin multiplicidades y repite cada resultado tantas veces como corresponda. Dos polos próximos siguen siendo distintos cuando así lo determinan los coeficientes. La reducción de factores comunes para el análisis entrada–salida sigue separada del análisis de la realización original.
+
+El mismo cálculo se utiliza en las vistas de polos y ceros, ROC, lugar de raíces, ajustes de fase, comparación de precisión, estimación autorregresiva y análisis temporal. La franja de incertidumbre numérica del análisis de ROC también se aplica al diagnóstico causal y la compensación. Para (1 + 0,5 z⁻¹ + z⁻²)³, un radio calculado de 0,9999999999999999 ya no basta para declarar estabilidad estricta. La sugerencia temporal trata la oscilación como persistente y propone 18 muestras.
+
+La multiplicidad corresponde al polinomio efectivamente almacenado. Si una expansión previa ya redondeó los coeficientes y destruyó un factor repetido, el cálculo no intenta reconstruir la intención original. Las raíces simples muy próximas pueden seguir mal condicionadas. La validación de test_transfer_multiplicity incluye multiplicidades por el binomio de Newton, un caso complejo con cancelación parcial, raíces simples cercanas, coincidencias modulares espurias y cancelación de la operación.
+
+Regresión en Windows con Qt fuera de pantalla y la carpeta tests en PYTHONPATH. Pasaron 254 pruebas en 69,626 s.
+
+`python -m unittest test_transfer_multiplicity test_temporal_tools test_filters test_loop_studies test_transform_numeric test_fixed_filter test_precision test_filter_profiles test_phase_compensation test_math_lti_workflows test_transfer_contracts test_time_series_identification test_ar_estimation test_math_reliability test_math_preventive test_noncausal_design`

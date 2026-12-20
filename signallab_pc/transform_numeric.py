@@ -5,6 +5,7 @@ import math
 
 from mpmath import mp
 import numpy as np
+from .polynomial_roots import polynomial_roots
 
 from .execution import ExecutionContext
 from .filters import Transfer
@@ -120,7 +121,7 @@ def inverse_laplace_numeric(system, time, *, atol=1e-10,rtol=1e-7,degree=24,cont
         info=convergence(reduced)
         if info['known'] and not math.isinf(info['outer']):
             raise ValueError('Esta inversión numérica admite una ROC derecha o la interpretación causal explícita.')
-        limits=np.roots(a) if not info['known'] else info['poles']
+        limits=polynomial_roots(a) if not info['known'] else info['poles']
         if not np.isfinite(limits).all():
             raise ValueError('Los polos no se distinguen a esta escala.')
         # Both orders can miss a distant oscillatory pole when the contour

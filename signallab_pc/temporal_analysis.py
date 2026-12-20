@@ -56,11 +56,16 @@ def suggest_window(system,*,include_memory=False):
     model=Transfer(system.b,system.a,system.domain,system.name,sample_period_s=system.sample_period_s,roc=system.roc) if include_memory else effective_plane_system(system);poles=plane_poles(model)
     if not np.isfinite(poles).all():raise ValueError('Los polos no permiten estimar una escala temporal finita.')
     digital=model.domain=='digital';memory=max(len(model.b),len(model.a))-1;level=math.log(1000)
-    stable=bool(np.all(abs(poles)<1) if digital else np.all(poles.real<0))
+    from .polynomial_roots import pole_margins
+    distance,tolerance=pole_margins(poles,digital)
+    near=abs(distance)<=tolerance
+    stable=bool(np.all(distance < -tolerance))
     notes=['Sugerencia modal orientativa: no certifica establecimiento ni tolerancias. Los polos repetidos y los pesos de cada modo pueden alargar el transitorio.']
     if include_memory:notes.append('Se incluyen los modos de la ecuación original asociados al historial; una cancelación de H no elimina una condición inicial no nula.')
+    if np.any(near):
+        notes.append('Los modos sobre la frontera de Fourier o indistinguibles de ella se tratan como persistentes al estimar la ventana.')
     if digital:
-        radii=abs(poles);rates=np.abs(np.log(radii[radii>0]));rates=rates[rates>0]
+        radii=np.where(near,1.,abs(poles));rates=np.abs(np.log(radii[radii>0]));rates=rates[rates>0]
         growing=np.log(radii[radii>1])
         horizon=level/float(max(growing)) if len(growing) else level/float(min(rates)) if len(rates) else 0.
         angles=abs(np.angle(poles));oscillations=angles[angles>0]
@@ -69,8 +74,8 @@ def suggest_window(system,*,include_memory=False):
         count=max(1,int(math.floor(horizon))+1) if len(growing) else max(16,memory+2,int(math.ceil(horizon))+memory+1)
         ensure_working_set(count,live_arrays=18)
         return dict(count=count,duration=None,stable=stable,notes=notes+['Se orienta la caída modal a 10⁻³ si los polos son estables; para modos crecientes se observa su crecimiento, sin asignarles un establecimiento.'],poles=[[float(p.real),float(p.imag)] for p in poles])
-    rates=abs(poles.real);nonzero=rates[rates>0];frequencies=abs(poles.imag);oscillations=frequencies[frequencies>0]
-    growing=poles.real[poles.real>0]
+    rates=abs(poles.real);nonzero=rates[~near];frequencies=abs(poles.imag);oscillations=frequencies[frequencies>0]
+    growing=poles.real[distance>tolerance]
     duration=level/float(max(growing)) if len(growing) else level/float(min(nonzero)) if len(nonzero) else 3*2*np.pi/float(min(oscillations)) if len(oscillations) else 1.
     if not math.isfinite(duration) or duration<=0:raise ValueError('La escala temporal excede el rango disponible. Elegí el intervalo manualmente.')
     step=duration/500

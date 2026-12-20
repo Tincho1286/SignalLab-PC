@@ -1,6 +1,7 @@
 """Shared H(s)/H(z) evaluation and explicitly selected digital annular ROC."""
 from functools import lru_cache
 import numpy as np
+from .polynomial_roots import pole_margins, polynomial_roots
 from .resources import ensure_working_set
 
 
@@ -100,7 +101,7 @@ def _section_factors(system):
 
 
 def _factor_roots(factors):
-    roots = [np.tile(np.roots([float(value) for value in factor.all_coeffs()]), multiplicity)
+    roots = [np.tile(polynomial_roots([float(value) for value in factor.all_coeffs()]), multiplicity)
              for factor, multiplicity in factors]
     return np.concatenate(roots).astype(complex) if roots else np.empty(0, dtype=complex)
 
@@ -147,7 +148,8 @@ def convergence(system):
             raise ValueError('El radio elegido coincide numéricamente con un polo. Elegí un punto interior a la ROC.')
         inner=float(radii[radii<radius].max(initial=0));above=radii[radii>radius];outer=float(above.min()) if above.size else np.inf
     # A numerical root very close to the unit circle cannot certify inclusion.
-    boundary=bool(endpoint_pole or np.any(np.isclose(radii,1,rtol=64*np.finfo(float).eps,atol=0)))
+    distance,tolerance=pole_margins(poles,True)
+    boundary=bool(endpoint_pole or np.any(abs(distance)<=tolerance))
     unit=bool(inner<1<outer and not boundary)
     zero_included=inner==0 and bool(np.isfinite(evaluate_plane(system,np.array([0j]))[0]))
     text=f'{inner:.12g} '+('≤' if zero_included else '<')+' |z| < '+('∞' if np.isinf(outer) else f'{outer:.12g}')
@@ -211,7 +213,8 @@ def analog_convergence(system):
         if np.any(abs(real-sigma)<=tolerance):raise ValueError('La línea σ elegida atraviesa numéricamente un polo. Elegí una línea interior a la ROC.')
         below=real[real<sigma];above=real[real>sigma]
         lower=float(below.max()) if below.size else -np.inf;upper=float(above.min()) if above.size else np.inf
-    boundary=bool(np.any(abs(real)<=64*np.finfo(float).eps*np.maximum(abs(poles),np.finfo(float).tiny)))
+    distance,tolerance=pole_margins(poles,False)
+    boundary=bool(np.any(abs(distance)<=tolerance))
     unit=bool(lower<0<upper and not boundary)
     text=('−∞' if np.isneginf(lower) else f'{lower:.12g}')+' < Re(s) < '+('∞' if np.isposinf(upper) else f'{upper:.12g}')+'; los polos no se incluyen.'
     return {'known':True,'inner':lower,'outer':upper,'unit':unit,'boundary':boundary,'text':text,'poles':poles}
@@ -223,7 +226,7 @@ def plane_poles(system):
         return _factor_roots(_section_factors(system)[1])
     else:
         order=max(0,len(system.a)-1);ensure_working_set(order*order,live_arrays=4)
-        poles=np.roots(system.a)
+        poles=polynomial_roots(system.a)
     if system.domain=='digital' and system.advance:
         ids=np.flatnonzero(poles==0);poles=np.delete(poles,ids[:system.advance])
     return poles

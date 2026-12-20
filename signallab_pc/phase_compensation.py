@@ -1,5 +1,6 @@
 """Real causal FIR equalization of a complex response over a specified band."""
 import numpy as np
+from .polynomial_roots import polynomial_roots, strictly_stable
 from scipy.linalg import lstsq
 from .filters import Transfer
 from .resources import ensure_working_set
@@ -20,10 +21,10 @@ def design_compensator(system,low,high,taps,delay,gain=1.,regularization=1e-4):
     if not np.any(system.b):raise ValueError('Un sistema nulo no permite recuperar una salida de ganancia positiva mediante compensación.')
     # The model retains its poles; a frequency fit cannot stabilize hidden dynamics.
     if system.sos is not None:
-        poles=np.concatenate([np.roots(row[3:]) for row in system.sos])
+        poles=np.concatenate([polynomial_roots(row[3:]) for row in system.sos])
     else:
-        ensure_working_set(len(system.a)**2,live_arrays=4);poles=np.roots(system.a)
-    if np.any(abs(poles)>=1):raise ValueError('Esta compensación requiere polos causales estrictamente dentro del círculo unidad. Ajustar la respuesta en frecuencia no estabiliza un sistema inestable.')
+        ensure_working_set(len(system.a)**2,live_arrays=4);poles=polynomial_roots(system.a)
+    if not strictly_stable(poles):raise ValueError('Esta compensación requiere polos causales estrictamente dentro del círculo unidad. Ajustar la respuesta en frecuencia no estabiliza un sistema inestable.')
     omega=np.linspace(low,high,points);h=system.response(omega)
     if not np.isfinite(h).all():raise ValueError('La respuesta de entrada no es finita en la banda elegida.')
     checkpoint(.1)

@@ -1,6 +1,7 @@
 """Conditional AR estimation, common-sample order scores and honest predictions."""
 import math
 import numpy as np
+from .polynomial_roots import polynomial_roots
 from scipy import signal,stats
 from .model import Signal
 from .filters import Transfer
@@ -98,7 +99,7 @@ def fit_prepared(data,order,method='ols',hold_back=None):
     intercept_scaled=float(offset+mean*(1-float(np.sum(phi))));intercept=intercept_scaled*scale
     if not math.isfinite(intercept):
         raise ValueError('La constante del modelo excede el rango numérico.')
-    denominator=np.r_[1.,-phi];poles=np.roots(denominator);radius=float(np.max(abs(poles))) if p else 0.
+    denominator=np.r_[1.,-phi];poles=polynomial_roots(denominator);radius=float(np.max(abs(poles))) if p else 0.
     row=dict(order=p,phi=phi.tolist(),a=denominator.tolist(),intercept=intercept,center_scaled=mean,offset_scaled=offset,scale=scale,method=method,method_name=method_name,fit_start=start,train=train,validation=data['validation'],nfit=nfit,parameters=p+2,condition=condition,radius=radius,stationary=bool(radius<1-64*np.finfo(float).eps),error=None)
     prediction=_prediction(data,row,start,train);errors=x[start:train]-prediction;measure=_error_measure(errors,scale);row['residual_mse']=measure
     tol=256*np.finfo(float).eps*max(float(np.max(abs(x[start:train]))),float(np.max(abs(prediction))),np.finfo(float).tiny)

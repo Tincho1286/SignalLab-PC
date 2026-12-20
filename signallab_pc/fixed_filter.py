@@ -5,6 +5,7 @@ from fractions import Fraction
 import json
 
 import numpy as np
+from .polynomial_roots import polynomial_roots
 from scipy.optimize import linear_sum_assignment
 
 from .execution import ExecutionContext
@@ -248,7 +249,7 @@ def _shift_measure(original, quantized):
 def _linear_report(original, quantized, original_groups, quantized_groups):
     comparisons=[]
     for index,(before,after) in enumerate(zip(original_groups,quantized_groups,strict=True),1):
-        roots=lambda coefficients: np.roots([float(value) for value in coefficients])
+        roots=lambda coefficients: polynomial_roots([float(value) for value in coefficients])
         poles=roots(before.a);cast_poles=roots(after.a)
         comparisons.append({'section':index,'poles':_shift_measure(poles,cast_poles),
             'zeros':_shift_measure(roots(before.b),roots(after.b)),

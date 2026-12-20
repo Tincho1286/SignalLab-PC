@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 import warnings
 import numpy as np
+from .polynomial_roots import polynomial_roots
 from scipy import signal as sp, linalg
 from .communications_data import integer, real
 from .execution import ExecutionContext
@@ -49,7 +50,7 @@ def analyze(b, a, noise_mean=0, noise_std=1, max_lag=40, points=2049, *, executi
 def _stationary_analysis(system, noise_mean, noise_std, max_lag, points, context):
     b,a=system.b.real,system.a.real
     order=max(len(b),len(a))-1
-    poles=np.roots(a);radius=float(np.max(abs(poles))) if len(poles) else 0.
+    poles=polynomial_roots(a);radius=float(np.max(abs(poles))) if len(poles) else 0.
     if radius>=1-64*np.finfo(float).eps:
         raise ValueError('El modelo causal estacionario requiere todos los polos dentro del círculo unidad. Revisá a; un polo en 1 produce un proceso no estacionario.')
     var=float(noise_std*noise_std)

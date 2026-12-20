@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 
 import numpy as np
+from .polynomial_roots import pole_margins, polynomial_roots
 from scipy import signal as sp
 
 from .model import Signal
@@ -192,8 +193,8 @@ class Transfer:
             for row in self.sos:
                 b=np.trim_zeros(row[:3],'b');a=np.trim_zeros(row[3:],'b')
                 degree=max(len(b),len(a))
-                zeros.extend(np.roots(np.pad(b,(0,degree-len(b)))))
-                poles.extend(np.roots(np.pad(a,(0,degree-len(a)))))
+                zeros.extend(polynomial_roots(np.pad(b,(0,degree-len(b)))))
+                poles.extend(polynomial_roots(np.pad(a,(0,degree-len(a)))))
             return shifted_roots(np.asarray(zeros,dtype=complex),np.asarray(poles,dtype=complex),self.advance)
         b, a = self.b, self.a
         # El cálculo de raíces usa una matriz compañera: el costo de memoria es cuadrático.
@@ -203,18 +204,20 @@ class Transfer:
             degree = max(len(a), len(b))
             b = np.pad(b, (0, degree-len(b)))
             a = np.pad(a, (0, degree-len(a)))
-        zeros,poles=np.roots(np.trim_zeros(b, "f")),np.roots(a)
+        zeros,poles=polynomial_roots(np.trim_zeros(b, "f")),polynomial_roots(a)
         return shifted_roots(zeros,poles,self.advance)
 
     def causal_pole_stability(self, poles=None):
         """Sin cancelaciones aproximadas: informa polos sobre la frontera aparte."""
         if poles is None:
             _, poles = self.poles_zeros()
-        metric = abs(poles) - 1 if self.domain == "digital" else poles.real
-        if np.any(metric > 0):
+        metric, tolerance = pole_margins(poles, self.domain == "digital")
+        if np.any(metric > tolerance):
             return "Inestable"
         if np.any(metric == 0):
             return "Frontera de estabilidad; no BIBO estable"
+        if np.any(abs(metric) <= tolerance):
+            return "Estabilidad indeterminada por precisión numérica cerca de la frontera de Fourier"
         return "Estable (polos estrictamente dentro de la región estable)"
 
     def stability(self,poles=None):

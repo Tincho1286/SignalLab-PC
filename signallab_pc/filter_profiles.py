@@ -4,6 +4,7 @@ from dataclasses import dataclass
 import math
 
 import numpy as np
+from .polynomial_roots import polynomial_roots
 from scipy import signal as scipy_signal
 
 from .execution import ExecutionContext
@@ -124,7 +125,7 @@ def condition_sos(system,*,order='radius',scaling='balanced',context=None):
             responses,peaks=_gain_peaks(system.sos,omega)
         if not np.isfinite(peaks).all() or not np.all(peaks>0):
             raise ValueError('Las secciones deben tener ganancia finita y no nula en la malla.')
-        poles=[np.roots(row[3:]) for row in system.sos]
+        poles=[polynomial_roots(row[3:]) for row in system.sos]
         radii=np.asarray([np.max(abs(row),initial=0) for row in poles])
         if order=='radius':indices=np.argsort(radii,kind='stable')
         elif order=='peak':indices=np.argsort(peaks,kind='stable')

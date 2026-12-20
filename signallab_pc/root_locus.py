@@ -4,6 +4,7 @@ from dataclasses import dataclass
 import math
 
 import numpy as np
+from .polynomial_roots import polynomial_roots
 from scipy.optimize import linear_sum_assignment
 
 from .jobs import checkpoint
@@ -58,7 +59,7 @@ def _critical_gains(denominator,numerator,start,stop):
     derivative_b=np.polyder(b) if len(b)>1 else np.array([0])
     with np.errstate(over='ignore',invalid='ignore',divide='ignore'):
         turning=np.polysub(np.polymul(derivative_a,b),np.polymul(a,derivative_b))
-        candidates=np.roots(np.trim_zeros(turning,'f'))
+        candidates=polynomial_roots(np.trim_zeros(turning,'f'))
         ratios=-np.polyval(a,candidates)/np.polyval(b,candidates)
         singular=-denominator[0]/numerator[0] if denominator[0]!=0 and numerator[0]!=0 else np.nan
     def is_real_gain(value):
@@ -140,7 +141,7 @@ def study(system,start,stop,count):
         if not np.isfinite(polynomial).all():
             raise FloatingPointError('La ecuación característica excede el rango numérico.')
         with np.errstate(over='ignore',invalid='ignore',divide='ignore'):
-            roots=np.roots(np.trim_zeros(polynomial,'f'))
+            roots=polynomial_roots(np.trim_zeros(polynomial,'f'))
         if not np.isfinite(roots).all():
             raise FloatingPointError('Algún polo no se distingue con la precisión disponible.')
         if index and len(roots)==order and np.isfinite(poles[index-1]).all():

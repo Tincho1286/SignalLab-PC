@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from fractions import Fraction
 import math
 import numpy as np
+from .polynomial_roots import polynomial_roots
 from .filters import Transfer
 from .resources import ensure_working_set
 from .jobs import checkpoint
@@ -204,9 +205,9 @@ def quantize_coefficients(system,encoding,preserve_sections=True):
         a=[1]+[convert(value,'a['+str(k)+']') for k,value in enumerate(system.a[1:],1)]
         result=Transfer(b,a,'digital','Filtro con coeficientes '+encoding.name,sample_period_s=system.sample_period_s)
     def denominator_poles(model):
-        if model.sos is not None:return np.concatenate([np.roots(row[3:]) for row in model.sos])
+        if model.sos is not None:return np.concatenate([polynomial_roots(row[3:]) for row in model.sos])
         ensure_working_set(len(model.a)**2,live_arrays=8)
-        return np.roots(model.a)
+        return polynomial_roots(model.a)
     original_poles=denominator_poles(system);stored_poles=denominator_poles(result)
     w=np.linspace(0,np.pi,4097);original=system.response(w);stored=result.response(w);valid=np.isfinite(original)&np.isfinite(stored)
     # Scale before subtracting to avoid overflow where only the relative error fits.

@@ -1,5 +1,6 @@
 """Explicit digital phase adjustments and the cascade factor of each result."""
 import numpy as np
+from .polynomial_roots import polynomial_roots, strictly_stable
 from .filters import Transfer
 from .resources import ensure_working_set
 
@@ -14,10 +15,10 @@ def _input(system):
 
 def factor_phase(system):
     b,a=_input(system);delay=int(np.flatnonzero(b!=0)[0]);active=b[delay:]
-    zeros=np.roots(active);poles=np.roots(a);outside=abs(zeros)>1
+    zeros=polynomial_roots(active);poles=polynomial_roots(a);outside=abs(zeros)>1
     reflected=zeros.copy();reflected[outside]=1/np.conj(zeros[outside])
     gain=active[0]*np.prod(abs(zeros[outside]))
-    stable=bool(np.all(abs(poles)<1));boundary=bool(np.any(np.isclose(abs(zeros),1,rtol=1e-8,atol=1e-10)))
+    stable=strictly_stable(poles);boundary=bool(np.any(np.isclose(abs(zeros),1,rtol=1e-8,atol=1e-10)))
     strict=stable and not boundary
     minimum=Transfer(gain*np.atleast_1d(np.poly(reflected)),a,name='Fase mínima Hmin(z)' if strict else 'Factor de ceros interiores (no mínimo estricto)',sample_period_s=system.sample_period_s,roc={'mode':'right'})
     # Only exterior factors belong to the all-pass: do not introduce artificial
@@ -33,7 +34,7 @@ def factor_phase(system):
 
 def linear_phase(system):
     b,a=_input(system);m=len(b)-1;n=len(a)-1;delay=max(m-n,0)
-    poles=np.roots(a)
+    poles=polynomial_roots(a)
     if np.any(np.isclose(abs(poles),1,rtol=1e-8,atol=1e-10)):
         raise ValueError('Hay polos sobre o muy próximos al círculo unitario. La construcción de fase lineal no tiene una respuesta en frecuencia finita; revisá esos polos antes de continuar.')
     # Hsharp(z)=conj(H(1/conj(z))). C=z^-D Hsharp and G=H*C.
