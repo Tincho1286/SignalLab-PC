@@ -140,9 +140,11 @@ def save_signal_file(signal: Signal, path, *, execution=None):
     raise ValueError('Usá la extensión .json, .csv, .slbin o .npy para exportar una señal.')
 
 
-def load_csv(path,*,domain='discrete',delimiter=',',skip_rows=1,axis_column=0,real_column=1,imag_column=None,decimal_comma=False,origin=0,step=1,axis_units=None):
+def load_csv(path,*,domain='discrete',delimiter=',',skip_rows=1,axis_column=0,real_column=1,imag_column=None,
+             decimal_comma=False,origin=0,step=1,axis_units=None,channels=None,interval=None,rate=None,amplitude_units=''):
     """Importa CSV propio o columnas explícitas; no remuestrea ejes irregulares."""
     from array import array
+    import os
     import numpy as np
     from .jobs import checkpoint
     from decimal import Decimal,InvalidOperation
@@ -151,7 +153,12 @@ def load_csv(path,*,domain='discrete',delimiter=',',skip_rows=1,axis_column=0,re
     if decimal_comma and delimiter==',':raise ValueError('Para coma decimal elegí punto y coma o tabulación como separador.')
     expression = ''
     path=Path(path);metadata={};name=path.stem;units={'discrete':'n','continuous':'s','frequency':'rad/s'}.get(domain,'n')
-    samples = array('d')
+    from .table_channels import column_groups,finish_table
+    start,stop=(0,None) if interval is None else interval
+    if type(start)!=int or start<0 or (stop is not None and (type(stop)!=int or stop<=start)):
+        raise ValueError('El intervalo debe incluir al menos una muestra.')
+    if type(skip_rows)!=int or skip_rows<0:
+        raise ValueError('La cantidad de filas de encabezado debe ser un entero no negativo.')
     coordinates = array('d')
     first = spacing = previous = None
     axis_scale = 1
@@ -159,9 +166,12 @@ def load_csv(path,*,domain='discrete',delimiter=',',skip_rows=1,axis_column=0,re
     checkpoint(0)
     source_units=axis_units or units
     with path.open('r',newline='',encoding='utf-8-sig') as stream:
-        size = max(path.stat().st_size, 1)
+        initial=os.fstat(stream.fileno())
+        size = max(initial.st_size, 1)
         first_line=stream.readline(100);stream.seek(0)
         own=native_csv(first_line)
+        if own and (channels is not None or interval is not None or rate is not None or amplitude_units):
+            raise ValueError('Importá el CSV de SignalLab completo para conservar su definición y su reloj.')
         reader=csv.reader(stream,delimiter=',' if own else delimiter)
         if own:
             header = _read_own_csv_header(reader, path.stat().st_size)
@@ -181,6 +191,13 @@ def load_csv(path,*,domain='discrete',delimiter=',',skip_rows=1,axis_column=0,re
                 if next(reader,None) is None:
                     break
         if domain not in ('discrete','continuous','frequency'):raise ValueError('Dominio CSV no admitido.')
+        groups=column_groups(channels,axis_column,real_column,imag_column)
+        samples=[array('d') for _ in groups]
+        physical=not own and domain=='discrete' and source_units in ('s','ms','us')
+        if physical:
+            if axis_column is None:
+                raise ValueError('Elegí una columna de tiempo o usá índices con Fs manual.')
+            domain='continuous'
         if not own:
             choices={'discrete':{'n':('n',1)},'continuous':{'s':('s',1),'ms':('s',1e-3),'us':('s',1e-6)},'frequency':{'rad/s':('rad/s',1),'rad/sample':('rad/muestra',1),'rad/muestra':('rad/muestra',1)}}
             if source_units not in choices[domain]:raise ValueError('Las unidades no corresponden al dominio elegido.')
@@ -193,7 +210,8 @@ def load_csv(path,*,domain='discrete',delimiter=',',skip_rows=1,axis_column=0,re
         def coordinate(value):
             if domain!='discrete':return number(str(value))
             parsed=Decimal(str(value).strip().replace(',','.') if decimal_comma else str(value).strip())
-            if not parsed.is_finite() or parsed!=parsed.to_integral_value():raise ValueError('Una secuencia requiere índices enteros. Para tiempos medidos usá una entrada continua.')
+            if not parsed.is_finite() or parsed!=parsed.to_integral_value():raise ValueError('Una secuencia requiere índices enteros. Para tiempos medidos elegí segundos, ms o µs.')
+            if not -(2**63)<=parsed<2**63:raise ValueError('El índice excede el rango de 64 bits.')
             return int(parsed)
         def supplied_step():
             value=number(str(step))
@@ -203,20 +221,26 @@ def load_csv(path,*,domain='discrete',delimiter=',',skip_rows=1,axis_column=0,re
         generated_origin=coordinate(origin) if own or axis_column is None else None
         declared_step=supplied_step() if own or axis_column is None else None
         descending=own and declared_step<0
+        skipped=0
         for row_index, row in enumerate(reader):
             if row_index % 4096 == 0:
                 checkpoint(min(.95, .95 * stream.buffer.tell() / size))
-                ensure_working_set(count+4096,bytes_per_sample=128,live_arrays=4)
+                ensure_working_set((count+4096)*(1+len(groups)),bytes_per_sample=64,live_arrays=2)
             if not row or all(not cell.strip() for cell in row):continue
+            if skipped<start:
+                skipped+=1
+                continue
             column = real_column
             try:
-                real = number(row[column])
-                imag = 0.
-                if imag_column is not None:
-                    column = imag_column
-                    imag = number(row[column])
+                for buffer,(column,imaginary,_,_) in zip(samples,groups):
+                    buffer.append(number(row[column]))
+                    if imaginary is not None:
+                        column=imaginary
+                        buffer.append(number(row[column]))
+                    else:
+                        buffer.append(0.)
                 column = axis_column
-                axis=coordinate(row[axis_column]) if axis_column is not None else generated_origin+count*(1 if domain=='discrete' else declared_step)
+                axis=coordinate(row[axis_column]) if axis_column is not None else generated_origin+(start+count)*(1 if domain=='discrete' else declared_step)
                 if domain!='discrete' and not math.isfinite(axis):raise ValueError('El eje excede el rango numérico finito.')
                 if first is None:first=axis
                 else:
@@ -229,18 +253,26 @@ def load_csv(path,*,domain='discrete',delimiter=',',skip_rows=1,axis_column=0,re
                     if domain=='discrete' and delta!=1:raise ValueError('El eje discreto requiere índices consecutivos.')
                 if not own and domain!='discrete' and axis_column is not None:coordinates.append(axis)
                 previous = axis
-                samples.append(real)
-                samples.append(imag)
                 count += 1
+                if stop is not None and start+count==stop:break
             except (ValueError,IndexError,InvalidOperation) as exc:
                 field = f'columna {column+1}' if column is not None else 'eje generado'
                 raise ValueError(f'Fila CSV {reader.line_num}, {field}: {exc}') from exc
+        final=os.fstat(stream.fileno())
+        if (initial.st_size,initial.st_mtime_ns)!=(final.st_size,final.st_mtime_ns):
+            raise ValueError('La tabla cambió durante la importación. Volvé a abrirla.')
     checkpoint(.96)
     if not count:raise ValueError('No hay muestras para importar. Revisá encabezados y columnas.')
+    if stop is not None and start+count!=stop:
+        raise ValueError('El intervalo termina después de la última muestra.')
     if len(coordinates)>1:
         from .uniform_axis import uniform_step
         spacing=uniform_step(coordinates)
-    if domain=='discrete':actual_step=1
+    if physical and count==1:
+        if rate is None:raise ValueError('Para una sola muestra temporal indicá la frecuencia de muestreo en Hz.')
+        if not math.isfinite(rate) or rate<=0:raise ValueError('Fs debe ser positiva y finita.')
+        actual_step=1/rate/axis_scale
+    elif domain=='discrete':actual_step=1
     elif spacing is not None:actual_step=spacing
     else:actual_step=declared_step if declared_step is not None else supplied_step()
     if own and (first!=generated_origin or not math.isclose(actual_step,declared_step,rel_tol=1e-7,abs_tol=0)):
@@ -248,8 +280,10 @@ def load_csv(path,*,domain='discrete',delimiter=',',skip_rows=1,axis_column=0,re
     if not own and domain!='discrete':
         first*=axis_scale;actual_step*=axis_scale
         if not math.isfinite(first) or not math.isfinite(actual_step) or actual_step<=0:raise ValueError('El eje convertido excede la precisión numérica disponible.')
-    checkpoint(.99)
-    values = np.frombuffer(samples, dtype=np.complex128)
-    result = Signal(values,first,actual_step,units,name,domain,expression,metadata if own else {'operation':'import_csv','source_file':path.name,'uniform_axis':True,'source_axis_units':source_units})
+    if own:
+        result=Signal(np.frombuffer(samples[0],dtype=np.complex128),first,actual_step,units,name,domain,expression,metadata)
+    else:
+        result=finish_table(samples,groups,path,domain,units,source_units,first,actual_step,start,count,
+                            axis_column,rate,physical,origin,amplitude_units,channels is not None)
     checkpoint(1.)
     return result

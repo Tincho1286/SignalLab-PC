@@ -62,13 +62,13 @@ def load_signal(parent,kind='discrete',path=None,*,multiple=False):
         layout=read_with_progress(parent,inspect_samples,path,title='Inspeccionando canales y formato…')
         if layout is None:return None
         return _import_dialog(NumpyImportDialog, layout, kind, parent, multiple=multiple)
-    ensure_working_set(path.stat().st_size,bytes_per_sample=1,live_arrays=8)
     if suffix in ('.csv','.tsv'):
         from .storage import load_csv, native_csv
         with path.open(encoding='utf-8-sig') as stream:own=native_csv(stream.readline(100))
         if own:return read_with_progress(parent, load_csv, path)
         from .csv_import_dialog import CsvImportDialog
-        return _import_dialog(CsvImportDialog, str(path), kind, parent)
+        return _import_dialog(CsvImportDialog, str(path), kind, parent, multiple=multiple)
+    ensure_working_set(path.stat().st_size,bytes_per_sample=1,live_arrays=8)
     if suffix in ('.mat','.m'):
         from .matlab_import_dialog import MatlabImportDialog
         from .matlab_channels import inspect_matlab
