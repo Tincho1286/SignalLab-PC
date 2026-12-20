@@ -12,6 +12,8 @@ from .symbolic import T, parse
 def calculate(request):
     if request.get('input_conditions'):
         raise ValueError('La cuadratura necesita una expresión con todas sus condiciones resueltas.')
+    if request.get('integral') not in ('continuous_convolution','continuous_correlation'):
+        raise ValueError('Elegí convolución o correlación continua para la integral.')
     correlation=request['integral']=='continuous_correlation'
     causal=not correlation and request.get('causal',False)
     period=None

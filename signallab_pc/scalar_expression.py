@@ -1,9 +1,20 @@
 """One exact scalar grammar for coefficients, numerical fields and algebra."""
 import math
+import re
 import sympy as sp
 
 
-def exact_constant(source, *, parameters=False):
+def exact_decimal(text):
+    """Recover the source literal even when the AST float rounded to 0 or inf."""
+    from .resources import ensure_working_set
+    text=text.replace('_','')
+    exponent=re.search(r'[eE]([+-]?\d+)',text)
+    if exponent:
+        ensure_working_set(abs(int(exponent[1]))+len(text),bytes_per_sample=32,live_arrays=6)
+    return sp.Rational(text)
+
+
+def exact_constant(source, *, parameters=False, restrictions=None):
     from .symbolic import parse, T, N, S, Z, W, TAU
     if isinstance(source,sp.Expr):
         value=source
@@ -15,6 +26,9 @@ def exact_constant(source, *, parameters=False):
     reserved={str(axis) for axis in (T,N,S,Z,W,TAU)} | {'k'}
     if any(axis.name in reserved for axis in value.free_symbols):raise ValueError('Se requiere una constante, sin variables de tiempo, índice o frecuencia.')
     if value.free_symbols and not parameters:raise ValueError('Asigná un número a cada parámetro: '+', '.join(sorted(map(str,value.free_symbols)))+'.')
+    if restrictions is not None and value.free_symbols:
+        from .system_algebra import parameter_domain
+        restrictions.append(parameter_domain(value))
     value=sp.simplify(value)
     if value.has(sp.nan,sp.zoo,sp.oo,-sp.oo) or value.is_finite is False:raise ValueError('El valor debe ser finito; revisá divisiones por cero y el dominio de las funciones.')
     return value

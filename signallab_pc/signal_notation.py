@@ -177,7 +177,10 @@ def read(source_text,integer_names=()):
         if isinstance(node,ast.Name):return constants.get(node.id,names.setdefault(node.id,sp.Symbol(node.id)))
         if isinstance(node,ast.Constant):
             if isinstance(node.value,bool):return sp.true if node.value else sp.false
-            if isinstance(node.value,(int,float)):return sp.Rational(ast.get_source_segment(text,node))
+            if isinstance(node.value,int):return sp.Integer(node.value)
+            if isinstance(node.value,float):
+                from .scalar_expression import exact_decimal
+                return exact_decimal(ast.get_source_segment(text,node))
         if isinstance(node,(ast.Tuple,ast.List)):return tuple(visit(item) for item in node.elts)
         if isinstance(node,ast.UnaryOp) and isinstance(node.op,(ast.USub,ast.UAdd)):return -visit(node.operand) if isinstance(node.op,ast.USub) else visit(node.operand)
         if isinstance(node,ast.BinOp):

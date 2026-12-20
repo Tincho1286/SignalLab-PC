@@ -265,10 +265,7 @@ class Calculator:
             domain=coordinate_domain(coordinate)
             if domain is not None:
                 self.coordinate_symbols[coordinate]=sp.Symbol(coordinate,integer=True) if domain is sp.S.Integers else sp.Symbol(coordinate,real=True)
-        def decimal(text):
-            text=text.replace('_','');exponent=re.search(r'[eE]([+-]?\d+)',text)
-            if exponent:ensure_working_set(abs(int(exponent[1]))+len(text),bytes_per_sample=32,live_arrays=6)
-            return sp.Rational(text)
+        from .scalar_expression import exact_decimal as decimal
         def collect(node):
             start=len(self.domain_restrictions)
             value=visit(node)

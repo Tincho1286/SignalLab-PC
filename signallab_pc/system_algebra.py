@@ -14,6 +14,55 @@ def coefficient_domain(denominator, *, digital):
     return sp.Or(*(sp.Ne(value,0) for value in denominator))
 
 
+def parameter_domain(source, coordinate=None):
+    """Keep parameter restrictions before cancellation of rational factors.
+
+    A transfer denominator may vanish at individual coordinates. Only a
+    denominator that becomes the zero polynomial invalidates the whole model.
+    Branch-local divisors cannot be imposed on every branch of a Piecewise.
+    """
+    if not source.free_symbols - {coordinate}:
+        return sp.true
+    restrictions = []
+    nodes = sp.preorder_traversal(source)
+    for node in nodes:
+        if isinstance(node, sp.Piecewise):
+            nodes.skip()
+            continue
+        if not isinstance(node, sp.Pow) or node.exp.is_negative is not True:
+            continue
+        if not node.base.free_symbols - {coordinate}:
+            continue
+        numerator = sp.cancel(node.base).as_numer_denom()[0]
+        if coordinate is None or coordinate not in numerator.free_symbols:
+            restrictions.append(sp.Ne(numerator, 0))
+        elif numerator.is_polynomial(coordinate):
+            coefficients = sp.Poly(numerator, coordinate).coeffs()
+            # Rational nonzero multipliers do not change a zero set. Remove
+            # them so a, 2*a, 3*a yield one condition in the worksheet.
+            restrictions.append(sp.Or(*(sp.Ne(c.as_coeff_Mul()[1], 0) for c in coefficients)))
+    return sp.And(*restrictions)
+
+
+def retain_domain(result, condition):
+    """Merge a source restriction into the shared worksheet and desktop result."""
+    if condition is sp.true:
+        return result
+    from .cas_engine import encode, restore
+    if result.get('cas_domain_condition'):
+        condition = sp.And(condition, restore(result['cas_domain_condition']))
+    if condition is sp.false:
+        raise ValueError('El denominador es nulo para todos los valores de los parámetros.')
+    result['cas_domain_condition'] = encode(condition)
+    result['cas_input_domain'] = str(condition)
+    names = set(result.get('parameters', ())) | {str(v) for v in condition.free_symbols}
+    result['parameters'] = sorted(names)
+    if names:
+        result.pop('numeric_a', None)
+        result.pop('numeric_b', None)
+    return result
+
+
 def excitation_transform(value, variable, kind):
     if kind=='impulse':
         return value

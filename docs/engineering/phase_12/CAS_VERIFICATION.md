@@ -24,6 +24,26 @@ Si se define `q:=x/x` y luego `x:=y/y`, el valor almacenado de ambas expresiones
 
 La prueba `tests/test_cas_domain_reuse.py` incluye la reapertura JSON y SLPROJ, cambios de supuestos, intentos de asignación circular y funciones por partes. La transferencia a Métodos numéricos comprueba los ceros y polos de restricciones racionales con numerador y denominador de grado acotado a ocho. Se conservan hasta ocho intervalos reales representables. Si la condición no puede expresarse en esos intervalos, la herramienta rechaza la transferencia.
 
+## Restricciones de parámetros al importar sistemas
+
+En Análisis de sistemas, ingresá `a/a/(s+1)` en el dominio continuo. La simplificación da 1/(s+1) bajo la condición a ≠ 0. Al importar en la primera celda del CAS, `subst(r1,a,2)` conserva esa transferencia y `subst(r1,a,0)` debe señalar que el valor queda fuera del dominio. La misma condición se conserva si se ingresa `a/a` como numerador y `1,1` como denominador. Mientras falte asignar un parámetro restringido, la aplicación conserva la definición simbólica sin generar coeficientes numéricos incondicionales.
+
+En el dominio discreto, `z/(a*z+1)` admite a = 0. La transferencia se convierte en z, un avance de una muestra. En cambio, una recurrencia ingresada con numerador `1` y denominador `a,1` exige a ≠ 0 para despejar la salida actual. En `(a*z+b)/(a*z+b)` solo se anula el polinomio completo si a y b valen cero a la vez. Un cero aislado del polinomio en el plano z permite la continuación racional.
+
+El control inspecciona divisores con parámetros antes de simplificar. Cuando el divisor depende de la coordenada, comprueba si todos los coeficientes de su numerador polinómico se anulan. Las restricciones interiores de una función por tramos no se proyectan sobre las otras ramas. La prueba cubre divisores racionales y factores escalares en expresiones trascendentes. Queda pendiente una caracterización general de las singularidades dependientes de la rama.
+
+## Notación científica y despacho de cálculos
+
+La hoja CAS, el lector de notación y el motor simbólico recuperan los decimales del texto original. Se estima el costo de construir el racional antes de expandir el exponente. Para `1e400` o `1e-400` como numerador y como ambos coeficientes del denominador continuo, la normalización exacta produce 1/(s+1) en ambos casos. Con denominador unitario se conserva la expresión exacta y se informa que no hay una realización numérica representable.
+
+El ensayo de integración verifica la importación al CAS, la sustitución de parámetros, las máscaras de una gráfica condicionada y el rechazo de ejes incompatibles. Contrasta la recurrencia y[n]−y[n−1]/2=1 con su suma geométrica y la convolución causal de 1 con t con el área t²/2 para t positivo. Una operación de integración desconocida se rechaza para evitar devolver una convolución por defecto.
+
+En Windows con Qt fuera de pantalla pasaron las 132 pruebas dirigidas del siguiente lote. La medición global de cobertura requiere una ejecución integral posterior.
+
+```text
+python -B -X utf8 -m unittest test_symbolic_dispatch_contracts test_cas_lti test_math_expression_systems test_math_contracts.ScalarContracts test_math_contracts.SystemContracts test_health_exchange test_noncausal_design test_workbench_lti_sources test_workbench_system_surfaces test_cas_domain_reuse test_signal_notation test_inverse_numeric_display test_cas_worksheet.CasWorksheetTests.test_numerical_root_and_large_exact_integer test_math_transform_workflows
+```
+
 ## Reproducción
 
 Para comprobar un cambio de grado, ingresá `solve(a*x^2+b*x+1=0,x)` en la primera celda. Con `subst(r1,{a:0,b:2})` la ecuación es lineal y la raíz es −1/2. Si ambos parámetros son cero queda 1 = 0 y el conjunto es vacío. La sustitución descarta las ramas incompatibles antes de evaluar sus cocientes. Tras dieciséis casos explícitos, cualquier grado restante se conserva con su condición.
