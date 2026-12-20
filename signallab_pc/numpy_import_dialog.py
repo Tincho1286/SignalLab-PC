@@ -53,8 +53,11 @@ class NumpyImportDialog(QDialog):
             origin = integer_field(self.origin) if domain == 'discrete' else real_field(self.origin)
             step = None if domain == 'discrete' else real_field(self.step)
             units = self.units.currentText() if domain == 'frequency' else None
-            self.result_signal = load_numpy_signal(self.path, domain=domain, origin=origin, step=step, units=units)
+            from .import_progress import read_with_progress
+            self.result_signal = read_with_progress(self, load_numpy_signal, self.path, domain=domain,
+                                                    origin=origin, step=step, units=units)
         except (ValueError, OSError, MemoryError, OverflowError) as error:
             QMessageBox.warning(self, 'Revisá el vector y su eje', str(error))
         else:
-            self.accept()
+            if self.result_signal is not None:
+                self.accept()

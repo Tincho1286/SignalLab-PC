@@ -17,6 +17,54 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class SignalImportContracts(DesktopSessionFixture):
+    def test_large_csv_allows_cancellation_and_retry_in_the_same_dialog(self):
+        from PySide6.QtCore import QTimer
+        from signallab_pc.import_progress import ImportProgress
+
+        path = self.path / 'large.csv'
+        path.write_bytes(b'x,y\n' + b'2,-3\n' * 1_000_000)
+        window = self.window()
+        dialog = CsvImportDialog(path, 'import', window)
+        dialog.axis.setValue(0)
+        dialog.real.setValue(1)
+        dialog.imag.setValue(2)
+        dialog.origin.setText('-50')
+        ticks = []
+        timer = QTimer(dialog)
+
+        def cancel_when_reading():
+            progress = dialog.findChild(ImportProgress)
+            if progress and progress.progress.value() > 0:
+                ticks.append(progress.progress.value())
+                timer.stop()
+                progress.stop.click()
+
+        timer.timeout.connect(cancel_when_reading)
+        timer.start(10)
+        dialog.load()
+        timer.stop()
+        self.assertTrue(ticks)
+        self.assertIsNone(dialog.result_signal)
+        self.assertEqual(window.project.headers(), [])
+        self.assertEqual(dialog.origin.text(), '-50')
+        self.assertEqual(dialog.imag.value(), 2)
+        dialog.load()
+        self.warning.assert_not_called()
+        self.assertEqual(dialog.result_signal.origin, -50)
+        self.assertEqual(len(dialog.result_signal.values), 1_000_000)
+        np.testing.assert_array_equal(dialog.result_signal.values, 2-3j)
+
+    def test_bad_csv_cell_identifies_row_and_column_without_publishing(self):
+        window = self.window()
+        path = self.path / 'mal.csv'
+        path.write_text('n,r,i\n0,1,0\n1,0,mal\n', encoding='utf-8')
+        dialog = CsvImportDialog(path, 'import', window)
+        dialog.imag.setValue(3)
+        dialog.load()
+        self.assertIn('Fila CSV 3, columna 3', self.warning.call_args.args[-1])
+        self.assertIsNone(dialog.result_signal)
+        self.assertEqual(window.project.headers(), [])
+
     def test_generated_discrete_step_is_fixed_and_preserves_physical_drafts(self):
         window = self.window()
         csv_path = self.path / 'registro.tsv'

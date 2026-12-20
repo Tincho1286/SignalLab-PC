@@ -48,13 +48,14 @@ def bind_axis_step(domain, step):
 
 
 def load_signal(parent,kind='discrete',path=None):
+    from .import_progress import read_with_progress
     if path is None:path,_=QFileDialog.getOpenFileName(parent,'Importar datos de entrada','',SIGNAL_FILES)
     if not path:return None
     path=Path(path)
     suffix=path.suffix.lower()
     if suffix=='.slbin':
         from .scientific_storage import load_binary_signal
-        return load_binary_signal(path)
+        return read_with_progress(parent, load_binary_signal, path)
     if suffix=='.npy':
         from .numpy_import_dialog import NumpyImportDialog
         return _import_dialog(NumpyImportDialog, path, kind, parent)
@@ -62,14 +63,18 @@ def load_signal(parent,kind='discrete',path=None):
     if suffix in ('.csv','.tsv'):
         from .storage import load_csv, native_csv
         with path.open(encoding='utf-8-sig') as stream:own=native_csv(stream.readline(100))
-        if own:return load_csv(path)
+        if own:return read_with_progress(parent, load_csv, path)
         from .csv_import_dialog import CsvImportDialog
         return _import_dialog(CsvImportDialog, str(path), kind, parent)
     if suffix in ('.mat','.m'):
         from .matlab_import_dialog import MatlabImportDialog
-        return _import_dialog(MatlabImportDialog, str(path), kind, parent)
+        from .matlab_import import MatlabFile
+        data = read_with_progress(parent, MatlabFile, path, title='Inspeccionando variables de MATLAB…')
+        if data is None:
+            return None
+        return _import_dialog(MatlabImportDialog, data, kind, parent)
     from .storage import load_json
-    return load_json(path)
+    return read_with_progress(parent, load_json, path)
 
 
 def load_results(parent,kind,constraints):

@@ -5,7 +5,9 @@ from .numeric_input import real_field,integer_field
 
 class MatlabImportDialog(QDialog):
     def __init__(self,path,kind='import',parent=None):
-        super().__init__(parent);self.data=MatlabFile(path);self.result_signal=None
+        super().__init__(parent)
+        self.data = path if isinstance(path, MatlabFile) else MatlabFile(path)
+        self.result_signal = None
         self.setWindowTitle('Importar señal de MATLAB');self.resize(680,560)
         layout=QVBoxLayout(self);form=QFormLayout();layout.addLayout(form)
         self.domain=QComboBox()
@@ -42,5 +44,10 @@ class MatlabImportDialog(QDialog):
             # Hidden inputs do not block import of a complete axis.
             origin=(integer_field(self.origin) if domain=='discrete' else real_field(self.origin)) if axis is None else 0
             step=real_field(self.step) if domain!='discrete' and (axis is None or __import__('math').prod(self.data.entries[axis])==1) else 1
-            self.result_signal=make_signal(self.data,self.variable.currentData(),self.column.value()-1,domain,axis,origin,step,self.units.currentText() if domain=='frequency' else None);self.accept()
+            from .import_progress import read_with_progress
+            self.result_signal = read_with_progress(
+                self, make_signal, self.data, self.variable.currentData(), self.column.value()-1,
+                domain, axis, origin, step, self.units.currentText() if domain=='frequency' else None)
+            if self.result_signal is not None:
+                self.accept()
         except Exception as exc:QMessageBox.warning(self,'Revisá la selección',str(exc))
