@@ -115,6 +115,8 @@ def snapshot(widget, records):
         return {'channel':widget.channel.currentIndex(),
                 'banks': {kind: [[index, snapshot(field, records)] for index, field in sorted(bank.items())]
                           for kind, bank in widget.banks.items()}}
+    if isinstance(widget, ExpressionEditor):
+        return widget.session_draft()
     if isinstance(widget, TEXT_TYPES):
         return widget.text()
     if isinstance(widget,QPlainTextEdit):
@@ -209,6 +211,9 @@ def restore(widget, value, project):
         return
     if isinstance(widget, StateInputSources):
         restore_banks(widget, value, project)
+        return
+    if isinstance(widget, ExpressionEditor) and isinstance(value, dict):
+        widget.restore_session_draft(value)
         return
     if isinstance(widget, TEXT_TYPES) and isinstance(value, str):
         widget.setText(value)

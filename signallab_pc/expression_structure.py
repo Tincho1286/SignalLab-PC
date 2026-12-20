@@ -41,8 +41,8 @@ def serialize_cases(rows,otherwise,symbolic=False):
         if otherwise is not None:branches.append('('+otherwise+', True)')
         return 'Piecewise('+','.join(branches)+')'
     value=otherwise if otherwise is not None else 'nan'
-    for expression,condition in reversed(rows):value=f'where({condition}, {expression}, {value})'
-    return value
+    prefix=''.join(f'where({condition}, {expression}, ' for expression,condition in rows)
+    return prefix+value+')'*len(rows)
 
 def periodic_display(source):
     """Abbreviate repeated folded frequency coordinates only in presentation."""

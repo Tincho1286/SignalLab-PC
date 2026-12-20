@@ -57,6 +57,8 @@ La 1.8.1 incorpora comparación FIR por ventanas, selección visual de ROC, insp
 
 ## Sesiones de escritorio
 
+El esquema 5 de JSON identifica los borradores estructurados de expresiones de la Fase 12. El campo lleva la marca `editor: expression-v1`. Una tabla guarda `rows` como pares de textos en orden de evaluación, `otherwise` como texto y `editing` como booleano. Una condición ingresada directamente como texto guarda `formula` en lugar de los tres campos de la tabla. Los editores simples conservan el formato de cadena. Las sesiones sin borradores estructurados se siguen escribiendo con el esquema 3 o 4.
+
 Los archivos `signallab-project` de esquema 1 o 2 siguen siendo archivos de
 resultados. Se pueden incorporar a la biblioteca actual o abrir en una sesión
 vacía. La incorporación reasigna identificadores para evitar colisiones.

@@ -41,6 +41,95 @@ class ScientificSessionDocuments(DesktopSessionFixture):
                 self.assertEqual(project.headers(),old_records)
                 self.assertIs(window.pages[route],old_page)
 
+    def test_incomplete_piecewise_draft_survives_both_formats_and_source_switch(self):
+        window = self.window()
+        route = ROUTES['dtft_symbolic',0]
+        window.open_tool(route)
+        page = window.pages[route]
+        editor = page.panel.expression
+        editor.setText('Piecewise((2,n<0),(3,True))')
+        editor.table.item(0,1).setText('n < ')
+        editor.add_row('', 'n >= 2')
+        editor.other.clear()
+        page.panel.method.setCurrentText('Algebraico')
+        page.workspace.input_variants.buttons[1].click()
+        samples = ROUTES['fourier',0]
+        self.assertEqual(window.current_operation,samples)
+        state = capture(window)
+        for suffix in ('.json','.slproj'):
+            with self.subTest(suffix=suffix):
+                path = self.path/('draft'+suffix)
+                session.save(path,window.project,state)
+                other = self.window()
+                self.assertTrue(other.sessions.open_path(path))
+                self.assertEqual(other.current_operation,samples)
+                other.pages[samples].workspace.input_variants.buttons[0].click()
+                restored = other.pages[route].panel
+                self.assertEqual(restored.method.currentText(),'Algebraico')
+                edit = restored.expression
+                self.assertTrue(edit.method_buttons.buttons[1].isChecked())
+                self.assertEqual(edit.case_rows(),[['2','n < '],['','n >= 2']])
+                self.assertEqual(edit.other.text(),'')
+                edit.table.item(0,1).setText('n < 2')
+                edit.table.item(1,0).setText('4')
+                self.assertEqual(edit.text(),'Piecewise((2, n < 2),(4, n >= 2))')
+                self.assertEqual(len(other.project.headers()),0)
+
+    def test_manually_typed_condition_remains_editable_as_one_expression(self):
+        window = self.window()
+        route = ROUTES['basic','generate']
+        window.open_tool(route)
+        entry = window.pages[route].first
+        entry.entry_modes.select(0)
+        source = 'where(n < 0, n^2,  4)'
+        entry.expression.field.setText(source)
+        entry.origin.setText('-2')
+        entry.count.setText('5')
+        path,document = self.write_tool_document(window,'manual-condition')
+        self.assertEqual(document['schema_version'],5)
+        other = self.window()
+        self.assertTrue(other.sessions.open_path(path))
+        field = other.pages[route].first
+        self.assertEqual(field.expression.text(),source)
+        self.assertEqual(field.expression.mode.currentIndex(),0)
+        self.assertEqual(field.expression.method_buttons.buttons[0].text(),'Una expresión')
+        self.assertFalse(field.expression.field.isHidden())
+        other.calculate_active()
+        self.wait_for_calculation(other)
+        self.warning.assert_not_called()
+        np.testing.assert_array_equal(other.pages[route].basic_result.result.values,[4,1,4,4,4])
+
+    def test_case_preview_legacy_text_and_invalid_drafts(self):
+        window = self.window()
+        route = ROUTES['dtft_symbolic',0]
+        window.open_tool(route)
+        editor = window.pages[route].panel.expression
+        source = 'Piecewise((1,n<=0),(0,True))'
+        editor.setText(source)
+        editor.mode.setCurrentIndex(0)
+        path,doc = self.write_tool_document(window,'case-preview')
+        self.assertEqual(doc['schema_version'],5)
+        restored = self.window()
+        self.assertTrue(restored.sessions.open_path(path))
+        visible = restored.pages[route].panel.expression
+        self.assertTrue(visible.method_buttons.buttons[0].isChecked())
+        self.assertEqual(visible.method_buttons.buttons[0].text(),'Vista matemática')
+        self.assertEqual(visible.text(),editor.text())
+        self.check_rejected(window,path,doc,route,[
+            (lambda data:data['fields']['expression'].update(editor='future'),'borrador de expresión incompatible'),
+            (lambda data:data['fields']['expression'].update(rows=[['1']]),'tabla de tramos'),
+            (lambda data:data['fields']['expression'].update(rows=[['1',False]]),'tabla de tramos'),
+            (lambda data:data['fields']['expression'].update(editing=1),'tabla de tramos'),
+            (lambda data:data['fields']['expression'].update(otherwise=None),'tabla de tramos'),
+        ])
+        tool_inputs(doc['workspace'],route)['fields']['expression'] = source
+        doc['schema_version'] = 3
+        path.write_text(json.dumps(doc),encoding='utf-8')
+        self.assertTrue(restored.sessions.open_path(path))
+        legacy = restored.pages[route].panel.expression
+        self.assertTrue(legacy.method_buttons.buttons[1].isChecked())
+        self.assertEqual(legacy.text(),editor.text())
+
     def test_z_workspace_reopens_result_conditions_and_auxiliary_tabs(self):
         window = self.window()
         route = ROUTES['transform_lab','z']

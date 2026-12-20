@@ -1,6 +1,7 @@
 """Dos vistas de una misma definición: edición de tramos y notación matemática."""
 import ast
 import html
+import re
 from math import ceil
 from PySide6.QtCore import Qt, Signal, QTimer
 from PySide6.QtWidgets import QWidget,QVBoxLayout,QHBoxLayout,QLineEdit,QComboBox,QTableWidget,QTableWidgetItem,QHeaderView,QPushButton,QLabel,QInputDialog,QMenu,QSizePolicy,QToolButton
@@ -20,9 +21,9 @@ class ExpressionEditor(QWidget):
     def __init__(self,value='',parent=None,symbolic=False):
         super().__init__(parent);self.setProperty('fullWidthParameter',True);self.symbolic=symbolic;self._loading=False;self._has_cases=False
         box=QVBoxLayout(self);box.setContentsMargins(0,0,0,0);box.setSpacing(6)
-        self.mode=QComboBox();self.mode.addItems(['Fórmula','Por tramos']);
+        self.mode=QComboBox();self.mode.addItems(['Una expresión','Por tramos']);
         from .choice_buttons import ChoiceButtons
-        self.method_buttons=ChoiceButtons(self.mode, labels=('Una expresión','Por tramos'));box.addWidget(self.method_buttons)
+        self.method_buttons=ChoiceButtons(self.mode);box.addWidget(self.method_buttons)
         self.field=QLineEdit();self.field.setPlaceholderText('Ingresá la expresión');self.field.setAccessibleName('Fórmula');self.setFocusProxy(self.field);box.addWidget(self.field)
         tools = WrappingRow()
         self.functions_button = QToolButton()
@@ -144,23 +145,56 @@ class ExpressionEditor(QWidget):
         self._loading=loading;self.changed()
     def remove_row(self):
         if self.table.currentRow()>=0:self.table.removeRow(self.table.currentRow());self.changed()
+    def case_rows(self):
+        return [[self.table.item(r,c).text() if self.table.item(r,c) else ''
+                 for c in range(2)] for r in range(self.table.rowCount())]
+
     def text(self):
         if not self._has_cases:return self.field.text()
-        rows=[(self.table.item(r,0).text() if self.table.item(r,0) else '0',self.table.item(r,1).text() if self.table.item(r,1) else 'False') for r in range(self.table.rowCount())]
-        return serialize_cases(rows,self.other.text().strip() or None,self.symbolic)
+        return serialize_cases(self.case_rows(),self.other.text().strip() or None,self.symbolic)
+
+    def session_draft(self):
+        if not self._has_cases:
+            source = self.field.text()
+            # A user may type a conditional directly. Older string drafts
+            # auto-detect tables, so mark this choice when it is ambiguous.
+            if re.search(r'\b(?:piecewise|where|if)\b',source,re.I):
+                return dict(editor='expression-v1',formula=source)
+            return source
+        return dict(editor='expression-v1',rows=self.case_rows(), otherwise=self.other.text(), editing=self.mode.currentIndex()==1)
+
+    def restore_session_draft(self, draft):
+        from .resources import ensure_working_set
+        if draft.get('editor')!='expression-v1':
+            raise ValueError('Versión de borrador de expresión incompatible.')
+        if set(draft)=={'editor','formula'} and isinstance(draft['formula'],str):
+            self._set_definition(draft['formula'],None,False)
+            return
+        if (set(draft) != {'editor','rows','otherwise','editing'} or not isinstance(draft['rows'],list)
+                or not isinstance(draft['otherwise'],str) or type(draft['editing']) is not bool
+                or any(not isinstance(row,list) or len(row)!=2 or
+                       not all(isinstance(cell,str) for cell in row) for row in draft['rows'])):
+            raise ValueError('La tabla de tramos guardada en la sesión es inválida.')
+        ensure_working_set(len(draft['rows']),bytes_per_sample=4096,live_arrays=2)
+        self._set_definition('',(draft['rows'],draft['otherwise']),draft['editing'])
+
     def setText(self,value):
+        try:cases=parse_cases(value)
+        except (SyntaxError,ValueError,RecursionError):cases=None
+        self._set_definition(value,cases,cases is not None)
+
+    def _set_definition(self,value,cases,editing):
         self._loading=True
         if len(value)>self.field.maxLength():self.field.setMaxLength(len(value))
         self.field.setText(value)
-        try:cases=parse_cases(value)
-        except (SyntaxError,ValueError,RecursionError):cases=None
         self._has_cases=cases is not None;self.table.setRowCount(0)
         if cases:
             rows,otherwise=cases
             for expression,condition in rows:self.add_row(expression,condition)
+            if otherwise and len(otherwise)>self.other.maxLength():self.other.setMaxLength(len(otherwise))
             self.other.setText(otherwise if otherwise is not None else '')
         else:self.other.setText('0')
-        self.mode.blockSignals(True);self.mode.setCurrentIndex(1 if self._has_cases else 0);self.mode.blockSignals(False)
+        self.mode.blockSignals(True);self.mode.setCurrentIndex(int(editing));self.mode.blockSignals(False)
         self._loading=False;self.update_view();self.changed()
         if self.preview.isVisible():
             self.preview_timer.stop()
@@ -173,7 +207,9 @@ class ExpressionEditor(QWidget):
         self.update_view();self.changed()
     def update_view(self):
         editing=self.mode.currentIndex()==1
-        self.mode.setItemText(0,'Vista matemática' if self._has_cases else 'Fórmula')
+        self.mode.setItemText(0,'Vista matemática' if self._has_cases else 'Una expresión')
+        self.method_buttons.refresh()
+        self.method_buttons.buttons[0].setAccessibleName(self.mode.itemText(0))
         self.field.setVisible(not self._has_cases and not editing)
         self.preview_toggle.setVisible(not self._has_cases)
         self.preview.setVisible(not editing and (self._has_cases or self.preview_toggle.isChecked()))

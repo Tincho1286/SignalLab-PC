@@ -1465,6 +1465,8 @@ class DesktopSessionTests(DesktopSessionFixture):
         panel = window.pages[route].panel
         for label, text in {'A':'0', 'B':'1, 2', 'C':'1', 'D':'0, 0'}.items():
             panel.fields[label].setText(text)
+        draft = 'where(t < 0, t^2,  4)'
+        panel.inputs.field(0).expression.field.setText(draft)
         panel.inputs.field(1).expression.setText('t+7')
         panel.domain.setCurrentIndex(1)
         panel.step.setText('1/8')
@@ -1476,11 +1478,13 @@ class DesktopSessionTests(DesktopSessionFixture):
         panel.inputs.channel.setCurrentIndex(1)
         path = self.path/'mimo.json'
         session.save(path,window.project,capture(window))
+        self.assertEqual(json.loads(path.read_text(encoding='utf-8'))['schema_version'],5)
         restored = self.window()
         self.assertTrue(restored.sessions.open_path(path))
         panel = restored.pages[route].panel
         self.assertEqual(panel.inputs.channel.currentIndex(),1)
         self.assertEqual(panel.inputs.field(1,kind='continuous').expression.text(),'t+7')
+        self.assertEqual(panel.inputs.field(0,kind='continuous').expression.text(),draft)
         self.assertEqual(panel.inputs.field(1).loaded_reference_id,key)
         model = panel.read_model()
         grid = prepare_inputs(model,panel.inputs.read())

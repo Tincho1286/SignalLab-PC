@@ -26,7 +26,7 @@ def load(path, *, checkpoint=None):
     if isinstance(document, dict) and document.get('format') == 'signallab-project':
         return Project.from_document(document, checkpoint=checkpoint), empty_workspace()
     if (not isinstance(document, dict) or document.get('format') != 'signallab-session'
-            or type(document.get('schema_version')) is not int or document['schema_version'] not in (1, 2, 3, 4)):
+            or type(document.get('schema_version')) is not int or document['schema_version'] not in (1, 2, 3, 4, 5)):
         raise ValueError('Formato o versión de sesión SignalLab incompatible.')
     project = Project.from_document(document.get('project'), checkpoint=checkpoint)
     return project, _validate_workspace(document.get('workspace'))

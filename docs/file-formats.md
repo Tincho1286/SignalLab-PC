@@ -70,6 +70,10 @@ La ausencia de ROC se conserva explícitamente: una expresión racional no fija 
 
 ## Conservar resultados entre sesiones
 
+En la edición en desarrollo podés guardar una función por tramos aunque todavía falten valores o condiciones. Al volver a abrirla, la tabla conserva el orden, las celdas vacías y el valor de **En los demás casos**. Si estabas mirando la **Vista matemática**, elegí **Por tramos** para seguir editando. Una condición incompleta sigue necesitando que la termines antes de calcular.
+
+Si escribiste una expresión condicional a mano en **Una expresión**, se vuelve a abrir como texto editable. Para compartir el cálculo con alguien que usa una edición anterior, exportá el resultado por separado. Las versiones anteriores pueden rechazar sesiones completas con estos nuevos borradores.
+
 **Archivo → Sesiones → Guardar sesión completa** conserva la biblioteca, sus vínculos, las herramientas abiertas y sus entradas compatibles. Guarda también las condiciones algebraicas, las matrices y las señales por canal. Si editaste muestras, la sesión guarda cuáles cambiaron y conserva la fórmula como referencia.
 
 **Abrir sesión completa** valida el archivo antes de reemplazar la sesión abierta y admite formatos desde la 1.9.3. Para sumar resultados exportados o proyectos anteriores a la sesión abierta, usá **Incorporar resultados**.

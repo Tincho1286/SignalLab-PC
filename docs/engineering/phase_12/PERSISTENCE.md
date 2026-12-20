@@ -2,6 +2,14 @@
 
 [Fase 12](README.md) · [Sesiones e intercambio](../../file-formats.md)
 
+## Borradores de funciones por tramos
+
+Antes se guardaba la expresión generada a partir de las filas. Si una condición estaba incompleta, por ejemplo `n <`, la lectura sintáctica fallaba y la sesión recuperaba una cadena en lugar del editor por tramos. También se perdía el modo de edición de una expresión condicional escrita a mano.
+
+El escritorio guarda ahora el contenido de cada celda y la vista elegida. La lectura comprueba la estructura y los tipos durante la preparación de la sesión, antes de sustituir el proyecto activo. La misma estructura de borrador se usa en JSON y en el espacio de trabajo de SLPROJ. Las cadenas de las versiones anteriores siguen pasando por la detección histórica de tramos.
+
+Las pruebas de `test_workbench_session_documents` cambian de fórmula a muestras en DTFT, guardan el proyecto con una condición incompleta y vuelven a la tabla. También comprueban la recuperación de la vista matemática y la apertura de una condición escrita manualmente, que debe producir las muestras 4, 1, 4, 4 y 4 en los índices −2 a 2. Las versiones de editor desconocidas y las filas dañadas deben dejar intacto el proyecto abierto.
+
 ## Condiciones de las celdas del CAS
 
 Durante la restauración, la hoja compara la condición de dominio, la condición de frecuencia, la coordenada y las unidades del resultado registrado con las de la celda correspondiente. Si falta un dato en una de las copias, la otra permite recuperarlo en memoria. Un origen numérico se conserva aunque el resultado simplificado tenga forma exacta. Las discrepancias explícitas detienen la apertura de la hoja.
