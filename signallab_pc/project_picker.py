@@ -102,6 +102,8 @@ class ProjectPicker(QDialog):
             elif isinstance(value,dict) and 'cas_answer' in value:
                 from .library_result_view import show_cas_result
                 show_cas_result(self.info,value)
+            elif isinstance(value, dict) and value.get('format') == 'signallab-stft':
+                self.info.setPlainText(record['title']+'\n\n'+value['report'])
             else:
                 from .result_summary import calculation_summary
                 summary=calculation_summary(value)

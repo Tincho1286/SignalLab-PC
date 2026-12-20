@@ -68,6 +68,10 @@ def content_digest(value, checkpoint):
 def encoded_digest(kind, data, checkpoint):
     if kind in ('calculation', 'state_space'):
         checkpoint()
+        from .stft_storage import is_stft
+        if kind == 'calculation' and is_stft(data):
+            # The payload checksum is verified on admission to the project.
+            data = {key:value for key,value in data.items() if key != 'blocks'}
         return settings_digest([kind, data])
     if kind not in _FIELDS:
         raise ValueError('El registro de procedencia debe ser una señal o un sistema.')

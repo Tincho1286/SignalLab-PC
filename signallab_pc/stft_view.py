@@ -62,7 +62,7 @@ class StftExplorer(QWidget):
         for combo in (self.scale,self.clock,self.sides):combo.currentIndexChanged.connect(self.redraw)
         self.phase.currentIndexChanged.connect(self.show_frame);self.frame.valueChanged.connect(self.show_frame);self.part.currentIndexChanged.connect(self.show_frame);self.range.editingFinished.connect(self.redraw)
 
-    def set_data(self,data,parents):
+    def set_data(self,data,parents,*,restoring=False):
         self.data=data;self.parents=list(parents);self.saved={};m=data['metadata']
         self.band_power.set_data(data,parents)
         self.figure.clear();self.axis=None;self.selection=None;self.canvas._signallab_has_plot_result=False
@@ -78,7 +78,7 @@ class StftExplorer(QWidget):
         self.sides.setEnabled(real);self.sides.blockSignals(False)
         self.sides.setToolTip('La vista unilateral combina los pares conjugados.' if real else 'Las señales complejas requieren el eje bilateral.')
         self.inverse_view.clear_result();self.inverse_note.setText('Calculá la inversa para recuperar el registro.')
-        self.redraw()
+        self.redraw(publish_frame=not restoring)
 
     def window_report(self, view=None):
         m=self.data['metadata']
@@ -105,7 +105,7 @@ class StftExplorer(QWidget):
     @property
     def hz(self):return self.clock.currentIndex()==2
 
-    def redraw(self,*_):
+    def redraw(self,*_,publish_frame=True):
         if self.data is None:return
         try:
             mode=self.scale.currentData()
@@ -138,7 +138,7 @@ class StftExplorer(QWidget):
             self.window_report()
             axis=self.figure.add_subplot(111);axis.set_axis_off();axis.text(.04,.5,'Vista no disponible.\n'+str(exc),transform=axis.transAxes,wrap=True);self.canvas.draw_idle()
             QMessageBox.warning(self,'Vista del espectrograma',str(exc))
-        self.show_frame(notify=False)
+        self.show_frame(notify=False, publish=publish_frame)
 
     def pick_frame(self,event):
         if self.data is None or event.inaxes is not getattr(self,'axis',None) or event.button!=1 or event.xdata is None or self.toolbar.mode or getattr(event,'key',None)=='shift':return
@@ -146,15 +146,17 @@ class StftExplorer(QWidget):
         candidates=range(max(0,position-1),min(len(self._centers),position+1))
         self.frame.setValue(1+min(candidates,key=lambda index:abs(self._centers[index]-event.xdata)))
 
-    def show_frame(self,*_,notify=True):
+    def show_frame(self,*_,notify=True,publish=True):
         if self.data is None:return
         try:
             index=self.frame.value()-1;part=self.part.currentIndex();phase='global' if self.phase.currentIndex()==0 else 'local'
             value=(stft_frame_signal(self.data,index,physical=self.physical,hz=self.hz,phase=phase,density=part==4)
                    if part in (0,4) else math.frame_signals(self.data,index)[part-1])
             key=(index,part,self.clock.currentIndex(),phase)
-            if key not in self.saved:self.saved[key]=self.owner.publish(value,operation='Inspección STFT · '+value.name,parents=self.parents)
-            self.frame_view.show_result(value);self.frame_view.result_ids=[self.saved[key]]
+            if publish and key not in self.saved:
+                self.saved[key]=self.owner.publish(value,operation='Inspección STFT · '+value.name,parents=self.parents)
+            self.frame_view.show_result(value)
+            self.frame_view.result_ids=[self.saved[key]] if key in self.saved else []
             if getattr(self,'axis',None) is not None:
                 if self.selection is not None:self.selection.remove()
                 center=self._centers[index];half=self.data['metadata']['window_length']*self._spacing/2

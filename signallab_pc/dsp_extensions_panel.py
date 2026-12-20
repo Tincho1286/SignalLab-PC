@@ -74,6 +74,22 @@ class DspExtensionsPanel(QWidget):
         index={'discrete':0,'continuous':1}[source.domain];self.domain.setCurrentIndex(index);self.sources[index].set_source(source,key)
         return self.sources[index]
 
+    def restore_stft(self, result, source_id, report_id):
+        """Restore the saved coefficients and the exact analysis settings."""
+        metadata = result['metadata']
+        self.receive(result['source'], source_id)
+        for field, key in (('length', 'window_length'), ('overlap', 'overlap'), ('nfft', 'nfft')):
+            self.fields[field].setText(str(metadata[key]))
+        self.taper.setCurrentIndex(self.taper.findData(metadata['window']))
+        self.fields['beta'].setText('' if metadata['beta'] is None else str(metadata['beta']))
+        self.padding.setChecked(metadata['boundary'] == 'centered')
+        self.parents = [source_id, report_id]
+        self.result = result
+        self.empty_output.hide()
+        self.explorer.show()
+        self.explorer.set_data(result, self.parents, restoring=True)
+        self.state.accept(self.state.snapshot())
+
     def calculate(self):
         try:
             local=self.sources[self.domain.currentIndex() if len(self.sources)>1 else 0];source,register_source=local.capture_input();registrations=[register_source];snapshot=self.state.snapshot()
@@ -92,13 +108,27 @@ class DspExtensionsPanel(QWidget):
                 taper=self.taper.currentData()
                 beta=real_field(self.fields['beta'],minimum=0,default=5) if taper=='kaiser' else 5
                 args=(source,length,overlap,nfft,taper,beta)
-                boundary='centered' if self.padding.isChecked() else 'tail';job=lambda:calc.time_frequency(*args,boundary=boundary)
+                boundary = 'centered' if self.padding.isChecked() else 'tail'
+                from .stft_storage import pack, attach
+                def job():
+                    result = calc.time_frequency(*args, boundary=boundary)
+                    return result, pack(result)
             def accept(calculated):
+                if self.action == 'stft':
+                    journal = getattr(self.window, '_result_journal', None)
+                    if journal is not None:
+                        journal.reported(calculated, outputs_registered=True)
                 parents=[key for register in registrations if (key:=register())]
                 self.parents=parents
                 if self.action=='stft':
+                    result, packed = calculated
+                    if not parents:
+                        parents.append(self.window.publish(source, operation='Entrada STFT'))
+                    calculated = result
                     self.result=calculated;self.explorer.show();self.empty_output.hide();self.explorer.set_data(calculated,parents)
-                    report_key=self.window.publish({'report':self.report.toPlainText()},operation='STFT',parents=parents)
+                    report = attach(packed, parents[0], self.report.toPlainText())
+                    report_key=self.window.publish(report, operation='STFT', parents=parents)
+                    self.explorer.parents=parents+[report_key]
                     self.explorer.band_power.parents=parents+[report_key]
                 else:
                     if self.action=='hilbert':

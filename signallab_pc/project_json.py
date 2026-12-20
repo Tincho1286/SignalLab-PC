@@ -1,6 +1,7 @@
 """Stream the existing JSON project and session schemas without copying whole signals."""
 
 import json
+import base64
 
 from .atomic_file import atomic_text_file, write_json_value
 from .execution import ExecutionContext
@@ -33,7 +34,13 @@ def save(path, records, *, workspace=None, before_commit=None, checkpoint=None):
     largest = max((len(row['data']['values']) for row in records if row['kind']=='signal'),default=0)
     # Estimate the transient Python pairs, float objects, and their encoded text.
     block_bytes = 256*min(_SAMPLE_BLOCK,largest)
-    encoder = json.JSONEncoder(ensure_ascii=False,allow_nan=False,separators=(',',':'))
+    def encode_block(value):
+        if isinstance(value, bytes):
+            check()
+            return base64.b64encode(value).decode('ascii')
+        raise TypeError('Tipo de registro de proyecto no serializable.')
+
+    encoder = json.JSONEncoder(ensure_ascii=False,allow_nan=False,separators=(',',':'),default=encode_block)
 
     def commit_check():
         check()

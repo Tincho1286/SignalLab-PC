@@ -17,10 +17,12 @@ from .jobs import checkpoint as check_job
 from .project import Project, _record_without_samples
 from .resources import ResourceLimitError, ensure_working_set
 from .rf_storage import is_rf_data, payload_size
+from . import stft_storage
 
 
 MAGIC = b'SLPROJ\x00\x01'
 MAGIC_RF = b'SLPROJ\x00\x02'
+MAGIC_STFT = b'SLPROJ\x00\x03'
 _MAX_HEADER = 16 * 1024**2
 _MAX_RECORDS = 10000
 _CHUNK = 1024**2
@@ -31,7 +33,13 @@ def _stored_rf(row):
     return row.get('kind') == 'calculation' and is_rf_data(row.get('data'))
 
 
+def _stored_stft(row):
+    return row.get('kind') == 'calculation' and stft_storage.is_stft(row.get('data'))
+
+
 def _manifest_record(row):
+    if _stored_stft(row):
+        return {**row, 'data':{k:v for k,v in row['data'].items() if k != 'blocks'}}
     if not _stored_rf(row):
         return _record_without_samples(row)
     return {**row, 'data':{key:value for key,value in row['data'].items() if key != 'data_base64'}}
@@ -49,10 +57,14 @@ def save(path, project, workspace=None, *, before_commit=None, checkpoint=None):
         raise ResourceLimitError('El proyecto científico supera 10 000 registros.')
     counts=[]
     largest_rf=0
+    has_stft = False
     for row in records:
         check()
         if row['kind']=='signal':
             counts.append(len(row['data']['values']))
+        elif _stored_stft(row):
+            counts.append(stft_storage.payload_size(row['data']))
+            has_stft = True
         elif _stored_rf(row):
             count=payload_size(row['data'])
             largest_rf=max(largest_rf,count)
@@ -66,7 +78,8 @@ def save(path, project, workspace=None, *, before_commit=None, checkpoint=None):
     }, ensure_ascii=False, allow_nan=False, separators=(',', ':')).encode('utf-8')
     if len(header) > _MAX_HEADER:
         raise ResourceLimitError('Los metadatos del proyecto científico superan 16 MiB.')
-    prefix = (MAGIC_RF if largest_rf else MAGIC) + struct.pack('<I', len(header))
+    magic = MAGIC_STFT if has_stft else MAGIC_RF if largest_rf else MAGIC
+    prefix = magic + struct.pack('<I', len(header))
     size = len(prefix) + len(header) + sum(_stored_bytes(row,count) for row,count in zip(records,counts,strict=True)) + 32
     if size > disk_usage(Path(path).parent).free:
         raise ResourceLimitError('El proyecto científico requiere más espacio disponible en disco.')
@@ -81,6 +94,12 @@ def save(path, project, workspace=None, *, before_commit=None, checkpoint=None):
         file.write(prefix)
         file.write(header)
         for row, count in zip(records, counts, strict=True):
+            if _stored_stft(row):
+                for block in row['data']['blocks']:
+                    check()
+                    digest.update(block)
+                    file.write(block)
+                continue
             if count:
                 if row['kind']=='signal':
                     values = memoryview(np.asarray(row['data']['values'], dtype=_DTYPE)).cast('B')
@@ -96,7 +115,7 @@ def save(path, project, workspace=None, *, before_commit=None, checkpoint=None):
 
 def _read_manifest(file, size):
     prefix = file.read(len(MAGIC) + 4)
-    if len(prefix) != len(MAGIC) + 4 or not prefix.startswith((MAGIC,MAGIC_RF)):
+    if len(prefix) != len(MAGIC) + 4 or not prefix.startswith((MAGIC,MAGIC_RF,MAGIC_STFT)):
         raise ValueError('Formato de proyecto científico desconocido.')
     length = struct.unpack('<I', prefix[len(MAGIC):])[0]
     if not 0 < length <= _MAX_HEADER or len(prefix) + length + 32 > size:
@@ -120,7 +139,10 @@ def _read_manifest(file, size):
         if row.get('kind') == 'signal':
             if not count or not isinstance(row.get('data'), dict) or 'values' in row['data']:
                 raise ValueError('La señal requiere una referencia binaria no vacía.')
-        elif prefix.startswith(MAGIC_RF) and _stored_rf(row):
+        elif _stored_stft(row):
+            if not prefix.startswith(MAGIC_STFT) or stft_storage.payload_size(row['data']) != count or 'blocks' in row['data']:
+                raise ValueError('Referencia binaria STFT inválida.')
+        elif prefix.startswith((MAGIC_RF, MAGIC_STFT)) and _stored_rf(row):
             if payload_size(row['data'])!=count or 'data_base64' in row['data']:
                 raise ValueError('La red RF requiere una referencia binaria válida.')
         elif count:
@@ -136,6 +158,20 @@ def _read_samples(file, document, counts, digest, check):
         if not count:
             continue
         check()
+        if _stored_stft(row):
+            blocks = []
+            for _, dtype, shape in stft_storage.layout(row['data']):
+                size = int(np.prod(shape)) * np.dtype(dtype).itemsize
+                for start in range(0, size, stft_storage.BLOCK):
+                    check()
+                    length = min(stft_storage.BLOCK, size-start)
+                    block = file.read(length)
+                    if len(block) != length:
+                        raise ValueError('Muestras STFT incompletas.')
+                    digest.update(block)
+                    blocks.append(block)
+            row['data']['blocks'] = blocks
+            continue
         signal = row['kind']=='signal'
         data = np.empty(count, dtype=_DTYPE if signal else np.uint8)
         payload = memoryview(data).cast('B')

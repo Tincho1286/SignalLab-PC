@@ -11,6 +11,7 @@ from .model import Signal
 from .filters import Transfer
 from .operation_provenance import content_digest, encoded_digest
 from .state_space import StateModel
+from . import stft_storage
 
 
 def encode(value, *, compact=False):
@@ -47,11 +48,22 @@ def _record_without_samples(record):
 
 
 def _export_record(record):
+    if record['kind']=='calculation' and stft_storage.is_stft(record['data']):
+        return deepcopy({**record, 'data':stft_storage.json_data(record['data'])})
     if record['kind'] != 'signal':
         return deepcopy(record)
     data = deepcopy(_record_without_samples(record))
     data['data']['values'] = _sample_pairs(record['data']['values'])
     return data
+
+
+def _validate_record(record, records, checkpoint=None):
+    fields = _record_without_samples(record)
+    if record['kind']=='calculation' and stft_storage.is_stft(record['data']):
+        from .jobs import checkpoint as check_job
+        stft_storage.validate(record['data'], record['parents'], records, checkpoint or check_job)
+        fields = {**record, 'data':{k:v for k,v in record['data'].items() if k!='blocks'}}
+    json.dumps(fields, allow_nan=False)
 
 
 def decode(kind,data):
@@ -158,7 +170,7 @@ class Project:
         record=dict(id=uuid4().hex,kind=kind,title=title or getattr(value,'name','Cálculo'),
                     operation=operation,parents=parents,created=datetime.now(timezone.utc).isoformat(),data=data)
         record['tool']=deepcopy(tool) if tool else None
-        json.dumps(_record_without_samples(record),allow_nan=False)
+        _validate_record(record, self._records)
         with self._records_lock:
             if any(parent not in self._records for parent in parents):raise ValueError('Origen no registrado en el proyecto.')
             if verification is not None:
@@ -557,7 +569,7 @@ class Project:
                 for name in ('domain','name'):
                     stored['data'][name] = getattr(value,name)
             staging[record['id']] = stored
-            json.dumps(_record_without_samples(stored),allow_nan=False)
+            _validate_record(stored, staging, checkpoint)
         project=cls()
         project._records=staging
         digests = {}

@@ -1827,7 +1827,8 @@ class ToolboxWindow(SignalLabWindow):
         workflow=hasattr(self,'_run_view_operation') and replay_action(value,verified='verified_provenance' in record) is not None
         if hasattr(self,'cas_selection'):self.cas_selection.setEnabled(transferable)
         info=self.result_browser.record_info[record['id']]
-        self.reuse_selection.setEnabled(workflow or transferable or is_rf_data(value) or isinstance(value,(Signal,Transfer,StateModel)) or info.get('expression',False) or info.get('data_kind')=='sigmf_recording')
+        from .stft_storage import is_stft
+        self.reuse_selection.setEnabled(workflow or transferable or is_rf_data(value) or is_stft(value) or isinstance(value,(Signal,Transfer,StateModel)) or info.get('expression',False) or info.get('data_kind')=='sigmf_recording')
         if cached is not None:return
         if is_rf_data(value):
             from .result_summary import Summary,Section
@@ -1892,11 +1893,35 @@ class ToolboxWindow(SignalLabWindow):
         self.back.setText('← Volver a Resultados');self.back.show();self.stack.setCurrentWidget(self.pages[key])
         self.statusBar().showMessage('Vista del resultado almacenado; no se generó un cálculo nuevo.')
 
+    def reopen_stft(self, key):
+        from .stft_storage import restore
+        from .workspaces import ROUTES
+        project = self.project
+        source_id = project.get(key)['calculated_data']['source']['result_id']
+
+        def accept(result):
+            if project is not self.project:
+                return
+            route = ROUTES['dsp_extensions', 'stft']
+            self.open_tool(route)
+            page = self.pages[route]
+            page.panel.restore_stft(result, source_id, key)
+            if getattr(page, 'workspace', None) is not None:
+                page.workspace.show_results()
+
+        self._run_view_operation('Recuperando coeficientes STFT…', lambda: restore(project, key), accept)
+
     def prepare_selected_reuse(self):
         self.reuse_menu.clear();self.reuse_groups=[];self.reuse_actions=[]
         row=self.project_list.currentRow()
         if not 0<=row<len(self.visible_records):return
         record=self.visible_records[row];key=record['id'];value=self.project.get(key)
+        from .stft_storage import is_stft
+        if is_stft(value):
+            action = self.reuse_menu.addAction('Abrir en STFT y espectrograma', lambda: self.reopen_stft(key))
+            action.setToolTip('Recuperá la matriz guardada para inspeccionar ventanas o calcular la inversa.')
+            self.reuse_actions.append(action)
+            return
         if self.project.describe(key).get('data_kind')=='sigmf_recording':
             self.reuse_actions.append(self.reuse_menu.addAction('Abrir en Recepción SDR…',lambda:self.send_sigmf_reference(key)))
             return
