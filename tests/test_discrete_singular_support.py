@@ -5,10 +5,51 @@ import numpy as np
 import sympy as sp
 
 from signallab_pc.periodic_signals import ImpulseTrain
-from signallab_pc.symbolic import execute,parse,W,Z
+from signallab_pc.expression_definition import prepare
+from signallab_pc.symbolic import execute,parse,N,W,Z
 
 
 class DiscreteSingularSupport(unittest.TestCase):
+    def test_large_support_keeps_analytic_values_and_compact_limit_notes(self):
+        support=(sp.Integer(-500000),sp.Integer(499999))
+        for formula in ('cos(pi*n/8)','(1/2)^n','(2+3*i)*exp(i*pi*n/3)','sin(pi*n)/(pi*n)'):
+            with self.subTest(formula=formula):
+                definition=prepare(formula,N,'discrete',support)
+                self.assertEqual(definition.support,support)
+                self.assertEqual(sp.simplify(definition.expression.subs(N,0)),2+3*sp.I if '3*i' in formula else 1)
+        quotient=prepare('n*sin(pi*n)/sin(pi*n/2)',N,'discrete',support)
+        self.assertEqual(quotient.expression,2*N*sp.cos(sp.pi*N/2))
+        self.assertEqual(len(quotient.extensions),2)
+        for item in quotient.extensions:
+            self.assertEqual(item['family'],{'index':'k','first':'-125000','last':'124999'})
+            self.assertIn('k',item['latex'])
+        for n in (-500000,-499998,0,2,499996,499998):
+            self.assertEqual(quotient.expression.subs(N,n),2*n*(-1 if n%4 else 1))
+
+    def test_finite_transforms_match_direct_complex_sum_after_cancellation(self):
+        source='n*sin(pi*n)/sin(pi*n/2)'
+        lo,hi=-5,6
+        indices=np.arange(lo,hi+1)
+        samples=2*indices*np.cos(np.pi*indices/2)
+        for op in ('dtft_expression','z_expression'):
+            result=self.request(source,op,lo,hi)
+            self.assertTrue(result['evaluated'])
+            self.assertEqual(len(result['input_definition']['extensions']),2)
+            formula=parse(result['result'])
+            for w in (.15,1.1,-2.3):
+                expected=np.dot(samples,np.exp(-1j*w*indices))
+                actual=formula.subs(W,w) if op=='dtft_expression' else formula.subs(Z,np.exp(1j*w))
+                self.assertAlmostEqual(complex(actual),expected,places=10)
+
+    def test_finite_validation_keeps_domain_errors_and_explicit_overrides(self):
+        bounds=(sp.Integer(-4),sp.Integer(4))
+        for formula in ('1/(n-3)','1/(n^2-4)','1/(n+1/n-1/n)','tan(pi*n/2)'):
+            with self.subTest(formula=formula),self.assertRaises(ValueError):
+                prepare(formula,N,'discrete',bounds)
+        for formula in ('1/(2*n-1)','1/(n-5)','Piecewise((4,Eq(n,2)),(1/(n-2),True))'):
+            definition=prepare(formula,N,'discrete',bounds)
+            self.assertTrue(all(definition.expression.subs(N,n).is_finite for n in range(-4,5)))
+
     def request(self,source,operation='signal_measures_expression',lo=-2,hi=2,mode='interval'):
         return execute(dict(operation=operation,expression=source,domain='discrete',
                             lower=str(lo),upper=str(hi),start=str(lo),stop=str(hi),mode=mode))
@@ -21,6 +62,18 @@ class DiscreteSingularSupport(unittest.TestCase):
                     self.request(source,op)
             with self.assertRaisesRegex(ValueError,f'n={index}'):
                 self.request(source,mode='global')
+
+    def test_missing_integer_support_never_becomes_an_implicit_zero_branch(self):
+        for source in ('Piecewise((sin(pi*n)/sin(pi*n/2),n>=0))',
+                       'Piecewise((1,n<0),(3,n>0))','Piecewise((1,n==0))'):
+            with self.subTest(source=source),self.assertRaisesRegex(ValueError,'sin valor'):
+                self.request(source,mode='global')
+            with self.assertRaisesRegex(ValueError,'sin valor'):
+                self.request(source,'dtft_expression','-oo','oo')
+        gap='Piecewise((1,n<=0),(2,n>=1))'
+        self.assertEqual(self.request(gap)['energy']['exact'],'11')
+        positive='Piecewise((sin(pi*n)/sin(pi*n/2),n>=0))'
+        self.assertEqual(self.request(positive,lo=0,hi=3)['energy']['exact'],'8')
 
     def test_explicit_sample_and_inactive_support_override_the_pole(self):
         for source,lo,hi,values in (

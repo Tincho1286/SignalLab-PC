@@ -28,7 +28,7 @@ def merge(records):
         key=(record['expression'],record['variable'],record['point'],record['value'])
         target[key]=dict(record)
 
-def record_extension(expression,variable,point,value):
+def record_extension(expression,variable,point,value,*,family=None):
     if _active.get() is None:return
     import sympy as sp
     source=_source.get();display_expression=expression;display_variable=variable
@@ -44,6 +44,18 @@ def record_extension(expression,variable,point,value):
     except Exception:latex=None
     record={'expression':str(display_expression),'variable':str(display_variable),'point':str(point),'value':str(value),'method':'finite_equal_two_sided_real_limits',
             'latex':latex}
+    if family is not None:
+        index,start,end=family
+        limits=sp.Range(start,end+1)
+        bounds=[]
+        if start.is_finite:
+            bounds.append(f'{index} ≥ {start}')
+        if end.is_finite:
+            bounds.append(f'{index} ≤ {end}')
+        record['point']+=' ('+', '.join([f'{index} ∈ ℤ',*bounds])+')'
+        record['family']={'index':str(index),'first':str(start),'last':str(end)}
+        if latex:
+            record['latex']+=r',\quad '+sp.latex(index)+r'\in '+sp.latex(limits)
     merge([record])
 
 def plain_text(records):

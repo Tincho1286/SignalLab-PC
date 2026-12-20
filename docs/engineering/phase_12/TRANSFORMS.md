@@ -25,6 +25,22 @@ Para estudiar la potencia, se reúnen los tonos de cada grado polinómico y se c
 
 Con la envolvente $2^{-|n|}$ en lugar de $n$, la energía de la primera secuencia pasa a ser $4+8\sum_{k=1}^{\infty}16^{-k}=68/15$ y su potencia es cero.
 
+### Preparación de ventanas finitas
+
+La comprobación previa de Z y DTFT analizaba todos los índices aunque la entrada fuera un coseno sin singularidades. Ahora examina el árbol original de operaciones. Si puede demostrar la finitud de cada término, evita el recorrido. Si encuentra potencias negativas de un factor afín, comprueba sus posibles raíces enteras dentro del intervalo. Si la demostración no alcanza, conserva el recorrido exhaustivo con puntos de cancelación.
+
+Las indeterminaciones repetidas que se resuelven por identidad se informan por familias de índices. Por ejemplo, para $n\sin(\pi n)/\sin(\pi n/2)$ entre 0 y 31 se completan $n=4k$ con $8k$ y $n=4k+2$ con $-8k-4$, en ambos casos con $0\le k\le 7$. Se evita agregar dieciséis filas al informe. Una definición por tramos debe cubrir todos los índices del soporte. Un intervalo real abierto entre enteros consecutivos puede quedar sin definir porque no contiene muestras.
+
+Se midió `expression_definition.prepare` en Windows 11 con Ryzen 5 4500U y CPython 3.14.10. Se usaron procesos independientes para el código de referencia y el actual. Cada celda muestra la mediana de tres pasadas con la caché de SymPy vaciada al inicio de cada una. El intervalo comienza en cero. La comprobación posterior comparó los índices 0, 1, 2, 5 y 8 y los dos últimos con la referencia analítica. Se excluyeron de la medición la evaluación de la transformada y el gráfico.
+
+| Entrada | Muestras | Antes, `167266d` | Después |
+|---|---:|---:|---:|
+| `cos(pi*n/8)` | 1024 | 501,49 ms | 3,18 ms |
+| `n*sin(pi*n)/sin(pi*n/2)` | 32 | 1799,40 ms | 57,00 ms |
+| `1/(n+1)` | 1024 | 238,41 ms | 4,27 ms |
+
+La prueba `test_large_support_keeps_analytic_values_and_compact_limit_notes` cubre un millón de índices. La prueba `test_finite_transforms_match_direct_complex_sum_after_cancellation` compara las dos transformadas contra sumas complejas directas en tres frecuencias.
+
 ## Inversión de Laplace con varios desplazamientos
 
 Una suma de cocientes podía fallar durante la inversión si la expansión distribuía un exponencial dentro de su denominador. Ahora el cálculo conserva cada denominador, distribuye el numerador y reúne los términos que comparten desplazamiento. La ROC se obtiene de los polos que permanecen después de comprobar las cancelaciones de la suma.

@@ -74,21 +74,49 @@ def _integer_progression(group):
         return offset%step,step
 
 
-def _complete_active_branches(expression,variable,lower,upper):
+def _active_branches(expression,lower,upper):
     from .z_direct_pairs import intervals
     try:
         parts=expression.as_expr_set_pairs()
     except (ValueError,TypeError,NotImplementedError):
         return None
-    cases=[]
+    active=[]
     for branch,region in parts:
         spans=intervals(region.intersect(sp.Interval(lower,upper)))
         if spans is None:
             return None
         for start,stop in spans:
-            value=complete_discrete_support(branch,variable,start,stop)
-            cases.append((value,sp.And(variable>=start,variable<=stop)))
-    return sp.Piecewise(*cases,(0,True),evaluate=False) if cases else None
+            active.append((start,stop,branch))
+    if expression.args[-1].cond is not sp.true:
+        cursor=lower
+        for start,stop,_ in sorted(active,key=lambda part:part[0]):
+            if start>cursor:
+                break
+            cursor=stop+1
+            if stop==upper:
+                return active
+        raise ValueError('La definición por tramos deja índices sin valor dentro del soporte. Agregá un tramo para esos índices o acotá el soporte.')
+    return active
+
+
+def _note_reduced_samples(expression,variable,reduced,progressions,lower,upper):
+    """Record each affected residue class without materializing a long support."""
+    from .calculation_notes import record_extension
+    k=sp.Symbol('k',integer=True)
+    for offset,step in progressions:
+        start=sp.ceiling((lower-offset)/step)
+        end=sp.floor((upper-offset)/step)
+        if start>end:
+            continue
+        representative=offset+step*(start if start.is_finite else end if end.is_finite else 0)
+        if not expression.subs(variable,representative).has(sp.nan,sp.zoo,sp.oo,-sp.oo):
+            continue
+        if start==end:
+            record_extension(expression,variable,representative,reduced.subs(variable,representative))
+        else:
+            point=offset+step*k
+            record_extension(expression,variable,point,reduced.subs(variable,point),
+                             family=(k,start,end))
 
 
 def complete_discrete_support(expression,variable,lower,upper):
@@ -99,6 +127,13 @@ def complete_discrete_support(expression,variable,lower,upper):
     """
     if not expression.has(variable):
         return expression
+    active=None
+    if isinstance(expression,sp.Piecewise) and expression.args[-1].cond is not sp.true:
+        active=_active_branches(expression,lower,upper)
+        if active:
+            # A real gap between two consecutive integers is not a missing
+            # sample. Prevent SymPy from inserting an unreachable NaN there.
+            expression=sp.Piecewise(*expression.args,(0,True),evaluate=False)
     real=sp.Dummy('coordinate',real=True)
     try:
         continuous=expression.xreplace({variable:real})
@@ -128,9 +163,12 @@ def complete_discrete_support(expression,variable,lower,upper):
     if not progressions:
         return expression
     if isinstance(expression,sp.Piecewise):
-        completed=_complete_active_branches(expression,variable,lower,upper)
-        if completed is not None:
-            return completed
+        if active is None:
+            active=_active_branches(expression,lower,upper)
+        if active:
+            cases=[(complete_discrete_support(branch,variable,start,stop),
+                    sp.And(variable>=start,variable<=stop)) for start,stop,branch in active]
+            return sp.Piecewise(*cases,(0,True),evaluate=False)
     from .signal_period import expression_period
     from .singularities import finite_extension
     from .jobs import checkpoint
@@ -139,11 +177,13 @@ def complete_discrete_support(expression,variable,lower,upper):
     # A period inferred only from integer samples would not prove that.
     period=expression_period(continuous,real)
     periodic=period is not None and period.is_Rational and period>0
-    if not periodic:
+    if not periodic or lower.is_finite and upper.is_finite:
         from .algebraic_carriers import cancel_harmonic_quotient
         reduced=cancel_harmonic_quotient(continuous,real)
         if reduced is not None:
-            return reduced.xreplace({real:variable})
+            result=reduced.xreplace({real:variable})
+            _note_reduced_samples(expression,variable,result,progressions,lower,upper)
+            return result
     if not periodic and not (lower.is_finite and upper.is_finite):
         raise ValueError('Hay singularidades repetidas sin un período comprobado. Acotá el soporte o definí las muestras por tramos.')
     if periodic:
@@ -205,6 +245,11 @@ def prepare(source,variable,domain,support=None,conditions=(),support_kind='sign
             # Apply support gates before checking samples: a pole in an inactive
             # branch is not a sample of the indicated sequence.
             expression = fold_discrete_gates(expression)
+            # Repeated holes can number in the millions. First try a single
+            # identity valid on the real axis, keeping the original support.
+            if all(edge.is_finite for edge in support) and not expression.has(sp.Piecewise) and any(
+                    p.exp.is_negative and p.base.has(sp.sin,sp.cos) for p in expression.atoms(sp.Pow)):
+                expression=complete_discrete_support(expression,variable,*support)
             expression=resolve_finite_support(expression,variable,*support)
             expression=complete_discrete_support(expression,variable,*support)
         if not expression.free_symbols and expression.has(sp.nan,sp.zoo,sp.oo,-sp.oo):raise ValueError('La entrada no representa una expresión finita definida.')

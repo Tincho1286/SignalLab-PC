@@ -98,12 +98,67 @@ def sample_symbolic(expression,variable,coordinates):
     return repair_values(expression,variable,coordinates,values)
 
 
+def _possible_undefined_samples(expression,variable):
+    """A proven superset of integer holes, or None for exhaustive evaluation.
+
+    Inspect the original tree. Simplifying first could hide 0/0 on the grid.
+    A sum or product of finite values is finite. An inverse integer power of
+    an affine expression needs only its single possible integer root.
+    """
+    if expression==variable:
+        return set()
+    if not expression.has(variable):
+        return set() if expression.is_finite is True else None
+    if isinstance(expression,sp.Piecewise) and expression.args[-1].cond is sp.true:
+        candidates=set()
+        for branch,condition in expression.args:
+            if condition is not sp.true and not condition.is_Relational:
+                return None
+            for child in (branch,*condition.args):
+                holes=_possible_undefined_samples(child,variable)
+                if holes is None:
+                    return None
+                candidates.update(holes)
+        return candidates
+    if expression.is_Add or expression.is_Mul or expression.func in (
+            sp.sin,sp.cos,sp.exp,sp.Abs,sp.sinh,sp.cosh,sp.conjugate,sp.re,sp.im):
+        candidates=set()
+        for child in expression.args:
+            holes=_possible_undefined_samples(child,variable)
+            if holes is None:
+                return None
+            candidates.update(holes)
+        return candidates
+    if expression.is_Pow:
+        base,exponent=expression.args
+        if not base.has(variable) and base.is_finite is True and base.is_zero is False:
+            return _possible_undefined_samples(exponent,variable)
+        if exponent.is_Integer and exponent>=0:
+            return _possible_undefined_samples(base,variable)
+        if exponent.is_Integer and exponent<0:
+            # Restrict this proof to literal affine sums. In particular do
+            # not cancel an inner denominator by normalizing a rational input.
+            constant,linear=base.as_independent(variable,as_Add=True)
+            slope,coordinate=linear.as_independent(variable,as_Add=False)
+            if coordinate==variable and slope.is_real and slope.is_zero is False and constant.is_real:
+                root=-constant/slope
+                if root.is_Integer:
+                    return {int(root)}
+                if root.is_integer is False:
+                    return set()
+    return None
+
+
 def resolve_finite_support(expression,variable,lower,upper):
     """Extend only undefined values at actual finite summation indices."""
     if not (lower.is_finite and upper.is_finite):return expression
+    checkpoint()
+    candidates=_possible_undefined_samples(expression,variable)
+    indices=(range(int(lower),int(upper)+1) if candidates is None else
+             sorted(index for index in candidates if lower<=index<=upper))
     replacements=[]
-    for index in range(int(lower),int(upper)+1):
-        if index%64==0:checkpoint()
+    for position,index in enumerate(indices):
+        if position%64==0:checkpoint()
         evaluated=expression.subs(variable,index)
         if evaluated.has(sp.nan,sp.zoo,sp.oo,-sp.oo):
             replacements.append((finite_extension(expression,variable,index),sp.Eq(variable,index)))
