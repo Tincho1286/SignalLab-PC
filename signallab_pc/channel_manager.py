@@ -115,6 +115,23 @@ class ChannelManager(QDialog):
             custom.addWidget(QLabel(label))
             custom.addWidget(edit)
         layout.addWidget(self.custom)
+        self.edits=QWidget()
+        edits=QHBoxLayout(self.edits)
+        edits.setContentsMargins(0,0,0,0)
+        self.delay,self.gain,self.offset=QLineEdit('1'),QLineEdit('1'),QLineEdit('0')
+        self.edit_controls=[]
+        for op,field,label,hint in (
+            ('shift',self.delay,'Retardo (muestras)','Positivo para retrasar y negativo para adelantar.'),
+            ('scale',self.gain,'Ganancia a','Multiplica cada muestra por a. Se admiten valores complejos.'),
+            ('scale',self.offset,'Suma b','Se suma después de multiplicar. Usá las unidades de la señal.')):
+            caption=QLabel(label)
+            caption.setBuddy(field)
+            field.setAccessibleName(label)
+            field.setToolTip(hint)
+            edits.addWidget(caption)
+            edits.addWidget(field,1)
+            self.edit_controls.append((op,caption,field))
+        layout.addWidget(self.edits)
         self.first,self.last=QLineEdit(),QLineEdit()
         self.up,self.down=QLineEdit('2'),QLineEdit('1')
         self.ratio=QWidget()
@@ -150,6 +167,10 @@ class ChannelManager(QDialog):
         self.profile.setVisible(op=='stft')
         self.custom.setVisible(op=='stft' and self.profile.currentData()=='custom')
         self.ratio.setVisible(op=='resample')
+        self.edits.setVisible(op in ('shift','scale'))
+        for action,caption,field in self.edit_controls:
+            caption.setVisible(action==op)
+            field.setVisible(action==op)
         if hasattr(self,'rows'):
             self.details()
 
@@ -383,12 +404,17 @@ class ChannelManager(QDialog):
     def run(self):
         op=self.operation.currentData()
         try:
-            from .numeric_input import integer_field
+            from .numeric_input import integer_field,complex_field
+            edit={}
+            if op=='shift':
+                edit['delay']=integer_field(self.delay)
+            elif op=='scale':
+                edit.update(gain=complex_field(self.gain),offset=complex_field(self.offset))
             ratio=tuple(integer_field(edit,minimum=1) for edit in (self.up,self.down)) if op=='resample' else (1,1)
             batch=read_with_progress(self,prepare_batch,self.project.snapshot(),self.keys(0),op,
                 interval=(self.first.text(),self.last.text()),system=self.system.currentData(),
                 profile=self.profile.currentData(),ratio=ratio,reference_key=self.reference.currentData(),
-                stft_settings=self.stft_settings(),title=OPERATIONS[op]+'…')
+                stft_settings=self.stft_settings(),title=OPERATIONS[op]+'…',**edit)
             if batch is None:return
             if op=='stft':
                 maps=read_with_progress(self,load_maps,batch.prepared,batch.keys,title='Preparando mapas…')

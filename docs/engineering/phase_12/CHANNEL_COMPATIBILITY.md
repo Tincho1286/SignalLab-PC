@@ -17,7 +17,8 @@ La clasificación describe el manejo de señales. Un bloque de radio, un puerto 
 | Clase | Alcance | Variantes |
 |---|---|---|
 | E | Definir una señal, una ventana o medir una expresión. La importación múltiple se hace desde el proyecto. | basic:generate window_signal:0 expression_measures:global expression_measures:interval expression_measures:periodic |
-| D | Editar muestras, desplazar, reflejar, escalar o separar en componentes. El administrador también permite extraer un intervalo común. | signal_editor:0 basic:shift basic:reverse basic:scale basic:parity time_transform:0 time_transform:1 time_transform:2 time_transform:3 time_transform:4 |
+| B | Desplazar, reflejar en n = 0 o ajustar la amplitud de secuencias alineadas desde el administrador. | basic:shift basic:reverse basic:scale |
+| D | Editar muestras, separar en componentes o transformar el tiempo. El administrador también permite extraer un intervalo común. | signal_editor:0 basic:parity time_transform:0 time_transform:1 time_transform:2 time_transform:3 time_transform:4 |
 | B | Medias, RMS, energía y potencia por registro. La búsqueda de cruces pertenece al análisis individual. | basic:measures |
 | C | Dos operandos para suma, producto, correlación o convolución numérica. En convolución por bloques la segunda secuencia es el núcleo. | basic:sum signal_product:0 correlation:0 correlation:1 basic:convolve basic:circular basic:continuous_convolve dsp_extensions:blocks |
 | E | Operandos definidos por fórmulas. | convolution_algebra:0 correlation_algebra:0 |

@@ -15,6 +15,8 @@ OPERATIONS={
     'statistics':'Medidas por canal',
     'analytic':'Señal analítica', 'hilbert':'Transformada de Hilbert', 'envelope':'Envolvente',
     'crop':'Extraer intervalo común', 'filter':'Filtrar por bloques', 'resample':'Remuestrear L/M',
+    'shift':'Desplazar en muestras', 'reverse':'Reflejar respecto de n = 0',
+    'scale':'Ajustar amplitud',
     'normalize':'Normalizar el pico a 1', 'wavelet':'Reducir ruido con wavelets',
     'duplicate':'Duplicar', 'extract':'Extraer como señal independiente',
 }
@@ -119,7 +121,7 @@ def channel_plan(rows,profile='auto',*,length=None,overlap=None,nfft=None):
 
 
 def prepare_batch(project,keys,operation,*,interval=None,system=None,profile='auto',block_size=8192,ratio=(1,1),
-                  reference_key=None,stft_settings=None):
+                  reference_key=None,stft_settings=None,delay=None,gain=None,offset=0):
     """Prepare a complete set of outputs. The owner explicitly commits it once."""
     from . import operations
     base=project.snapshot()
@@ -167,12 +169,24 @@ def prepare_batch(project,keys,operation,*,interval=None,system=None,profile='au
                 elif operation in ('analytic','hilbert','envelope'):
                     from .dsp_extensions import analytic_signal
                     out=analytic_signal(value)[('analytic','hilbert','envelope').index(operation)]
-                elif operation in ('crop','resample'):
+                elif operation in ('crop','resample','shift','reverse','scale'):
                     if reference is None:
                         reference=value
                     else:
                         aligned(reference,value)
-                    if operation=='crop':
+                    if operation in ('shift','reverse','scale'):
+                        if operation=='shift':
+                            out=operations.shift(value,delay)
+                        elif operation=='reverse':
+                            out=operations.reverse(value)
+                        else:
+                            if gain is None:
+                                raise ValueError('Indicá la ganancia de amplitud.')
+                            if offset and index:
+                                aligned(reference,value,same_units=True)
+                            out=operations.scale_amplitude(value,gain,offset=offset)
+                        _edited_metadata(value,out,operation)
+                    elif operation=='crop':
                         from .signal_segment import extract
                         if not interval:
                             raise ValueError('Indicá el inicio y el final del intervalo.')
@@ -216,6 +230,25 @@ def prepare_batch(project,keys,operation,*,interval=None,system=None,profile='au
         prepared.set_channel_views({key:{'visible':False} for key in outputs})
     checkpoint(1.)
     return ChannelBatch(base,prepared,tuple(outputs))
+
+
+def _edited_metadata(source, result, operation):
+    """Keep the original acquisition in the parent, not as a calibration of derived data."""
+    meta = result.metadata
+    for field in ('core_provenance','calculated_formula','temporal_formula','inverse_model',
+                  'derivation','derivation_operation','period_samples','period_s'):
+        meta.pop(field,None)
+    if 'experimental' in meta:
+        from dataclasses import replace
+        from .experimental_signal import SampleBlock
+        first = SampleBlock.from_signal(source,stop=1)
+        context = first.context
+        if operation=='scale':
+            representation = 'iq' if result.values.imag.any() else context.representation
+            context = replace(context,representation=representation,full_scale=None,
+                              calibrated_watts_per_unit2=None)
+        context.clock.validate(int(result.origin),len(result.values))
+        meta.update(context.signal_metadata(int(result.origin),first.discontinuity,first.lost_before))
 
 
 def plot_inputs(project,keys,*,linked=True,shared_units=False):

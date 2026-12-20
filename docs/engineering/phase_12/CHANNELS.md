@@ -2,6 +2,18 @@
 
 [Consultar la compatibilidad de cada herramienta](CHANNEL_COMPATIBILITY.md)
 
+## Editar registros sincronizados
+
+Marcá **Procesar** en las secuencias discretas que quieras editar. Tienen que compartir índices y reloj. Elegí la operación en **Procesar marcados** y pulsá **Procesar**. Cada salida queda vinculada con su registro original. Si un canal falla, se descarta todo el lote.
+
+| Operación | Parámetros | Resultado |
+|---|---|---|
+| Desplazar en muestras | Retardo entero k. Usá un valor negativo para adelantar. | $y[n]=x[n-k]$. Con k = 3, la muestra de índice −2 pasa al índice 1. Se conserva el instante de n = 0. |
+| Reflejar respecto de n = 0 | Sin parámetros | $y[n]=x[-n]$. Si los índices iban de −2 a 1, ahora van de −1 a 2 y las muestras aparecen en orden inverso. |
+| Ajustar amplitud | Ganancia a y suma b, reales o complejas. | $y[n]=a x[n]+b$. Con a = 1/2 y b = 0, todas las amplitudes se reducen a la mitad y se conserva la relación entre canales. |
+
+Para sumar un valor distinto de cero, elegí canales con las mismas unidades de amplitud. Si el registro proviene de un instrumento, la salida ajustada conserva la frecuencia de muestreo y pierde la referencia de escala completa y la calibración de potencia originales. Para medir la potencia recibida usá el registro sin editar.
+
 Abrí **Resultados → Administrador de canales**. Cada fila representa un registro. Las dos casillas de la izquierda son independientes.
 
 | Procesar | Ver | Uso |
