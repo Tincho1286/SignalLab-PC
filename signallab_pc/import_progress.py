@@ -34,11 +34,19 @@ def read_with_progress(parent, reader, *args, title='Leyendo muestras…', **kwa
     if parent is None:
         return reader(*args, **kwargs)
     cancel = Event()
+    ready = Event()
+    ready.set()
     percentage = None
 
     def report(value):
         nonlocal percentage
         percentage = value
+        # Let Qt build and paint the first dialog before Python resumes parsing.
+        # A finite wait keeps the reader recoverable if the native window fails.
+        if not ready.is_set():
+            if not ready.wait(timeout=2):
+                ready.set()
+            jobs.checkpoint()
 
     def read():
         jobs.bind(cancel, report)
@@ -54,10 +62,12 @@ def read_with_progress(parent, reader, *args, title='Leyendo muestras…', **kwa
         future = pool.submit(read)
         # Keep small imports from flashing a progress window.
         if wait([future], timeout=.02).not_done:
+            ready.clear()
             dialog = ImportProgress(parent, title, cancel)
             timer = QTimer(dialog)
 
             def refresh():
+                ready.set()
                 if future.done():
                     dialog.accept()
                 elif percentage is not None:
@@ -69,6 +79,7 @@ def read_with_progress(parent, reader, *args, title='Leyendo muestras…', **kwa
             try:
                 dialog.exec()
             finally:
+                ready.set()
                 timer.stop()
                 timer.timeout.disconnect(refresh)
                 dialog.deleteLater()
