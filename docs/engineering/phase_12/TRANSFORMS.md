@@ -12,6 +12,14 @@ Las pruebas en `tests/test_local_limits.py` incluyen intervalos semiabiertos, po
 
 Para una integral ordinaria en un intervalo real finito se separan los tramos que el motor puede identificar. Por ejemplo, integrar `where(t<0,1/t,0)` entre −1 y 1 da una divergencia hacia −∞. El lado positivo no aporta área. El mismo intervalo con `where(t<0,1/sqrt(-t),0)` da 2. Cuando hay divergencias de signos opuestos, la suma no se interpreta como valor principal.
 
+## Inversa continua de trenes filtrados
+
+El reconocimiento de trenes periódicos admitía pesos exponenciales y transformadas de pulsos compactos. Al aplicar una máscara por bandas en frecuencia, la inversa llegaba sin resolver al motor general. Ahora se separa el fondo constante común a ambas colas y se invierten las diferencias en cada intervalo cerrado de soporte. Así se conservan también los armónicos fuera de una banda de rechazo. La suma de líneas usa el área corregida por el valor absoluto de la pendiente del argumento del tren y la normalización angular $1/(2\pi)$.
+
+Se comprueba la continuidad en las líneas de ambos extremos. Los escalones opuestos se evalúan por separado en cada límite lateral, evitando la recursión del cálculo de órdenes simbólicos sobre su diferencia. Los pesos con colas distintas quedan fuera de esta regla.
+
+`tests/test_fourier_line_bands.py` compara las áreas con las exponenciales esperadas, controla el caso de una banda vacía y verifica dos bandas separadas por veinte mil millones de rad/s sin recorrer la zona rechazada.
+
 ## Cocientes trigonométricos en índices enteros
 
 La identidad $\sin(\pi n)=0$ para índices enteros puede ocultar una división por cero. Las medidas de energía y la ventana de muestras verifican el soporte antes de simplificar. La preparación compartida con Z y DTFT distingue los polos aislados y las familias de singularidades descritas mediante progresiones afines racionales. Un tramo inactivo no aporta muestras. Si existe una definición explícita en un índice, prevalece sobre el límite.

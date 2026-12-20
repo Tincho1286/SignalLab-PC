@@ -36,6 +36,11 @@ def _right_branch(piece, h):
 def _local(expression, variable, point, direction, h):
     offset = point + direction*h if point not in (sp.oo, -sp.oo) else sp.sign(point)/h
     value = expression.xreplace({variable: offset})
+    # Decide each step on the requested side before taking a limit of the
+    # sum. Opposing steps can otherwise recurse in symbolic order analysis.
+    if value.has(sp.Heaviside):
+        value = value.replace(lambda term: term.func is sp.Heaviside and term.has(h),
+                              lambda term: term.rewrite(sp.Piecewise))
     if value is sp.nan:
         raise ValueError('Falta un tramo válido en el lado solicitado del límite.')
     if value.has(sp.Piecewise):
@@ -45,7 +50,7 @@ def _local(expression, variable, point, direction, h):
 
 
 def directional_limit(expression, variable, point, side='+'):
-    if not expression.has(sp.Piecewise) or side not in ('+', '-'):
+    if not expression.has(sp.Piecewise, sp.Heaviside) or side not in ('+', '-'):
         return sp.limit(expression, variable, point, dir=side)
     h = sp.Dummy('distance', positive=True)
     local = _local(expression, variable, point, 1 if side == '+' else -1, h)

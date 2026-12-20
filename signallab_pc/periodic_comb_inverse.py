@@ -140,6 +140,56 @@ def _exponential_delays(weight, frequency):
     return delays
 
 
+def _band_limited_comb(weight, train, frequency, time, geometry):
+    """Invert a finite change to a uniform comb, including disjoint bands."""
+    from .periodic_signals import weighted_lines
+
+    if not weight.has(sp.Piecewise, sp.Heaviside):
+        return None
+    folded = sp.piecewise_fold(weight.rewrite(sp.Piecewise))
+    if not isinstance(folded, sp.Piecewise):
+        return None
+    try:
+        pairs = folded.as_expr_set_pairs(domain=sp.S.Reals)
+        if sp.Union(*(region for _, region in pairs)) != sp.S.Reals:
+            return None
+        tails = {value for value, region in pairs
+                 if region.inf == -sp.oo or region.sup == sp.oo}
+        if len(tails) != 1:
+            return None
+        background, = tails
+        if background.has(frequency) or background.is_finite is not True:
+            return None
+        support = sp.Union(*(region.closure for value, region in pairs if value != background))
+    except (NotImplementedError, ValueError, TypeError):
+        return None
+
+    spacing, origin, area = geometry
+    # Work on closed components separately. A very wide gap between two
+    # passbands must not require enumerating the rejected harmonics.
+    components = support.args if isinstance(support, sp.Union) else (support,)
+    lines = []
+    for region in components:
+        checkpoint()
+        if region == sp.S.EmptySet:
+            continue
+        if isinstance(region, sp.FiniteSet):
+            spans = [(point, point) for point in region]
+        elif isinstance(region, sp.Interval):
+            spans = [(region.start, region.end)]
+        else:
+            return None
+        for start, stop in spans:
+            # Include both boundaries so a jump on a spectral line is checked.
+            selected = weighted_lines((weight-background)*train, frequency, start, stop, right_open=False)
+            if selected is None:
+                return None
+            ensure_working_set(len(lines)+len(selected), bytes_per_sample=1024, live_arrays=8)
+            lines.extend(selected)
+    base = background*area/spacing*sp.exp(sp.I*origin*time)*ImpulseTrain(time, 2*sp.pi/spacing)
+    return base + sp.Add(*(mass*sp.exp(sp.I*position*time) for position, mass in lines))/(2*sp.pi)
+
+
 def inverse_weighted_comb(term, frequency, time):
     trains = term.atoms(ImpulseTrain)
     if len(trains) != 1:
@@ -154,6 +204,9 @@ def inverse_weighted_comb(term, frequency, time):
     if (spacing.free_symbols or origin.free_symbols or spacing.is_positive is not True
             or spacing.is_finite is not True or origin.is_finite is not True):
         return None
+    finite = _band_limited_comb(weight, train, frequency, time, geometry)
+    if finite is not None:
+        return finite
     delays=_exponential_delays(weight,frequency)
     if delays is not None:
         period=2*sp.pi/spacing

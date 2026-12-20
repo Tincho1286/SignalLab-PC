@@ -53,6 +53,24 @@ assert recovered.origin == 1
 np.testing.assert_allclose(recovered.values, x.values, atol=1e-14)
 ```
 
+## Qué armónicos quedan después de filtrar
+
+En la versión en desarrollo, elegí **Transformada de Fourier continua**, dirección **Inversa** y método **Algebraico**. Ingresá este espectro en rad/s.
+
+```text
+where(abs(w)<5,1,0)*ImpulseTrain(w,2)
+```
+
+El tren tiene una línea de área unitaria cada 2 rad/s. El filtro deja pasar las de −4, −2, 0, 2 y 4 rad/s. La línea de frecuencia cero aporta la media de la señal. Cada par de líneas simétricas aporta un coseno.
+
+$$
+x(t)=\frac{1+2\cos(2t)+2\cos(4t)}{2\pi}.
+$$
+
+La misma respuesta puede aparecer como suma de exponenciales complejas. Para comprobarla, evaluá en $t=0$, donde las cinco contribuciones se suman y dan $5/(2\pi)$.
+
+Probá reducir el corte a 3 rad/s. Desaparece el coseno de 4 rad/s. Si elegís exactamente 4 rad/s, el salto del filtro cae sobre dos impulsos y el producto requiere una convención adicional. SignalLab avisa de la discontinuidad. Si conocés el área que debe tener cada línea de borde, podés agregarla explícitamente con `Dirac(w-4)` y `Dirac(w+4)` al espectro con corte en 3 rad/s.
+
 ## Ventanas, escalas y resolución
 
 La longitud observada determina cuánto tiempo abarca el registro. La longitud $N$ de la DFT fija el paso $2\pi/N$ en el eje angular. Agregar ceros densifica las muestras del espectro. Para separar dos tonos cercanos también importan la duración observada y el lóbulo principal de la ventana. Compará ventanas con el mismo registro y la misma grilla si querés aislar su efecto.
