@@ -5,7 +5,7 @@ from PySide6.QtWidgets import (QCheckBox,QColorDialog,QComboBox,QDialog,QFileDia
     QHBoxLayout,QInputDialog,QLabel,QLineEdit,QMenu,QMessageBox,QPlainTextEdit,
     QPushButton,QTreeWidget,QTreeWidgetItem,QVBoxLayout,QWidget)
 
-from .channels import OPERATIONS,load_maps,plot_inputs,prepare_batch,statistics
+from .channels import OPERATIONS,channel_plan,load_maps,plot_inputs,prepare_batch,statistics
 from .import_progress import read_with_progress
 from .stft_profiles import PROFILES
 from .theme_tokens import COLORS
@@ -97,8 +97,19 @@ class ChannelManager(QDialog):
         self.system.setPlaceholderText('Elegí un filtro digital')
         self.profile=QComboBox()
         for key,title in PROFILES.items():
-            if key!='custom':
-                self.profile.addItem(title,key)
+            self.profile.addItem(title,key)
+        self.custom=QWidget()
+        custom=QHBoxLayout(self.custom)
+        custom.setContentsMargins(0,0,0,0)
+        self.settings={}
+        for key,label in [('length','Ventana Hann (muestras)'),('overlap','Solape (muestras)'),('nfft','Puntos FFT')]:
+            edit=self.settings[key]=QLineEdit()
+            edit.setPlaceholderText('Auto')
+            edit.setAccessibleName(label)
+            edit.editingFinished.connect(self.preview)
+            custom.addWidget(QLabel(label))
+            custom.addWidget(edit)
+        layout.addWidget(self.custom)
         self.first,self.last=QLineEdit(),QLineEdit()
         self.up,self.down=QLineEdit('2'),QLineEdit('1')
         self.ratio=QWidget()
@@ -119,6 +130,7 @@ class ChannelManager(QDialog):
         self.run_button=_button(process,'Procesar',self.run)
         self.run_button.setObjectName('primary')
         self.operation.currentIndexChanged.connect(self.options)
+        self.profile.currentIndexChanged.connect(self.options)
         self.options()
         self.notice=QLabel('Marcá «Procesar» para calcular y «Ver» para graficar. Cada salida conserva su origen.')
         self.notice.setWordWrap(True)
@@ -131,7 +143,27 @@ class ChannelManager(QDialog):
         self.system.setVisible(op=='filter')
         self.reference.setVisible(op=='compare')
         self.profile.setVisible(op=='stft')
+        self.custom.setVisible(op=='stft' and self.profile.currentData()=='custom')
         self.ratio.setVisible(op=='resample')
+        if hasattr(self,'rows'):
+            self.details()
+
+    def stft_settings(self):
+        from .numeric_input import integer_field
+        if self.operation.currentData()!='stft' or self.profile.currentData()!='custom':
+            return {}
+        return {k:integer_field(edit,minimum=0 if k=='overlap' else 2)
+                for k,edit in self.settings.items() if edit.text().strip()}
+
+    def preview(self):
+        if self.operation.currentData()!='stft':
+            return
+        try:
+            plan=channel_plan([self.rows[k] for k in self.keys(0)],self.profile.currentData(),
+                              **self.stft_settings())
+            self.info.setPlainText('STFT · Ventana Hann · Estimación previa\n'+plan.describe())
+        except (ValueError,ArithmeticError,MemoryError,RuntimeError) as exc:
+            self.info.setPlainText(str(exc))
 
     def done(self,result):
         from .plot_view import hide_plot
@@ -204,6 +236,7 @@ class ChannelManager(QDialog):
         self.status.setText(f'{len(self.rows)} canales · {selected} para procesar · {visible} visibles')
         self.run_button.setEnabled(bool(selected))
         self.plot_button.setEnabled(bool(visible))
+        self.preview()
 
     def toggle(self,item,column):
         if column in (0,1):
@@ -227,6 +260,7 @@ class ChannelManager(QDialog):
                           ('source_variable','Variable'),('channel_index','Canal de origen'),('channel_id','ID del canal')):
             if key in meta:fields.append(f'{label} · {meta[key]}')
         self.info.setPlainText('\n'.join(fields))
+        self.preview()
 
     def history(self):
         headers={row['id']:row for row in self.project.headers()}
@@ -326,8 +360,11 @@ class ChannelManager(QDialog):
             batch=read_with_progress(self,prepare_batch,self.project.snapshot(),self.keys(0),op,
                 interval=(self.first.text(),self.last.text()),system=self.system.currentData(),
                 profile=self.profile.currentData(),ratio=ratio,reference_key=self.reference.currentData(),
-                title=OPERATIONS[op]+'…')
+                stft_settings=self.stft_settings(),title=OPERATIONS[op]+'…')
             if batch is None:return
+            if op=='stft':
+                maps=read_with_progress(self,load_maps,batch.prepared,batch.keys,title='Preparando mapas…')
+                if not maps:return
             if self.project is not self.owner.project:
                 raise ValueError('Cambió el proyecto durante el cálculo.')
             keys=batch.commit(self.project)
@@ -336,8 +373,7 @@ class ChannelManager(QDialog):
             if op=='compare':
                 self.info.setPlainText(self.project.get(keys[-1])['report'])
             if op=='stft':
-                maps=read_with_progress(self,load_maps,self.project.snapshot(),keys,title='Preparando mapas…')
-                if maps:self.show_plot(maps,maps=True)
+                self.show_plot(maps,maps=True)
         except Exception as exc:self.warning(exc)
 
     def warning(self,exc):

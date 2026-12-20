@@ -91,8 +91,10 @@ class ScientificChannels(TestCase):
 
     def test_maps_reuse_coefficients_and_match_expected_power_ratio(self):
         keys=prepare_batch(self.project,self.keys,'stft').commit(self.project)
+        self.project.organize(self.keys[0],title='Mic A')
         with patch('signallab_pc.stft_tools.fft',side_effect=AssertionError('repeated FFT')):
             left,right=load_maps(self.project,keys)
+        self.assertEqual(left[0],'Mic A')
         i=np.unravel_index(left[3].argmax(),left[3].shape)
         self.assertAlmostEqual(left[3][i]-right[3][i],20*np.log10(2))
         self.assertEqual(left[4:6],('s','Hz'))
@@ -158,6 +160,15 @@ class DesktopChannels(DesktopSessionFixture):
         self.assertEqual(len(figure.axes),1)
         self.assertEqual(figure.axes[0].get_xlabel(),'Entrada')
         manager.operation.setCurrentIndex(manager.operation.findData('stft'))
+        manager.profile.setCurrentIndex(manager.profile.findData('custom'))
+        manager.settings['length'].setText('32')
+        manager.settings['nfft'].setText('128')
+        manager.preview()
+        self.assertIn('128 ×',manager.info.toPlainText())
+        self.assertIn('NOLA',manager.info.toPlainText())
+        with patch('signallab_pc.channel_manager.load_maps',return_value=None):
+            manager.run()
+        self.assertEqual(window.project.active_count(),2)
         manager.run()
         self.assertEqual(len(manager.plots[True].figure.axes),4)
         manager.operation.setCurrentIndex(manager.operation.findData('dft'))

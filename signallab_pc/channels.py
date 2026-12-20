@@ -78,7 +78,21 @@ class ChannelBatch:
         return self.keys
 
 
-def prepare_batch(project,keys,operation,*,interval=None,system=None,profile='auto',block_size=8192,ratio=(1,1),reference_key=None):
+def channel_plan(rows,profile='auto',*,length=None,overlap=None,nfft=None):
+    from .stft_profiles import plan_stft
+    if not rows or any(row['kind']!='temporal' for row in rows):
+        raise ValueError('Marcá señales temporales para preparar la STFT.')
+    first=rows[0]
+    for row in rows[1:]:
+        if any(first[k]!=row[k] for k in ('count','domain','units','step','origin')):
+            raise ValueError('Para compartir la grilla de STFT, alineá antes los canales.')
+    rate=1/first['step'] if first['domain']=='continuous' else first['metadata'].get('sample_rate_hz')
+    return plan_stft(first['count'],rate=rate,profile=profile,channels=len(rows),
+                     length=length,overlap=overlap,nfft=nfft)
+
+
+def prepare_batch(project,keys,operation,*,interval=None,system=None,profile='auto',block_size=8192,ratio=(1,1),
+                  reference_key=None,stft_settings=None):
     """Prepare a complete set of outputs. The owner explicitly commits it once."""
     from . import operations
     base=project.snapshot()
@@ -100,13 +114,9 @@ def prepare_batch(project,keys,operation,*,interval=None,system=None,profile='au
             raise ValueError('Los factores L y M deben ser enteros positivos.')
         ensure_working_set(sum((row['count']*ratio[0]+ratio[1]-1)//ratio[1] for row in rows),live_arrays=5)
     if operation=='stft':
-        from .stft_profiles import plan_stft
         from .stft_storage import pack,attach
         from .experimental_time_frequency import analyze_stft
-        plans=[]
-        for row in rows:
-            rate=1/row['step'] if row['domain']=='continuous' else row['metadata'].get('sample_rate_hz')
-            plans.append(plan_stft(row['count'],rate=rate,profile=profile,channels=len(rows)))
+        plan=channel_plan(rows,profile,**(stft_settings or {}))
     for index,row in enumerate(rows):
         checkpoint(index/len(rows))
         key=row['id']
@@ -156,7 +166,6 @@ def prepare_batch(project,keys,operation,*,interval=None,system=None,profile='au
                         reference=value
                     else:
                         aligned(reference,value,same_units=True)
-                    plan=plans[index]
                     transform=analyze_stft(value,plan.length,plan.overlap,plan.nfft,'hann')
                     out=attach(pack(transform),key,title+'\n'+plan.describe())
                     del transform
@@ -203,6 +212,7 @@ def load_maps(project,keys):
     from .stft_storage import restore
     from .stft_profiles import sample_rate
     views=[]
+    headers={row['id']:row for row in project.headers()}
     reference=None
     for index,key in enumerate(keys):
         checkpoint(index/len(keys))
@@ -214,7 +224,8 @@ def load_maps(project,keys):
             aligned(reference,source,same_units=True)
         hz=sample_rate(source) is not None
         view=stft_view_data(transform,scale='power_db',frequency_unit='hz' if hz else 'rad',physical=hz)
-        views.append((source.name,view.coordinates,view.frequencies,view.magnitude,
+        parent=headers[key]['parents'][0]
+        views.append((headers[parent]['title'],view.coordinates,view.frequencies,view.magnitude,
                       view.metadata['time_units'],view.metadata['frequency_units'],
                       view.metadata['hop']/(sample_rate(source) if hz else 1)))
     return views
