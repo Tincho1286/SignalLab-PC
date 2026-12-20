@@ -72,6 +72,39 @@ Con los lotes activos se repitieron los 20 ciclos en d0d4615. Se liberaron las t
 
 ToolPage limita la visibilidad de acciones de guardado y exportación a las filas del propio formulario. Los controles de otros contenedores conservan sus reglas. La prueba de Laplace inversa bilateral captura los diagnósticos de QFormLayout durante la búsqueda y comprueba la operación seleccionada, la ayuda y el retorno. Pasaron 65 pruebas en 239,84 s con `python -m unittest test_workbench_help_catalog test_workbench_navigation`. Quedan pendientes la inspección del resto de diagramas, la revisión transversal de los demás formularios y la matriz integrada.
 
+## Perfiles, adquisición multicanal y tiempos de extremo a extremo
+
+En a8d4156, el escritorio y los comandos experimentales `stft-frame` y `stft-reconstruct` comparten `stft_profiles.plan_stft`. Los diez perfiles proponen valores para los campos vacíos. Se conservan las anulaciones manuales y las reglas de Flujos históricos. El panel calcula la estimación sin evaluar la fórmula de entrada. La estimación de memoria aplica el criterio conservador de nueve arreglos complejos y el presupuesto de RAM disponible. No constituye una cuota estricta. Continúa vigente el límite de 8.388.608 celdas por transformada del motor experimental.
+
+Para el perfil DTMF de 48 kHz se usó Hann periódica de 2048 muestras, salto 1024 y NFFT de 2048. La separación de bins fue 23,4375 Hz y el ancho de ruido equivalente fue 35,15625 Hz. Los máximos de la ventana 101 para tonos de 697 y 1209 Hz estuvieron en 703,125 y 1218,75 Hz. En ambos casos el error fue menor que medio bin. Las 532 columnas incluyen la extensión centrada de los bordes. El proyecto guarda la matriz bilateral 2048 × 532 y la representación unilateral usa 1025 × 532 para señales reales.
+
+**446cdc9 · CSV.** Al ejecutar la prueba de un millón de filas en un proceso nuevo, el trabajador podía completar la lectura mientras Qt aún preparaba el primer cuadro de progreso. El control de cancelación no llegaba a recibir eventos. El trabajador ahora cede la ejecución al crear el cuadro y continúa con la primera actualización de Qt o cuando vence la espera acotada. La prueba volvió a cancelar durante la lectura y completó el reintento con los campos originales.
+
+**1f2b4bf · MATLAB.** La importación del proyecto ofrece una selección individual, completa o por lista de canales. La interpretación de los ejes distingue los índices enteros del reloj en segundos. La selección conjunta se prepara en un proyecto temporal y se incorpora en una única revisión. Cada señal guarda el grupo, el identificador propio, el canal original, la orientación, el origen y el intervalo de índices de archivo. Los selectores de herramientas que solo aceptan una entrada conservan la elección individual.
+
+La prueba usa un MAT v5 sintético comprimido de 9.292.184 bytes. Se generaron dos columnas con 543.743 muestras a 48 kHz. El segundo canal lleva 17 muestras de desplazamiento circular y amplitud relativa de 0,75. No se pudo localizar el archivo original `x_DTMF_16_12_26.mat` en las carpetas consultadas. La duración nominal es 543743/48000 ≈ 11,328 s y el último instante corresponde a 543742/48000 s.
+
+En aef8302, el lector aislado de MAT clásico prepara las variables reconocidas en el mismo proceso de inspección cuando hay una única candidata, hasta seis variables y un máximo estimado de 32 MiB en complex128. Al reutilizar los arreglos de solo lectura se comprueba la identidad del archivo. En archivos ambiguos, grandes o HDF5 se conserva la lectura individual. El uso de MAT sigue limitado a archivos de confianza.
+
+Medición local con `python tools/profile_matlab_channels.py`, PySide6 fuera de la ruta de cálculo y BLAS con un hilo. Cada columna contiene una ejecución por variante. El máximo de memoria incluye el proyecto recuperado y la reconstrucción. El tiempo de importación incluye inspección y alta de las señales. Los datos del mapa excluyen el dibujo de Qt.
+
+| Operación | 1f2b4bf | aef8302 |
+| --- | ---: | ---: |
+| Inspección | 1,699 s | 0,948 s |
+| Importación total | 3,292 s | 1,578 s |
+| STFT de los dos canales, sucesivas | 107 ms | 96 ms |
+| Preparación de ambos mapas | 34 ms | 33 ms |
+| Registro de ambas matrices | 69 ms | 66 ms |
+| Guardar y reabrir SLPROJ | 431 ms | 432 ms |
+| Incremento del pico de memoria | 171,5 MiB | 183,3 MiB |
+| Error absoluto máximo tras recuperar e invertir | 1,36 × 10⁻¹⁵ o menor | 1,36 × 10⁻¹⁵ o menor |
+
+Se intercambian unos 12 MiB de pico por una menor latencia de importación. La repetición con el archivo original y la caracterización Linux siguen pendientes. Pasaron 141 pruebas en 58,944 s con el árbol de código de aef8302 en Windows. Comando con `PYTHONPATH=tools;tests;.`, Qt offscreen y un hilo de BLAS.
+
+```text
+python -m unittest test_matlab_channels test_workbench_signal_import test_math_input_integrity test_health_exchange test_stft_profiles test_time_frequency_library test_experimental_cli test_stft_storage test_figure_representations test_experimental_boundaries test_experimental_time_frequency test_experimental_workflow test_workbench_help_catalog.HelpCatalogContracts.test_library_dsp_and_wavelet_examples_use_independent_expected_signals
+```
+
 ## Orden de ejecución y evidencia pendiente
 
 1. Completar protección de archivos y relojes físicos, conservar fórmulas en intercambios y verificar las mediciones y estadísticas.
