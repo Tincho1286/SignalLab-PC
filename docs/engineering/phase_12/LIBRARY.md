@@ -40,6 +40,19 @@ python -B -X utf8 tools/audit_library.py --forms work/phase12-library/after/form
 
 Las pruebas de `test_library_reference_examples`, `test_guided_examples` y `test_time_frequency_library` pasaron en Windows con PySide6 offscreen, 23 en total. [Huellas e inventarios resumidos](evidence/library-audit.json)
 
+## Mapeo de frecuencia y conversión de filtros
+
+Se revisaron las seis combinaciones de método y magnitud de Mapeo de frecuencia, las cuatro conversiones racionales y las dos conversiones de respuestas ideales. Cada guía y su ejemplo ejecutable distinguen los datos de entrada, las unidades, el resultado esperado y la forma de comprobarlo. La rama entera aparece en el informe solo cuando interviene en el cálculo. Para las respuestas ideales se distingue el efecto de la densidad de la rejilla del de la longitud y la ventana del FIR.
+
+La revisión detectó dos problemas de escala resueltos en `a0dc02f`. La inversa por invarianza confundía radios menores que 10⁻¹² con cero y las tolerancias absolutas de las fracciones simples podían unir polos distintos. Las pruebas comparan la respuesta con la transformada de una exponencial amortiguada multiplicada por un coseno para ambas ramas. También comprueban que cambiar el período de 0,25 s a 100 000 s conserva dos modos distinguibles al reescalar la frecuencia.
+
+En Windows con Qt fuera de pantalla aprobaron 215 pruebas del primer comando y 21 del segundo. La prueba de escritorio abre los ejemplos desde la Biblioteca y calcula con los valores del formulario. Las comprobaciones de esta tanda son parciales respecto de WP10.
+
+```text
+python -m unittest test_workbench_help_catalog.HelpCatalogContracts.test_filter_conversion_phase_and_window_examples test_library_reference_examples test_impulse_mapping test_transfer_contracts test_transfer_multiplicity test_band_extrema_report test_math_study_workflows test_math_preventive test_math_reliability test_analog_scaling test_filters test_math_lti_workflows test_noncausal_design test_filter_profiles test_desktop_session.DesktopSessionTests.test_analog_bilinear_conversion_preserves_clock_and_dc_gain_in_results
+python -m unittest test_guided_examples test_time_frequency_library
+```
+
 ## Alcance pendiente
 
 Quedan pendientes la revisión editorial individual de las demás guías y comandos CAS, la correspondencia entre cada figura y el formulario vigente, la verificación de referencias externas y la evaluación del candidato final en ambas plataformas. Las diferencias entre rótulos exactos se conservan en el inventario para revisar alias y nombres contextuales aunque F1 resuelva su parámetro. La auditoría automatizada aporta evidencia estructural para WP10. Su aprobación requiere la revisión de contenido y las comprobaciones sobre el candidato de 3.0.0.

@@ -4349,19 +4349,19 @@
         "course_tools",
         "mapping"
       ],
-      "statement": "Mapeo Ω continua.",
-      "objective": "Contrastar el modelo y el resultado del diseño con los valores de referencia.",
-      "data": "ω=π/2 y T=1 s → Ω=2 rad/s.",
+      "statement": "Calculá dónde ubicar el borde analógico para que la transformación bilineal lo lleve al ángulo digital deseado.",
+      "objective": "La tangente compensa la deformación de frecuencia de la bilineal. A medida que ω se acerca a π, la frecuencia analógica requerida crece sin límite.",
+      "data": "Ingresá ω=pi/2 y T=1 s.",
       "form": {
         "method": "bilinear",
         "direction": "to_analog",
         "omega": "pi/2",
         "period": "1"
       },
-      "procedure": "Cargá el ejemplo, calculá y consultá los coeficientes y la respuesta en frecuencia.",
-      "expected": "ω=π/2 y T=1 s → Ω=2 rad/s.",
-      "conditions": "Unidades angulares y período positivo.",
-      "interpretation": "El sentido y la rama determinan qué magnitud se recupera."
+      "procedure": "Elegí bilineal y pedí Ω. Ingresá el borde digital y T. Usá el resultado como borde del diseño analógico.",
+      "expected": "Como tan(π/4)=1, obtenés Ω=2 rad/s.",
+      "conditions": "Los extremos ±π no tienen una frecuencia analógica finita. No ingreses un valor en Hz en el campo de ω.",
+      "interpretation": "Comprobá el borde al convertir el filtro con el mismo T. Si tenés dos bordes, calculá cada uno por separado."
     },
     {
       "id": "mapear-bilinear-to-digital",
@@ -4371,19 +4371,19 @@
         "course_tools",
         "mapping"
       ],
-      "statement": "Mapeo ω discreta.",
-      "objective": "Contrastar el modelo y el resultado del diseño con los valores de referencia.",
-      "data": "Ω=2 rad/s y T=1 s → ω=π/2.",
+      "statement": "Ubicá en el eje digital un corte conocido del filtro analógico.",
+      "objective": "La arcotangente comprime el eje analógico en un solo intervalo. Cerca del origen ω se aproxima a ΩT. Para frecuencias altas la diferencia crece.",
+      "data": "Ingresá Ω=2 rad/s y T=1 s.",
       "form": {
         "method": "bilinear",
         "direction": "to_digital",
         "analog": "2",
         "period": "1"
       },
-      "procedure": "Cargá el ejemplo, calculá y consultá los coeficientes y la respuesta en frecuencia.",
-      "expected": "Ω=2 rad/s y T=1 s → ω=π/2.",
-      "conditions": "Unidades angulares y período positivo.",
-      "interpretation": "El sentido y la rama determinan qué magnitud se recupera."
+      "procedure": "Elegí bilineal y pedí ω. Cargá Ω en rad/s y T en segundos. Calculá antes de comparar con la respuesta digital.",
+      "expected": "Obtenés ω=π/2 rad/muestra.",
+      "conditions": "La frecuencia mapeada describe un punto del eje. Para verificar la ganancia en ese punto usá la conversión del sistema completo.",
+      "interpretation": "Dividí ω por π para ubicar el corte como fracción de Nyquist. En el ejemplo queda justo a mitad de camino entre 0 y π."
     },
     {
       "id": "mapear-bilinear-period",
@@ -4393,19 +4393,19 @@
         "course_tools",
         "mapping"
       ],
-      "statement": "Mapeo período T.",
-      "objective": "Contrastar el modelo y el resultado del diseño con los valores de referencia.",
-      "data": "ω=π/2 y Ω=2 rad/s → T=1 s.",
+      "statement": "Encontrá el reloj que hace coincidir un borde analógico y uno digital mediante la bilineal.",
+      "objective": "Para un par de bordes no nulos el cociente entre 2 tan(ω/2) y Ω fija T. Una vez elegido ese reloj, el resto de las frecuencias queda determinado.",
+      "data": "Ingresá ω=pi/2 y Ω=2 rad/s.",
       "form": {
         "method": "bilinear",
         "direction": "period",
         "omega": "pi/2",
         "analog": "2"
       },
-      "procedure": "Cargá el ejemplo, calculá y consultá los coeficientes y la respuesta en frecuencia.",
-      "expected": "ω=π/2 y Ω=2 rad/s → T=1 s.",
-      "conditions": "Unidades angulares y período positivo.",
-      "interpretation": "El sentido y la rama determinan qué magnitud se recupera."
+      "procedure": "Pedí el período con el método bilineal. Ingresá ambos bordes con el mismo signo y calculá.",
+      "expected": "Obtenés T=1 s, equivalente a Fs=1 Hz.",
+      "conditions": "Con dos bordes en cero cualquier T positivo sirve. El cálculo requiere Ω distinta de cero, −π<ω<π y T positivo.",
+      "interpretation": "Invertí T para obtener Fs en Hz. Comprobá los demás bordes con Mapeo de frecuencia antes de diseñar el filtro."
     },
     {
       "id": "mapear-impulse-to-analog",
@@ -4415,9 +4415,9 @@
         "course_tools",
         "mapping"
       ],
-      "statement": "Mapeo Ω continua.",
-      "objective": "Contrastar el modelo y el resultado del diseño con los valores de referencia.",
-      "data": "ω=−π/2, T=1 s, k=1 → Ω=3π/2 rad/s.",
+      "statement": "Buscá una de las frecuencias analógicas compatibles con un tono digital.",
+      "objective": "Entre dos muestras el tono pudo completar vueltas enteras que no se observan en la secuencia. El entero k indica cuántas vueltas se agregan al ángulo medido.",
+      "data": "Usá ω=−π/2, T=1 s y k=1.",
       "form": {
         "method": "impulse",
         "direction": "to_analog",
@@ -4425,10 +4425,10 @@
         "period": "1",
         "branch": "1"
       },
-      "procedure": "Cargá el ejemplo, calculá y consultá los coeficientes y la respuesta en frecuencia.",
-      "expected": "ω=−π/2, T=1 s, k=1 → Ω=3π/2 rad/s.",
-      "conditions": "Unidades angulares y período positivo.",
-      "interpretation": "El sentido y la rama determinan qué magnitud se recupera."
+      "procedure": "Elegí muestreo y pedí Ω. Ingresá ω y T. Compará la rama k=1 con k=0.",
+      "expected": "Obtenés Ω=3π/2 rad/s. Con k=0 obtenés −π/2 rad/s.",
+      "conditions": "La rama principal por sí sola no identifica la frecuencia original si hubo aliasing.",
+      "interpretation": "Las dos respuestas difieren en 2π/T rad/s. Para elegir la frecuencia física necesitás conocer la banda de origen."
     },
     {
       "id": "mapear-impulse-to-digital",
@@ -4438,19 +4438,19 @@
         "course_tools",
         "mapping"
       ],
-      "statement": "Mapeo ω discreta.",
-      "objective": "Contrastar el modelo y el resultado del diseño con los valores de referencia.",
-      "data": "Ω=3π/2 rad/s y T=1 s → ω=−π/2.",
+      "statement": "Predecí dónde aparece un tono analógico después de muestrearlo.",
+      "objective": "El giro ΩT entre muestras se reduce al intervalo [−π, π). Un giro de tres cuartos de vuelta se observa como un cuarto de vuelta en sentido contrario.",
+      "data": "Usá Ω=3π/2 rad/s y T=1 s.",
       "form": {
         "method": "impulse",
         "direction": "to_digital",
         "analog": "3*pi/2",
         "period": "1"
       },
-      "procedure": "Cargá el ejemplo, calculá y consultá los coeficientes y la respuesta en frecuencia.",
-      "expected": "Ω=3π/2 rad/s y T=1 s → ω=−π/2.",
-      "conditions": "Unidades angulares y período positivo.",
-      "interpretation": "El sentido y la rama determinan qué magnitud se recupera."
+      "procedure": "Elegí muestreo y pedí ω. Ingresá Ω y el tiempo entre muestras. Compará el resultado con la DTFT de la secuencia.",
+      "expected": "El giro de 3π/2 equivale a ω=−π/2 rad/muestra.",
+      "conditions": "En el borde de Nyquist se informa −π. Las frecuencias separadas por 2π/T se superponen y el mapeo no permite distinguirlas.",
+      "interpretation": "El signo indica el sentido del giro complejo. Un coseno real contiene las dos frecuencias conjugadas."
     },
     {
       "id": "mapear-impulse-period",
@@ -4460,9 +4460,9 @@
         "course_tools",
         "mapping"
       ],
-      "statement": "Mapeo período T.",
-      "objective": "Contrastar el modelo y el resultado del diseño con los valores de referencia.",
-      "data": "ω=−π/2, Ω=3π/2 rad/s, k=1 → T=1 s.",
+      "statement": "Elegí un período de muestreo que lleve un tono conocido a un ángulo digital específico.",
+      "objective": "El giro total entre muestras es ω más k vueltas completas. Dividir ese giro por la velocidad angular Ω da el tiempo transcurrido.",
+      "data": "Usá ω=−π/2, Ω=3π/2 rad/s y k=1.",
       "form": {
         "method": "impulse",
         "direction": "period",
@@ -4470,10 +4470,10 @@
         "analog": "3*pi/2",
         "branch": "1"
       },
-      "procedure": "Cargá el ejemplo, calculá y consultá los coeficientes y la respuesta en frecuencia.",
-      "expected": "ω=−π/2, Ω=3π/2 rad/s, k=1 → T=1 s.",
-      "conditions": "Unidades angulares y período positivo.",
-      "interpretation": "El sentido y la rama determinan qué magnitud se recupera."
+      "procedure": "Pedí T por muestreo. Cargá ω, Ω y la rama entera. Si el tiempo resulta negativo revisá el signo y las vueltas.",
+      "expected": "Obtenés T=1 s. Con k=0 el cociente sería negativo.",
+      "conditions": "Ω debe ser distinta de cero. Un T positivo para un tono no garantiza que el resto del espectro se muestree sin aliasing.",
+      "interpretation": "Compará Fs=1/T con la banda de toda la señal. En el ejemplo el tono queda plegado a una frecuencia negativa."
     },
     {
       "id": "muestreo-pasabanda-56",
@@ -4546,9 +4546,9 @@
         "course_tools",
         "convert"
       ],
-      "statement": "Invarianza al impulso de primer orden.",
-      "objective": "Contrastar el modelo y el resultado del diseño con los valores de referencia.",
-      "data": "H(s)=1/(s+1), T=1 s → H(z)=1/(1−exp(−1)z⁻¹).",
+      "statement": "Obtené un filtro digital que reproduzca las muestras de la respuesta al impulso analógica con el factor T.",
+      "objective": "Cada modo exponencial de polo p se convierte en un modo discreto de polo exp(pT). Al muestrear se suman las réplicas del espectro. En el origen se usa el valor por la derecha.",
+      "data": "Ingresá 1/(s+1) y T=1 s.",
       "form": {
         "definition": "rational",
         "method": "impulse",
@@ -4556,10 +4556,10 @@
         "transfer_formula": "1/(s+1)",
         "period": "1"
       },
-      "procedure": "Cargá el ejemplo, calculá y consultá los coeficientes y la respuesta en frecuencia.",
-      "expected": "H(s)=1/(s+1), T=1 s → H(z)=1/(1−exp(−1)z⁻¹).",
-      "conditions": "La entrada debe ser estrictamente propia y tener coeficientes reales. Un término de paso directo Dirac requiere otro tratamiento. Puede haber aliasing; la inversa no es única.",
-      "interpretation": "Comprobá la relación entre polos y la transferencia original."
+      "procedure": "Elegí Transferencia e Invarianza al impulso. Cargá H(s) y T. Calculá y abrí la respuesta temporal para comprobar las primeras muestras.",
+      "expected": "Obtenés H(z)=1/(1−exp(−1)z⁻¹). Las primeras muestras son 1 y 0,367879 aproximadamente.",
+      "conditions": "Usá coeficientes reales y un numerador de grado menor que el denominador tras cancelar factores comunes. Un término directo produciría un impulso de Dirac. Sin región de convergencia explícita se supone causalidad.",
+      "interpretation": "Para H(s)=1/(s+1) la secuencia causal es T exp(−nT) desde n=0. Su suma es T/(1−exp(−T)). Por eso la ganancia en continua puede diferir de la analógica."
     },
     {
       "id": "conversion-racional-bilinear",
@@ -4569,9 +4569,9 @@
         "course_tools",
         "convert"
       ],
-      "statement": "Transformación bilineal de primer orden.",
-      "objective": "Contrastar el modelo y el resultado del diseño con los valores de referencia.",
-      "data": "H(s)=1/(s+1), T=1 s → H(z)=(1+z⁻¹)/(3−z⁻¹).",
+      "statement": "Convertí H(s) en un filtro digital mediante una sustitución racional que preserva la estabilidad de los polos del semiplano izquierdo.",
+      "objective": "La bilineal lleva el eje imaginario a la circunferencia unitaria sin superponer réplicas. La relación entre frecuencias es curva. La frecuencia analógica cero se conserva y las frecuencias positivas muy altas se acercan a π.",
+      "data": "Ingresá 1/(s+1) y T=1 s.",
       "form": {
         "definition": "rational",
         "method": "bilinear",
@@ -4579,10 +4579,10 @@
         "transfer_formula": "1/(s+1)",
         "period": "1"
       },
-      "procedure": "Cargá el ejemplo, calculá y consultá los coeficientes y la respuesta en frecuencia.",
-      "expected": "H(s)=1/(s+1), T=1 s → H(z)=(1+z⁻¹)/(3−z⁻¹).",
-      "conditions": "La conversión numérica requiere coeficientes reales. Las frecuencias digitales llegan a ±π sólo como límite de |Ω| creciente.",
-      "interpretation": "Comprobá la relación entre polos y la transferencia original."
+      "procedure": "Elegí Transferencia y Bilineal. Cargá H(s) y T. Si necesitás un corte digital concreto, calculá antes su equivalente analógico en Mapeo de frecuencia.",
+      "expected": "Obtenés H(z)=(1+z⁻¹)/(3−z⁻¹), con polo en 1/3.",
+      "conditions": "Los coeficientes de entrada deben ser reales. Escribir un corte de referencia solo permite compararlo. Para cambiarlo tenés que modificar H(s) o T.",
+      "interpretation": "En el ejemplo evaluá la respuesta en z=1 y z=−1. La ganancia vale 1 en continua y se anula en Nyquist."
     },
     {
       "id": "conversion-racional-inverse",
@@ -4592,9 +4592,9 @@
         "course_tools",
         "convert"
       ],
-      "statement": "Bilineal inversa de primer orden.",
-      "objective": "Contrastar el modelo y el resultado del diseño con los valores de referencia.",
-      "data": "H(z)=(1+z⁻¹)/(3−z⁻¹), T=1 s → H(s)=1/(s+1).",
+      "statement": "Recuperá el modelo analógico asociado a H(z) por la bilineal para un período dado.",
+      "objective": "La sustitución inversa deshace el cambio de variable de la bilineal. El punto z=−1 corresponde a frecuencia analógica infinita. Un polo allí puede dar una transferencia impropia.",
+      "data": "Ingresá (1+z^(-1))/(3-z^(-1)) y T=1 s.",
       "form": {
         "definition": "rational",
         "method": "inverse",
@@ -4602,10 +4602,10 @@
         "transfer_formula": "(1+z^(-1))/(3-z^(-1))",
         "period": "1"
       },
-      "procedure": "Cargá el ejemplo, calculá y consultá los coeficientes y la respuesta en frecuencia.",
-      "expected": "H(z)=(1+z⁻¹)/(3−z⁻¹), T=1 s → H(s)=1/(s+1).",
-      "conditions": "El período debe ser el de la conversión que se desea invertir. Una conversión original distinta de la bilineal puede generar otro sistema analógico compatible con la sustitución.",
-      "interpretation": "Comprobá la relación entre polos y la transferencia original."
+      "procedure": "Elegí Transferencia y Bilineal inversa. Ingresá H(z) con el período original. Comprobá la ida y vuelta aplicando Bilineal al resultado.",
+      "expected": "Recuperás H(s)=1/(s+1).",
+      "conditions": "El resultado es único para T fijado. Reconstruir un filtro diseñado por otro método puede dar un modelo distinto del original.",
+      "interpretation": "En el ejemplo la constante de tiempo es 1 s. Si duplicás T, el polo analógico pasa de −1 a −0,5 rad/s."
     },
     {
       "id": "conversion-racional-impulse-inverse",
@@ -4615,9 +4615,9 @@
         "course_tools",
         "convert"
       ],
-      "statement": "Inversa de invarianza al impulso de primer orden.",
-      "objective": "Contrastar el modelo y el resultado del diseño con los valores de referencia.",
-      "data": "H(z)=1/(1−0.5z⁻¹), T=1 s. Rama principal: H(s)=1/(s+log(2)); otra rama reproduce las mismas muestras con oscilación entre ellas.",
+      "statement": "Explorá dos respuestas analógicas distintas que producen las mismas muestras por invarianza al impulso.",
+      "objective": "El módulo de cada polo digital fija el decaimiento. Su ángulo permite sumar vueltas enteras antes de dividir por T. Para una respuesta real se combinan modos conjugados cuando hace falta.",
+      "data": "Ingresá 1/(1-0.5*z^(-1)) y T=1 s.",
       "form": {
         "definition": "rational",
         "method": "impulse_inverse",
@@ -4625,10 +4625,10 @@
         "transfer_formula": "1/(1-0.5*z^(-1))",
         "period": "1"
       },
-      "procedure": "Cargá el ejemplo, calculá y consultá los coeficientes y la respuesta en frecuencia.",
-      "expected": "H(z)=1/(1−0.5z⁻¹), T=1 s. Rama principal: H(s)=1/(s+log(2)); otra rama reproduce las mismas muestras con oscilación entre ellas.",
-      "conditions": "El método admite polos simples separados, sin avances ni parte polinómica directa y sin polos nulos. Las fracciones simples se calculan numéricamente. Los candidatos no determinan una única señal continua.",
-      "interpretation": "Comprobá la relación entre polos y la transferencia original."
+      "procedure": "Elegí Inversa de invarianza al impulso. Ingresá H(z) y T. Compará ambos candidatos en la respuesta temporal, primero en los instantes de muestreo y luego entre ellos.",
+      "expected": "La rama principal da H(s)=1/(s+ln 2). Ambas ramas reproducen 1, 0,5 y 0,25 en los primeros tres instantes.",
+      "conditions": "Se requieren polos simples separados, sin avances ni parte polinómica directa en z⁻¹. La reconstrucción es numérica. Las dos ramas ilustran una ambigüedad que solo puede resolverse con información adicional.",
+      "interpretation": "En el ejemplo una respuesta causal decae como 2⁻ᵗ y la otra como 2⁻ᵗ cos(2πt). Coinciden en cada segundo entero. En t=0,5 s tienen signos opuestos."
     },
     {
       "id": "conversion-ideal-bilinear",
@@ -4638,9 +4638,9 @@
         "course_tools",
         "convert"
       ],
-      "statement": "Conversión de una respuesta ideal.",
-      "objective": "Contrastar el modelo y el resultado del diseño con los valores de referencia.",
-      "data": "Ha=1, T=1 s, L=5 y rectangular. La inversión produce delta[n], trasladada dos muestras: h=[0,0,1,0,0].",
+      "statement": "Aproximá una respuesta analógica definida por fórmula o por bandas con un FIR mediante el mapeo bilineal.",
+      "objective": "Cada ángulo digital se convierte en una frecuencia analógica. Allí se evalúa la respuesta compleja, incluida su fase. La rejilla evita el extremo que correspondería a frecuencia infinita.",
+      "data": "Ingresá 1 como fórmula, T=1 s, 2049 puntos, L=5 y ventana rectangular.",
       "form": {
         "definition": "response",
         "ideal_method": "bilinear",
@@ -4650,10 +4650,10 @@
         "ideal_length": "5",
         "ideal_window": "boxcar"
       },
-      "procedure": "Cargá el ejemplo, calculá y consultá los coeficientes y la respuesta en frecuencia.",
-      "expected": "Ha=1, T=1 s, L=5 y rectangular. La inversión produce delta[n], trasladada dos muestras: h=[0,0,1,0,0].",
-      "conditions": "Cuadratura de un período, FIR impar y ventana rectangular.",
-      "interpretation": "El retardo causal desplaza dos muestras y conserva la magnitud de la respuesta enventanada."
+      "procedure": "Elegí Respuesta analógica ideal y Bilineal. Cargá la fórmula en w, el período, la rejilla, la longitud impar y la ventana. Calculá y revisá los coeficientes.",
+      "expected": "Los coeficientes son [0, 0, 1, 0, 0] salvo redondeo.",
+      "conditions": "La respuesta debe poder evaluarse en la rejilla. Los impulsos de Dirac requieren Fourier algebraica. Refinar la rejilla mejora la integración, pero no aumenta la longitud del FIR.",
+      "interpretation": "Una respuesta constante de ganancia unitaria da un impulso en el centro de la ventana rectangular. El FIR resultante solo agrega dos muestras de retardo en este ejemplo."
     },
     {
       "id": "conversion-ideal-impulse",
@@ -4663,9 +4663,9 @@
         "course_tools",
         "convert"
       ],
-      "statement": "Conversión de una respuesta ideal.",
-      "objective": "Contrastar el modelo y el resultado del diseño con los valores de referencia.",
-      "data": "Ha=1 para |Ω|≤π/2, 0 fuera; T=1 s, L=5, rectangular. Los coeficientes se aproximan a [0,1/π,1/2,1/π,0].",
+      "statement": "Diseñá un FIR a partir de una respuesta analógica de soporte limitado y observá el efecto del muestreo.",
+      "objective": "Para cada ω se suman los valores de la respuesta en todas las frecuencias (ω+2πk)/T que caen dentro del soporte. Si se superponen bandas, sus valores complejos se suman antes de calcular el módulo.",
+      "data": "Usá where(abs(w)<=pi/2,1,0), Ωmáx=pi/2 rad/s, T=1 s, 2049 puntos, L=5 y ventana rectangular.",
       "form": {
         "definition": "response",
         "ideal_method": "impulse",
@@ -4676,10 +4676,10 @@
         "ideal_window": "boxcar",
         "ideal_support": "pi/2"
       },
-      "procedure": "Cargá el ejemplo, calculá y consultá los coeficientes y la respuesta en frecuencia.",
-      "expected": "Ha=1 para |Ω|≤π/2, 0 fuera; T=1 s, L=5, rectangular. Los coeficientes se aproximan a [0,1/π,1/2,1/π,0].",
-      "conditions": "Cuadratura de un período, FIR impar y ventana rectangular.",
-      "interpretation": "El retardo causal desplaza dos muestras y conserva la magnitud de la respuesta enventanada."
+      "procedure": "Elegí Respuesta analógica ideal e Invarianza al impulso. Escribí la fórmula en w y declarale su frecuencia máxima. Indicá T, la rejilla, la longitud impar y la ventana.",
+      "expected": "Los coeficientes se aproximan a [0, 1/π, 1/2, 1/π, 0].",
+      "conditions": "La rejilla debe alcanzar las bandas activas. Si una banda es muy estrecha, aumentá los puntos. Para reducir el error de truncamiento probá un FIR más largo y revisá la ventana.",
+      "interpretation": "El pasabajos del ejemplo tiene un impulso ideal sin(πn/2)/(πn) cuyo valor en cero es 1/2. Ese valor queda en el índice 2 después del desplazamiento. Compará el módulo del FIR con la referencia ideal."
     },
     {
       "id": "fase-factor-exterior",
