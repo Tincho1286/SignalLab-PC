@@ -48,6 +48,8 @@ class GridTrace:
 def grid_trace(axis,artist):
     if not isinstance(artist,(AxesImage,QuadMesh)):return None
     values=artist.get_array()
+    if getattr(artist,'_signallab_tiled',False):
+        values=artist._signallab_scientific_grid
     if values is None or np.asarray(values).dtype.kind not in 'biuf':return None
     if isinstance(artist,AxesImage):
         if values.ndim!=2 or artist.get_transform()!=axis.transData:return None

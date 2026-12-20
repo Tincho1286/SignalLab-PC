@@ -11,6 +11,7 @@ from .result_summary import Summary,Section,number
 from .atomic_file import atomic_text_file
 from .numeric_input import real_field
 from . import stft_tools as math
+from .spectrogram_image import SpectrogramImage
 from .experimental_time_frequency import stft_frame_signal, stft_view_data, synthesize_stft, window_constraints
 
 
@@ -63,6 +64,7 @@ class StftExplorer(QWidget):
         self.phase.currentIndexChanged.connect(self.show_frame);self.frame.valueChanged.connect(self.show_frame);self.part.currentIndexChanged.connect(self.show_frame);self.range.editingFinished.connect(self.redraw)
 
     def set_data(self,data,parents,*,restoring=False):
+        self._map_key=None
         self.data=data;self.parents=list(parents);self.saved={};m=data['metadata']
         self.band_power.set_data(data,parents)
         self.figure.clear();self.axis=None;self.selection=None;self.canvas._signallab_has_plot_result=False
@@ -111,6 +113,13 @@ class StftExplorer(QWidget):
             mode=self.scale.currentData()
             logarithmic=mode.endswith('_db');self.range.setEnabled(logarithmic)
             span=real_field(self.range,minimum=0,strict=True) if logarithmic else None
+            key=(mode,self.sides.currentData(),self.clock.currentIndex())
+            if key==self._map_key and self.axis is not None and self.axis.images:
+                if logarithmic:
+                    image=self.axis.images[0]
+                    image.set_clim(image.norm.vmax-span,image.norm.vmax)
+                    self.canvas.draw_idle()
+                return
             result=stft_view_data(self.data,sides=self.sides.currentData(),scale=mode,
                                   frequency_unit='hz' if self.hz else 'rad',physical=self.physical)
             frequency,centers=result.frequencies,result.coordinates
@@ -119,16 +128,17 @@ class StftExplorer(QWidget):
             top=float(result.magnitude.max())
             if logarithmic:
                 top=top if np.isfinite(top) else 0.
-                values=np.maximum(result.magnitude,top-span);limits=(top-span,top)
+                limits=(top-span,top)
                 if mode.startswith('density'):label+= ' · dB respecto de 1 unidad de densidad'
             else:
-                values=result.magnitude;limits=(0,top if top>0 else 1)
+                limits=(0,top if top>0 else 1)
             m=self.data['metadata'];spacing=m['input_step'] if m['input_domain']=='continuous' or not self.physical else 1/float(m['input_clock']['sample_rate_hz'])
             half=m['hop']*spacing/2;df=frequency[1]-frequency[0]
             self.figure.clear();self.figure.set_layout_engine('constrained');self.axis=self.figure.add_subplot(111)
-            image=self.axis.imshow(values,extent=(centers[0]-half,centers[-1]+half,frequency[0]-df/2,frequency[-1]+df/2),origin='lower',aspect='auto',interpolation='nearest',cmap='viridis',vmin=limits[0],vmax=limits[1])
-            image._signallab_cell_centers=(centers,frequency)
-            image._signallab_scientific_grid=result.magnitude
+            extent=(centers[0]-half,centers[-1]+half,frequency[0]-df/2,frequency[-1]+df/2)
+            image=SpectrogramImage(self.axis,result.magnitude,(centers,frequency),extent,limits)
+            self.axis.set_autoscale_on(False)
+            self._map_key=key
             self.axis._signallab_owns_click=True
             self.axis.set_xlabel('Centro de ventana ('+time_unit+')');self.axis.set_ylabel(('f' if self.hz else 'ω')+' ('+unit+')');self.axis.set_title('STFT · '+self.scale.currentText());self.figure.colorbar(image,ax=self.axis,label=label)
             self.selection=None;self._centers=centers;self._spacing=spacing;self.canvas.draw_idle()

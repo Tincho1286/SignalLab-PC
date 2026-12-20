@@ -91,6 +91,23 @@ def axes(result,physical=False):
 
 
 def logarithmic_magnitude(values):
+    if values.size > 65536 and values.dtype.kind == 'c':
+        # Bound temporary arrays even for strided or Fortran-order STFTs.
+        out=np.empty_like(values.real)
+        with np.nditer([values,out], flags=['external_loop','buffered'],
+                       op_flags=[['readonly'],['writeonly']],buffersize=65536) as chunks:
+            for source,target in chunks:
+                with np.errstate(over='ignore',under='ignore',divide='ignore'):
+                    np.absolute(source,out=target)
+                    extreme=(target>np.finfo(target.dtype).max) | ((target>0)&(target<np.finfo(target.dtype).tiny))
+                    np.log(target,out=target)
+                if extreme.any():
+                    target[extreme]=_scaled_log_magnitude(source[extreme])
+        return out
+    return _scaled_log_magnitude(values)
+
+
+def _scaled_log_magnitude(values):
     a=np.abs(values.real);b=np.abs(values.imag);high=np.maximum(a,b);low=np.minimum(a,b)
     with np.errstate(divide='ignore',invalid='ignore',under='ignore'):
         return np.where(high>0,np.log(high)+.5*np.log1p((low/high)**2),-np.inf)

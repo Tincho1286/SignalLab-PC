@@ -138,6 +138,21 @@ class RealPanels(unittest.TestCase):
         self.assertEqual(panel.fields['overlap'].text(),'')
         self.assertFalse(self.warnings)
 
+    def test_range_preserves_zoom_and_does_not_compute_or_publish_again(self):
+        from signallab_pc.stft_view import StftExplorer
+        view=StftExplorer(self.host());self.widgets.append(view)
+        data=st.analyze(Signal(np.arange(80)),16,8,16,'hann',boundary='centered')
+        view.set_data(data,[],restoring=True)
+        view.axis.set_xlim(10,20)
+        with patch('signallab_pc.stft_view.stft_view_data') as compute, patch.object(view.owner,'publish') as publish:
+            view.range.setText('64')
+            view.range.editingFinished.emit()
+            compute.assert_not_called()
+            publish.assert_not_called()
+        self.assertEqual(view.axis.get_xlim(),(10,20))
+        self.assertEqual(view.axis.images[0].get_clim(),(-64.,0.))
+        self.assertFalse(self.warnings)
+
     def test_stft_map_calibration_folds_only_conjugate_bins_and_keeps_synthesis(self):
         from signallab_pc.grid_probe import grid_trace
         from signallab_pc.stft_view import StftExplorer
