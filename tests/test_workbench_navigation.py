@@ -225,7 +225,19 @@ class WorkbenchNavigationContracts(DesktopSessionFixture):
         window.show()
         key = ('transform_lab', 'laplace')
         route = ROUTES[key]
-        self.choose(window, 'Laplace inversa bilateral', ('tool', key, (('interpretation', 1), ('mode', 1))))
+        from PySide6.QtCore import qInstallMessageHandler
+        warnings=[]
+        def capture(kind,context,message):
+            if 'QFormLayout::setRowVisible' in message:
+                warnings.append(message)
+            if previous is not None:
+                previous(kind,context,message)
+        previous=qInstallMessageHandler(capture)
+        try:
+            self.choose(window, 'Laplace inversa bilateral', ('tool', key, (('interpretation', 1), ('mode', 1))))
+        finally:
+            qInstallMessageHandler(previous)
+        self.assertEqual(warnings,[])
         self.assertEqual(window.current_operation, route)
         page = window.pages[route]
         self.assertEqual(page.panel.mode.currentIndex(), 1)

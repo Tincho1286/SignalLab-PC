@@ -2,7 +2,8 @@
 from unittest.mock import patch
 
 from PySide6.QtCore import QUrl
-from PySide6.QtGui import QColor, QTextDocument
+import numpy as np
+from PySide6.QtGui import QColor, QTextDocument, QImage, QPainter
 from PySide6.QtWidgets import QComboBox, QDialog, QFileDialog, QMessageBox
 
 from signallab_pc.library_catalog import sections
@@ -11,7 +12,40 @@ from signallab_pc.workspaces import ROUTES
 from test_desktop_session import DesktopSessionFixture
 
 
+def visible_diagram(picture):
+    """Measure foreground across the full interior, ignoring transparent pixels and borders."""
+    if picture.isNull() or picture.width() <= 200 or picture.height() <= 100:
+        return False
+    image = picture.convertToFormat(QImage.Format.Format_RGBA8888)
+    pixels = np.frombuffer(image.constBits(), np.uint8).reshape(image.height(), image.width(), 4)
+    h, w = image.height(), image.width()
+    pixels = pixels[h//12:-h//12,w//24:-w//24]
+    # Integer luma for contrast against the dominant background of this diagram.
+    luminance = (pixels[:,:,:3] @ np.array([54,183,19],dtype=np.uint16)) >> 8
+    visible = pixels[:,:,3] >= 128
+    base = np.bincount(luminance[visible],minlength=256).argmax()
+    ink = visible & (np.abs(luminance.astype(np.int16)-base) >= 32)
+    rows, cols = np.nonzero(ink)
+    return (rows.size >= ink.size/1000 and np.ptp(rows) >= h/6 and np.ptp(cols) >= w/5
+            and np.count_nonzero(ink.any(axis=1)) >= h/12 and np.count_nonzero(ink.any(axis=0)) >= w/8)
+
+
 class HelpCatalogContracts(DesktopSessionFixture):
+    def test_diagram_contrast_and_spatial_content(self):
+        image=QImage(960,310,QImage.Format.Format_ARGB32)
+        for color in ('transparent','white','black'):
+            image.fill(QColor(color))
+            self.assertFalse(visible_diagram(image))
+        for color, expected in (('#101010',False),('white',True)):
+            image.fill(QColor('black'))
+            painter=QPainter(image)
+            painter.fillRect(90,60,2,160,QColor(color))
+            painter.fillRect(90,220,720,2,QColor(color))
+            painter.end()
+            self.assertEqual(visible_diagram(image),expected)
+        from signallab_pc.generator_guide_visuals import gate_width
+        self.assertTrue(visible_diagram(gate_width()[1]))
+
     def test_targeted_library_selection_replaces_search_in_one_pass(self):
         window = self.window()
         window.show_menu('Biblioteca', browse=False)
@@ -1990,10 +2024,7 @@ class HelpCatalogContracts(DesktopSessionFixture):
                     self.assertFalse(picture.isNull())
                     self.assertGreater(picture.width(),200)
                     self.assertGreater(picture.height(),100)
-                    pixels = {picture.pixel(x,y)
-                              for x in range(0,picture.width(),21)
-                              for y in range(0,picture.height(),17)}
-                    self.assertGreater(len(pixels),3,f'{title}: el dibujo sólo contiene un fondo')
+                    self.assertTrue(visible_diagram(picture),f'{title}: sin contenido visible distribuido')
         self.assertTrue(route_titles.keys() <= visited)
 
     def test_context_help_exposes_real_resources_and_preserves_the_return_destination(self):

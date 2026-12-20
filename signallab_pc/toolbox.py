@@ -1029,9 +1029,8 @@ class ToolPage(QWidget):
             form.insertRow(0,source)
         # Guardado disponible junto al cálculo de cada herramienta.
         for button in self.panel.findChildren(QPushButton):
-            if button.text().startswith(('Guardar','Exportar')):
-                try:form.setRowVisible(button,True)
-                except TypeError:pass
+            if button.text().startswith(('Guardar','Exportar')) and form.getWidgetPosition(button)[0]>=0:
+                form.setRowVisible(button,True)
         if kind=='systems' and index in (4,5,7,9,10,11):
             form.setRowVisible(self.panel.transfer_preview,True)
             for field in (self.panel.domain,self.panel.b,self.panel.a):form.setRowVisible(field,True)
@@ -1205,7 +1204,7 @@ class ToolPage(QWidget):
             self.context.on_alias=show_alias
         if kind=='systems' and index in (0,1,2,3,6,7,8,10):
             for legacy_button in form.parentWidget().findChildren(QPushButton):
-                if action_title(legacy_button).strip().rstrip('.…') in ('Guardar filtro','Cargar filtro','Exportar respuesta CSV'):
+                if form.getWidgetPosition(legacy_button)[0]>=0 and action_title(legacy_button).strip().rstrip('.…') in ('Guardar filtro','Cargar filtro','Exportar respuesta CSV'):
                     form.setRowVisible(legacy_button,False)
             from .coefficient_editor import CoefficientRows
             from PySide6.QtWidgets import QTableView,QAbstractItemView,QHeaderView
