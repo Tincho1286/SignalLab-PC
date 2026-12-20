@@ -687,6 +687,8 @@ def calculate(request):
                                       approximate=calculator.numeric_root or calculator.approximation_requested or inherited)
     if result_status=='approximate' or 'approximate' in qualifiers:context['numeric_origin']=True
     if result_status=='pending':notice.append('El resultado conserva términos o condiciones simbólicas pendientes.')
+    if result_status=='conditioned' and isinstance(value,sp.Set) and value.has(sp.ConditionSet):
+        notice.append('Cada conjunto de soluciones vale bajo la condición indicada. Usá subst(ans, parámetro, valor) para evaluar un caso.')
     if result_status=='asymptotic':notice.append('El desarrollo conserva un término de orden. Su validez es local al punto de expansión; el resto todavía forma parte del resultado.')
     if result_status=='undefined':notice.append('Al menos un componente del resultado carece de un valor definido.')
     if inherited and not calculator.approximation_requested and result_status=='approximate':

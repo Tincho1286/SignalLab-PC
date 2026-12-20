@@ -33,8 +33,10 @@ def substitute(value, pairs):
     if isinstance(value, sp.ConditionSet):
         bound = set(value.bound_symbols)
         condition_pairs = [(old, new) for old, new in pairs if not old.free_symbols & bound]
-        return sp.ConditionSet(value.sym, substitute(value.condition, condition_pairs),
-                               substitute(value.base_set, pairs))
+        condition=substitute(value.condition, condition_pairs)
+        if condition is sp.false:
+            return sp.EmptySet
+        return sp.ConditionSet(value.sym, condition, substitute(value.base_set, pairs))
     if isinstance(value, (sp.Union, sp.Intersection, sp.Complement)) and value.has(sp.ConditionSet):
         return value.func(*(substitute(part, pairs) for part in value.args))
     return value.subs(pairs, simultaneous=True)
@@ -104,21 +106,54 @@ def with_domain(result, variables, condition):
     return sp.ConditionSet(variable, condition, result)
 
 
+def _solve_branch(expression, variable, domain):
+    """A symbolic leading coefficient can vanish after worksheet substitution."""
+    from .cas_algebra import check_polynomial_size
+    from .jobs import checkpoint
+    value=expression.lhs-expression.rhs if isinstance(expression,sp.Equality) else expression
+    if not isinstance(value,sp.Expr) or not (value.free_symbols-{variable}):
+        return sp.solveset(expression,variable,domain=domain)
+    try:
+        check_polynomial_size(value,variable)
+    except ValueError:
+        return sp.solveset(expression,variable,domain=domain)
+    polynomial=sp.Poly(value,variable,domain='EX')
+    guard=sp.true
+    cases=[]
+    while polynomial.degree()>0:
+        checkpoint()
+        if len(cases)>=16:
+            cases.append(sp.ConditionSet(variable,sp.And(guard,sp.Eq(polynomial.as_expr(),0)),domain))
+            return sp.Union(*cases)
+        lead=polynomial.LC()
+        numerator=lead.as_numer_denom()[0]
+        regular=sp.And(guard,sp.Ne(numerator,0))
+        if regular is not sp.false:
+            roots=sp.solveset(polynomial.as_expr(),variable,domain=domain)
+            cases.append(with_domain(roots,variable,regular))
+        guard=sp.And(guard,sp.Eq(numerator,0))
+        if guard is sp.false:
+            return sp.Union(*cases)
+        polynomial=polynomial-sp.Poly(lead*variable**polynomial.degree(),variable,domain='EX')
+    cases.append(with_domain(domain,variable,sp.And(guard,sp.Eq(polynomial.as_expr(),0))))
+    return sp.Union(*cases)
+
+
 def solve_scalar(expression, variable, domain):
     if not isinstance(expression, (sp.Expr, sp.Equality)) or not expression.has(sp.Piecewise):
-        return sp.solveset(expression, variable, domain=domain)
+        return _solve_branch(expression,variable,domain)
     if isinstance(expression,sp.Equality):
         expression=expression.lhs-expression.rhs
     folded=sp.piecewise_fold(expression)
     if not isinstance(folded,sp.Piecewise):
-        return sp.solveset(folded, variable, domain=domain)
+        return _solve_branch(folded,variable,domain)
     # Resolve branches in their original order. SymPy's Piecewise solver
     # otherwise uses real intervals for complex equality guards.
     remaining=sp.true
     solutions=[]
     for value,test in folded.args:
         branch=sp.And(remaining,bare(test))
-        solutions.append(with_domain(sp.solveset(value,variable,domain=domain),variable,branch))
+        solutions.append(with_domain(_solve_branch(value,variable,domain),variable,branch))
         remaining=sp.And(remaining,sp.Not(bare(test)))
     return sp.Union(*solutions)
 

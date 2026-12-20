@@ -5,6 +5,7 @@ from sympy.solvers.solveset import NonlinearError
 
 from .cas_assumptions import solution_domain
 from .cas_domains import solve_scalar,with_domain
+from .cas_linear_cases import linear_cases,scalar_cases
 from .jobs import checkpoint
 
 
@@ -12,7 +13,7 @@ _SEQUENCES=(list,tuple,sp.Tuple)
 _LINEAR_ONLY='Linsolve requiere ecuaciones lineales. Para ecuaciones no lineales usá solve.'
 
 
-def _system(source,variables,linear):
+def _system(source,variables,linear,condition):
     """Return tuples in the declared order, including free coordinates."""
     if not variables or not all(isinstance(v,sp.Symbol) for v in variables):
         raise ValueError('Indicá una lista no vacía de símbolos libres. Si tienen valores asignados, usá purge(nombre).')
@@ -39,10 +40,12 @@ def _system(source,variables,linear):
         except NonlinearError as exc:
             if linear:
                 raise ValueError(_LINEAR_ONLY) from exc
-            return sp.nonlinsolve(equations,variables)
+            return with_domain(sp.nonlinsolve(equations,variables),variables,condition)
     if any(m.free_symbols.intersection(variables) for m in system):
         raise ValueError('Los coeficientes y el término independiente no pueden contener las incógnitas.')
-    return sp.linsolve(system,variables)
+    if any(m.free_symbols for m in system):
+        return linear_cases(*system,variables,condition)
+    return with_domain(sp.linsolve(system,variables),variables,condition)
 
 
 def _scalar(source,variable,domain,command):
@@ -82,7 +85,7 @@ def solve(command,args,domains,assumptions):
         if command=='solve_real':
             raise ValueError('Solve_real resuelve una variable real. Para sistemas usá solve o linsolve.')
         variables=tuple(variables)
-        return with_domain(_system(source,variables,command=='linsolve'),variables,condition)
+        return _system(source,variables,command=='linsolve',condition)
     if not isinstance(variables,sp.Symbol):
         raise ValueError('La incógnita debe ser un símbolo libre. Usá purge(nombre) si tiene un valor asignado.')
     domain=solution_domain(variables,assumptions)
@@ -91,5 +94,8 @@ def solve(command,args,domains,assumptions):
     conditions=source if isinstance(source,_SEQUENCES) else [source]
     if not conditions:
         raise ValueError('Ingresá al menos una ecuación.')
+    cases=scalar_cases(conditions,variables,domain,condition)
+    if cases is not None:
+        return cases
     result=sp.Intersection(*(_scalar(eq,variables,domain,command) for eq in conditions))
     return with_domain(result,variables,condition)

@@ -10,7 +10,17 @@ La [matriz de Fase 11](../phase_11/CAS_VERIFICATION.md) conserva las referencias
 | `solve(expr,x)` | La lista de condiciones para una incógnita exige soluciones comunes. La lista de incógnitas devuelve tuplas en el orden declarado. | `tests/test_cas_solve_contracts.py` |
 | `linsolve(ecuaciones,variables)` | Se comprueban sistemas determinados, incompatibles y con variables libres. Un error de dimensiones no reemplaza el último resultado de la hoja. | `tests/test_cas_solve_contracts.py` |
 
+## Sistemas con parámetros
+
+Al resolver `a*x=b`, cualquier división por a exige distinguir el caso a = 0. Con ambos coeficientes nulos se conserva el dominio solicitado, incluido el intervalo de `solve_in`. Si a = 0 y b ≠ 0 el conjunto es vacío. La misma distinción se aplica en cada paso de eliminación de un sistema lineal.
+
+En `tests/test_cas_solve_contracts.py` se sustituyen 25 pares de enteros en cada una de cinco familias de matrices. Para los sistemas determinados se compara con la regla de Cramer. En los singulares se comprueban los rangos de ambas matrices, la cantidad de variables libres y la igualdad original. Se ejercitan además los denominadores excluidos, el orden de las incógnitas y la cancelación sin modificar la hoja.
+
+Si la matriz tiene más de 512 coeficientes, más de 24 incógnitas o la eliminación necesita más de 16 bifurcaciones, se conservan las ecuaciones originales como conjunto pendiente. Estos límites afectan al desarrollo explícito de casos con parámetros. No modifican los sistemas numéricos ni certifican la clasificación de sistemas no lineales.
+
 ## Reproducción
+
+Para comprobar un cambio de grado, ingresá `solve(a*x^2+b*x+1=0,x)` en la primera celda. Con `subst(r1,{a:0,b:2})` la ecuación es lineal y la raíz es −1/2. Si ambos parámetros son cero queda 1 = 0 y el conjunto es vacío. La sustitución descarta las ramas incompatibles antes de evaluar sus cocientes. Tras dieciséis casos explícitos, cualquier grado restante se conserva con su condición.
 
 ```text
 python -B -X utf8 -m unittest tests/test_cas_fresnel.py tests/test_cas_solve_contracts.py

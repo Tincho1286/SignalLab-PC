@@ -42,12 +42,17 @@ def classify(value,*,conditioned=False,source='',approximate=False):
     import sympy as sp
     from sympy.core.function import AppliedUndef
 
-    unresolved=(sp.Integral,sp.Sum,sp.Product,sp.Derivative,sp.Limit,sp.ConditionSet,
+    unresolved=(sp.Integral,sp.Sum,sp.Product,sp.Derivative,sp.Limit,
                 sp.LaplaceTransform,sp.InverseLaplaceTransform)
     pending=undefined=extended=unknown=asymptotic=False
     for term in _values(value,sp):
         approximate=approximate or term.has(sp.Float)
         pending=pending or term.has(*unresolved)
+        for group in term.atoms(sp.ConditionSet):
+            if group.condition.free_symbols.intersection(group.bound_symbols):
+                pending=True
+            else:
+                conditioned=True
         asymptotic=asymptotic or term.has(sp.Order)
         undefined=undefined or term.has(sp.zoo,sp.nan)
         extended=extended or term.has(sp.oo,-sp.oo)

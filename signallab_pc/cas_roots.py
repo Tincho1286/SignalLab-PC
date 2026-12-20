@@ -15,6 +15,10 @@ def in_interval(expression, variable, lower, upper, domain, condition):
                for edge in (lower, upper)) or (lower < upper) is not sp.true:
         raise ValueError('Ingresá dos extremos reales finitos, con el extremo inicial menor que el final.')
     region = domain.intersect(sp.Interval(lower, upper))
+    from .cas_linear_cases import scalar_cases
+    cases = scalar_cases([expression], variable, region, condition)
+    if cases is not None:
+        return cases
     return with_domain(solve_scalar(expression, variable, region), variable, condition)
 
 
