@@ -60,7 +60,76 @@ def capture(widget, path):
         raise OSError(f'No se pudo guardar {path}')
 
 
-def run(theme, width, height, screenshots):
+LABS = {
+    "numerical": ("numerical_interpolation", 0),
+    "statistics": ("statistical_experiment", "campaign"),
+    "fixed": ("sampling", 5),
+    "communications": ("communications", "link"),
+    "channels": ("communications", "multipath"),
+    "rf": ("rf", "line"),
+    "sdr": ("sdr_capture", 0),
+    "fourier": ("basic", "dft"),
+    "filters": ("course_tools", "fir"),
+    "random": ("random", "generate"),
+}
+
+
+def capture_labs(window, app, screenshots, directory):
+    """Run finite examples with local data and a disposable campaign directory."""
+    from contextlib import chdir
+    from PySide6.QtCore import QDeadlineTimer
+    from PySide6.QtTest import QTest
+    from PySide6.QtWidgets import QLabel, QTextEdit
+    from desktop_measurement import measure_calculation
+    from signallab_pc.workspaces import ROUTES
+
+    screenshots = screenshots.resolve()
+    reports = {}
+    for lab, key in LABS.items():
+        route = ROUTES[key]
+        window.open_tool(route)
+        app.processEvents()
+        page = window.pages[route]
+        if lab == 'numerical':
+            page.panel.data.setText('0,0;1,2;3,1')
+        if lab == 'statistics':
+            page.panel.seed.setText('2026')
+            page.panel.directory.setText('MonteCarlo')
+        if lab == 'sdr':
+            panel = page.panel
+            if (panel.source_mode.currentData() != 'virtual' or
+                    panel.capture_mode.currentData() != 'samples' or panel.samples.text() != '65536'):
+                raise RuntimeError('Se requiere ruido I/Q virtual con una captura finita de 65536 muestras.')
+        with chdir(directory):
+            measure_calculation(window)
+            deadline = QDeadlineTimer(15000)
+            while lab == 'sdr' and panel._job is not None and not deadline.hasExpired():
+                QTest.qWait(20)
+            if (lab == 'sdr' and panel._job is not None) or window._workers:
+                raise RuntimeError(f'{lab}: cálculo aún activo.')
+        app.processEvents()
+        if any(w.isVisible() and w.text() == 'Revisá los datos' for w in page.findChildren(QLabel)):
+            raise RuntimeError(f'{lab}: revisá las entradas de la práctica.')
+        reports[lab] = [w.toPlainText().replace(str(Path(directory).resolve()), '<perfil>')
+                        for w in page.findChildren(QTextEdit) if w.isVisible() and w.toPlainText().strip()]
+        if not reports[lab]:
+            raise RuntimeError(f'{lab}: no se encontró un informe visible.')
+        # The statistics report contains the local campaign path. Publish only its plot.
+        if lab != 'statistics':
+            capture(window, screenshots/f'lab-{lab}.png')
+        if lab in ('statistics', 'communications', 'fourier', 'filters', 'random'):
+            graph = page.workspace.results.graph_launcher
+            entry = graph.available()[0]
+            measure_calculation(window, lambda: graph.open_entry(entry))
+            app.processEvents()
+            figure = entry[0]()._signallab_window
+            capture(figure, screenshots/f'lab-{lab}-figure.png')
+            figure.hide()
+            app.processEvents()
+    return reports
+
+
+def run(theme, width, height, screenshots, *, labs=False):
     from PySide6.QtCore import QSettings, Qt
     from PySide6.QtWidgets import QApplication, QMessageBox
     from signallab_pc.workbench import WorkbenchWindow
@@ -90,6 +159,15 @@ def run(theme, width, height, screenshots):
             if (window.width(), window.height()) != (width, height):
                 raise RuntimeError(f'Geometría efectiva {window.size()} distinta de {width} x {height}.')
             capture(window, screenshots/'home.png')
+            if labs:
+                reports = capture_labs(window, app, screenshots, directory)
+                if warnings.called or errors.called:
+                    raise RuntimeError(f'Diagnósticos inesperados: {warnings.call_args_list}, {errors.call_args_list}')
+                close_profile(window)
+                app.processEvents()
+                return dict(theme=theme, viewport=[width,height], backend=app.platformName(),
+                            routes=list(LABS.values()), reports=reports,
+                            screenshots=sorted(path.name for path in screenshots.glob('*.png')))
             rows = []
             for key, detail in DETAILS_BY_KEY.items():
                 route = ROUTES[key]
@@ -156,6 +234,7 @@ def main():
     parser.add_argument('--width', type=int, default=1280)
     parser.add_argument('--height', type=int, default=850)
     parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--labs', action='store_true', help='Capturar prácticas de laboratorio con datos sintéticos.')
     args = parser.parse_args()
     sys.path.insert(0, str(ROOT))
     os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
@@ -164,7 +243,7 @@ def main():
     from audit_workbench_ux import source_identity
     before = source_identity()
     args.output.mkdir(parents=True, exist_ok=True)
-    report = run(args.theme, args.width, args.height, args.output)
+    report = run(args.theme, args.width, args.height, args.output, labs=args.labs)
     if source_identity() != before:
         raise RuntimeError('Cambió el código durante la auditoría visual.')
     report['source'] = before
