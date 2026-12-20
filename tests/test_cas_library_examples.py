@@ -45,6 +45,8 @@ REFERENCES = {
     'diff(x^3,x,2)': 6*x,
     'integrate(x^2,x,0,1)': sp.Rational(1,3),
     'limit(abs(x)/x,x,0,left)': -1,
+    'limit(where(x<0,1,3),x,0,left)': 1,
+    'limit(where(x<0,1,3),x,0,right)': 3,
     'solve(x^2=4,x)': F(-2,2),
     'solve_in(sin(x),x,0,2*pi)': F(0,pi,2*pi),
     'poly_roots((x-2)^3*(x+1)^2,x)': {-1:2,2:3},

@@ -327,13 +327,21 @@
         ],
         [
           "lado",
-          "Escribí left para la izquierda o right para la derecha. Si lo omitís, se usa la derecha."
+          "En un punto finito, left toma valores menores que el punto y right toma valores mayores. Si omitís el lado se usa right. Para comprobar si existe el límite bilateral, compará ambos resultados. El valor asignado justo en el punto puede ser distinto."
         ]
       ],
       "examples": [
         [
           "limit(abs(x)/x,x,0,left)",
           "Devuelve −1."
+        ],
+        [
+          "limit(where(x<0,1,3),x,0,left)",
+          "Devuelve 1 porque al acercarte por la izquierda se cumple x<0."
+        ],
+        [
+          "limit(where(x<0,1,3),x,0,right)",
+          "Devuelve 3. Los lados difieren, así que en cero hay un salto y el límite bilateral no existe."
         ]
       ]
     },

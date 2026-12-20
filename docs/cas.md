@@ -45,6 +45,20 @@ El primer resultado es $x+1$ válido para $x\ne 1$. La segunda celda da 3. La te
 
 Para llevar una fórmula temporal condicionada al generador, probá `assume(t>=1)` y luego `t+2`. Seleccioná el segundo resultado y elegí **Usar expresión en… → Señal continua**. El generador carga el inicio en 1 s y verifica que se mantenga dentro del dominio. Con paso de 0,5 s y cinco puntos, se obtienen los valores 3, 3,5, 4, 4,5 y 5. El estado de repetición de un borrador anterior se desactiva al cargar la fórmula.
 
+## Límites de funciones por tramos
+
+Para estudiar un salto, escribí cada comando en una celda de la versión en desarrollo.
+
+| Comando | Qué calcula | Resultado |
+| --- | --- | --- |
+| `limit(where(x<0,1,3),x,0,left)` | Límite por la izquierda | 1 |
+| `limit(where(x<0,1,3),x,0,right)` | Límite por la derecha | 3 |
+| `subst(where(x<0,1,3),x,0)` | Valor en el punto | 3 |
+
+El límite bilateral no existe porque los dos lados difieren. Si cambiás la condición a `x<=0`, el valor en el punto pasa a ser 1 y los límites laterales siguen iguales. En un punto finito, omitir el último argumento de `limit` equivale a elegir `right`.
+
+Si un impulso de Dirac coincide con ese salto, el producto no determina un área única. Para modelar un impulso de área 3 en el origen, escribí directamente `3*Dirac(t)`. Si la discontinuidad está lejos de la posición del impulso, el peso se evalúa en su posición.
+
 ## Derivadas, sumas y matrices
 
 | Operación | Entrada de ejemplo | Resultado verificable |

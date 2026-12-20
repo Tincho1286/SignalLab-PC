@@ -1,5 +1,17 @@
 # Calificación matemática de transformadas
 
+## Límites laterales y productos con distribuciones
+
+En las ramas de una función por tramos, evaluar la condición en el extremo podía devolver el mismo valor para ambos límites. En la aproximación lateral se usa una distancia positiva $h$ y se selecciona la expresión vigente al acercarse por $a-h$ o $a+h$. Si no se puede determinar el tramo, se informa la limitación. Para completar indeterminaciones continuas se exige un valor común finito. Una oscilación acotada sin límite queda excluida.
+
+En índices enteros, el escalón o el tramo decide primero qué expresión se evalúa. La extensión se aplica al coeficiente seleccionado. La prueba de energía con `sin(pi*n)/sin(pi*n/2)*Step(n)` comprueba que el valor en el origen sea 2 y que las muestras anteriores aporten cero.
+
+La integral de un impulso ponderado requiere continuidad del peso en la posición del impulso. Para su derivada de orden $m$ se comprueban las derivadas hasta ese orden y se aplica la regla del producto al peso y al núcleo de transformación. Por ejemplo, cerca del origen $|t-2|=2-t$. Al multiplicar por la segunda derivada de Dirac de argumento $-2t$, la escala aporta $1/8$ y el núcleo de Laplace da $(s^2+s)/4$.
+
+Las pruebas en `tests/test_local_limits.py` incluyen intervalos semiabiertos, polos activos solo en un lado, recortes de trenes, saltos, derivadas, cruces de cortes de rama y la unión de los extremos de un período de DTFT. La prueba de `tests/test_discrete_singular_support.py` contrasta el cálculo numérico y el algebraico en el caso discreto.
+
+Para una integral ordinaria en un intervalo real finito se separan los tramos que el motor puede identificar. Por ejemplo, integrar `where(t<0,1/t,0)` entre −1 y 1 da una divergencia hacia −∞. El lado positivo no aporta área. El mismo intervalo con `where(t<0,1/sqrt(-t),0)` da 2. Cuando hay divergencias de signos opuestos, la suma no se interpreta como valor principal.
+
 ## Cocientes trigonométricos en índices enteros
 
 La identidad $\sin(\pi n)=0$ para índices enteros puede ocultar una división por cero. Las medidas de energía y la ventana de muestras verifican el soporte antes de simplificar. La preparación compartida con Z y DTFT distingue los polos aislados y las familias de singularidades descritas mediante progresiones afines racionales. Un tramo inactivo no aporta muestras. Si existe una definición explícita en un índice, prevalece sobre el límite.

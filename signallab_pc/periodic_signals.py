@@ -330,19 +330,14 @@ def weighted_lines(term, variable, lower, upper, *, right_open=True):
         return None
     ensure_working_set(max(0, int(stop-start)), bytes_per_sample=1024, live_arrays=8)
     answer = []
+    from .local_limits import local_weight, needs_local_check
+    check_weight = needs_local_check(amplitude)
     for index in range(int(start), int(stop)):
         checkpoint()
         phase = sp.simplify(origin+index*spacing)
         weight = sp.simplify(amplitude.subs(variable, phase))
-        if weight.has(sp.nan, sp.zoo, sp.oo, -sp.oo) or amplitude.has(sp.Piecewise, sp.Heaviside, sp.sign):
-            left = sp.limit(amplitude, variable, phase, dir='-')
-            right = sp.limit(amplitude, variable, phase, dir='+')
-            if left.is_finite is not True or sp.simplify(left-right)!=0:
-                raise ValueError('El peso de una línea espectral es discontinuo o no finito en su frecuencia.')
-            if weight.has(sp.nan, sp.zoo, sp.oo, -sp.oo):
-                weight = left
-            elif sp.simplify(left-weight)!=0:
-                raise ValueError('El valor puntual de una línea difiere del límite de su peso.')
+        if check_weight or weight.has(sp.nan, sp.zoo, sp.oo, -sp.oo):
+            weight, = local_weight(amplitude, variable, phase, removable=True)
         if weight != 0:
             answer.append((phase, area*weight))
     return answer

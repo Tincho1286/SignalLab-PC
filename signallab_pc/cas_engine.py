@@ -492,6 +492,9 @@ class Calculator:
                             raise ValueError('Usá nsolve(ecuación, incógnita, valor_inicial).')
                         try:result=fn(*args[:-1], numeric_root_seed(args[-1]))
                         except ZeroDivisionError as exc:raise ValueError('La búsqueda numérica encontró una división por cero. Probá otra aproximación inicial.') from exc
+                    elif key=='limit' and len(args) in (3,4) and isinstance(args[0],sp.Expr):
+                        from .local_limits import directional_limit
+                        result=directional_limit(*args)
                     elif key in ('integrate','int'):
                         from .cas_integrals import integrate
                         result=integrate(*args)

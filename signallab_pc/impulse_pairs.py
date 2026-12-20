@@ -129,6 +129,18 @@ def impulse_integral(term,variable,kernel,lower=-sp.oo,upper=sp.oo):
     if weight == 0:
         return sp.S.Zero
     # Products with a jump at the impulse have no canonical sifting value.
+    from .local_limits import local_weight, needs_local_check
+    if weight.has(variable) and needs_local_check(weight):
+        # Use the derivatives at the support directly. Re-substituting the
+        # original branch can reintroduce a 0/0 already resolved by a limit.
+        derivatives = local_weight(weight, variable, position, int(order))
+        sampled = sp.S.Zero
+        for level, coefficient in enumerate(derivatives):
+            checkpoint()
+            if coefficient != 0:
+                sampled += (sp.binomial(order, level)*coefficient
+                            *sp.diff(kernel, variable, int(order)-level).subs(variable,position))
+        return _scaled_impulse(sampled, scale, order, inside)
     real=sp.Dummy('coordinate',real=True)
     from .expression_definition import Definition
     regular_weight=Definition('',weight,variable,'continuous').integral_expression()
@@ -137,7 +149,7 @@ def impulse_integral(term,variable,kernel,lower=-sp.oo,upper=sp.oo):
             checkpoint();factor=sp.diff(regular_weight,variable,level)
             if factor.has(sp.DiracDelta):raise ValueError('El factor de Dirac no es suficientemente suave en su posición. Indicá el peso del impulso por separado.')
             at=weight.subs(variable,position) if level==0 else factor.subs(variable,position)
-            if at.has(sp.nan,sp.zoo,sp.oo,-sp.oo) or weight.has(sp.Heaviside,sp.Piecewise,sp.sign,sp.Abs):
+            if at.has(sp.nan,sp.zoo,sp.oo,-sp.oo):
                 left=sp.limit(factor.xreplace({variable:real}),real,position,dir='-')
                 right=sp.limit(factor.xreplace({variable:real}),real,position,dir='+')
                 if sp.simplify(left-right)!=0 or left.is_finite is not True or (level==0 and sp.simplify(left-at)!=0):
@@ -146,6 +158,10 @@ def impulse_integral(term,variable,kernel,lower=-sp.oo,upper=sp.oo):
     derivative=sp.diff(regular_weight*kernel,variable,int(order))
     sampled=derivative.subs(variable,position)
     if sampled.has(sp.nan,sp.zoo,sp.oo,-sp.oo) or (order and weight.has(sp.Piecewise)):sampled=sp.limit(derivative.xreplace({variable:real}),real,position)
+    return _scaled_impulse(sampled, scale, order, inside)
+
+
+def _scaled_impulse(sampled, scale, order, inside):
     answer=(-1)**order*sampled/(sp.Abs(scale)*scale**order)
     if answer.has(sp.nan,sp.zoo,sp.oo,-sp.oo,sp.Limit,sp.Derivative):return None
     return sp.simplify(answer) if inside is sp.true else sp.Piecewise((sp.simplify(answer),inside),(0,True))

@@ -10,9 +10,22 @@ def finite_extension(expression, variable, point):
     coordinate=point if isinstance(point,sp.Basic) else sp.Rational(str(point))
     real=sp.Dummy('coordinate',real=True)
     value=expression.xreplace({variable:real})
-    left=sp.limit(value,real,coordinate,dir='-')
-    right=sp.limit(value,real,coordinate,dir='+')
-    if left.is_finite is not True or right.is_finite is not True or sp.simplify(left-right)!=0:
+    if variable.is_integer is True and coordinate.is_integer is True and value.has(sp.Piecewise):
+        # A discrete gate selects the formula at n, not the two adjacent intervals.
+        # Only that branch's ordinary coefficient may be completed by a limit.
+        def active(piece):
+            for branch, condition in piece.args:
+                selected=condition.subs(real,coordinate)
+                if selected is sp.true:return branch
+                if selected is not sp.false:break
+            raise ValueError('No se pudo determinar el tramo activo para el índice '+str(point)+'.')
+        value=value.replace(lambda term:isinstance(term,sp.Piecewise),active)
+    from .local_limits import directional_limit
+    left=directional_limit(value,real,coordinate,'-')
+    right=directional_limit(value,real,coordinate,'+')
+    if (left.is_finite is not True or right.is_finite is not True
+            or left.has(sp.AccumBounds,sp.Limit) or right.has(sp.AccumBounds,sp.Limit)
+            or sp.simplify(left-right)!=0):
         raise ValueError('La expresión tiene un polo, una divergencia o límites laterales distintos en '+str(point)+'.')
     from .calculation_notes import record_extension
     record_extension(expression,variable,coordinate,left)

@@ -4,7 +4,7 @@ La [matriz de Fase 11](../phase_11/CAS_VERIFICATION.md) conserva las referencias
 
 ## Ejemplos ejecutables de la Biblioteca
 
-`tests/test_cas_library_examples.py` lee las 77 fichas de `assets/library/cas.json` y ejecuta 129 celdas. Cada ficha comienza con una hoja vacía. Dentro de la ficha se mantiene el orden de los ejemplos para poder comprobar asignaciones, referencias al resultado anterior y liberación de variables.
+`tests/test_cas_library_examples.py` lee las 77 fichas de `assets/library/cas.json` y ejecuta 131 celdas. Cada ficha comienza con una hoja vacía. Dentro de la ficha se mantiene el orden de los ejemplos para poder comprobar asignaciones, referencias al resultado anterior y liberación de variables.
 
 La prueba recupera cada valor desde la representación que guarda la hoja y lo contrasta con referencias escritas por separado. Comprueba índices y fases en las matrices de muestras, multiplicidades, intervalos, restricciones y convenciones de las variables. Para la cúbica x³−3x+1 usa la identidad del ángulo triple con x=2 cos θ. En la forma exponencial se comprueban tanto la presentación como el valor complejo recuperado.
 

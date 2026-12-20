@@ -23,6 +23,7 @@ def finite_singularities(value, coordinate, lower, upper):
 def nonintegrable_pole(value, coordinate, lower, upper, *, poles=None):
     """Identify a real pole with a nonzero or infinite one-sided residue."""
     from .jobs import checkpoint
+    from .local_limits import directional_limit
 
     if poles is None:
         poles = finite_singularities(value,coordinate,lower,upper)
@@ -32,7 +33,7 @@ def nonintegrable_pole(value, coordinate, lower, upper, *, poles=None):
                 continue
             checkpoint()
             try:
-                residue = sp.limit((coordinate-point)*value,coordinate,point,dir=side)
+                residue = directional_limit((coordinate-point)*value,coordinate,point,side)
             except (TypeError,ValueError,NotImplementedError):
                 continue
             if residue.is_infinite is True or (residue.is_finite is True and residue.is_zero is False):
@@ -193,11 +194,32 @@ def _rational_divergence(value, coordinate, start, stop):
     return None
 
 
-def _ordinary_integral(value,coordinate,start,stop,options):
+def _integrate_branch(value,coordinate,start,stop,options):
     divergence = _rational_divergence(value,coordinate,start,stop)
     if divergence is not None:
         return divergence
     return sp.integrate(value,(coordinate,start,stop),**options)
+
+
+def _ordinary_integral(value,coordinate,start,stop,options):
+    # Use open interiors for ordinary integrals. A boundary sample contributes
+    # zero measure, but a pole on either active side can still diverge.
+    if (value.has(sp.Mod,sp.Piecewise,sp.Heaviside) and isinstance(coordinate,sp.Symbol)
+            and all(v.is_real is True and v.is_finite is True and not v.free_symbols for v in (start,stop))):
+        if start==stop:return sp.S.Zero
+        from .fourier_bands import _band_intervals
+        low,high=sp.Min(start,stop),sp.Max(start,stop)
+        bands=_band_intervals(value,coordinate,sp.Interval(low,high))
+        if bands is not None:
+            from .jobs import checkpoint
+            totals=[]
+            for amplitude,lower,upper in bands:
+                checkpoint()
+                if amplitude.has(coordinate):
+                    totals.append(_integrate_branch(amplitude,coordinate,lower,upper,options))
+                else:totals.append(amplitude*(upper-lower))
+            return sp.Add(*totals) if start==low else -sp.Add(*totals)
+    return _integrate_branch(value,coordinate,start,stop,options)
 
 
 def integrate(value,*limits,**options):
@@ -206,19 +228,5 @@ def integrate(value,*limits,**options):
         coordinate,start,stop=map(sp.sympify,bounds)
         answer=_dirac_integral(value,coordinate,start,stop,options)
         if answer is not None:return answer
-        if value.has(sp.Mod) and isinstance(coordinate,sp.Symbol) and all(v.is_real is True and v.is_finite is True and not v.free_symbols for v in (start,stop)):
-            if start==stop:return sp.S.Zero
-            from .fourier_bands import _band_intervals
-            low,high=sp.Min(start,stop),sp.Max(start,stop)
-            bands=_band_intervals(value,coordinate,sp.Interval(low,high))
-            if bands is not None:
-                from .jobs import checkpoint
-                totals=[]
-                for amplitude,lower,upper in bands:
-                    checkpoint()
-                    if amplitude.has(coordinate):
-                        totals.append(_ordinary_integral(amplitude,coordinate,lower,upper,options))
-                    else:totals.append(amplitude*(upper-lower))
-                return sp.Add(*totals) if start==low else -sp.Add(*totals)
         return _ordinary_integral(value,coordinate,start,stop,options)
     return sp.integrate(value,*limits,**options)
