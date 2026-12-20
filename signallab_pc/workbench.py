@@ -163,8 +163,15 @@ class WorkbenchWindow(ToolboxWindow):
         if not path:
             return
         try:
-            value = load_signal(self, 'import', path)
+            value = load_signal(self, 'import', path, multiple=True)
             if value is not None:
+                from .project import Project
+                if isinstance(value,Project):
+                    imported=self.project.incorporate(value)
+                    self.refresh_project()
+                    self.workspace_dock.show()
+                    self.statusBar().showMessage(f'{len(imported)} canales importados y disponibles en Resultados.')
+                    return
                 suffix = Path(path).suffix.lower()
                 operation = 'Importación MATLAB' if suffix in ('.mat', '.m') else 'Importación de ' + Path(path).name
                 self.publish(value, operation=operation)

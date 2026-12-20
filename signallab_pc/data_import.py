@@ -47,7 +47,7 @@ def bind_axis_step(domain, step):
     sync()
 
 
-def load_signal(parent,kind='discrete',path=None):
+def load_signal(parent,kind='discrete',path=None,*,multiple=False):
     from .import_progress import read_with_progress
     if path is None:path,_=QFileDialog.getOpenFileName(parent,'Importar datos de entrada','',SIGNAL_FILES)
     if not path:return None
@@ -68,10 +68,11 @@ def load_signal(parent,kind='discrete',path=None):
         return _import_dialog(CsvImportDialog, str(path), kind, parent)
     if suffix in ('.mat','.m'):
         from .matlab_import_dialog import MatlabImportDialog
-        from .matlab_import import MatlabFile
-        data = read_with_progress(parent, MatlabFile, path, title='Inspeccionando variables de MATLAB…')
+        from .matlab_channels import inspect_matlab
+        data = read_with_progress(parent, inspect_matlab, path, title='Inspeccionando variables y reloj de MATLAB…')
         if data is None:
             return None
+        data.allow_multiple=multiple
         return _import_dialog(MatlabImportDialog, data, kind, parent)
     from .storage import load_json
     return read_with_progress(parent, load_json, path)

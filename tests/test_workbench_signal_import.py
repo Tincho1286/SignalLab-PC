@@ -17,6 +17,29 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class SignalImportContracts(DesktopSessionFixture):
+    def test_matlab_project_accepts_one_selection_for_multiple_channels(self):
+        window=self.window()
+        path=self.path/'rx.m'
+        path.write_text("t = 0:0.125:0.5; x = [t; t+1].';",encoding='utf-8')
+        def select(dialog):
+            self.assertEqual(dialog.variable.currentData(),'x')
+            self.assertEqual(dialog.axis.currentData(),'t')
+            self.assertEqual(dialog.axis_kind.currentIndex(),1)
+            self.assertEqual(dialog.last.value(),5)
+            dialog.selection.setCurrentIndex(1)
+            dialog.first.setValue(2)
+            dialog.load()
+            return dialog.result()
+        with patch.object(QFileDialog,'getOpenFileName',return_value=(str(path),'')),patch.object(MatlabImportDialog,'exec',select):
+            window.import_matlab()
+        self.warning.assert_not_called()
+        self.assertEqual(window.project.active_count(),2)
+        for row in window.project.headers():
+            sample=window.project.get(row['id'])
+            self.assertEqual(sample.metadata['time_start_s'],.125)
+            self.assertEqual(sample.metadata['sample_rate_hz'],8.)
+            self.assertEqual(len(sample.values),4)
+
     def test_large_csv_allows_cancellation_and_retry_in_the_same_dialog(self):
         from PySide6.QtCore import QTimer
         from signallab_pc.import_progress import ImportProgress
