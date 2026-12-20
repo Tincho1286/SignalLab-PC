@@ -28,7 +28,8 @@ def presentation_html(view,value,width,size=17,*,use_source_preview=True):
         if kind=='numeric-set':
             total,digits=int(value['total']),int(value['digits'])
             solutions=value['rows'][:20]
-            subtitle=f'{total} soluciones · vista aproximada a {digits} cifras significativas'
+            count='1 solución' if total==1 else f'{total} soluciones'
+            subtitle=f'{count} · vista aproximada a {digits} cifras significativas'
             rows=''.join(f'<tr><td style="color:{C["muted"]}">{index}</td>'
                          f'<td style="font-family:Consolas,monospace">≈ {html.escape(str(row))}</td></tr>'
                          for index,row in enumerate(solutions,1))

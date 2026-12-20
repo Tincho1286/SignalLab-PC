@@ -19,6 +19,55 @@ class WorksheetEquations(TestCase):
         self.state=self.last['state']
         return restore(self.state['results'][str(cell)])
 
+    def test_real_algebraic_roots_are_isolated_before_display(self):
+        from math import cos, pi
+        for command in ('solve','solve_real'):
+            roots=self.evaluate(command+'(x^3-3*x+1,x)')
+            self.assertEqual(len(roots),3)
+            self.assertTrue(all(r.is_real for r in roots))
+            self.assertFalse(roots.has(sp.Float))
+            self.assertEqual(self.last['result_status'],'exact')
+            rows=self.last['presentation']['rows']
+            expected=sorted(2*cos(k*pi/9) for k in (2,4,8))
+            for text,reference in zip(rows,expected,strict=True):
+                self.assertAlmostEqual(float(text.replace('−','-')),reference,places=10)
+        approximations=self.evaluate('approx(r1,20)')
+        self.assertEqual(self.last['result_status'],'approximate')
+        self.assertTrue(all(r.is_real for r in approximations))
+        self.assertEqual(restore(self.state['results']['1']),roots)
+        self.evaluate('assume(x>0,x<1)')
+        selected=self.evaluate('solve(x^3-3*x+1,x)')
+        self.assertEqual(len(selected),1)
+        self.assertAlmostEqual(float(next(iter(selected))),expected[1])
+
+    def test_quartic_roots_do_not_gain_or_lose_imaginary_parts(self):
+        roots=self.evaluate('solve(x^4-10*x^2+x+1,x)')
+        self.assertEqual(len(roots),4)
+        for row in self.last['presentation']['rows']:
+            x=float(row.replace('−','-'))
+            self.assertLess(abs(x**4-10*x*x+x+1),1e-9)
+        pair=self.evaluate('solve(((x-1)^2+1e-60)*(x-3),x)')
+        eps=sp.I/sp.Integer(10)**30
+        self.assertEqual(pair,sp.FiniteSet(3,1-eps,1+eps))
+        self.assertEqual(self.evaluate('solve_real(((x-1)^2+1e-60)*(x-3),x)'),sp.FiniteSet(3))
+        repeated=self.evaluate('solve_real((x-1)^3*(x^3-3*x+1),x)')
+        self.assertEqual(len(repeated),4)
+        self.assertIn(1,repeated)
+
+    def test_display_precision_separates_nearby_roots_without_changing_the_set(self):
+        from signallab_pc.cas_engine import present_result
+        for exponent in (26,85):
+            eps=sp.Rational(1,10**exponent)
+            roots=sp.FiniteSet(1,1+eps,sp.I*eps,-sp.I*eps,sp.Rational(1,10**350))
+            text,view,notices=present_result(roots)
+            self.assertEqual(text,str(roots))
+            self.assertFalse(notices)
+            self.assertEqual(view['total'],5)
+            self.assertEqual(view['digits'],32 if exponent==26 else 64)
+            self.assertEqual(view['coincident_at_display_precision'],exponent==85)
+            self.assertEqual(sum('i' in row for row in view['rows']),2)
+            self.assertIn('e−350',' '.join(view['rows']))
+
     def test_linear_parameter_cases_remain_reusable_after_storage(self):
         for command,domain in [('solve',sp.S.Complexes),('linsolve',sp.S.Complexes),
                                ('solve_real',sp.S.Reals),('solve_in',sp.Interval(-2,2))]:

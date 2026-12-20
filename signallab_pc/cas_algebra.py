@@ -37,6 +37,7 @@ def check_polynomial_size(value, variable):
     degree = _degree_bound(_scalar(value), variable)
     ensure_working_set(degree+1, bytes_per_sample=512, live_arrays=8)
     checkpoint()
+    return degree
 
 
 def _poly(value, variable):

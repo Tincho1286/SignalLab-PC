@@ -422,6 +422,12 @@ class CasWorksheet(QWidget):
         dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         root=QVBoxLayout(dialog)
         if exact:
+            if 'CRootOf(' in answer['text']:
+                explanation=QLabel('CRootOf(P, k) identifica una raíz exacta del polinomio P. '
+                                   'El índice empieza en 0. Primero se enumeran las raíces reales de menor a mayor. '
+                                   'El índice corresponde a P y puede diferir del número de fila de la vista aproximada.')
+                explanation.setWordWrap(True)
+                root.addWidget(explanation)
             view=QPlainTextEdit(answer['text'])
             view.setAccessibleName('Expresión exacta')
             view.setReadOnly(True)

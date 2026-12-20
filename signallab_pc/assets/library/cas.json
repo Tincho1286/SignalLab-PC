@@ -1173,6 +1173,10 @@
           "{-sqrt(2), sqrt(2)}"
         ],
         [
+          "solve_real(x^3-3*x+1,x)",
+          "Hay tres raíces reales. La vista muestra aproximadamente −1,879385, 0,347296 y 1,532089. En la forma exacta, CRootOf(P, k) identifica una raíz del polinomio P. Los índices de las raíces reales empiezan en 0 y siguen el orden creciente. Si calculaste en la primera celda, probá approx(r1,20) para ver más cifras sin modificar r1."
+        ],
+        [
           "solve_real(0<=x<2,x)",
           "[0, 2). El cero está incluido y el dos queda fuera del intervalo."
         ],

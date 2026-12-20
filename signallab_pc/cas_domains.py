@@ -106,12 +106,44 @@ def with_domain(result, variables, condition):
     return sp.ConditionSet(variable, condition, result)
 
 
+def _isolated_real_solutions(value, variable, domain):
+    """Avoid complex radical cancellation for exact real algebraic roots."""
+    from .cas_algebra import check_polynomial_size
+    from .jobs import checkpoint
+    if not isinstance(value, sp.Expr) or value.free_symbols != {variable} or value.has(sp.Float):
+        return None
+    real_only = domain.is_subset(sp.S.Reals) is True
+    if not real_only and domain != sp.S.Complexes:
+        return None
+    try:
+        degree = check_polynomial_size(value, variable)
+    except ValueError:
+        return None
+    if degree < 3 or (not real_only and degree > 4):
+        return None
+    polynomial = sp.Poly(value, variable)
+    if not (polynomial.domain.is_ZZ or polynomial.domain.is_QQ) or polynomial.degree() < 3:
+        return None
+    checkpoint()
+    roots = polynomial.real_roots()
+    checkpoint()
+    # Count multiplicities before forming the set. A complex solve must not
+    # lose even a single conjugate pair, however small its imaginary part.
+    if not real_only and len(roots) != polynomial.degree():
+        return None
+    result = sp.FiniteSet(*roots)
+    return result if domain in (sp.S.Reals, sp.S.Complexes) else result.intersect(domain)
+
+
 def _solve_branch(expression, variable, domain):
     """A symbolic leading coefficient can vanish after worksheet substitution."""
     from .cas_algebra import check_polynomial_size
     from .jobs import checkpoint
     value=expression.lhs-expression.rhs if isinstance(expression,sp.Equality) else expression
     if not isinstance(value,sp.Expr) or not (value.free_symbols-{variable}):
+        isolated = _isolated_real_solutions(value,variable,domain)
+        if isolated is not None:
+            return isolated
         return sp.solveset(expression,variable,domain=domain)
     try:
         check_polynomial_size(value,variable)

@@ -623,7 +623,7 @@ def numeric_set_preview(value, exact_text):
     from sympy.core.evalf import PrecisionExhausted
     from .jobs import checkpoint
 
-    if not isinstance(value,sp.FiniteSet) or len(exact_text)<=320:
+    if not isinstance(value,sp.FiniteSet) or (len(exact_text)<=320 and not value.has(sp.CRootOf)):
         return None
     roots=value.args[:20]
     if not all(root.is_number and not root.has(sp.Float) for root in roots):
@@ -653,10 +653,13 @@ def numeric_set_preview(value, exact_text):
     rows=approximate(digits)
     if rows is None:
         return None
-    if len(set(rows))<len(rows):
-        finer=approximate(20)
-        if finer is not None:
-            digits,rows=20,finer
+    for precision in (20,32,48,64):
+        if len(set(rows))==len(rows):
+            break
+        finer=approximate(precision)
+        if finer is None:
+            break
+        digits,rows=precision,finer
     return {'kind':'numeric-set','total':len(value),'digits':digits,'rows':rows,
             'coincident_at_display_precision':len(set(rows))<len(rows)}
 

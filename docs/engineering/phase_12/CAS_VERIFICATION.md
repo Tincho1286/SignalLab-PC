@@ -44,6 +44,18 @@ En Windows con Qt fuera de pantalla pasaron las 132 pruebas dirigidas del siguie
 python -B -X utf8 -m unittest test_symbolic_dispatch_contracts test_cas_lti test_math_expression_systems test_math_contracts.ScalarContracts test_math_contracts.SystemContracts test_health_exchange test_noncausal_design test_workbench_lti_sources test_workbench_system_surfaces test_cas_domain_reuse test_signal_notation test_inverse_numeric_display test_cas_worksheet.CasWorksheetTests.test_numerical_root_and_large_exact_integer test_math_transform_workflows
 ```
 
+## Raíces reales y precisión de la hoja
+
+Con coeficientes racionales, la búsqueda real de grado tres en adelante usa aislamiento de raíces. Para las cúbicas y cuárticas en el dominio complejo se usa el conjunto aislado si la cuenta de raíces reales con multiplicidades alcanza el grado. En caso contrario se mantiene la búsqueda compleja. El criterio no depende de un umbral para descartar partes imaginarias.
+
+La verificación de `solve_real(x^3-3*x+1,x)` compara las tres raíces con 2 cos(kπ/9) para k igual a 2, 4 y 8. En `solve(x^4-10*x^2+x+1,x)` las cuatro raíces reales antes mostraban residuos imaginarios de orden 10⁻²⁵. La prueba sustituye los valores mostrados en el polinomio. La ecuación ((x−1)²+10⁻⁶⁰)(x−3)=0 conserva también las dos soluciones complejas 1±j10⁻³⁰.
+
+La vista aproximada distingue las raíces cercanas con hasta 64 cifras significativas y advierte si la representación aún coincide. La hoja conserva los valores exactos. Se probó además la reapertura de la ecuación de cuarto grado con término independiente 1,403×10¹². Pasaron 78 pruebas en Windows con Qt fuera de pantalla.
+
+```text
+python -B -X utf8 -m unittest test_cas_solve_contracts test_cas_worksheet test_cas_assumptions test_cas_domain_reuse test_desktop_session.DesktopSessionTests.test_cas_quartic_stays_readable_after_reopening_and_opens_the_exact_form test_phase11_cas_reference
+```
+
 ## Reproducción
 
 Para comprobar un cambio de grado, ingresá `solve(a*x^2+b*x+1=0,x)` en la primera celda. Con `subst(r1,{a:0,b:2})` la ecuación es lineal y la raíz es −1/2. Si ambos parámetros son cero queda 1 = 0 y el conjunto es vacío. La sustitución descarta las ramas incompatibles antes de evaluar sus cocientes. Tras dieciséis casos explícitos, cualquier grado restante se conserva con su condición.
