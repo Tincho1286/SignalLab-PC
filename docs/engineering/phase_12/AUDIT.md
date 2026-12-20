@@ -12,6 +12,18 @@ En Windows pasaron las 20 pruebas de `python -m unittest test_batch_export test_
 
 Pasaron 36 pruebas de `python -m unittest test_record_measurements test_sample_coordinates test_basic_usability`. La rampa incluye ahora cuatro valores y energía 0,9 por integración lineal. Se comprobaron ejes invertidos, límites abiertos, valores intermedios, distintas tasas y orígenes. Queda revisar el resto de las regiones temporales y espectrales.
 
+**AUD-02 · Alta · ff36d3b · Verificación local parcial.** La DFT automática copiaba el reloj sin validarlo. Con tres muestras y Fs = −1 informaba −3 s. Con Fs = "8" fallaba la división y con L explícita se aplicaba otra validación. system_clock normaliza campos numéricos y comprueba la resolución temporal. Se aplica en la vista previa, dft_study, operations, fourier y stft_tools. Una señal JSON de tres muestras a 12 Hz con N = 4 informa 0,25 s y 3 Hz de separación. Se compararon fases con la suma directa, con y sin ventana, superposición DTFT y tres orígenes. Sin tasa se mantiene la frecuencia angular digital.
+
+**AUD-09 · Media · ff36d3b · Verificación local parcial.** record_measurements conservaba el inicio anterior al actualizar parcialmente los metadatos. Comparte con signal_segment la sustitución de las claves del reloj. Con inicio 12 s y desplazamiento de una muestra se obtiene 12,5 s a 2 Hz y se omite el instante si falta Fs. Se comprobó también el desplazamiento por fase en sampling.resample y la posición de los centros STFT. Continúa pendiente el barrido completo de consumidores del reloj.
+
+**REG-01 · Alta · ff36d3b · Corregido localmente.** En el primer grupo pasaron 144 de 145 pruebas. La transformada numérica de Laplace de exp(−t)·Step(t) fallaba al consultar is_finite de un float. numeric_integration convierte los extremos numéricos a escalares simbólicos antes de segmentar. Se verificó la igualdad con 1/(1+jΩ) para Ω = −1, 0 y 1 en interpretación unilateral y bilateral. Se repitió también el recorrido de escritorio hasta el informe y la tabla.
+
+Grupo final de regresión en Windows con Qt offscreen, 163 pruebas aprobadas en 41,118 s. Los grupos se solapan. Con tools, tests y la raíz en PYTHONPATH se ejecutó:
+
+```
+python -B -X utf8 -m unittest test_sample_coordinates test_workbench_fourier_variants.FourierVariantContracts.test_both_directions_expose_the_method_on_z_and_laplace test_workbench_fourier_variants.FourierVariantContracts.test_dft_preview_validates_clock_for_automatic_length test_math_sampling_fourier test_time_frequency_library test_audit_followup test_spectral_measurements test_advanced_fourier test_record_measurements test_math_dft_pilot test_audit_numeric_clocks test_math_study_workflows test_experimental_contracts test_experimental_generation
+```
+
 ## Orden de ejecución y evidencia pendiente
 
 1. Completar protección de archivos y relojes físicos, conservar fórmulas en intercambios y verificar las mediciones y estadísticas.
