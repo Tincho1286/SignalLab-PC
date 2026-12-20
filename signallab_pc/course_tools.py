@@ -250,17 +250,23 @@ def convert_system(system,period,method):
         coefficients = [complex_float(value) for value in reversed(model.a)]
         if not np.isfinite(numerator).all() or not np.isfinite(coefficients).all():
             raise ValueError('Los coeficientes reducidos exceden el rango numérico.')
-        residues,poles,direct=sp.residuez(numerator,coefficients,tol=1e-10)
+        real_system=not np.any(system.b.imag) and not np.any(system.a.imag)
+        if real_system:
+            numerator, coefficients = np.real(numerator), np.real(coefficients)
+        # Multiplicity was checked exactly above. Absolute clustering would merge
+        # distinct damped modes near zero before their logarithms are taken.
+        with np.errstate(over='ignore', divide='ignore', invalid='ignore'):
+            residues,poles,direct=sp.residuez(numerator,coefficients,tol=0)
         if np.any(direct!=0):raise ValueError('Esta reconstrucción requiere fracciones simples sin parte polinómica directa; los términos de impulso necesitan un tratamiento distributivo.')
-        if np.any(abs(poles)<1e-12):raise ValueError('Un polo nulo no tiene logaritmo finito en el mapeo exponencial.')
-        if any(abs(poles[i]-poles[j])<1e-9*max(1,abs(poles[i])) for i in range(len(poles)) for j in range(i)):
+        if np.any(poles==0) or not np.all(np.isfinite(poles)) or not np.all(np.isfinite(residues)):
+            raise ValueError('No se pudieron resolver polos no nulos y residuos finitos con la precisión disponible.')
+        if any(abs(poles[i]-poles[j])<1e-9*max(abs(poles[j]),abs(poles[i])) for i in range(len(poles)) for j in range(i)):
             raise ValueError('La reconstrucción actual admite polos simples separados; no polos múltiples o numéricamente coincidentes.')
         candidates=[]
-        real_system=not np.any(system.b.imag) and not np.any(system.a.imag)
         for branch in (0,1):
             analog_poles=[];analog_residues=[]
             for r,pole in zip(residues,poles):
-                if real_system and abs(pole.imag)<1e-10 and abs(r.imag)<1e-10:
+                if real_system and pole.imag==0:
                     decay=np.log(abs(pole))/period;frequency=(0 if pole.real>0 else np.pi)+2*np.pi*branch
                     if frequency==0:analog_poles.append(decay);analog_residues.append(r.real/period)
                     else:
@@ -268,13 +274,15 @@ def convert_system(system,period,method):
                 else:
                     shift=branch*(1 if np.angle(pole)>=0 else -1)
                     analog_poles.append((np.log(complex(pole))+2j*np.pi*shift)/period);analog_residues.append(r/period)
-            num,den=sp.invres(np.asarray(analog_residues),np.asarray(analog_poles),[])
+            # A change of seconds per sample can make even well-separated
+            # digital poles arbitrarily close in rad/s.
+            num,den=sp.invres(np.asarray(analog_residues),np.asarray(analog_poles),[],tol=0)
             if real_system:num=np.real_if_close(num,tol=1000);den=np.real_if_close(den,tol=1000)
             candidate = Transfer(num,den,'analog','Candidato analógico · rama '+str(branch),roc=roc)
             from .transfer_plane import convergence
             convergence(candidate)
             candidates.append(candidate)
-        return bundle('Inversa de invarianza al impulso: candidatos\n\nh[n]=T·hc(nT). Para r/(1−p z⁻¹), un término continuo compatible tiene residuo r/T y polo (log(p)+j2πk)/T.\n\nSe muestran dos elecciones de ramas. Para polos y residuos reales se construyen pares conjugados cuando hace falta: tienen las mismas muestras, pero distinta evolución entre ellas. La respuesta no es única.\n\nAlcance: polos simples separados y sin parte polinómica directa. La descomposición usa tolerancia numérica 1e−10; no es una equivalencia algebraica exacta. En n=0 se interpreta el valor por la derecha de hc.',systems=candidates)
+        return bundle('Inversa de invarianza al impulso: candidatos\n\nh[n]=T·hc(nT). Para r/(1−p z⁻¹), un término continuo compatible tiene residuo r/T y polo (log(p)+j2πk)/T.\n\nSe muestran dos elecciones de ramas. Para polos y residuos reales se construyen pares conjugados cuando hace falta: tienen las mismas muestras, pero distinta evolución entre ellas. La respuesta no es única.\n\nAlcance: polos simples separados y sin parte polinómica directa. La descomposición es numérica. Se rechazan polos con separación relativa menor que 1e−9. En n=0 se interpreta el valor por la derecha de hc.',systems=candidates)
     else:
         if system.domain!='digital':raise ValueError('La bilineal inversa requiere H(z) discreta.')
         from .bilinear_mapping import convert
@@ -405,4 +413,5 @@ def frequency_mapping(omega,analog,period,method,direction,branch):
             result=(omega+2*np.pi*branch)/analog;unit='s'
         explanation='ω≡ΩT (módulo 2π). La inversa tiene ramas Ω=(ω+2πk)/T: no es única. Para señales reales también deben considerarse las frecuencias conjugadas. Este mapeo no elimina el aliasing de espectros superpuestos.'
     if not np.isfinite(result) or (direction=='period' and result<=0):raise ValueError('La combinación no produce un valor finito válido; T debe ser positivo.')
-    return bundle(f'Mapeo de frecuencia\n\nResultado: {result:.12g} {unit}\nRama k: {branch}\n\n'+explanation)
+    branch_note = f'\nRama k: {branch}' if method=='impulse' and direction!='to_digital' else ''
+    return bundle(f'Mapeo de frecuencia\n\nResultado: {result:.12g} {unit}{branch_note}\n\n'+explanation)

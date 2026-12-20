@@ -7,7 +7,7 @@ import numpy as np
 from numpy.testing import assert_allclose, assert_array_equal
 
 from signallab_pc import jobs
-from signallab_pc.course_tools import convert_system
+from signallab_pc.course_tools import convert_system, frequency_mapping
 from signallab_pc.filters import Transfer
 from signallab_pc.transfer_plane import convergence
 
@@ -15,6 +15,34 @@ from signallab_pc.transfer_plane import convergence
 def convert(num, den, period, method='impulse'):
     analog = Transfer(num, den, 'analog')
     return convert_system(analog, period, method)['systems'][0]
+
+
+class ReconstructedImpulse(TestCase):
+    def test_strong_damping_preserves_rotation_and_nonzero_radius(self):
+        s = 1j*np.array([0., 10., 40.])
+        for angle in (0., np.pi/2, np.pi):
+            radius = np.exp(-40.)
+            den = {0.: [1, -radius], np.pi/2: [1, 0, radius**2], np.pi: [1, radius]}[angle]
+            candidates = convert_system(Transfer([1], den), 1., 'impulse_inverse')['systems']
+            for k, candidate in enumerate(candidates):
+                # exp(-40t) cos((angle + 2 pi k)t) agrees at every integer.
+                expected = (s+40)/((s+40)**2+(angle+2*np.pi*k)**2)
+                assert_allclose(candidate.response(s.imag), expected, rtol=2e-13)
+
+    def test_units_do_not_merge_distinct_analog_poles(self):
+        for period in (.25, 1e5):
+            # Geometric sequences .5^n + .25^n
+            h = Transfer([2, -.75], [1, -.75, .125])
+            analog = convert_system(h, period, 'impulse_inverse')['systems'][0]
+            w = np.array([0., .5, 1.])
+            expected = sum(1/(1j*w+np.log(k)) for k in (2., 4.))
+            assert_allclose(analog.response(w/period), expected, rtol=2e-13)
+
+    def test_mapping_report_only_shows_branches_when_used(self):
+        for method in ('bilinear', 'impulse'):
+            for direction in ('to_analog', 'to_digital', 'period'):
+                report = frequency_mapping(1., 2., .5, method, direction, 3)['report']
+                self.assertEqual('Rama k: 3' in report, method=='impulse' and direction!='to_digital')
 
 
 class SampledImpulse(TestCase):
