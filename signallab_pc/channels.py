@@ -12,6 +12,8 @@ from .system_clock import validate_discrete_clocks
 OPERATIONS={
     'dft':'DFT centrada', 'idft':'DFT inversa', 'stft':'STFT y espectrogramas',
     'compare':'Comparar con referencia',
+    'statistics':'Medidas por canal',
+    'analytic':'Señal analítica', 'hilbert':'Transformada de Hilbert', 'envelope':'Envolvente',
     'crop':'Extraer intervalo común', 'filter':'Filtrar por bloques', 'resample':'Remuestrear L/M',
     'normalize':'Normalizar el pico a 1', 'wavelet':'Reducir ruido con wavelets',
     'duplicate':'Duplicar', 'extract':'Extraer como señal independiente',
@@ -53,6 +55,31 @@ def statistics(source):
     from .record_measurements import analyze
     result=analyze(source)
     return dict(mean=result['mean'],scope=result['scope'],**result['measures'])
+
+
+def _measure_batch(base,rows):
+    """Measure each record on its own support without combining unlike domains."""
+    entries=[]
+    lines=['Medidas independientes por canal']
+    for i,row in enumerate(rows):
+        checkpoint(i/len(rows))
+        source=base.get(row['id'])
+        try:
+            result=statistics(source)
+        except ValueError as exc:
+            raise ValueError(f"{row['title']} · {exc}") from exc
+        amplitude=source.metadata.get('amplitude_units') or 'unidad sin declarar'
+        entries.append(dict(source={'result_id':row['id']},title=row['title'],domain=source.domain,
+                            amplitude_units=amplitude,measures=result))
+        lines.extend(['',f"{i+1} · {row['title']} · {row['count']} muestras · {amplitude}",
+                      f"Media {complex(*result['mean']):.7g} · RMS {result['rms']['text']}",
+                      f"Potencia media {result['power']['text']} · Energía {result['energy']['text']}",
+                      result['scope']])
+    prepared=base.snapshot()
+    key=prepared.add(dict(report='\n'.join(lines),calculated_data=dict(schema=1,channels=entries)),
+                     title=OPERATIONS['statistics'],operation='channel_statistics',parents=[r['id'] for r in rows])
+    checkpoint(1.)
+    return ChannelBatch(base,prepared,(key,))
 
 
 def _selection(project,keys):
@@ -100,6 +127,8 @@ def prepare_batch(project,keys,operation,*,interval=None,system=None,profile='au
         from .channel_analysis import compare
         return compare(base,keys,reference_key)
     rows=_selection(base,keys)
+    if operation=='statistics':
+        return _measure_batch(base,rows)
     if operation not in OPERATIONS:
         raise ValueError('Operación de canales desconocida.')
     prepared=base.snapshot()
@@ -135,6 +164,9 @@ def prepare_batch(project,keys,operation,*,interval=None,system=None,profile='au
                 require_temporal(value)
                 if operation=='dft':
                     out=operations.dft(value,centered=True,phase_reference='sample_indices')
+                elif operation in ('analytic','hilbert','envelope'):
+                    from .dsp_extensions import analytic_signal
+                    out=analytic_signal(value)[('analytic','hilbert','envelope').index(operation)]
                 elif operation in ('crop','resample'):
                     if reference is None:
                         reference=value

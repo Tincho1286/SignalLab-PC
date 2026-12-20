@@ -370,7 +370,7 @@ class ChannelManager(QDialog):
             keys=batch.commit(self.project)
             self.owner.refresh_project()
             self.notice.setText(f'{len(keys)} resultados disponibles en el proyecto · {OPERATIONS[op]}')
-            if op=='compare':
+            if op in ('compare','statistics'):
                 self.info.setPlainText(self.project.get(keys[-1])['report'])
             if op=='stft':
                 self.show_plot(maps,maps=True)

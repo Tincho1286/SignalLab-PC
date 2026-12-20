@@ -29,6 +29,34 @@ class ScientificChannels(TestCase):
         self.project=Project()
         self.keys=populate(self.project)
 
+    def test_hilbert_pairs_and_envelopes_keep_clocks_without_mixing_channels(self):
+        p=self.project
+        t=np.arange(128)*2*np.pi/128
+        keys=[p.add(Signal(a*np.cos(k*t),-3,metadata={'sample_rate_hz':128.,'time_start_s':.75,
+                                                     'amplitude_units':'V'})) for a,k in [(1,7),(3,11)]]
+        for mode in ('analytic','hilbert','envelope'):
+            outputs=prepare_batch(p,keys,mode).commit(p)
+            for result,(a,k) in zip(outputs,[(1,7),(3,11)],strict=True):
+                value=p.get(result)
+                expected={'analytic':a*np.exp(1j*k*t),'hilbert':a*np.sin(k*t),'envelope':np.full(128,a)}
+                assert_allclose(value.values,expected[mode],atol=3e-14)
+                self.assertEqual((value.origin,value.metadata['time_start_s'],value.metadata['sample_rate_hz']),(-3,.75,128.))
+        count=p.active_count()
+        with self.assertRaisesRegex(ValueError,'entrada real'):
+            prepare_batch(p,[keys[0],p.add(Signal([1j,2]))],'analytic')
+        self.assertEqual(p.active_count(),count+1)
+
+    def test_batch_statistics_keeps_different_energy_conventions(self):
+        p=self.project
+        keys=[p.add(Signal([0,1])),p.add(Signal([0,1],0,1,'s',domain='continuous'))]
+        result,=prepare_batch(p,keys,'statistics').commit(p)
+        restored=Project.from_document(p.document())
+        entries=restored.get(result)['calculated_data']['channels']
+        self.assertEqual([r['source']['result_id'] for r in entries],keys)
+        self.assertEqual(entries[0]['measures']['energy']['value'],1)
+        self.assertAlmostEqual(entries[1]['measures']['energy']['value'],1/3)
+        self.assertNotEqual(entries[0]['measures']['scope'],entries[1]['measures']['scope'])
+
     def test_presentation_roundtrip_without_changing_samples_or_provenance(self):
         project=self.project
         a,b=self.keys
