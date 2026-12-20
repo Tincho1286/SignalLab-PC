@@ -53,6 +53,26 @@ python -m unittest test_workbench_help_catalog.HelpCatalogContracts.test_filter_
 python -m unittest test_guided_examples test_time_frequency_library
 ```
 
+## Ajuste y reconstrucción de fase
+
+Se revisaron seis guías y sus ejemplos ejecutables. Se distingue el sistema ajustado del complemento que se conecta en cascada, la ganancia lineal de su representación en dB y la referencia necesaria para reconstruir el módulo desde la fase. Los ejemplos de reconstrucción especifican los 65 puntos de entrada y los valores de las opciones del formulario.
+
+La revisión encontró un fallo de precisión corregido en `d23ac90`. Para ocho secciones idénticas con numerador 0,001 y denominador 1−0,999z⁻¹, expandir los polinomios antes del ajuste daba una ganancia prácticamente nula en continua. El cálculo y el informe ahora conservan las secciones. También se reducen factores comunes exactos antes de clasificar polos o reflejar ceros.
+
+Se evaluaron 8193 frecuencias equiespaciadas entre 0 y π después de serializar y restaurar los sistemas. La referencia independiente fue (0,001/(1−0,999exp(−jω)))⁸ para el factor mínimo y su módulo al cuadrado para la cascada lineal. Los errores absolutos máximos fueron 1,31×10⁻¹⁶ y 7,01×10⁻¹³ respectivamente en Windows. Estas cifras corresponden a ese ejemplo.
+
+El lote de 102 pruebas incluyó avances, retardos, ceros exteriores, cancelaciones exactas, persistencia y los informes de secciones. Se usó Qt fuera de pantalla.
+
+```text
+python -m unittest test_phase_sections test_transfer_multiplicity test_phase_compensation test_phase_reconstruction test_transfer_contracts test_filter_profiles test_noncausal_design test_filters test_math_lti_workflows test_math_study_workflows test_workbench_system_surfaces
+```
+
+Tras actualizar el texto se aprobaron otras 28 pruebas de la Biblioteca, incluida la carga y ejecución desde el escritorio de los seis ejemplos.
+
+```text
+python -m unittest test_workbench_help_catalog.HelpCatalogContracts.test_filter_conversion_phase_and_window_examples test_library_reference_examples test_guided_examples test_time_frequency_library
+```
+
 ## Alcance pendiente
 
 Quedan pendientes la revisión editorial individual de las demás guías y comandos CAS, la correspondencia entre cada figura y el formulario vigente, la verificación de referencias externas y la evaluación del candidato final en ambas plataformas. Las diferencias entre rótulos exactos se conservan en el inventario para revisar alias y nombres contextuales aunque F1 resuelva su parámetro. La auditoría automatizada aporta evidencia estructural para WP10. Su aprobación requiere la revisión de contenido y las comprobaciones sobre el candidato de 3.0.0.

@@ -4689,18 +4689,18 @@
         "course_tools",
         "phase"
       ],
-      "statement": "Reflejar un cero exterior.",
-      "objective": "Contrastar el modelo y el resultado del diseño con los valores de referencia.",
-      "data": "H(z)=1−2z⁻¹.",
+      "statement": "Separá la parte que determina el módulo de H(z) de la parte que modifica únicamente la fase.",
+      "objective": "Cada cero exterior z₀ se refleja en 1/conj(z₀). El factor de ganancia |z₀| conserva el módulo sobre la circunferencia unitaria. El desplazamiento temporal queda en el pasa todo A(z).",
+      "data": "Escribí 1-2*z^(-1).",
       "form": {
         "phase_mode": "factor",
         "definition_mode": 1,
         "transfer_formula": "1-2*z^(-1)"
       },
-      "procedure": "Cargá el ejemplo, calculá y consultá los coeficientes y la respuesta en frecuencia.",
-      "expected": "Cero mínimo 1/2; |Hmin|=|H| y |A|=1.",
-      "conditions": "FIR causal con un cero exterior.",
-      "interpretation": "Se conserva la magnitud ajustando ganancia y fase por factores."
+      "procedure": "Elegí Fase mínima y pasa todo. Ingresá H(z) y calculá. Compará los módulos del original y de Hmin. Después seleccioná A y verificá su módulo unitario.",
+      "expected": "El cero 2 pasa a 1/2. Hmin(z)=2−z⁻¹ y A(z)=(1−2z⁻¹)/(2−z⁻¹).",
+      "conditions": "Un cero sobre la circunferencia unitaria impide una inversa estable. Reflejar ceros tampoco estabiliza polos inestables. El complemento puede necesitar muestras futuras.",
+      "interpretation": "Para reemplazar el filtro usá Hmin. Para conservar H y corregirlo en cascada necesitás Cmin=1/A. Si querés reconstruir el original conectá Hmin con A."
     },
     {
       "id": "fase-lineal-fir",
@@ -4710,18 +4710,18 @@
         "course_tools",
         "phase"
       ],
-      "statement": "Complemento lineal de un FIR.",
-      "objective": "Contrastar el modelo y el resultado del diseño con los valores de referencia.",
-      "data": "H(z)=1+2z⁻¹.",
+      "statement": "Formá una cascada de fase lineal a partir del filtro original y un complemento calculado.",
+      "objective": "Invertir y conjugar la respuesta cancela su fase al multiplicarla por la original. El retardo D agrega una fase de −ωD. En la cascada el módulo pasa a ser |H|².",
+      "data": "Escribí 1+2*z^(-1).",
       "form": {
         "phase_mode": "linear",
         "definition_mode": 1,
         "transfer_formula": "1+2*z^(-1)"
       },
-      "procedure": "Cargá el ejemplo, calculá y consultá los coeficientes y la respuesta en frecuencia.",
-      "expected": "C=2+z⁻¹; G=2+5z⁻¹+2z⁻², D=1.",
-      "conditions": "FIR de dos coeficientes sin avances.",
-      "interpretation": "La cascada tiene coeficientes simétricos y módulo cuadrático."
+      "procedure": "Elegí Fase lineal, cargá H(z) y calculá. Compará las fórmulas de C y G. Mirá el retardo de grupo de G donde el módulo sea distinto de cero.",
+      "expected": "C(z)=2+z⁻¹ y G(z)=2+5z⁻¹+2z⁻². El retardo es una muestra.",
+      "conditions": "Para un IIR el complemento puede ser bilateral y necesitar datos futuros. Un retardo finito no elimina una cola anticausal infinita. Si hay polos en la circunferencia unitaria la construcción se rechaza.",
+      "interpretation": "Si ya tenés H en un flujo, agregá C. Si vas a reemplazar la cadena entera usá G. En el ejemplo la ganancia en continua pasa de 3 a 9."
     },
     {
       "id": "fase-compensacion-ganancia",
@@ -4731,9 +4731,9 @@
         "course_tools",
         "phase"
       ],
-      "statement": "Compensar una ganancia constante.",
-      "objective": "Contrastar el modelo y el resultado del diseño con los valores de referencia.",
-      "data": "H=2, L=3, banda [0,π], D=1, K=1, λ=0.",
+      "statement": "Diseñá un FIR que acerque la respuesta del conjunto a una ganancia y un retardo elegidos dentro de una banda.",
+      "objective": "El ajuste busca coeficientes reales de C que reduzcan el error complejo entre H·C y K exp(−jωD). La regularización λ penaliza la suma de los cuadrados de los coeficientes. Esto limita la amplificación necesaria cerca de mínimos profundos.",
+      "data": "Ingresá H(z)=2, banda de 0 a pi, L=3, D=1, K=1 y λ=0.",
       "form": {
         "phase_mode": "compensate",
         "definition_mode": 1,
@@ -4745,10 +4745,10 @@
         "eq_gain": "1",
         "eq_reg": "0"
       },
-      "procedure": "Cargá el ejemplo, calculá y consultá los coeficientes y la respuesta en frecuencia.",
-      "expected": "C≈[0,0.5,0]; G≈z⁻¹.",
-      "conditions": "Planta con módulo no nulo en toda la banda.",
-      "interpretation": "Un retardo y una ganancia conocidos permiten una solución exacta salvo redondeo."
+      "procedure": "Elegí compensación e ingresá H(z). Definí la banda en rad/muestra. Fijá la longitud L, el retardo D, la ganancia K y λ. Calculá y compará la cascada con el objetivo.",
+      "expected": "C(z)≈0,5z⁻¹. La cascada reproduce la entrada con una muestra de retardo.",
+      "conditions": "Se requiere un sistema digital causal estable con coeficientes reales. Un cero en la banda impide recuperar una ganancia positiva exacta allí. Fuera de la banda el ajuste no ofrece garantías.",
+      "interpretation": "El error RMS resume el desajuste en la banda. El máximo muestra el peor punto de la rejilla de verificación. Ambos se expresan respecto de K. Para aplicar la corrección al filtro original usá C."
     },
     {
       "id": "fase-reconstruir-magnitude",
@@ -4758,9 +4758,9 @@
         "course_tools",
         "phase"
       ],
-      "statement": "Reconstruir respuesta constante.",
-      "objective": "Contrastar el modelo y el resultado del diseño con los valores de referencia.",
-      "data": "Módulo lineal 2.",
+      "statement": "Estimá la fase de un sistema de fase mínima a partir de su módulo lineal.",
+      "objective": "Se toma el logaritmo del módulo y se analiza su serie de Fourier. Imponer que el cepstrum del modelo sea causal permite calcular la parte imaginaria del logaritmo complejo, que representa la fase.",
+      "data": "Usá la fórmula 2 con 65 puntos, d=0, fase constante 0 y piso 0.",
       "form": {
         "phase_mode": "reconstruct",
         "reconstruction_kind": "magnitude",
@@ -4774,10 +4774,10 @@
         "reconstruction_phase": "0",
         "reconstruction_floor": "0"
       },
-      "procedure": "Cargá el ejemplo, calculá y consultá los coeficientes y la respuesta en frecuencia.",
-      "expected": "Módulo 2 y fase 0 en el período.",
-      "conditions": "Modelo de fase mínima y ganancia positiva constante.",
-      "interpretation": "La referencia y las hipótesis recuperan una respuesta compatible."
+      "procedure": "Elegí módulo lineal. Ingresá una función positiva de w o una lista sobre un período completo. Fijá el desplazamiento y la fase constante conocidos. Calculá y compará el módulo reconstruido con la entrada.",
+      "expected": "H≈2 y h[n]≈2δ[n].",
+      "conditions": "El módulo no determina un pasa todo desconocido. El logaritmo de cero no existe. Un piso positivo sustituye los valores inferiores y cambia la respuesta que se está modelando.",
+      "interpretation": "Un módulo plano de 2 con fase constante cero da un impulso de amplitud 2. Cambiá d a 3 y comprobá que el impulso aparece en n=3 sin modificar el módulo."
     },
     {
       "id": "fase-reconstruir-db",
@@ -4787,9 +4787,9 @@
         "course_tools",
         "phase"
       ],
-      "statement": "Reconstruir respuesta constante.",
-      "objective": "Contrastar el modelo y el resultado del diseño con los valores de referencia.",
-      "data": "Módulo 20log10(2) dB.",
+      "statement": "Estimá la fase mínima cuando el módulo está expresado en decibelios.",
+      "objective": "Para un dato B en dB, ln|H|=B ln(10)/20. El motor aplica esta relación antes de construir un modelo causal del logaritmo de la respuesta.",
+      "data": "Ingresá 20*log(2)/log(10) con 65 puntos, d=0, fase constante 0 y piso 0.",
       "form": {
         "phase_mode": "reconstruct",
         "reconstruction_kind": "db",
@@ -4803,10 +4803,10 @@
         "reconstruction_phase": "0",
         "reconstruction_floor": "0"
       },
-      "procedure": "Cargá el ejemplo, calculá y consultá los coeficientes y la respuesta en frecuencia.",
-      "expected": "Módulo 2 y fase 0 en el período.",
-      "conditions": "Modelo de fase mínima y ganancia positiva constante.",
-      "interpretation": "La referencia y las hipótesis recuperan una respuesta compatible."
+      "procedure": "Elegí módulo en dB e ingresá los valores en esa escala. Indicá el desplazamiento y la fase constante. Si necesitás un piso, expresalo en amplitud lineal.",
+      "expected": "El resultado lineal es H≈2 y h[n]≈2δ[n].",
+      "conditions": "La conversión supone dB de amplitud. Ingresá valores finitos. El piso se aplica después de interpretar la escala y no recupera datos perdidos por saturación.",
+      "interpretation": "Una respuesta plana de 6,0206 dB equivale aproximadamente a una amplitud de 2. Una entrada de 0 dB representa ganancia unitaria."
     },
     {
       "id": "fase-reconstruir-phase",
@@ -4816,9 +4816,9 @@
         "course_tools",
         "phase"
       ],
-      "statement": "Reconstruir respuesta constante.",
-      "objective": "Contrastar el modelo y el resultado del diseño con los valores de referencia.",
-      "data": "Fase 0, módulo conocido en ω=0 igual a 2.",
+      "statement": "Estimá el módulo de un modelo de fase mínima cuando conocés la fase y una referencia de ganancia.",
+      "objective": "Primero se retira la pendiente correspondiente al retardo conocido. La condición de cepstrum causal permite reconstruir la variación del logaritmo del módulo. El módulo en continua fija la escala restante.",
+      "data": "Ingresá la fórmula 0 con 65 puntos, d=0 y módulo en continua 2.",
       "form": {
         "phase_mode": "reconstruct",
         "reconstruction_kind": "phase",
@@ -4831,10 +4831,10 @@
         "reconstruction_real_half": false,
         "reconstruction_gain": "2"
       },
-      "procedure": "Cargá el ejemplo, calculá y consultá los coeficientes y la respuesta en frecuencia.",
-      "expected": "Módulo 2 y fase 0 en el período.",
-      "conditions": "Modelo de fase mínima y ganancia positiva constante.",
-      "interpretation": "La referencia y las hipótesis recuperan una respuesta compatible."
+      "procedure": "Elegí fase en radianes. Ingresá la fase desenrollada, incluido el retardo conocido. Indicá ese retardo en d y cargá el módulo lineal en ω=0.",
+      "expected": "H≈2 y h[n]≈2δ[n].",
+      "conditions": "La fase corregida debe cerrar un período. Si quedan saltos de π o más entre muestras, revisá el desenrollado y la resolución. La estimación depende de la hipótesis de fase mínima.",
+      "interpretation": "Probá dos ganancias de referencia con la misma fase. Al duplicar la referencia se duplica la amplitud del impulso y se conserva la fase."
     },
     {
       "id": "fir-ventana-impulse-estandar",

@@ -887,17 +887,17 @@
       ],
       "id": "fase-minima",
       "title": "Factor de fase mínima y pasa todo",
-      "summary": "Descomponé H(z) en un factor de módulo equivalente y un pasa todo.",
+      "summary": "Separá la parte que determina el módulo de H(z) de la parte que modifica únicamente la fase.",
       "when": {
         "phase_mode": "factor"
       },
       "fields": {
-        "phase_mode": "Fase mínima y pasa todo separa factores; Fase lineal construye un complemento; Compensar módulo y fase diseña un FIR aproximado; Reconstruir módulo y fase obtiene una pareja de respuesta temporal y frecuencial.",
-        "system_coefficients": "Definí b y a en potencias ascendentes de z⁻¹.",
+        "phase_mode": "Separá la parte que determina el módulo de H(z) de la parte que modifica únicamente la fase.",
+        "system_coefficients": "Usá una lista para el numerador y otra para el denominador. Incluí ceros en las posiciones de los retardos ausentes.",
         "system_formula": "Ingresá una transferencia racional en z.",
-        "system_formula_input": "Expresión en z con constantes evaluables; ejemplo 1-2*z^(-1).",
-        "b": "Coeficientes desde el término constante hacia retardos crecientes de z⁻¹.",
-        "a": "Coeficientes en ese mismo orden. El denominador no puede ser cero.",
+        "system_formula_input": "Ingresá una expresión racional en z. Para este ejemplo escribí 1-2*z^(-1).",
+        "b": "Coeficientes del numerador desde el término constante. Para 1−2z⁻¹ escribí 1,-2.",
+        "a": "Coeficientes del denominador desde el término constante. El primero debe ser distinto de cero. Para un FIR usá 1.",
         "system_view": "Elegí módulo, fase y retardo, módulo en dB, retardo de grupo o módulo lineal."
       },
       "field_labels": {
@@ -922,17 +922,17 @@
         ],
         [
           "Reflejar los ceros",
-          "Los ceros exteriores se reemplazan por sus recíprocos conjugados 1/conj(z₀), se compensa la ganancia y se retira el desplazamiento temporal. Los polos se conservan. El factor A tiene módulo uno donde las respuestas están definidas."
+          "Cada cero exterior z₀ se refleja en 1/conj(z₀). El factor de ganancia |z₀| conserva el módulo sobre la circunferencia unitaria. El desplazamiento temporal queda en el pasa todo A(z)."
         ],
         [
           "Realizar el ajuste",
-          "La cascada H·Cmin elimina A y da Hmin. El complemento inverso puede ser no causal. La fase mínima estricta requiere polos estables y ceros dentro del círculo unitario según la interpretación causal."
+          "En el ejemplo A tiene un polo en 1/2. Su inversa tiene un polo en 2 y solo es estable con una realización anticausal. Para procesar en vivo conviene implementar directamente Hmin."
         ]
       ],
-      "procedure": "Cargá H(z), elegí Fase mínima y pasa todo y calculá. Seleccioná Hmin, A o Cmin para ver y reutilizar sus transferencias.",
-      "reading": "El informe muestra las tres funciones y la operación de cascada. El módulo de Hmin coincide con el original. Se indica si el criterio estricto de fase mínima quedó satisfecho.",
-      "limits": "La transferencia nula no tiene fase definida. Reflejar ceros no estabiliza polos ni elimina ceros del círculo unitario.",
-      "example": "H(z)=1−2z⁻¹. El cero exterior 2 se refleja a 1/2, el factor mínimo tiene módulo equivalente y el pasa todo conserva |A|=1."
+      "procedure": "Elegí Fase mínima y pasa todo. Ingresá H(z) y calculá. Compará los módulos del original y de Hmin. Después seleccioná A y verificá su módulo unitario.",
+      "reading": "Para reemplazar el filtro usá Hmin. Para conservar H y corregirlo en cascada necesitás Cmin=1/A. Si querés reconstruir el original conectá Hmin con A.",
+      "limits": "Un cero sobre la circunferencia unitaria impide una inversa estable. Reflejar ceros tampoco estabiliza polos inestables. El complemento puede necesitar muestras futuras.",
+      "example": "Escribí 1-2*z^(-1). El cero 2 pasa a 1/2. Hmin(z)=2−z⁻¹ y A(z)=(1−2z⁻¹)/(2−z⁻¹)."
     },
     {
       "route": [
@@ -941,17 +941,17 @@
       ],
       "id": "fase-lineal",
       "title": "Construir fase lineal",
-      "summary": "Calculá un complemento que al conectarlo en cascada da una fase proporcional a la frecuencia.",
+      "summary": "Formá una cascada de fase lineal a partir del filtro original y un complemento calculado.",
       "when": {
         "phase_mode": "linear"
       },
       "fields": {
-        "phase_mode": "Fase mínima y pasa todo separa factores; Fase lineal construye un complemento; Compensar módulo y fase diseña un FIR aproximado; Reconstruir módulo y fase obtiene una pareja de respuesta temporal y frecuencial.",
-        "system_coefficients": "Definí b y a en potencias ascendentes de z⁻¹.",
+        "phase_mode": "Formá una cascada de fase lineal a partir del filtro original y un complemento calculado.",
+        "system_coefficients": "Usá una lista para el numerador y otra para el denominador. Incluí ceros en las posiciones de los retardos ausentes.",
         "system_formula": "Ingresá una transferencia racional en z.",
-        "system_formula_input": "Expresión en z con constantes evaluables; ejemplo 1-2*z^(-1).",
-        "b": "Coeficientes desde el término constante hacia retardos crecientes de z⁻¹.",
-        "a": "Coeficientes en ese mismo orden. El denominador no puede ser cero.",
+        "system_formula_input": "Ingresá una expresión racional en z. Para este ejemplo escribí 1+2*z^(-1).",
+        "b": "Coeficientes del numerador desde el término constante. Para 1−2z⁻¹ escribí 1,-2.",
+        "a": "Coeficientes del denominador desde el término constante. El primero debe ser distinto de cero. Para un FIR usá 1.",
         "system_view": "Elegí módulo, fase y retardo, módulo en dB, retardo de grupo o módulo lineal."
       },
       "field_labels": {
@@ -976,17 +976,17 @@
         ],
         [
           "Sistema y complemento",
-          "La versión conjugada e invertida temporalmente se combina con un retardo D. Sobre el círculo unitario, la cascada tiene módulo |H|² y fase −ωD donde el módulo es distinto de cero."
+          "Invertir y conjugar la respuesta cancela su fase al multiplicarla por la original. El retardo D agrega una fase de −ωD. En la cascada el módulo pasa a ser |H|²."
         ],
         [
           "Causalidad",
-          "Para un FIR, el retardo puede hacer causal el resultado. En un IIR, los polos recíprocos pueden requerir una ROC bilateral que incluye el círculo unitario. Un retardo finito no elimina una cola anticausal infinita."
+          "El FIR del ejemplo tiene coeficientes simétricos alrededor de n=1. En un IIR revisá la región de convergencia antes de intentar una realización en vivo."
         ]
       ],
-      "procedure": "Cargá H(z), elegí Fase lineal y calculá. Leé G y el complemento C que se debe conectar en cascada.",
-      "reading": "El informe devuelve las transferencias y el retardo de grupo donde está definido. El módulo se eleva al cuadrado.",
-      "limits": "Los polos sobre o muy próximos al círculo unitario impiden construir una respuesta finita. La transferencia nula no se admite.",
-      "example": "H(z)=1+2z⁻¹. C(z)=2+z⁻¹ y G(z)=2+5z⁻¹+2z⁻², D=1."
+      "procedure": "Elegí Fase lineal, cargá H(z) y calculá. Compará las fórmulas de C y G. Mirá el retardo de grupo de G donde el módulo sea distinto de cero.",
+      "reading": "Si ya tenés H en un flujo, agregá C. Si vas a reemplazar la cadena entera usá G. En el ejemplo la ganancia en continua pasa de 3 a 9.",
+      "limits": "Para un IIR el complemento puede ser bilateral y necesitar datos futuros. Un retardo finito no elimina una cola anticausal infinita. Si hay polos en la circunferencia unitaria la construcción se rechaza.",
+      "example": "Escribí 1+2*z^(-1). C(z)=2+z⁻¹ y G(z)=2+5z⁻¹+2z⁻². El retardo es una muestra."
     },
     {
       "route": [
@@ -995,24 +995,24 @@
       ],
       "id": "fase-compensar",
       "title": "Compensar módulo y fase con FIR",
-      "summary": "Aproximá una respuesta objetivo compleja en una banda usando un FIR en cascada.",
+      "summary": "Diseñá un FIR que acerque la respuesta del conjunto a una ganancia y un retardo elegidos dentro de una banda.",
       "when": {
         "phase_mode": "compensate"
       },
       "fields": {
-        "phase_mode": "Fase mínima y pasa todo separa factores; Fase lineal construye un complemento; Compensar módulo y fase diseña un FIR aproximado; Reconstruir módulo y fase obtiene una pareja de respuesta temporal y frecuencial.",
-        "system_coefficients": "Definí b y a en potencias ascendentes de z⁻¹.",
+        "phase_mode": "Diseñá un FIR que acerque la respuesta del conjunto a una ganancia y un retardo elegidos dentro de una banda.",
+        "system_coefficients": "Usá una lista para el numerador y otra para el denominador. Incluí ceros en las posiciones de los retardos ausentes.",
         "system_formula": "Ingresá una transferencia racional en z.",
-        "system_formula_input": "Expresión en z con constantes evaluables; ejemplo 1-2*z^(-1).",
-        "b": "Coeficientes desde el término constante hacia retardos crecientes de z⁻¹.",
-        "a": "Coeficientes en ese mismo orden. El denominador no puede ser cero.",
+        "system_formula_input": "Ingresá una expresión racional en z. Para este ejemplo escribí 2.",
+        "b": "Coeficientes del numerador desde el término constante. Para 1−2z⁻¹ escribí 1,-2.",
+        "a": "Coeficientes del denominador desde el término constante. El primero debe ser distinto de cero. Para un FIR usá 1.",
         "system_view": "Elegí módulo, fase y retardo, módulo en dB, retardo de grupo o módulo lineal.",
-        "eq_low": "Borde inicial de la banda de ajuste, desde 0 hasta π.",
-        "eq_high": "Borde final mayor que el inicial y hasta π.",
+        "eq_low": "Inicio de la banda en rad/muestra. Usá 0 para incluir continua.",
+        "eq_high": "Fin de la banda en rad/muestra. Debe superar el inicio y no exceder π.",
         "eq_taps": "Número entero de coeficientes L de C(z). Aumentarlo puede mejorar el ajuste a costa de operaciones y memoria.",
-        "eq_delay": "Retardo entero del modelo deseado. El ajuste intenta aproximar la fase −ωD.",
-        "eq_gain": "Amplitud objetivo positiva de la cascada dentro de la banda.",
-        "eq_reg": "Número real no negativo. Penaliza coeficientes grandes y puede mejorar el condicionamiento, a costa de error residual.",
+        "eq_delay": "Retardo objetivo D en muestras enteras, desde cero. Dar margen de retardo puede mejorar la aproximación causal.",
+        "eq_gain": "Módulo objetivo K en escala lineal, siempre positivo. Para ganancia unitaria escribí 1.",
+        "eq_reg": "Peso λ de la penalización. Cero desactiva la penalización. Probá un valor positivo si los coeficientes son demasiado grandes.",
         "show_all_systems": "Superpone las curvas en la respuesta. La exportación selecciona uno de los sistemas del selector."
       },
       "field_labels": {
@@ -1044,17 +1044,17 @@
         ],
         [
           "Mínimos cuadrados regularizados",
-          "Se ajustan los coeficientes de C sobre una rejilla de la banda. El objetivo complejo incluye módulo y fase; añadir λ penaliza la norma de los coeficientes de C."
+          "El ajuste busca coeficientes reales de C que reduzcan el error complejo entre H·C y K exp(−jωD). La regularización λ penaliza la suma de los cuadrados de los coeficientes. Esto limita la amplificación necesaria cerca de mínimos profundos."
         ],
         [
           "Evaluación del ajuste",
           "Se compara el resultado en una rejilla de validación. Los errores máximos y RMS se expresan como fracción de la ganancia objetivo. El ancho de banda y un cero de H dentro de ella pueden limitar la exactitud."
         ]
       ],
-      "procedure": "Cargá H(z), elegí la banda, L, D, K y λ. Calculá y compará los errores. Usá C en cascada, o el sistema conjunto cuando esté disponible.",
-      "reading": "El informe muestra los coeficientes de C, respuesta conjunta, errores y máximo módulo del compensador. Si la expansión polinómica pierde precisión, se conserva el compensador y se compara el producto de respuestas.",
-      "limits": "El ajuste es aproximado y los extremos se miden numéricamente. Un objetivo positivo en un cero exacto de la planta no se puede alcanzar por una cascada finita.",
-      "example": "H(z)=2, banda 0…π, L=3, D=1, K=1, λ=0. C≈0.5 z⁻¹, la cascada se aproxima a z⁻¹."
+      "procedure": "Elegí compensación e ingresá H(z). Definí la banda en rad/muestra. Fijá la longitud L, el retardo D, la ganancia K y λ. Calculá y compará la cascada con el objetivo.",
+      "reading": "El error RMS resume el desajuste en la banda. El máximo muestra el peor punto de la rejilla de verificación. Ambos se expresan respecto de K. Para aplicar la corrección al filtro original usá C.",
+      "limits": "Se requiere un sistema digital causal estable con coeficientes reales. Un cero en la banda impide recuperar una ganancia positiva exacta allí. Fuera de la banda el ajuste no ofrece garantías.",
+      "example": "Ingresá H(z)=2, banda de 0 a pi, L=3, D=1, K=1 y λ=0. C(z)≈0,5z⁻¹. La cascada reproduce la entrada con una muestra de retardo."
     },
     {
       "route": [
@@ -1063,14 +1063,14 @@
       ],
       "id": "reconstruir-magnitude",
       "title": "Módulo lineal a fase mínima",
-      "summary": "Reconstruí una respuesta compleja compatible con las hipótesis de fase mínima.",
+      "summary": "Estimá la fase de un sistema de fase mínima a partir de su módulo lineal.",
       "when": {
         "phase_mode": "reconstruct",
         "reconstruction_kind": "magnitude"
       },
       "fields": {
-        "phase_mode": "Fase mínima y pasa todo separa factores; Fase lineal construye un complemento; Compensar módulo y fase diseña un FIR aproximado; Reconstruir módulo y fase obtiene una pareja de respuesta temporal y frecuencial.",
-        "reconstruction_kind": "Módulo lineal o en dB reconstruye la fase mínima. Fase desenrollada reconstruye el módulo con referencia conocida.",
+        "phase_mode": "Estimá la fase de un sistema de fase mínima a partir de su módulo lineal.",
+        "reconstruction_kind": "Cargá amplitudes lineales reales y no negativas. Un valor de 1 significa ganancia unitaria.",
         "reconstruction_source_formula": "Cargá la función del dato conocido en w, rad/muestra.",
         "reconstruction_source_samples": "Cargá valores reales desde −π hasta π, incluyendo ambos extremos.",
         "reconstruction_source_file": "Cargá una respuesta de frecuencia uniforme en rad/muestra. Se comprueba el período.",
@@ -1081,14 +1081,14 @@
         "reconstruction_other": "Cargá el valor del dato fuera de los tramos explícitos.",
         "reconstruction_preview": "Revisá la expresión y límites.",
         "reconstruction_formula": "Módulo real, positivo. Para ceros, el piso opcional puede regularizar el dato.",
-        "reconstruction_samples": "Una lista de valores reales para el período completo.",
-        "reconstruction_count": "Cantidad de frecuencias de la rejilla cerrada. Al menos 3 y extremos consistentes; el motor usa el período sin duplicarlos.",
+        "reconstruction_samples": "Ingresá valores reales equiespaciados en frecuencia, incluidos los dos extremos del período. Para datos de 0 a π verificá la opción de simetría.",
+        "reconstruction_count": "Cantidad de puntos incluyendo los dos extremos. Usá al menos tres. Con 65 puntos en [−π, π] hay 64 intervalos y se procesa una sola copia del extremo.",
         "reconstruction_recent": "Seleccioná una respuesta de frecuencia compatible del proyecto.",
-        "reconstruction_real_half": "Para un registro unilateral de sistema real, completa el módulo par o la fase impar después de retirar el desplazamiento.",
-        "reconstruction_delay": "Entero en muestras. Un retardo agrega −ωd; si la fase conocida incluye el desplazamiento, se retira para reconstruir.",
+        "reconstruction_real_half": "Activá esta opción para datos de un sistema real entre 0 y π. Se completa el módulo por simetría par y la fase corregida por simetría impar.",
+        "reconstruction_delay": "Desplazamiento entero en muestras. Un valor positivo retrasa y uno negativo adelanta. Este valor agrega una fase de −ωd al modelo.",
         "system_view": "Elegí módulo, fase y retardo, módulo en dB, retardo de grupo o módulo lineal.",
-        "reconstruction_phase": "Constante de fase que se agrega al modelo mínimo; el dato de magnitud no la determina.",
-        "reconstruction_floor": "Límite de amplitud lineal no negativo. Si eleva datos cercanos a cero, el informe declara el cambio."
+        "reconstruction_phase": "Ángulo constante en radianes. Escribí 0 si no necesitás rotar el modelo. Con π se invierte el signo.",
+        "reconstruction_floor": "Mínimo en amplitud lineal. Escribí 0 para no modificar los datos. Para limitar a −60 dB escribí 0.001."
       },
       "field_labels": {
         "phase_mode": "Estudio",
@@ -1125,17 +1125,17 @@
         ],
         [
           "Modelo compatible",
-          "La relación entre el logaritmo del módulo y la fase mínima se evalúa mediante la representación cepstral / relación de Hilbert en un período. La magnitud por sí sola no determina factores pasa todo, desplazamientos o fase constante."
+          "Se toma el logaritmo del módulo y se analiza su serie de Fourier. Imponer que el cepstrum del modelo sea causal permite calcular la parte imaginaria del logaritmo complejo, que representa la fase."
         ],
         [
           "Escala y rejilla",
-          "Se construye un modelo base de fase mínima y se agregan el desplazamiento y la fase elegidos. La elección de piso cambia el dato si se aplica."
+          "La inversión de una rejilla finita devuelve un registro temporal periódico. No alcanza para deducir la duración exacta del impulso. Repetí con más puntos y compará las muestras antes de usar el registro en otro cálculo."
         ]
       ],
-      "procedure": "Elegí Reconstruir módulo y fase, el tipo de dato y la rejilla. Cargá el dato, el desplazamiento y las referencias necesarias. Calculá y compará la respuesta compleja y temporal.",
-      "reading": "Se guardan una respuesta de frecuencia muestreada y una secuencia de impulso obtenida numéricamente. No se garantiza una transferencia racional finita idéntica al modelo original.",
-      "limits": "Se necesita período completo uniforme y valores reales del dato. Los extremos deben coincidir según la convención. Para módulo cercano a cero, una regularización altera la respuesta; se informa el efecto.",
-      "example": "Módulo lineal 2. Con d=0 y fase constante 0, la respuesta reconstruida es H≈2, impulso 2δ[n]."
+      "procedure": "Elegí módulo lineal. Ingresá una función positiva de w o una lista sobre un período completo. Fijá el desplazamiento y la fase constante conocidos. Calculá y compará el módulo reconstruido con la entrada.",
+      "reading": "Un módulo plano de 2 con fase constante cero da un impulso de amplitud 2. Cambiá d a 3 y comprobá que el impulso aparece en n=3 sin modificar el módulo.",
+      "limits": "El módulo no determina un pasa todo desconocido. El logaritmo de cero no existe. Un piso positivo sustituye los valores inferiores y cambia la respuesta que se está modelando.",
+      "example": "Usá la fórmula 2 con 65 puntos, d=0, fase constante 0 y piso 0. H≈2 y h[n]≈2δ[n]."
     },
     {
       "route": [
@@ -1144,14 +1144,14 @@
       ],
       "id": "reconstruir-db",
       "title": "Módulo en dB a fase mínima",
-      "summary": "Reconstruí una respuesta compleja compatible con las hipótesis de fase mínima.",
+      "summary": "Estimá la fase mínima cuando el módulo está expresado en decibelios.",
       "when": {
         "phase_mode": "reconstruct",
         "reconstruction_kind": "db"
       },
       "fields": {
-        "phase_mode": "Fase mínima y pasa todo separa factores; Fase lineal construye un complemento; Compensar módulo y fase diseña un FIR aproximado; Reconstruir módulo y fase obtiene una pareja de respuesta temporal y frecuencial.",
-        "reconstruction_kind": "Módulo lineal o en dB reconstruye la fase mínima. Fase desenrollada reconstruye el módulo con referencia conocida.",
+        "phase_mode": "Estimá la fase mínima cuando el módulo está expresado en decibelios.",
+        "reconstruction_kind": "Cargá 20 log₁₀|H| en dB. Se admiten valores negativos para atenuación.",
         "reconstruction_source_formula": "Cargá la función del dato conocido en w, rad/muestra.",
         "reconstruction_source_samples": "Cargá valores reales desde −π hasta π, incluyendo ambos extremos.",
         "reconstruction_source_file": "Cargá una respuesta de frecuencia uniforme en rad/muestra. Se comprueba el período.",
@@ -1162,14 +1162,14 @@
         "reconstruction_other": "Cargá el valor del dato fuera de los tramos explícitos.",
         "reconstruction_preview": "Revisá la expresión y límites.",
         "reconstruction_formula": "Magnitud real en dB. El motor convierte a logaritmo del módulo lineal.",
-        "reconstruction_samples": "Una lista de valores reales para el período completo.",
-        "reconstruction_count": "Cantidad de frecuencias de la rejilla cerrada. Al menos 3 y extremos consistentes; el motor usa el período sin duplicarlos.",
+        "reconstruction_samples": "Ingresá valores reales equiespaciados en frecuencia, incluidos los dos extremos del período. Para datos de 0 a π verificá la opción de simetría.",
+        "reconstruction_count": "Cantidad de puntos incluyendo los dos extremos. Usá al menos tres. Con 65 puntos en [−π, π] hay 64 intervalos y se procesa una sola copia del extremo.",
         "reconstruction_recent": "Seleccioná una respuesta de frecuencia compatible del proyecto.",
-        "reconstruction_real_half": "Para un registro unilateral de sistema real, completa el módulo par o la fase impar después de retirar el desplazamiento.",
-        "reconstruction_delay": "Entero en muestras. Un retardo agrega −ωd; si la fase conocida incluye el desplazamiento, se retira para reconstruir.",
+        "reconstruction_real_half": "Activá esta opción para datos de un sistema real entre 0 y π. Se completa el módulo por simetría par y la fase corregida por simetría impar.",
+        "reconstruction_delay": "Desplazamiento entero en muestras. Un valor positivo retrasa y uno negativo adelanta. Este valor agrega una fase de −ωd al modelo.",
         "system_view": "Elegí módulo, fase y retardo, módulo en dB, retardo de grupo o módulo lineal.",
-        "reconstruction_phase": "Constante de fase que se agrega al modelo mínimo; el dato de magnitud no la determina.",
-        "reconstruction_floor": "Límite de amplitud lineal no negativo. Si eleva datos cercanos a cero, el informe declara el cambio."
+        "reconstruction_phase": "Ángulo constante en radianes. Escribí 0 si no necesitás rotar el modelo. Con π se invierte el signo.",
+        "reconstruction_floor": "Mínimo en amplitud lineal. Escribí 0 para no modificar los datos. Para limitar a −60 dB escribí 0.001."
       },
       "field_labels": {
         "phase_mode": "Estudio",
@@ -1206,17 +1206,17 @@
         ],
         [
           "Modelo compatible",
-          "La relación entre el logaritmo del módulo y la fase mínima se evalúa mediante la representación cepstral / relación de Hilbert en un período. La magnitud por sí sola no determina factores pasa todo, desplazamientos o fase constante."
+          "Para un dato B en dB, ln|H|=B ln(10)/20. El motor aplica esta relación antes de construir un modelo causal del logaritmo de la respuesta."
         ],
         [
           "Escala y rejilla",
-          "Se construye un modelo base de fase mínima y se agregan el desplazamiento y la fase elegidos. La elección de piso cambia el dato si se aplica."
+          "La inversión de una rejilla finita devuelve un registro temporal periódico. No alcanza para deducir la duración exacta del impulso. Repetí con más puntos y compará las muestras antes de usar el registro en otro cálculo."
         ]
       ],
-      "procedure": "Elegí Reconstruir módulo y fase, el tipo de dato y la rejilla. Cargá el dato, el desplazamiento y las referencias necesarias. Calculá y compará la respuesta compleja y temporal.",
-      "reading": "Se guardan una respuesta de frecuencia muestreada y una secuencia de impulso obtenida numéricamente. No se garantiza una transferencia racional finita idéntica al modelo original.",
-      "limits": "Se necesita período completo uniforme y valores reales del dato. Los extremos deben coincidir según la convención. Para módulo cercano a cero, una regularización altera la respuesta; se informa el efecto.",
-      "example": "Módulo 20log10(2) dB. Con d=0 y fase constante 0, la respuesta reconstruida es H≈2, impulso 2δ[n]."
+      "procedure": "Elegí módulo en dB e ingresá los valores en esa escala. Indicá el desplazamiento y la fase constante. Si necesitás un piso, expresalo en amplitud lineal.",
+      "reading": "Una respuesta plana de 6,0206 dB equivale aproximadamente a una amplitud de 2. Una entrada de 0 dB representa ganancia unitaria.",
+      "limits": "La conversión supone dB de amplitud. Ingresá valores finitos. El piso se aplica después de interpretar la escala y no recupera datos perdidos por saturación.",
+      "example": "Ingresá 20*log(2)/log(10) con 65 puntos, d=0, fase constante 0 y piso 0. El resultado lineal es H≈2 y h[n]≈2δ[n]."
     },
     {
       "route": [
@@ -1225,14 +1225,14 @@
       ],
       "id": "reconstruir-phase",
       "title": "Fase conocida a módulo",
-      "summary": "Reconstruí una respuesta compleja compatible con las hipótesis de fase mínima.",
+      "summary": "Estimá el módulo de un modelo de fase mínima cuando conocés la fase y una referencia de ganancia.",
       "when": {
         "phase_mode": "reconstruct",
         "reconstruction_kind": "phase"
       },
       "fields": {
-        "phase_mode": "Fase mínima y pasa todo separa factores; Fase lineal construye un complemento; Compensar módulo y fase diseña un FIR aproximado; Reconstruir módulo y fase obtiene una pareja de respuesta temporal y frecuencial.",
-        "reconstruction_kind": "Módulo lineal o en dB reconstruye la fase mínima. Fase desenrollada reconstruye el módulo con referencia conocida.",
+        "phase_mode": "Estimá el módulo de un modelo de fase mínima cuando conocés la fase y una referencia de ganancia.",
+        "reconstruction_kind": "Cargá la fase desenrollada en radianes. Para un retardo puro de tres muestras escribí -3*w.",
         "reconstruction_source_formula": "Cargá la función del dato conocido en w, rad/muestra.",
         "reconstruction_source_samples": "Cargá valores reales desde −π hasta π, incluyendo ambos extremos.",
         "reconstruction_source_file": "Cargá una respuesta de frecuencia uniforme en rad/muestra. Se comprueba el período.",
@@ -1243,13 +1243,13 @@
         "reconstruction_other": "Cargá el valor del dato fuera de los tramos explícitos.",
         "reconstruction_preview": "Revisá la expresión y límites.",
         "reconstruction_formula": "Fase continua y desenrollada en radianes. Quitá saltos de 2π que no correspondan al modelo.",
-        "reconstruction_samples": "Una lista de valores reales para el período completo.",
-        "reconstruction_count": "Cantidad de frecuencias de la rejilla cerrada. Al menos 3 y extremos consistentes; el motor usa el período sin duplicarlos.",
+        "reconstruction_samples": "Ingresá valores reales equiespaciados en frecuencia, incluidos los dos extremos del período. Para datos de 0 a π verificá la opción de simetría.",
+        "reconstruction_count": "Cantidad de puntos incluyendo los dos extremos. Usá al menos tres. Con 65 puntos en [−π, π] hay 64 intervalos y se procesa una sola copia del extremo.",
         "reconstruction_recent": "Seleccioná una respuesta de frecuencia compatible del proyecto.",
-        "reconstruction_real_half": "Para un registro unilateral de sistema real, completa el módulo par o la fase impar después de retirar el desplazamiento.",
-        "reconstruction_delay": "Entero en muestras. Un retardo agrega −ωd; si la fase conocida incluye el desplazamiento, se retira para reconstruir.",
+        "reconstruction_real_half": "Activá esta opción para datos de un sistema real entre 0 y π. Se completa el módulo por simetría par y la fase corregida por simetría impar.",
+        "reconstruction_delay": "Desplazamiento entero en muestras. Un valor positivo retrasa y uno negativo adelanta. El motor retira la pendiente conocida antes de estimar el módulo.",
         "system_view": "Elegí módulo, fase y retardo, módulo en dB, retardo de grupo o módulo lineal.",
-        "reconstruction_gain": "Referencia positiva del módulo que fija la escala multiplicativa ausente en el dato de fase."
+        "reconstruction_gain": "Módulo lineal conocido en ω=0, estrictamente positivo. Para 0 dB escribí 1."
       },
       "field_labels": {
         "phase_mode": "Estudio",
@@ -1285,17 +1285,17 @@
         ],
         [
           "Modelo compatible",
-          "La relación entre el logaritmo del módulo y la fase mínima se evalúa mediante la representación cepstral / relación de Hilbert en un período. La magnitud por sí sola no determina factores pasa todo, desplazamientos o fase constante."
+          "Primero se retira la pendiente correspondiente al retardo conocido. La condición de cepstrum causal permite reconstruir la variación del logaritmo del módulo. El módulo en continua fija la escala restante."
         ],
         [
           "Escala y rejilla",
-          "Al conocer fase desenrollada se requiere una amplitud de referencia positiva para fijar la constante del logaritmo. El desplazamiento debe retirarse antes de reconstruir."
+          "La inversión de una rejilla finita devuelve un registro temporal periódico. No alcanza para deducir la duración exacta del impulso. Repetí con más puntos y compará las muestras antes de usar el registro en otro cálculo."
         ]
       ],
-      "procedure": "Elegí Reconstruir módulo y fase, el tipo de dato y la rejilla. Cargá el dato, el desplazamiento y las referencias necesarias. Calculá y compará la respuesta compleja y temporal.",
-      "reading": "Se guardan una respuesta de frecuencia muestreada y una secuencia de impulso obtenida numéricamente. No se garantiza una transferencia racional finita idéntica al modelo original.",
-      "limits": "Se necesita período completo uniforme y valores reales del dato. Los extremos deben coincidir según la convención. Para módulo cercano a cero, una regularización altera la respuesta; se informa el efecto.",
-      "example": "Fase 0, módulo conocido en ω=0 igual a 2. Con d=0 y fase constante 0, la respuesta reconstruida es H≈2, impulso 2δ[n]."
+      "procedure": "Elegí fase en radianes. Ingresá la fase desenrollada, incluido el retardo conocido. Indicá ese retardo en d y cargá el módulo lineal en ω=0.",
+      "reading": "Probá dos ganancias de referencia con la misma fase. Al duplicar la referencia se duplica la amplitud del impulso y se conserva la fase.",
+      "limits": "La fase corregida debe cerrar un período. Si quedan saltos de π o más entre muestras, revisá el desenrollado y la resolución. La estimación depende de la hipótesis de fase mínima.",
+      "example": "Ingresá la fórmula 0 con 65 puntos, d=0 y módulo en continua 2. H≈2 y h[n]≈2δ[n]."
     },
     {
       "route": [
