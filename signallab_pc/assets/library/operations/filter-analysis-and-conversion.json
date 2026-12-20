@@ -30,19 +30,19 @@
       ],
       "id": "ganancia-s",
       "title": "Normalizar ganancia analógica",
-      "summary": "Escalá el numerador para fijar el módulo en una frecuencia de referencia.",
+      "summary": "Ajustá la ganancia de H(s) para alcanzar un módulo determinado en una frecuencia analógica.",
       "when": {
         "domain": 0
       },
       "fields": {
         "system_coefficients": "Carga numerador y denominador en el orden del dominio. Conservá los ceros intermedios.",
         "system_formula": "Permite definir una función racional en s o z. Se obtiene su representación en coeficientes.",
-        "system_formula_input": "Expresión racional con la variable del dominio seleccionado. Los parámetros deben tener valores constantes evaluables.",
-        "b": "Lista de constantes separadas por comas. En continuo, grados descendentes de s; en discreto, potencias ascendentes de z⁻¹ desde la constante.",
-        "a": "Lista de constantes en el mismo orden que b. No uses un denominador nulo. Admite fracciones, pi, notación científica y complejos.",
-        "domain": "Continuo H(s) usa rad/s y polinomios de s. Discreto H(z) usa rad/muestra y coeficientes de z⁻¹.",
+        "system_formula_input": "Escribí una función racional en s, por ejemplo 1/(s+1).",
+        "b": "Numerador en potencias descendentes de s. Para s²+1 ingresá 1,0,1.",
+        "a": "Denominador en el mismo orden. Para s+1 ingresá 1,1.",
+        "domain": "Seleccioná H(s) para un sistema continuo.",
         "omega": "Frecuencia de referencia en rad/s. 0 corresponde a continua.",
-        "target": "Amplitud lineal positiva y finita. Para un objetivo en dB convertí mediante 10^(dB/20)."
+        "target": "Módulo positivo en escala lineal. Para un objetivo de −6 dB escribí 10^(-6/20)."
       },
       "field_labels": {
         "system_coefficients": "Coeficientes",
@@ -67,17 +67,17 @@
         ],
         [
           "Calcular el factor",
-          "La operación evalúa la transferencia en el punto de referencia, calcula su módulo actual y obtiene el cociente positivo entre el objetivo y ese módulo. Todos los coeficientes del numerador se multiplican por el mismo factor."
+          "La respuesta se evalúa en s=jΩ. Al dividir la amplitud objetivo por el módulo medido se obtiene un factor real positivo. Multiplicar la transferencia por ese factor cambia la amplitud a todas las frecuencias."
         ],
         [
           "Qué se conserva",
-          "La normalización de ganancia preserva la fase, el denominador, las raíces y la ROC de la transferencia. El módulo completo queda multiplicado por el factor."
+          "El factor positivo conserva la fase donde está definida y la región de convergencia. Si hay factores comunes exactos, se simplifican antes de escalar. Por eso pueden cambiar los coeficientes que ves sin cambiar la dinámica de la transferencia reducida."
         ]
       ],
-      "procedure": "Cargá H y elegí la frecuencia de referencia y el módulo positivo. Calculá y verificá el punto en la respuesta.",
-      "reading": "El informe muestra el módulo previo, objetivo y multiplicador. La transferencia resultante se puede reutilizar.",
-      "limits": "La referencia debe ser finita y de módulo distinto de cero. Un cero en esa frecuencia no puede llevarse a una magnitud positiva multiplicando por una constante finita.",
-      "example": "H(s)=1/(s+1), objetivo 2 en Ω=0. |H(0)|=1 y G(s)=2/(s+1)."
+      "procedure": "Elegí el dominio continuo e ingresá H(s). Si conocés la frecuencia en Hz, multiplicala por 2π antes de cargarla. Escribí el objetivo lineal y calculá.",
+      "reading": "Revisá el módulo previo y el factor aplicado. Para el ejemplo, al evaluar G(jΩ) en Ω=1 rad/s el módulo resulta √2 y la fase sigue siendo −π/4.",
+      "limits": "Un cero en la referencia impide alcanzar una amplitud positiva por escalado. Si hay un polo sin cancelar en ese punto, elegí otra frecuencia.",
+      "example": "Ingresá 1/(s+1), Ω=0 rad/s y objetivo 2. El módulo previo es 1. Se aplica un factor 2 y se obtiene G(s)=2/(s+1)."
     },
     {
       "route": [
@@ -86,19 +86,19 @@
       ],
       "id": "ganancia-z",
       "title": "Normalizar ganancia digital",
-      "summary": "Escalá el numerador para fijar el módulo en una frecuencia de referencia.",
+      "summary": "Ajustá el módulo de H(z) en un punto de la circunferencia unitaria.",
       "when": {
         "domain": 1
       },
       "fields": {
         "system_coefficients": "Carga numerador y denominador en el orden del dominio. Conservá los ceros intermedios.",
         "system_formula": "Permite definir una función racional en s o z. Se obtiene su representación en coeficientes.",
-        "system_formula_input": "Expresión racional con la variable del dominio seleccionado. Los parámetros deben tener valores constantes evaluables.",
-        "b": "Lista de constantes separadas por comas. En continuo, grados descendentes de s; en discreto, potencias ascendentes de z⁻¹ desde la constante.",
-        "a": "Lista de constantes en el mismo orden que b. No uses un denominador nulo. Admite fracciones, pi, notación científica y complejos.",
-        "domain": "Continuo H(s) usa rad/s y polinomios de s. Discreto H(z) usa rad/muestra y coeficientes de z⁻¹.",
+        "system_formula_input": "Escribí una función racional en z, por ejemplo 1/(1-0.5*z^(-1)).",
+        "b": "Numerador en potencias crecientes de z⁻¹. Para 1+z⁻² ingresá 1,0,1.",
+        "a": "Denominador desde el término constante. Para 1−0,5z⁻¹ ingresá 1,-0.5.",
+        "domain": "Seleccioná H(z) para un sistema discreto.",
         "omega": "Frecuencia de referencia en rad/muestra. 0 corresponde a continua.",
-        "target": "Amplitud lineal positiva y finita. Para un objetivo en dB convertí mediante 10^(dB/20)."
+        "target": "Módulo positivo en escala lineal. Para un objetivo de −6 dB escribí 10^(-6/20)."
       },
       "field_labels": {
         "system_coefficients": "Coeficientes",
@@ -123,17 +123,17 @@
         ],
         [
           "Calcular el factor",
-          "La operación evalúa la transferencia en el punto de referencia, calcula su módulo actual y obtiene el cociente positivo entre el objetivo y ese módulo. Todos los coeficientes del numerador se multiplican por el mismo factor."
+          "La respuesta se evalúa en z=exp(jω). Para ω=0 se usa z=1 y para ω=π se usa z=−1. El objetivo dividido por el módulo en ese punto da el factor de ganancia."
         ],
         [
           "Qué se conserva",
-          "La normalización de ganancia preserva la fase, el denominador, las raíces y la ROC de la transferencia. El módulo completo queda multiplicado por el factor."
+          "El factor positivo conserva la fase donde está definida y la región de convergencia. Si hay factores comunes exactos, se simplifican antes de escalar. Por eso pueden cambiar los coeficientes que ves sin cambiar la dinámica de la transferencia reducida."
         ]
       ],
-      "procedure": "Cargá H y elegí la frecuencia de referencia y el módulo positivo. Calculá y verificá el punto en la respuesta.",
-      "reading": "El informe muestra el módulo previo, objetivo y multiplicador. La transferencia resultante se puede reutilizar.",
-      "limits": "La referencia debe ser finita y de módulo distinto de cero. Un cero en esa frecuencia no puede llevarse a una magnitud positiva multiplicando por una constante finita.",
-      "example": "H(z)=1/(1-0.5*z^(-1)), objetivo 1 en ω=0. |H(0)|=2 y G(z)=0.5/(1-0.5*z^(-1))."
+      "procedure": "Elegí el dominio discreto e ingresá H(z). Cargá ω en rad/muestra y la amplitud lineal deseada. Calculá y evaluá G en la misma frecuencia.",
+      "reading": "El ejemplo reduce a la mitad la ganancia en todas las frecuencias. En Nyquist el módulo pasa de 2/3 a 1/3. El polo permanece en 0,5.",
+      "limits": "El módulo debe ser finito y distinto de cero en la referencia. Cerca de un cero puede hacer falta una ganancia muy alta. Comprobá el resto de la banda antes de usar el resultado.",
+      "example": "Ingresá 1/(1-0.5*z^(-1)), ω=0 rad/muestra y objetivo 1. H(1)=2. Se aplica un factor de 0,5 y se obtiene G(z)=0,5/(1−0,5z⁻¹)."
     },
     {
       "route": [
@@ -440,11 +440,11 @@
       ],
       "id": "tasas-pasabanda",
       "title": "Tasas de muestreo pasabanda",
-      "summary": "Encontrá intervalos de tasas que permiten muestrear una banda real sin plegados superpuestos.",
+      "summary": "Determiná qué tasas de muestreo permiten separar las réplicas de una banda real alejada de continua.",
       "fields": {
-        "low": "Extremo positivo de frecuencia de la banda, mayor que cero.",
-        "high": "Extremo positivo superior, mayor que ΩL.",
-        "candidate": "Frecuencia angular de muestreo positiva que querés comprobar. Ωs=2πFs. Vacío lista sólo las tasas posibles."
+        "low": "Borde inferior positivo ΩL en rad/s. Si el dato está en Hz, multiplicalo por 2π.",
+        "high": "Borde superior ΩH en rad/s, mayor que ΩL. El ancho de banda se obtiene restando los bordes.",
+        "candidate": "Tasa angular Ωs en rad/s. Para probar 8000 muestras/s escribí 2*pi*8000. Dejá el campo vacío para ver la lista completa."
       },
       "field_labels": {
         "low": "Borde inferior ΩL (rad/s)",
@@ -464,17 +464,17 @@
         ],
         [
           "Regiones admisibles",
-          "Considerá m entero desde 1 hasta floor(ΩH/(ΩH−ΩL)). Cada intervalo es [2ΩH/m,2ΩL/(m−1)]; m=1 no tiene cota superior. La banda real incluye un reflejo de frecuencia negativa. Los extremos de intervalos son contacto teórico."
+          "La banda positiva debe caber en una sola zona de Nyquist, entre (m−1)Ωs/2 y mΩs/2. Al despejar Ωs se obtienen los intervalos de la tabla. Para m=1 el límite superior es infinito. La última zona posible se obtiene tomando la parte entera de ΩH/(ΩH−ΩL)."
         ],
         [
           "Elegir tasa con margen",
           "Una tasa mayor que 2B con B=ΩH−ΩL no es suficiente por sí sola. Debe pertenecer a un intervalo permitido. Los m pares invierten la orientación del espectro plegado en la banda positiva y los m impares la conservan."
         ]
       ],
-      "procedure": "Ingresá los bordes de la banda positiva y opcionalmente una tasa candidata. Calculá y leé los intervalos y la zona.",
-      "reading": "El informe muestra las tasas en rad/s, la equivalencia en muestras/s y T. Si la candidata cae estrictamente en un intervalo admisible, la podés cargar en Muestrear una expresión.",
-      "limits": "Se presupone soporte espectral estrictamente limitado, señal real y muestreo uniforme. Los extremos no garantizan margen ni reconstrucción de impulsos en los bordes. Un ADC también debe admitir la banda analógica original.",
-      "example": "ΩL=60 y ΩH=80 rad/s. m=3 admite [160/3,60]; Ωs=56 rad/s tiene margen. Ωs=50 es inválida y Ωs=40 toca un intervalo degenerado."
+      "procedure": "Cargá los bordes de la banda positiva en rad/s. Dejá vacía la candidata para listar todos los intervalos o ingresá Ωs para comprobar una tasa. Si tiene margen, podés llevarla a Muestreo en muestras por segundo.",
+      "reading": "En este ejemplo la banda se pliega al intervalo de 4 a 24 rad/s sin invertir su orientación. Probá también 50 rad/s para ver solapamiento y 40 rad/s para ver un contacto sin margen.",
+      "limits": "El cálculo supone una señal real limitada a una banda positiva y su reflejo negativo. Cada extremo es un contacto teórico. Reservá margen para la transición del filtro y la incertidumbre del reloj.",
+      "example": "Usá ΩL=60, ΩH=80 y Ωs=56 rad/s. La zona m=3 admite tasas entre 160/3 y 60 rad/s. La tasa elegida tiene margen."
     },
     {
       "route": [
@@ -1304,33 +1304,33 @@
       ],
       "id": "desde-impulso-estandar",
       "title": "FIR desde h[n] · ventana simétrica",
-      "summary": "Diseñá un FIR finito con longitud y origen de ventana elegidos.",
+      "summary": "Obtené un FIR aplicando una ventana simétrica a una respuesta al impulso conocida.",
       "when": {
         "definition": "impulse"
       },
       "fields": {
-        "definition": "Respuesta al impulso h[n] aplica la ventana directamente a una secuencia. Respuesta en frecuencia H(ω) obtiene primero h[n] por inversión.",
-        "impulse_source_formula": "h[n] como fórmula de n; elegí la rejilla de su evaluación.",
+        "definition": "Obtené un FIR aplicando una ventana simétrica a una respuesta al impulso conocida.",
+        "impulse_source_formula": "Elegí esta opción si conocés h[n] en forma algebraica. La ventana determina qué muestras se calculan.",
         "impulse_source_samples": "Lista de valores de la secuencia en orden de índice.",
         "impulse_source_file": "Importá un registro compatible con el dominio y el eje requeridos.",
         "impulse_source_results": "Elegí una definición o registro compatible del proyecto.",
         "impulse_formula_mode": "Ingresá una expresión en la variable del dominio.",
         "impulse_pieces_mode": "Ingresá valores y condiciones sobre la variable del dominio.",
-        "impulse_pieces": "Primera condición verdadera determina el valor; revisá bordes y soporte.",
+        "impulse_pieces": "Definí cada tramo con una condición sobre n. La primera condición verdadera fija el valor de h[n].",
         "impulse_other": "Indicá un valor de extensión, por ejemplo 0 para soporte finito.",
         "impulse_preview": "Verificá la expresión y sus tramos.",
-        "impulse_formula": "Expresión en el índice entero n.",
+        "impulse_formula": "Escribí una expresión de n. Se evalúa sobre los índices de la ventana elegida.",
         "impulse_samples": "Una lista de números reales o complejos, separados por coma.",
         "impulse_origin": "Primer índice entero de la secuencia.",
         "impulse_count": "Cantidad de índices a evaluar si ingresaste fórmula.",
         "impulse_recent": "Seleccioná una señal compatible y conservá sus coordenadas.",
-        "window_type": "Rectangular tiene peso uno. Hann, Hamming, Bartlett y Blackman ponderan simétricamente; Kaiser permite ajustar β. Señal de ventana propia usa el registro proporcionado.",
-        "retard": "Si el primer índice del producto es negativo, agrega D=−n₀ muestras. Desactivado conserva el origen incluso si es no causal.",
-        "frequency_start": "Frecuencia angular inicial del gráfico del FIR en rad/muestra.",
-        "frequency_stop": "Frecuencia angular final del gráfico, mayor que la inicial.",
-        "frequency_count": "Cantidad de frecuencias de evaluación de la respuesta, independiente del L de la ventana.",
+        "window_type": "Rectangular conserva los valores del intervalo. Las demás formas atenúan los extremos para controlar los lóbulos secundarios.",
+        "retard": "Activá esta opción para sumar D=max(0,−n₀) muestras de retardo al producto. Con n₀=−3 se agregan tres muestras.",
+        "frequency_start": "Frecuencia inicial para evaluar el FIR ya diseñado, en rad/muestra.",
+        "frequency_stop": "Frecuencia final del gráfico del FIR en rad/muestra. Debe superar a la inicial.",
+        "frequency_count": "Cantidad de puntos para graficar el FIR resultante. Cambiarla no modifica los coeficientes ni la rejilla de entrada.",
         "frequency_magnitude": "Selecciona la escala vertical del módulo mostrado. dB=20 log10(|H|).",
-        "length": "Cantidad entera positiva de coeficientes de la ventana. Orden nominal M=L−1. La longitud es independiente de la longitud de h[n].",
+        "length": "Número entero positivo L de pesos. Una ventana de 51 muestras desde n=0 abarca hasta n=50. El orden efectivo del FIR depende también de la posición y de los coeficientes no nulos.",
         "beta": "Número real no negativo para el perfil Kaiser. Por defecto 8.6.",
         "position": "Centrada sitúa el intervalo alrededor de 0 si h proviene de fórmula o frecuencia, o alrededor del centro del registro cargado. Desde un índice elegido permite fijar n_w.",
         "start": "Índice entero de la primera muestra de la ventana. Puede ser negativo."
@@ -1375,17 +1375,17 @@
         ],
         [
           "Longitud y posición",
-          "L fija la cantidad de pesos y n_w el comienzo. Una fórmula de h se evalúa en ese intervalo; un registro de h se extiende con ceros fuera de sus muestras."
+          "La longitud L cuenta los pesos de la ventana. Si empieza en n₀, termina en n₀+L−1. Una fórmula de h[n] se evalúa en ese intervalo. Para un registro finito, las muestras ausentes de h[n] se consideran cero."
         ],
         [
           "Obtener el impulso y el FIR",
-          "La entrada h[n] y los pesos se alinean por sus índices. Si se agrega un retardo cuando n₀<0, se desplaza todo el producto al origen cero sin modificar sus valores."
+          "Si la ventana empieza en un índice negativo, la opción de retardo desplaza su inicio a cero. El retardo agregado modifica la fase y conserva el módulo del producto. Una ventana que empieza en un índice positivo conserva ese retardo inicial."
         ]
       ],
-      "procedure": "Elegí la definición, cargá h o H, definí la ventana y su posición o su registro, y elegí si querés hacer causal el FIR. Calculá y consultá las vistas de h[n], ventana y producto.",
-      "reading": "El informe muestra la L de la ventana, el orden nominal M=L−1, los índices de partida y el retardo agregado. La respuesta en frecuencia depende de los coeficientes y de su origen. Podés reutilizar H en simulaciones y Flujos.",
-      "limits": "La ventana fija el soporte del producto. Si h no está definida en todo el intervalo, verificá su extensión. Si desactivás el retardo, la salida puede ser no causal.",
-      "example": "h[n]=1, L=3 Rectangular centrada, con retardo: FIR [1,1,1]."
+      "procedure": "Ingresá h[n] como fórmula de n o cargá una secuencia con su índice inicial. Elegí la forma de la ventana, la longitud y la posición. Revisá el producto antes de decidir si necesitás el retardo causal.",
+      "reading": "En continua los tres coeficientes se suman y la ganancia es 3. El enventanado no normaliza la salida. Para obtener ganancia unitaria usá Normalizar ganancia.",
+      "limits": "Comprobá que el intervalo de la ventana alcance las muestras que te interesan. Si los registros no se superponen, el producto será nulo. Sin retardo, una muestra no nula en un índice negativo requiere un avance.",
+      "example": "Usá la fórmula 1, ventana rectangular centrada de L=3 y activá el retardo. Los coeficientes son [1, 1, 1] desde n=0."
     },
     {
       "route": [
@@ -1394,32 +1394,32 @@
       ],
       "id": "desde-impulso-propia",
       "title": "FIR desde h[n] · ventana propia",
-      "summary": "Diseñá un FIR finito con longitud y origen de ventana elegidos.",
+      "summary": "Diseñá un FIR multiplicando h[n] por una secuencia de pesos propia.",
       "when": {
         "definition": "impulse",
         "window_type": "custom"
       },
       "fields": {
-        "definition": "Respuesta al impulso h[n] aplica la ventana directamente a una secuencia. Respuesta en frecuencia H(ω) obtiene primero h[n] por inversión.",
-        "impulse_source_formula": "h[n] como fórmula de n; elegí la rejilla de su evaluación.",
+        "definition": "Diseñá un FIR multiplicando h[n] por una secuencia de pesos propia.",
+        "impulse_source_formula": "Elegí esta opción si conocés h[n] en forma algebraica. La ventana determina qué muestras se calculan.",
         "impulse_source_samples": "Lista de valores de la secuencia en orden de índice.",
         "impulse_source_file": "Importá un registro compatible con el dominio y el eje requeridos.",
         "impulse_source_results": "Elegí una definición o registro compatible del proyecto.",
         "impulse_formula_mode": "Ingresá una expresión en la variable del dominio.",
         "impulse_pieces_mode": "Ingresá valores y condiciones sobre la variable del dominio.",
-        "impulse_pieces": "Primera condición verdadera determina el valor; revisá bordes y soporte.",
+        "impulse_pieces": "Definí cada tramo con una condición sobre n. La primera condición verdadera fija el valor de h[n].",
         "impulse_other": "Indicá un valor de extensión, por ejemplo 0 para soporte finito.",
         "impulse_preview": "Verificá la expresión y sus tramos.",
-        "impulse_formula": "Expresión en el índice entero n.",
+        "impulse_formula": "Escribí una expresión de n. Se evalúa sobre los índices de la ventana elegida.",
         "impulse_samples": "Una lista de números reales o complejos, separados por coma.",
         "impulse_origin": "Primer índice entero de la secuencia.",
         "impulse_count": "Cantidad de índices a evaluar si ingresaste fórmula.",
         "impulse_recent": "Seleccioná una señal compatible y conservá sus coordenadas.",
-        "window_type": "Rectangular tiene peso uno. Hann, Hamming, Bartlett y Blackman ponderan simétricamente; Kaiser permite ajustar β. Señal de ventana propia usa el registro proporcionado.",
-        "retard": "Si el primer índice del producto es negativo, agrega D=−n₀ muestras. Desactivado conserva el origen incluso si es no causal.",
-        "frequency_start": "Frecuencia angular inicial del gráfico del FIR en rad/muestra.",
-        "frequency_stop": "Frecuencia angular final del gráfico, mayor que la inicial.",
-        "frequency_count": "Cantidad de frecuencias de evaluación de la respuesta, independiente del L de la ventana.",
+        "window_type": "La ventana propia determina tanto los pesos como los índices donde se aplican.",
+        "retard": "Activá esta opción para sumar D=max(0,−n₀) muestras de retardo al producto. Con n₀=−3 se agregan tres muestras.",
+        "frequency_start": "Frecuencia inicial para evaluar el FIR ya diseñado, en rad/muestra.",
+        "frequency_stop": "Frecuencia final del gráfico del FIR en rad/muestra. Debe superar a la inicial.",
+        "frequency_count": "Cantidad de puntos para graficar el FIR resultante. Cambiarla no modifica los coeficientes ni la rejilla de entrada.",
         "frequency_magnitude": "Selecciona la escala vertical del módulo mostrado. dB=20 log10(|H|).",
         "window_source_formula": "w[n] como fórmula de n; elegí la rejilla de su evaluación.",
         "window_source_samples": "Lista de valores de la secuencia en orden de índice.",
@@ -1432,8 +1432,8 @@
         "window_preview": "Verificá la expresión y sus tramos.",
         "window_formula": "Expresión en el índice entero n.",
         "window_samples": "Una lista de números reales o complejos, separados por coma.",
-        "window_origin": "Primer índice entero de la secuencia.",
-        "window_count": "Cantidad de índices a evaluar si ingresaste fórmula.",
+        "window_origin": "Índice del primer peso. Para centrar tres pesos alrededor de cero empezá en −1.",
+        "window_count": "Cantidad de pesos consecutivos que se generan al evaluar la fórmula de la ventana.",
         "window_recent": "Seleccioná una señal compatible y conservá sus coordenadas."
       },
       "field_labels": {
@@ -1486,17 +1486,17 @@
         ],
         [
           "Longitud y posición",
-          "La ventana cargada fija su propio soporte y sus pesos. El producto se calcula en ese eje. Una h de fórmula se evalúa directamente sobre el intervalo de la ventana."
+          "El primer índice y la cantidad de muestras de la ventana fijan el intervalo del producto. Una fórmula de h[n] se evalúa en ese intervalo. Para un registro finito, las muestras ausentes de h[n] se consideran cero."
         ],
         [
           "Obtener el impulso y el FIR",
-          "La entrada h[n] y los pesos se alinean por sus índices. Si se agrega un retardo cuando n₀<0, se desplaza todo el producto al origen cero sin modificar sus valores."
+          "Si la ventana empieza en un índice negativo, la opción de retardo desplaza su inicio a cero. El retardo agregado modifica la fase y conserva el módulo del producto. Una ventana que empieza en un índice positivo conserva ese retardo inicial."
         ]
       ],
-      "procedure": "Elegí la definición, cargá h o H, definí la ventana y su posición o su registro, y elegí si querés hacer causal el FIR. Calculá y consultá las vistas de h[n], ventana y producto.",
-      "reading": "El informe muestra la L de la ventana, el orden nominal M=L−1, los índices de partida y el retardo agregado. La respuesta en frecuencia depende de los coeficientes y de su origen. Podés reutilizar H en simulaciones y Flujos.",
-      "limits": "La ventana fija el soporte del producto. Si h no está definida en todo el intervalo, verificá su extensión. Si desactivás el retardo, la salida puede ser no causal.",
-      "example": "h[n]=1, w=[0.5,1,0.5] desde n=−1: con retardo, FIR [0.5,1,0.5]."
+      "procedure": "Ingresá h[n] como fórmula de n o cargá una secuencia con su índice inicial. Elegí ventana propia e indicá los pesos y su primer índice. Revisá el producto antes de decidir si necesitás el retardo causal.",
+      "reading": "Los pesos multiplican a h[n] en cada índice. Antes del retardo la muestra central está en n=0. Después queda en n=1 y el módulo en continua vale 2.",
+      "limits": "Comprobá que el intervalo de la ventana alcance las muestras que te interesan. Si los registros no se superponen, el producto será nulo. Sin retardo, una muestra no nula en un índice negativo requiere un avance.",
+      "example": "Usá la fórmula 1 y cargá la ventana 0.5,1,0.5 desde n=−1. Activá el retardo. Los coeficientes son [0.5, 1, 0.5] en orden temporal."
     },
     {
       "route": [
@@ -1505,34 +1505,34 @@
       ],
       "id": "desde-frecuencia-estandar",
       "title": "FIR desde H(ω) · ventana simétrica",
-      "summary": "Diseñá un FIR finito con longitud y origen de ventana elegidos.",
+      "summary": "Aproximá una respuesta digital H(ω) con un FIR de longitud elegida.",
       "when": {
         "definition": "frequency"
       },
       "fields": {
-        "definition": "Respuesta al impulso h[n] aplica la ventana directamente a una secuencia. Respuesta en frecuencia H(ω) obtiene primero h[n] por inversión.",
+        "definition": "Aproximá una respuesta digital H(ω) con un FIR de longitud elegida.",
         "spectrum_source_formula": "Definí H(w) en rad/muestra en un período.",
         "spectrum_source_samples": "Lista ordenada de valores de respuesta compleja.",
         "spectrum_source_file": "Importá un registro compatible con el dominio y el eje requeridos.",
         "spectrum_source_results": "Elegí una definición o registro compatible del proyecto.",
         "spectrum_formula_mode": "Ingresá una expresión en la variable del dominio.",
         "spectrum_pieces_mode": "Ingresá valores y condiciones sobre la variable del dominio.",
-        "spectrum_pieces": "Primera condición verdadera determina el valor; revisá bordes y soporte.",
+        "spectrum_pieces": "Escribí cada banda como una condición sobre w. La primera condición verdadera fija el valor de H en ese punto.",
         "spectrum_other": "Indicá un valor de extensión, por ejemplo 0 para soporte finito.",
         "spectrum_preview": "Verificá la expresión y sus tramos.",
-        "spectrum_formula": "Expresión compleja en w, en rad/muestra, con período 2π.",
+        "spectrum_formula": "Respuesta compleja en función de w, en rad/muestra. Para un pasabajos ideal usá where(abs(w)<=pi/4,1,0).",
         "spectrum_samples": "Una lista de números reales o complejos, separados por coma.",
         "spectrum_origin": "Frecuencia inicial de la rejilla; normalmente −π.",
-        "spectrum_count": "Número de frecuencias evaluadas. Para un período cerrado incluye ambos extremos.",
+        "spectrum_count": "Número de frecuencias de entrada. Desde −π con paso π/32 usá 64 puntos sin repetir el extremo o 65 si incluís π.",
         "spectrum_recent": "Seleccioná una señal compatible y conservá sus coordenadas.",
         "spectrum_step": "Separación uniforme de frecuencia en rad/muestra. La rejilla debe cubrir un período de 2π.",
-        "window_type": "Rectangular tiene peso uno. Hann, Hamming, Bartlett y Blackman ponderan simétricamente; Kaiser permite ajustar β. Señal de ventana propia usa el registro proporcionado.",
-        "retard": "Si el primer índice del producto es negativo, agrega D=−n₀ muestras. Desactivado conserva el origen incluso si es no causal.",
-        "frequency_start": "Frecuencia angular inicial del gráfico del FIR en rad/muestra.",
-        "frequency_stop": "Frecuencia angular final del gráfico, mayor que la inicial.",
-        "frequency_count": "Cantidad de frecuencias de evaluación de la respuesta, independiente del L de la ventana.",
+        "window_type": "Rectangular conserva los valores del intervalo. Las demás formas atenúan los extremos para controlar los lóbulos secundarios.",
+        "retard": "Activá esta opción para sumar D=max(0,−n₀) muestras de retardo al producto. Con n₀=−3 se agregan tres muestras.",
+        "frequency_start": "Frecuencia inicial para evaluar el FIR ya diseñado, en rad/muestra.",
+        "frequency_stop": "Frecuencia final del gráfico del FIR en rad/muestra. Debe superar a la inicial.",
+        "frequency_count": "Cantidad de puntos para graficar el FIR resultante. Cambiarla no modifica los coeficientes ni la rejilla de entrada.",
         "frequency_magnitude": "Selecciona la escala vertical del módulo mostrado. dB=20 log10(|H|).",
-        "length": "Cantidad entera positiva de coeficientes de la ventana. Orden nominal M=L−1. La longitud es independiente de la longitud de h[n].",
+        "length": "Número entero positivo L de pesos. Una ventana de 51 muestras desde n=0 abarca hasta n=50. El orden efectivo del FIR depende también de la posición y de los coeficientes no nulos.",
         "beta": "Número real no negativo para el perfil Kaiser. Por defecto 8.6.",
         "position": "Centrada sitúa el intervalo alrededor de 0 si h proviene de fórmula o frecuencia, o alrededor del centro del registro cargado. Desde un índice elegido permite fijar n_w.",
         "start": "Índice entero de la primera muestra de la ventana. Puede ser negativo."
@@ -1578,17 +1578,17 @@
         ],
         [
           "Longitud y posición",
-          "L fija la cantidad de pesos y n_w el comienzo. Una fórmula de h se evalúa en ese intervalo; un registro de h se extiende con ceros fuera de sus muestras."
+          "La longitud L cuenta los pesos de la ventana. Si empieza en n₀, termina en n₀+L−1. La inversión de H(ω) calcula h[n] en ese intervalo. Después se multiplica cada muestra por su peso."
         ],
         [
           "Obtener el impulso y el FIR",
-          "Primero se aproxima la inversa de H(ω) sobre un período uniforme; L no puede superar la cantidad de frecuencias independientes. Se aplica la ventana en el intervalo elegido y se agrega el retardo solicitado."
+          "Si la ventana empieza en un índice negativo, la opción de retardo desplaza su inicio a cero. El retardo agregado modifica la fase y conserva el módulo del producto. Una ventana que empieza en un índice positivo conserva ese retardo inicial."
         ]
       ],
-      "procedure": "Elegí la definición, cargá h o H, definí la ventana y su posición o su registro, y elegí si querés hacer causal el FIR. Calculá y consultá las vistas de h[n], ventana y producto.",
-      "reading": "El informe muestra la L de la ventana, el orden nominal M=L−1, los índices de partida y el retardo agregado. La respuesta en frecuencia depende de los coeficientes y de su origen. Podés reutilizar H en simulaciones y Flujos.",
-      "limits": "La resolución de H(ω) debe alcanzar L y cubrir un período completo. Las discontinuidades de un filtro ideal requieren refinar la rejilla. La ventana aproxima una respuesta no finita.",
-      "example": "H=1, L=5 Rectangular centrada, con retardo: FIR [0,0,1,0,0]."
+      "procedure": "Definí H(ω) sobre un período completo en rad/muestra. Elegí la forma de la ventana, la longitud y la posición. Revisá el producto antes de decidir si necesitás el retardo causal.",
+      "reading": "El módulo de H es unitario. Su impulso queda en el índice 2 del FIR y la fase adquiere una pendiente de −2 radianes por unidad de ω.",
+      "limits": "Con N frecuencias independientes, L no puede superar N. Un extremo repetido no suma otra frecuencia. Refiná la rejilla si la respuesta cambia rápido. Sin retardo, una muestra no nula en un índice negativo requiere un avance.",
+      "example": "Ingresá 1 desde −pi con paso pi/32 y 65 puntos. Elegí Rectangular centrada, L=5 y activá el retardo. Obtenés [0, 0, 1, 0, 0] salvo redondeo."
     },
     {
       "route": [
@@ -1597,33 +1597,33 @@
       ],
       "id": "desde-frecuencia-propia",
       "title": "FIR desde H(ω) · ventana propia",
-      "summary": "Diseñá un FIR finito con longitud y origen de ventana elegidos.",
+      "summary": "Aplicá tus propios pesos a la respuesta al impulso obtenida desde H(ω).",
       "when": {
         "definition": "frequency",
         "window_type": "custom"
       },
       "fields": {
-        "definition": "Respuesta al impulso h[n] aplica la ventana directamente a una secuencia. Respuesta en frecuencia H(ω) obtiene primero h[n] por inversión.",
+        "definition": "Aplicá tus propios pesos a la respuesta al impulso obtenida desde H(ω).",
         "spectrum_source_formula": "Definí H(w) en rad/muestra en un período.",
         "spectrum_source_samples": "Lista ordenada de valores de respuesta compleja.",
         "spectrum_source_file": "Importá un registro compatible con el dominio y el eje requeridos.",
         "spectrum_source_results": "Elegí una definición o registro compatible del proyecto.",
         "spectrum_formula_mode": "Ingresá una expresión en la variable del dominio.",
         "spectrum_pieces_mode": "Ingresá valores y condiciones sobre la variable del dominio.",
-        "spectrum_pieces": "Primera condición verdadera determina el valor; revisá bordes y soporte.",
+        "spectrum_pieces": "Escribí cada banda como una condición sobre w. La primera condición verdadera fija el valor de H en ese punto.",
         "spectrum_other": "Indicá un valor de extensión, por ejemplo 0 para soporte finito.",
         "spectrum_preview": "Verificá la expresión y sus tramos.",
-        "spectrum_formula": "Expresión compleja en w, en rad/muestra, con período 2π.",
+        "spectrum_formula": "Respuesta compleja en función de w, en rad/muestra. Para un pasabajos ideal usá where(abs(w)<=pi/4,1,0).",
         "spectrum_samples": "Una lista de números reales o complejos, separados por coma.",
         "spectrum_origin": "Frecuencia inicial de la rejilla; normalmente −π.",
-        "spectrum_count": "Número de frecuencias evaluadas. Para un período cerrado incluye ambos extremos.",
+        "spectrum_count": "Número de frecuencias de entrada. Desde −π con paso π/32 usá 64 puntos sin repetir el extremo o 65 si incluís π.",
         "spectrum_recent": "Seleccioná una señal compatible y conservá sus coordenadas.",
         "spectrum_step": "Separación uniforme de frecuencia en rad/muestra. La rejilla debe cubrir un período de 2π.",
-        "window_type": "Rectangular tiene peso uno. Hann, Hamming, Bartlett y Blackman ponderan simétricamente; Kaiser permite ajustar β. Señal de ventana propia usa el registro proporcionado.",
-        "retard": "Si el primer índice del producto es negativo, agrega D=−n₀ muestras. Desactivado conserva el origen incluso si es no causal.",
-        "frequency_start": "Frecuencia angular inicial del gráfico del FIR en rad/muestra.",
-        "frequency_stop": "Frecuencia angular final del gráfico, mayor que la inicial.",
-        "frequency_count": "Cantidad de frecuencias de evaluación de la respuesta, independiente del L de la ventana.",
+        "window_type": "La ventana propia determina tanto los pesos como los índices donde se aplican.",
+        "retard": "Activá esta opción para sumar D=max(0,−n₀) muestras de retardo al producto. Con n₀=−3 se agregan tres muestras.",
+        "frequency_start": "Frecuencia inicial para evaluar el FIR ya diseñado, en rad/muestra.",
+        "frequency_stop": "Frecuencia final del gráfico del FIR en rad/muestra. Debe superar a la inicial.",
+        "frequency_count": "Cantidad de puntos para graficar el FIR resultante. Cambiarla no modifica los coeficientes ni la rejilla de entrada.",
         "frequency_magnitude": "Selecciona la escala vertical del módulo mostrado. dB=20 log10(|H|).",
         "window_source_formula": "w[n] como fórmula de n; elegí la rejilla de su evaluación.",
         "window_source_samples": "Lista de valores de la secuencia en orden de índice.",
@@ -1636,8 +1636,8 @@
         "window_preview": "Verificá la expresión y sus tramos.",
         "window_formula": "Expresión en el índice entero n.",
         "window_samples": "Una lista de números reales o complejos, separados por coma.",
-        "window_origin": "Primer índice entero de la secuencia.",
-        "window_count": "Cantidad de índices a evaluar si ingresaste fórmula.",
+        "window_origin": "Índice del primer peso. Para centrar tres pesos alrededor de cero empezá en −1.",
+        "window_count": "Cantidad de pesos consecutivos que se generan al evaluar la fórmula de la ventana.",
         "window_recent": "Seleccioná una señal compatible y conservá sus coordenadas."
       },
       "field_labels": {
@@ -1691,17 +1691,17 @@
         ],
         [
           "Longitud y posición",
-          "La ventana cargada fija su propio soporte y sus pesos. El producto se calcula en ese eje. Una h de fórmula se evalúa directamente sobre el intervalo de la ventana."
+          "El primer índice y la cantidad de muestras de la ventana fijan el intervalo del producto. La inversión de H(ω) calcula h[n] en ese intervalo. Después se multiplica cada muestra por su peso."
         ],
         [
           "Obtener el impulso y el FIR",
-          "Primero se aproxima la inversa de H(ω) sobre un período uniforme; L no puede superar la cantidad de frecuencias independientes. Se aplica la ventana en el intervalo elegido y se agrega el retardo solicitado."
+          "Si la ventana empieza en un índice negativo, la opción de retardo desplaza su inicio a cero. El retardo agregado modifica la fase y conserva el módulo del producto. Una ventana que empieza en un índice positivo conserva ese retardo inicial."
         ]
       ],
-      "procedure": "Elegí la definición, cargá h o H, definí la ventana y su posición o su registro, y elegí si querés hacer causal el FIR. Calculá y consultá las vistas de h[n], ventana y producto.",
-      "reading": "El informe muestra la L de la ventana, el orden nominal M=L−1, los índices de partida y el retardo agregado. La respuesta en frecuencia depende de los coeficientes y de su origen. Podés reutilizar H en simulaciones y Flujos.",
-      "limits": "La resolución de H(ω) debe alcanzar L y cubrir un período completo. Las discontinuidades de un filtro ideal requieren refinar la rejilla. La ventana aproxima una respuesta no finita.",
-      "example": "H=1, w=[0.5,1,0.5] desde n=−1: con retardo, FIR [0,1,0]."
+      "procedure": "Definí H(ω) sobre un período completo en rad/muestra. Elegí ventana propia e indicá los pesos y su primer índice. Revisá el producto antes de decidir si necesitás el retardo causal.",
+      "reading": "La inversa de una respuesta constante unitaria es un impulso en cero. Solo interviene el peso que coincide con ese índice. Probá cambiar el peso central a 0,25 para reducir la ganancia a un cuarto.",
+      "limits": "Con N frecuencias independientes, L no puede superar N. Un extremo repetido no suma otra frecuencia. Refiná la rejilla si la respuesta cambia rápido. Sin retardo, una muestra no nula en un índice negativo requiere un avance.",
+      "example": "Ingresá 1 desde −pi con paso pi/32 y 65 puntos. Usá los pesos 0.5,1,0.5 desde n=−1 y activá el retardo. Obtenés [0, 1, 0] salvo redondeo."
     }
   ]
 }

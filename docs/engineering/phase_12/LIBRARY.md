@@ -73,6 +73,24 @@ Tras actualizar el texto se aprobaron otras 28 pruebas de la Biblioteca, incluid
 python -m unittest test_workbench_help_catalog.HelpCatalogContracts.test_filter_conversion_phase_and_window_examples test_library_reference_examples test_guided_examples test_time_frequency_library
 ```
 
+## Normalización, muestreo pasabanda y ventanas FIR
+
+Se completó la primera revisión editorial de las 25 guías de `filter-analysis-and-conversion.json`. Este último grupo abarca dos dominios de normalización, una guía de muestreo pasabanda con cuatro ejemplos y cuatro combinaciones de entrada y ventana para FIR. La comprobación final de figuras y referencias queda dentro de la auditoría de WP10.
+
+En `3868185` se corrigieron tres discrepancias observables.
+
+- Al normalizar (1−4z⁻¹+3z⁻²)/(1−z⁻¹) a módulo 0,2 en continua, redondear antes de cancelar producía un polo espurio en z=1. Ahora se obtiene −0,2 en ese punto. Se comprueba la respuesta compleja lograda y, si es necesario, se usa una etapa de ganancia separada en sistemas compatibles.
+- El cociente 0,04/(0,04−0,03) redondeaba por debajo de 4. Se perdía el contacto en Ωs=0,02 rad/s. Ahora se evalúa la última zona candidata con la misma tolerancia de los bordes y se exporta un único punto cuando el intervalo es degenerado. Ese punto no habilita el envío de la tasa a Muestreo.
+- Para una ventana propia, el cálculo desde H(ω) utiliza el soporte de los pesos tanto al invertir como al multiplicar. El ensayo contrasta H(ω)=2+3exp(jω) con los coeficientes [1.5, 2, 0] después del retardo.
+
+En Windows aprobaron 86 pruebas con Qt fuera de pantalla. En un barrido local adicional se compararon 3200 consultas contra cotas racionales. Se tomaron bordes inferiores enteros de 1 a 40, anchos de 1 a 8 y escalas 1, 0,01, π, 10⁶ y 10⁻⁶. Para cada banda se consultaron la primera zona a una unidad por encima del límite inferior y el centro de la última zona finita, incluido el caso de contacto. Cuando solo existía una zona se repitió la primera consulta. No se observaron discrepancias.
+
+```text
+python -m unittest test_filter_reference_cases test_math_study_workflows test_window_convolution_analysis test_filters test_filter_profiles test_transfer_contracts test_live_workflow test_desktop_session.DesktopSessionTests.test_bandpass_clock_handoff_and_csv_agree_with_nonoverlap_bounds
+```
+
+Tras los cambios de contenido aprobaron las 28 pruebas del lote de Biblioteca descrito en el apartado anterior.
+
 ## Alcance pendiente
 
 Quedan pendientes la revisión editorial individual de las demás guías y comandos CAS, la correspondencia entre cada figura y el formulario vigente, la verificación de referencias externas y la evaluación del candidato final en ambas plataformas. Las diferencias entre rótulos exactos se conservan en el inventario para revisar alias y nombres contextuales aunque F1 resuelva su parámetro. La auditoría automatizada aporta evidencia estructural para WP10. Su aprobación requiere la revisión de contenido y las comprobaciones sobre el candidato de 3.0.0.
