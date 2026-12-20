@@ -6,6 +6,8 @@ Cada fase resuelve sus defectos y deuda o eleva una excepción explícita. La re
 
 ## Paquetes de trabajo y dependencias
 
+El [registro de auditoría complementaria](AUDIT.md) amplía los criterios de cierre de estos paquetes e incorpora los ensayos multicanal y de registros extensos.
+
 | Paquete | Resultado de calificación |
 | --- | --- |
 | WP00 · Auditoría y línea base | Inventarios actuales y matriz de componentes, riesgos y evidencia. |
