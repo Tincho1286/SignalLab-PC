@@ -68,6 +68,20 @@ El normalizador del escritorio aplicaba ajuste de línea al rótulo «Coordenada
 
 La primera verificación local en Windows ejecutó 51 pruebas focalizadas con Qt offscreen. Incluyó cambios de representación en LTI, polos y ceros, DFT, FIR, espectrograma y SDR, controles en el monitor en vivo y regresiones de inspección y RF. La validación integral de Fase 12 permanece pendiente.
 
+## Seguimiento de la interfaz de figuras
+
+El segundo recorrido detectó cinco vistas donde la elección del registro seguía dependiendo del panel de resultados. La cabecera de la figura permite ahora elegir la salida del convertidor, el método de reconstrucción ya calculado, la componente del registro, la configuración del filtro adaptativo y el segmento de recepción SDR. La selección conserva los identificadores de los resultados reutilizables.
+
+Al cambiar una configuración adaptativa y cerrar la ventana antes del repintado, el botón de apertura podía quedar deshabilitado. Ahora la figura confirma que tiene datos antes de encolar el dibujo. La prueba vuelve a abrir el gráfico inmediatamente y comprueba que la acción de reutilización apunta al filtro elegido.
+
+En Windows con Qt sin pantalla física pasaron 101 pruebas en 58,092 s. Se usaron registros sintéticos para comprobar el cambio de segmento SDR. Esta ejecución no califica equipos físicos. Matplotlib emitió avisos sobre una opción de Qt obsoleta y el ajuste de límites de ejes de aspecto fijo.
+
+```powershell
+$env:PYTHONPATH="$PWD/tools;$PWD/tests;$PWD"
+$env:QT_QPA_PLATFORM='offscreen'
+python -m unittest test_figure_representations test_estimation_desktop test_converter_models test_reconstruction_studies test_channel_figures test_plot_inspection test_sdr_desktop test_workbench_plot_controls
+```
+
 ## Auditoría científica de Fourier
 
 En la DTFT de un registro, el motor verificaba el rango de la suma con referencia al primer dato antes de rotarla al índice real. Cerca del límite de `float64`, esa suma podía exceder el rango aunque las dos componentes finales fueran representables. La corrección conserva la escala interna hasta aplicar la fase de origen.

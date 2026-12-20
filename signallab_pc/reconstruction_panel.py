@@ -23,7 +23,9 @@ class ReconstructionView(ResultView):
         parts=(abs(values),np.where(abs(values)>0,np.angle(values),np.nan)) if polar else (values.real,values.imag)
         for axis,y in zip(self.figure.axes,parts):
             plot_samples(axis,times,y,discrete=True,label='Muestras originales'+(' · vista reducida' if len(indices)<len(source.values) else ''),color='#edc27d');axis.legend(loc='upper left',bbox_to_anchor=(1.01,1))
-        self.figure.tight_layout();self.canvas.draw_idle()
+        if self.figure.get_layout_engine() is None and not getattr(self.canvas,'_signallab_layout',False):
+            self.figure.tight_layout()
+        self.canvas.draw_idle()
 
 
 class ReconstructionPanel(QWidget):
@@ -54,6 +56,8 @@ class ReconstructionPanel(QWidget):
         self.state=ResultState([self.rate,self.start,self.factor,self.before,self.after,self.override,self.use_reference,self.reference],self.calculate_button,[self.source]);out.addWidget(self.state)
         self.choice=QComboBox();self.choice.setProperty('sessionTransient',True);self.choice.setAccessibleName('Curvas de reconstrucción');self.choice.setEnabled(False);out.addWidget(self.choice)
         self.view=ReconstructionView();out.addWidget(self.view,1);self.report=self.view.text
+        from .figure_representation import register_choices
+        register_choices(self.view.canvas, ('Reconstrucción', self.choice))
         self.nodes=Rows([('label','Método'),('maximum','Máximo desvío nodal'),('rms','RMS nodal'),('error','Observación')]);self.node_index=self.add_table('Nudos originales',self.nodes,self.export_nodes)
         page=QWidget();layout=QVBoxLayout(page);self.inspect_index=self.view.views.addTab(page,'Aportes por muestra');self.view.views.setTabVisible(self.inspect_index,False)
         fields=QFormLayout();fields.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapLongRows);layout.addLayout(fields);self.method=QComboBox()

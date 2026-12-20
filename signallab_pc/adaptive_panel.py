@@ -81,6 +81,8 @@ class AdaptivePanel(QWidget):
         self.report = ReportView()
         self.tabs.addTab(report_panel(self.report),'Informe')
         self.output = ResultView()
+        from .figure_representation import register_choices
+        register_choices(self.output.canvas, ('Configuración adaptativa', self.choice))
         self.tabs.addTab(self.output,'Señales')
         self.tabs.setTabVisible(1,False)
         self.actions = SystemResultActions(window)

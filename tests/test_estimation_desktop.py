@@ -122,6 +122,21 @@ class EstimationWorkbenchTests(DesktopSessionFixture):
         self.assertEqual(panel.choice.count(),2)
         first = panel.actions.key
         panel.choice.setCurrentIndex(1)
+        second = panel.actions.key
+        self.assertNotEqual(second,first)
+        panel.choice.setCurrentIndex(0)
+        self.assertEqual(panel.actions.key,first)
+        from signallab_pc.plot_view import enlarge_plot
+        figure = enlarge_plot(panel.output.canvas, page)
+        self.app.processEvents()
+        figure.representation.rebuild()
+        menu = next(action.menu() for action in figure.representation.menu().actions()
+                    if action.text()=='Configuración adaptativa')
+        menu.actions()[1].trigger()
+        self.assertEqual(panel.choice.currentIndex(),1)
+        self.assertEqual(panel.actions.key,second)
+        self.assertTrue(figure.isVisible())
+        figure.close()
         self.assertNotEqual(panel.actions.key,first)
         self.assertIn('MSE por configuración',panel.report.toPlainText())
         self.assertEqual(panel.output.displayed_signals()[0].origin,0)

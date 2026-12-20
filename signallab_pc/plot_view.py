@@ -354,6 +354,12 @@ def install_enlarge(toolbar, *, standalone=False, defer_empty=False):
     def draw_idle():
         window=getattr(canvas,'_signallab_window',None)
         if window is not None and window.isVisible():
+            # A deferred result can be replaced from the open figure. Publish
+            # readiness before a close can cancel the queued paint. Avoid an
+            # extra artist scan on subsequent live frames.
+            if (getattr(canvas,'_signallab_explicit_plot',False)
+                    and not getattr(canvas,'_signallab_has_plot_result',False)):
+                refresh_result()
             original_draw_idle()
         else:
             refresh_result()

@@ -6,6 +6,10 @@ La ventana muestra el nombre de la figura y la herramienta de origen. Cuando hay
 
 En la compilación de la Fase 12, **Representación** aparece en la cabecera de las figuras que admiten varias vistas. Reúne opciones como módulo y fase, parte real e imaginaria, escala de amplitud o unidades de los ejes, según los datos que muestra la figura.
 
+También podés cambiar el resultado que estás mirando desde esa misma cabecera. Por ejemplo, en un ADC elegí **Representación → Salida del convertidor → Error** para ver la diferencia de cuantización. Volvé a **Muestras cuantizadas** para comparar las dos curvas. El selector del informe y la tabla de valores siguen la elección de la figura.
+
+En reconstrucción podés alternar entre la comparación conjunta y cada método. En mediciones de registros podés aislar la componente continua o la alterna. Si ejecutaste un barrido de filtrado adaptativo, la configuración elegida también determina qué filtro vas a reutilizar. En los registros SDR, **Segmento de recepción** permite recorrer capturas ya guardadas cuando hay más de una.
+
 En análisis LTI, después de calcular, podés abrir la respuesta en frecuencia, el plano de polos y ceros o la transferencia desde el mismo menú de gráficos. En el plano de polos y ceros, **Representación** permite cambiar entre coordenadas binómicas y polares. El informe conserva el selector **Coordenadas del plano** junto al resultado del análisis. La figura de transferencia incluye su intervalo de evaluación.
 
 En los gráficos 2D, **Cursores** muestra la lectura debajo de la figura. **Tabla A/B** muestra los valores y sus diferencias. Cuando **Curvas y medidas** está abierto, la tabla pasa a su propia pestaña para dejar espacio al gráfico.

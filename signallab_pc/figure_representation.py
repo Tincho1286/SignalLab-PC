@@ -8,18 +8,23 @@ from .design import icon
 
 def register_choices(canvas, *choices, menu_only=False):
     """Expose the existing choice models for the canvas they redraw."""
-    if menu_only:
-        for _, combo in choices:
+    previous = tuple(choice for choice in getattr(canvas, '_signallab_representation_choices', ())
+                     if isValid(choice[1]))
+    seen = {id(combo) for _, combo, _ in previous}
+    added = []
+    for label, combo in choices:
+        if not isValid(combo) or id(combo) in seen:
+            continue
+        seen.add(id(combo))
+        if menu_only:
             if combo.parent() is None:
                 combo.setParent(canvas)
             combo.hide()
-    choices = tuple((label, combo, menu_only) for label, combo in choices)
-    canvas._signallab_representation_choices = (
-        *(choice for choice in getattr(canvas, '_signallab_representation_choices', ())
-          if isValid(choice[1])), *choices)
+        added.append((label, combo, menu_only))
+    canvas._signallab_representation_choices = (*previous, *added)
     window = getattr(canvas, '_signallab_window', None)
     if window is not None and isValid(window):
-        window.representation.bind(choices)
+        window.representation.bind(added)
 
 
 class RepresentationButton(QToolButton):
@@ -65,7 +70,19 @@ class RepresentationButton(QToolButton):
 
     def available(self):
         return [(label, combo, menu_only) for label, combo, menu_only in self.choices
-                if self.is_applicable(combo, menu_only) and combo.count() > 1]
+                if self.is_applicable(combo, menu_only) and self.has_alternatives(combo)]
+
+    @staticmethod
+    def has_alternatives(combo):
+        # Separators are rows in a combo model but cannot be selected.
+        found = False
+        for row in range(combo.count()):
+            index = combo.model().index(row, combo.modelColumn(), combo.rootModelIndex())
+            if index.flags() & Qt.ItemFlag.ItemIsSelectable:
+                if found:
+                    return True
+                found = True
+        return False
 
     @staticmethod
     def is_applicable(combo, menu_only):

@@ -11,6 +11,39 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class FigureRepresentationContracts(DesktopSessionFixture):
+    def test_late_registration_ignores_separators_duplicates_and_deleted_controls(self):
+        from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg, NavigationToolbar2QT
+        from matplotlib.figure import Figure
+        from signallab_pc.plot_view import install_enlarge
+        parent = QWidget()
+        self.addCleanup(parent.deleteLater)
+        canvas = FigureCanvasQTAgg(Figure())
+        toolbar = NavigationToolbar2QT(canvas,parent)
+        from PySide6.QtWidgets import QVBoxLayout
+        layout = QVBoxLayout(parent)
+        layout.addWidget(toolbar)
+        layout.addWidget(canvas)
+        install_enlarge(toolbar,standalone=True)
+        window = self.figure(canvas,parent)
+        self.addCleanup(window.close)
+        selector = QComboBox()
+        selector.addItem('Original')
+        selector.insertSeparator(1)
+        register_choices(canvas,('Registro',selector),menu_only=True)
+        self.assertTrue(window.representation.isHidden())
+        selector.addItem('Filtrado')
+        self.app.processEvents()
+        self.assertEqual(tuple(self.choices(window)),('Original','Filtrado'))
+        register_choices(canvas,('Registro',selector),menu_only=True)
+        self.assertEqual(len(canvas._signallab_representation_choices),1)
+        self.choices(window)['Filtrado'].trigger()
+        self.assertEqual(selector.currentIndex(),2)
+        selector.deleteLater()
+        QCoreApplication.sendPostedEvents(None,QEvent.Type.DeferredDelete)
+        register_choices(canvas,('Registro',selector),menu_only=True)
+        self.assertTrue(window.representation.isHidden())
+        self.assertFalse(canvas._signallab_representation_choices)
+
     def test_retired_selector_cannot_change_a_replacement_or_break_the_menu(self):
         parent = QWidget()
         self.addCleanup(parent.deleteLater)
@@ -143,6 +176,43 @@ class FigureRepresentationContracts(DesktopSessionFixture):
         self.assertIs(self.figure(panel.canvas,page),figure)
         self.assertTrue(self.choices(figure)[expected[1]].isChecked())
 
+    def test_selected_record_and_plotted_values_follow_the_open_figure(self):
+        import numpy as np
+        window = self.window()
+        window.show()
+        for key, group, selection in (
+            (('basic','measures'), 'Medida del registro', 'Componente continua (media)'),
+            (('sampling',3), 'Reconstrucción', 'ZOH · x'),
+            (('converter',0), 'Salida del convertidor', 'Códigos ADC'),
+        ):
+            with self.subTest(key=key):
+                route = ROUTES[key]
+                window.open_tool(route)
+                page = window.pages[route]
+                panel = page.panel
+                window.calculate_active()
+                self.wait_for_calculation(window)
+                self.warning.assert_not_called()
+                view = panel.view
+                selector = panel._output if key[0]=='converter' else panel.choice
+                before = tuple(view.result_ids)
+                figure = self.figure(view.canvas,page)
+                layout = view.figure.get_layout_engine()
+                self.choices(figure,group)[selection].trigger()
+                self.app.processEvents()
+                self.assertTrue(figure.isVisible())
+                self.assertEqual(selector.currentText(), selection)
+                self.assertNotEqual(tuple(view.result_ids), before)
+                self.assertEqual(len(view.result_ids), 1)
+                record = window.project.get(view.result_ids[0])
+                np.testing.assert_array_equal(view.displayed_signals()[0].values, record.values)
+                self.assertTrue(view.figure.axes)
+                self.assertIs(type(view.figure.get_layout_engine()),type(layout))
+                selector.setCurrentIndex(0)
+                self.assertEqual(tuple(view.result_ids), before)
+                self.assertTrue(self.choices(figure,group)[selector.currentText()].isChecked())
+                figure.close()
+
     def test_filter_response_modes_select_the_expected_axes(self):
         window=self.window()
         route=ROUTES['course_tools','fir']
@@ -218,6 +288,26 @@ class FigureRepresentationContracts(DesktopSessionFixture):
                 self.choices(figure,'Vista de la ventana')[label].trigger()
                 self.assertEqual(explorer.part.currentIndex(),index)
                 self.assertEqual(view.result.domain,'frequency' if index in (0,4) else 'discrete')
+
+    def test_sdr_record_switches_between_captures_without_restarting_the_receiver(self):
+        window = self.window()
+        window.show()
+        route = ROUTES['sdr_capture',0]
+        window.open_tool(route)
+        page = window.pages[route]
+        panel = page.panel
+        ids = []
+        for name, values in [('Primero',[1,2,3]),('Segundo',[3,4,5])]:
+            key = window.publish(Signal(values,name=name))
+            ids.append(key)
+            panel.segments.addItem(name,key)
+        panel.tabs.setCurrentIndex(panel.record_index)
+        figure = self.figure(panel.record.plot_canvas(),page)
+        self.choices(figure,'Segmento de recepción')['Segundo'].trigger()
+        self.assertEqual(panel.record.result_ids,[ids[1]])
+        self.assertEqual(panel.record.displayed_signals()[0].values.tolist(),[3,4,5])
+        self.assertEqual(panel.segments.currentData(),ids[1])
+        figure.close()
 
     def test_sdr_keeps_all_six_modes_in_representation(self):
         from signallab_pc.plot_view import install_enlarge

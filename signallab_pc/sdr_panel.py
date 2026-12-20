@@ -230,6 +230,8 @@ class SdrPanel(QWidget):
         capture_layout.addWidget(self.export_record)
         from .toolbox import ResultView
         self.record = ResultView()
+        from .figure_representation import register_choices
+        register_choices(self.record.canvas, ('Segmento de recepción', self.segments))
         capture_layout.addWidget(self.record, 1)
         self.record_index = self.tabs.addTab(capture, 'Registro')
         self.segments.currentIndexChanged.connect(self.show_record)

@@ -109,6 +109,8 @@ class ConverterPanel(QWidget):
         self._output.hide()
         self._output.currentIndexChanged.connect(self._show_output)
         self.view=ResultView()
+        from .figure_representation import register_choices
+        register_choices(self.view.canvas, ('Salida del convertidor', self._output))
         right.addWidget(self.view,1)
         plot=QWidget()
         layout=QVBoxLayout(plot)
