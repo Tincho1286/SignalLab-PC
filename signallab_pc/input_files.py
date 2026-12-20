@@ -16,6 +16,36 @@ from .resources import ensure_working_set
 _READ_BLOCK = 1024**2
 
 
+def complex_pairs(values, *, checkpoint=None, field='muestras'):
+    """Decode pairs without materializing a second list of Python objects."""
+    import numpy as np
+
+    check = checkpoint or check_job
+    check()
+    if not isinstance(values, (list, tuple)):
+        raise ValueError(f'Se esperaba una lista de {field}.')
+    count = len(values)
+    estimate = ensure_working_set(count, live_arrays=2)
+    with ExecutionContext().reserve(estimate):
+        result = np.empty(count, dtype=np.complex128)
+        for start in range(0, count, 8192):
+            check()
+            end = min(start + 8192, count)
+            for i in range(start, end):
+                pair = values[i]
+                if (not isinstance(pair, (list, tuple)) or len(pair) != 2
+                        or type(pair[0]) not in (int, float) or type(pair[1]) not in (int, float)):
+                    raise ValueError(f'{field}, posición {i+1}: se requiere un par numérico [real, imaginaria].')
+                try:
+                    result[i] = complex(pair[0], pair[1])
+                except OverflowError as error:
+                    raise ValueError(f'{field}, posición {i+1}: valor fuera de rango.') from error
+            if not np.isfinite(result[start:end]).all():
+                raise ValueError(f'Se requieren valores finitos en {field} entre las posiciones {start+1} y {end}.')
+        check()
+        return result
+
+
 def decode_base64_exact(text, size):
     if not isinstance(text, str) or len(text) != 4*((size+2)//3):
         raise ValueError('La longitud codificada del registro no coincide con el encabezado.')

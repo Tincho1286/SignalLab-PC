@@ -160,7 +160,9 @@ class Transfer:
             if not np.isfinite(result).all():raise ValueError('Los coeficientes de '+key+' deben ser finitos.')
             return result[:,0]+1j*result[:,1]
         period=document.get('sample_period_s')
-        if (version==3 or period is not None) and type(period) not in (int,float):raise ValueError('El período sample_period_s debe ser un número positivo y finito.')
+        if version==3 and period is None:
+            raise ValueError('El formato 3 requiere registrar sample_period_s con un período positivo y finito.')
+        if period is not None and type(period) not in (int,float):raise ValueError('El período sample_period_s debe ser un número positivo y finito.')
         if version not in (3,4) and period is not None:raise ValueError('El período de un archivo de transferencia requiere formato 3 o 4.')
         roc=document.get('roc')
         if version in (4,5) and roc is None:raise ValueError('Los formatos 4 y 5 deben incluir la definición de ROC.')

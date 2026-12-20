@@ -89,18 +89,19 @@ def save_json(signal: Signal, path: str | Path, *, execution=None) -> None:
 
 def load_json(path: str | Path, *, checkpoint=None) -> Signal:
     from .input_files import read_json
-    return signal_from_document(read_json(path, checkpoint=checkpoint))
+    return signal_from_document(read_json(path, checkpoint=checkpoint), checkpoint=checkpoint)
 
 
-def signal_from_document(doc) -> Signal:
+def signal_from_document(doc, *, checkpoint=None) -> Signal:
+    from .input_files import complex_pairs
+    if isinstance(doc, dict) and type(doc.get('schema_version')) is not int:
+        raise ValueError("Versión de señal incompatible.")
     if not isinstance(doc,dict) or doc.get("format") != "signallab-signal" or doc.get("schema_version") != 1:
         raise ValueError("El JSON no tiene un formato SignalLab compatible.")
     missing=[key for key in ('samples','origin','step','units','name','domain') if key not in doc]
     if missing:raise ValueError('La señal está incompleta. Faltan: '+', '.join(missing)+'.')
-    if not isinstance(doc['samples'],list) or any(not isinstance(pair,list) or len(pair)!=2 for pair in doc['samples']):raise ValueError('Cada muestra debe contener un par [real, imaginaria].')
-    import numpy as np
     try:
-        samples = np.asarray([complex(re, im) for re, im in doc["samples"]], dtype=complex)
+        samples = complex_pairs(doc['samples'], checkpoint=checkpoint)
         return Signal(samples, doc["origin"], float(doc["step"]), doc["units"],
                       doc["name"], doc["domain"], doc.get("expression", ""), doc.get("metadata", {}))
     except (TypeError,ValueError,OverflowError) as exc:raise ValueError('Definición de señal inválida: '+str(exc)) from exc

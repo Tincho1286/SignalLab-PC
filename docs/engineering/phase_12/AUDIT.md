@@ -1,5 +1,15 @@
 # Auditoría complementaria de la Fase 12
 
+## Integridad de muestras y cancelación en Resultados
+
+En la revisión de `865ba19`, un proyecto JSON con `[[], [1], [true,false]]` producía las muestras 0, 1 y 1. El constructor de complejos de Python admitía cero o un argumento y convertía booleanos en números. Ahora cada muestra, coeficiente de proyecto y entrada de una matriz de estado requiere dos componentes numéricas finitas. La lectura conserva el signo de los ceros. Un sistema de transferencia en formato 3 sin período identifica el campo obligatorio que falta.
+
+Resultados prepara el catálogo y determina la compatibilidad en segundo plano. La selección y la incorporación al proyecto se realizan en la interfaz tras completar la validación. La conversión consulta la cancelación cada 8192 pares. La decodificación nativa de JSON puede tardar en devolver el control. La estimación de memoria de la conversión no limita el tamaño total del proceso.
+
+Medición exploratoria en Windows con CPython y `tracemalloc` activo solo alrededor de `signal_from_document`, con 200 000 pares `[[.25,-.5]] * 200000` ya cargados. Al eliminar la lista intermedia de complejos, el pico medido bajó de 11 224 096 a 6 626 258 bytes. El tiempo con instrumentación pasó de 0,259 a 0,370 s. Esta medición excluye la lectura de disco y el análisis del texto. No mide el rendimiento de una sesión completa.
+
+La prueba `test_channel_sample_integrity` comprueba datos dañados, presupuesto insuficiente, cancelación entre bloques y recuperación. También interrumpe la búsqueda de candidatos en el hilo de lectura, verifica que no se incorporó ningún resultado y reintenta desde el selector.
+
 ## Alcance multicanal del catálogo
 
 **f088c8e.** Las medidas por lote conservan la convención de cada dominio. El registro [0, 1] tiene energía discreta 1 y energía continua 1/3 con interpolación lineal entre 0 y 1 s. Para la señal analítica, Hilbert y envolvente se comprobaron dos cosenos de 7 y 11 ciclos en 128 muestras, amplitudes 1 y 3, con sus correspondientes senos y exponenciales complejas. También se comprobó que una segunda entrada compleja interrumpe el lote sin publicar la primera.

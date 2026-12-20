@@ -69,19 +69,23 @@ def _validate_record(record, records, checkpoint=None):
     json.dumps(fields, allow_nan=False)
 
 
-def decode(kind,data):
+def decode(kind,data,*,checkpoint=None):
+    from .input_files import complex_pairs
     if kind=='signal':
         samples = data['values']
         fields = deepcopy({k: v for k, v in data.items() if k != 'values'})
         if not isinstance(samples, np.ndarray):
-            samples = [complex(*v) for v in samples]
+            samples = complex_pairs(samples, checkpoint=checkpoint)
         return Signal(samples, **fields)
     data=deepcopy(data)
     if kind=='system':
-        data['b']=[complex(*v) for v in data['b']];data['a']=[complex(*v) for v in data['a']];return Transfer(**data)
+        for key in ('b','a'):
+            data[key] = complex_pairs(data[key], checkpoint=checkpoint, field='coeficientes '+key)
+        return Transfer(**data)
     if kind=='state_space':
         for key in ('A','B','C','D'):
-            matrix=data[key];data[key]=np.array([complex(*z) for z in matrix['values']]).reshape(matrix['shape'])
+            matrix = data[key]
+            data[key] = complex_pairs(matrix['values'], checkpoint=checkpoint, field='matriz '+key).reshape(matrix['shape'])
         return StateModel(**data)
     if kind=='calculation' and isinstance(data,dict):return data
     raise ValueError('Tipo de registro desconocido.')
@@ -618,7 +622,7 @@ class Project:
             if checkpoint is not None:
                 checkpoint()
             if record.get('kind') not in ('signal','system','state_space','calculation') or not isinstance(record.get('data'),dict):raise ValueError('Registro '+str(number)+': tipo o datos de resultado inválidos.')
-            try:value=decode(record['kind'],record['data'])
+            try:value=decode(record['kind'],record['data'],checkpoint=checkpoint)
             except (KeyError,TypeError,ValueError,IndexError,OverflowError) as exc:raise ValueError('Registro '+str(number)+' ('+record['id']+'): definición incompleta o inválida. '+str(exc)) from exc
             if (not isinstance(record.get('title'),str) or not isinstance(record.get('operation',''),str)
                     or not isinstance(record.get('parents'),list)

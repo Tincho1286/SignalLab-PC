@@ -46,4 +46,39 @@ def read_native(path):
     document=read_json(path,checkpoint=checkpoint)
     if isinstance(document,dict) and document.get('format')=='signallab-project':
         return Project.from_document(document,checkpoint=checkpoint)
-    return signal_from_document(document)
+    return signal_from_document(document,checkpoint=checkpoint)
+
+
+def stage_results(path, kind, constraints, source=None):
+    """Prepare the selection without accessing the active project or Qt."""
+    from .reuse_sources import source_info,compatible
+    from .filters import Transfer
+
+    path = Path(path)
+    staged = Project()
+    if source is not None:
+        staged.add(source,operation='Importación de '+path.name)
+    elif path.suffix.lower() in ('.slbin','.slproj'):
+        source = read_native(path)
+        if isinstance(source,Project):staged=source
+        else:staged.add(source,operation='Importación de '+path.name)
+    else:
+        from .input_files import read_json
+        document=read_json(path,live_arrays=10,checkpoint=checkpoint)
+        if not isinstance(document,dict):raise ValueError('El JSON debe contener un objeto SignalLab.')
+        format_=document.get('format')
+        if format_=='signallab-project':staged=Project.from_document(document,checkpoint=checkpoint)
+        elif format_=='signallab-signal':
+            from .storage import signal_from_document
+            staged.add(signal_from_document(document,checkpoint=checkpoint),operation='Importación de señal JSON')
+        elif format_=='signallab-transfer':staged.add(Transfer.from_document(document),operation='Importación de sistema JSON')
+        elif 'request' in document and 'result' in document:
+            staged.add(document,title=path.stem,operation='Importación de expresión')
+        else:raise ValueError('Formato no compatible. Usá JSON de señal, sistema, expresión o selección exportada de Resultados.')
+    candidates=[]
+    for record in staged.headers():
+        checkpoint()
+        if compatible(source_info(staged,record['id'],kind),**constraints):candidates.append(record)
+    checkpoint()
+    if not candidates:raise ValueError('El archivo no contiene datos compatibles con el dominio, variable y unidades de esta entrada.')
+    return staged,candidates

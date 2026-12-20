@@ -88,42 +88,26 @@ def load_signal(parent,kind='discrete',path=None,*,multiple=False):
 
 def load_results(parent,kind,constraints):
     """Stage and validate before adding compatible objects to the current project."""
-    from .project import Project
-    from .reuse_sources import source_info,compatible
-    from .model import Signal
-    from .filters import Transfer
-    path,_=QFileDialog.getOpenFileName(parent,'Importar archivo compatible','',SIGNAL_FILES if kind in ('signal','cas_source') else 'Resultados o expresiones SignalLab (*.json)')
-    if not path:return None
-    path=Path(path);staged=Project()
-    if path.suffix.lower() in ('.slbin','.slproj'):
-        from .channel_exchange import read_native
-        from .import_progress import read_with_progress
-        source=read_with_progress(parent,read_native,path)
-        if source is None:return None
-        if isinstance(source,Project):staged=source
-        else:staged.add(source,operation='Importación de '+path.name)
-    elif kind in ('signal','cas_source') and path.suffix.lower()!='.json':
-        domains=constraints.get('domains');domain=domains[0] if domains and len(domains)==1 else 'import'
-        value=load_signal(parent,domain,str(path))
-        if value is None:return None
-        staged.add(value,operation='Importación de '+path.name)
-    else:
-        from .input_files import read_json
-        document=read_json(path,live_arrays=10)
-        if not isinstance(document,dict):raise ValueError('El JSON debe contener un objeto SignalLab.')
-        format_=document.get('format')
-        if format_=='signallab-project':staged=Project.from_document(document)
-        elif format_=='signallab-signal':
-            from .storage import signal_from_document
-            staged.add(signal_from_document(document),operation='Importación de señal JSON')
-        elif format_=='signallab-transfer':staged.add(Transfer.from_document(document),operation='Importación de sistema JSON')
-        elif 'request' in document and 'result' in document:
-            staged.add(document,title=path.stem,operation='Importación de expresión')
-        else:raise ValueError('Formato no compatible. Usá JSON de señal, sistema, expresión o selección exportada de Resultados.')
-    candidates=[]
-    for record in staged.headers():
-        if compatible(source_info(staged,record['id'],kind),**constraints):candidates.append(record)
-    if not candidates:raise ValueError('El archivo no contiene datos compatibles con el dominio, variable y unidades de esta entrada.')
+    from .channel_exchange import stage_results
+    from .import_progress import read_with_progress
+    signal_input = kind in ('signal','cas_source')
+    formats = SIGNAL_FILES if signal_input else 'Proyectos y resultados SignalLab (*.json *.slproj *.slbin)'
+    path,_ = QFileDialog.getOpenFileName(parent,'Importar archivo compatible','',formats)
+    if not path:
+        return None
+    path = Path(path)
+    source = None
+    if signal_input and path.suffix.lower() not in ('.slbin','.slproj','.json'):
+        domains = constraints.get('domains')
+        domain = domains[0] if domains and len(domains)==1 else 'import'
+        source = load_signal(parent,domain,str(path))
+        if source is None:
+            return None
+    result = read_with_progress(parent, stage_results, path, kind, constraints, source,
+                                title='Validando resultados compatibles…')
+    if result is None:
+        return None
+    staged, candidates = result
     if len(candidates)>1:
         labels=[str(i+1)+'. '+r['title']+' · '+r['operation'] for i,r in enumerate(candidates)]
         selection,ok=QInputDialog.getItem(parent,'Datos del archivo','Elegí qué resultado importar',labels,len(labels)-1,False)
