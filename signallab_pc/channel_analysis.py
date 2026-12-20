@@ -8,6 +8,7 @@ from .resources import ensure_working_set
 from .statistical_spectra import cross_spectra
 from .stochastic_covariance import covariance_matrix, correlation_pair
 from .spectral_scaling import restore_scalar
+from .system_clock import common_rate
 
 
 FLOOR = 1e-12
@@ -38,7 +39,7 @@ def _ratio(numerator, denominator, exponent):
 
 
 def _spectrum(x, y, result, lines):
-    fs = x.metadata.get('sample_rate_hz')
+    fs = common_rate(x)
     n = len(x.values)
     if not fs or n < 8:
         lines.append('El espectro cruzado requiere Fs y al menos ocho muestras por canal.')
@@ -87,7 +88,7 @@ def _pair(x, y, baseline, lines, save):
             delay = int(peaks[0])-lag
     else:
         lines.append('La correlación normalizada requiere energía distinta de cero en ambas señales.')
-    fs = x.metadata.get('sample_rate_hz')
+    fs = common_rate(x)
     seconds = delay/fs if delay is not None and fs else None
     lines.append(f'Retardo del pico · {_fmt(delay)} muestras' + (f' · {_fmt(seconds)} s' if fs else ''))
     if delay is None:

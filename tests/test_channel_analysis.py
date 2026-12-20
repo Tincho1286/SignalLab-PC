@@ -21,6 +21,55 @@ class ChannelComparison(TestCase):
     def compare(self, x, *outputs):
         return prepare_batch(self.p, outputs, 'compare', reference_key=x)
 
+    def test_legacy_clock_preserves_delay_and_welch_grid(self):
+        x = self.add(np.eye(16)[3], sample_rate_hz='4.8e4', time_start_s='0')
+        y = self.add(np.eye(16)[4], sample_rate_hz=48000, time_start_s=0.)
+        ids = self.compare(x, y).commit(self.p)
+        output = self.p.get(ids[-1])['calculated_data']['outputs'][0]
+        self.assertEqual(output['delay_samples'], 1)
+        self.assertEqual(output['delay_s'], 1/48000)
+        self.assertEqual(output['welch']['step_hz'], 6000)
+        self.assertEqual(self.p.get(x).metadata['sample_rate_hz'], '4.8e4')
+
+    def test_invalid_time_alignment_never_publishes_a_partial_batch(self):
+        for rate, left, right in ((None, 1., 2.), (48000, 1e18, 1e18)):
+            x = self.add([1,0,0], sample_rate_hz=rate, time_start_s=left)
+            y = self.add([0,1,0], sample_rate_hz=rate, time_start_s=right)
+            before = self.p.document()
+            with self.assertRaisesRegex(ValueError, 'tiempos físicos|resolución'):
+                self.compare(x, y).commit(self.p)
+            self.assertEqual(before, self.p.document())
+
+    def test_legacy_clock_produces_identical_physical_maps_and_checks_before_fft(self):
+        from signallab_pc.channels import load_maps
+        x = self.add(np.arange(64), sample_rate_hz='4.8e4', time_start_s='0')
+        y = self.add(np.arange(64), sample_rate_hz=48000, time_start_s=0.)
+        ids = prepare_batch(self.p, [x,y], 'stft').commit(self.p)
+        a,b = load_maps(self.p, ids)
+        self.assertEqual(a[4:6], ('s','Hz'))
+        self.assertAlmostEqual(a[6], a[1][1]-a[1][0])
+        for i in (1,2,3,6):
+            np.testing.assert_array_equal(a[i], b[i])
+        z = self.add(np.arange(64), sample_rate_hz=48000, time_start_s=1.)
+        with patch('signallab_pc.experimental_time_frequency.analyze_stft') as analyze:
+            with self.assertRaisesRegex(ValueError, 'tiempos físicos'):
+                prepare_batch(self.p, [x,z], 'stft')
+            analyze.assert_not_called()
+
+    def test_external_welch_rate_must_explain_offset_between_first_samples(self):
+        from signallab_pc.statistical_spectra import cross_spectra
+        from signallab_pc.stochastic_covariance import covariance_matrix
+        x = Signal(np.arange(17), -1, metadata={'time_start_s':-.125})
+        y = Signal(np.arange(1,17), 0, metadata={'time_start_s':0.})
+        spectrum = cross_spectra(x, y, rate=8, segment=8)
+        self.assertEqual(spectrum.coherence['step_hz'], 1.)
+        with self.assertRaisesRegex(ValueError, 'tiempos físicos'):
+            cross_spectra(x, y, rate=16, segment=8)
+        z = y.copy_with(metadata={'time_start_s':.125,'sample_rate_hz':8.})
+        for records in ([x,y,z], [z,y,x]):
+            with self.assertRaisesRegex(ValueError, 'tiempos físicos'):
+                covariance_matrix(records)
+
     def test_complex_gain_and_multiple_outputs_roundtrip(self):
         rng = np.random.default_rng(102)
         v = rng.normal(size=1025)+1j*rng.normal(size=1025)

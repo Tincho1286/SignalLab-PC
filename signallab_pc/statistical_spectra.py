@@ -15,7 +15,7 @@ from .model import Signal
 from .operation_provenance import content_digest, settings_digest, verify_inputs
 from .spectral_scaling import bounded, centered_bounded, restore_scale
 from .stochastic_covariance import _align
-from .system_clock import common_rate
+from .system_clock import common_rate, validate_clock_group
 from .window_signals import generate_window
 
 
@@ -90,8 +90,7 @@ def cross_spectra(first, second, *, rate=None, segment=None, overlap=None, windo
     start,end,_ = _align((first,second))
     recorded = common_rate(first,second)
     rate = real(recorded if rate is None else rate,'Frecuencia de muestreo (Hz)',positive=True)
-    if recorded is not None and not math.isclose(rate,recorded,rel_tol=1e-12,abs_tol=0):
-        raise ValueError('La frecuencia de muestreo no coincide con los registros.')
+    validate_clock_group((first,second), analysis_rate=rate)
     count = end-start
     segment = min(256,count) if segment is None else integer(segment,'Longitud de segmento',maximum=count)
     overlap = segment//2 if overlap is None else integer(overlap,'Solape',minimum=0,maximum=segment-1)

@@ -6,7 +6,7 @@ from uuid import uuid4
 from .jobs import checkpoint
 from .resources import ensure_working_set
 from .signal_semantics import require_temporal
-from .system_clock import validate_discrete_clocks
+from .system_clock import validate_clock_group
 
 
 OPERATIONS={
@@ -39,10 +39,7 @@ def aligned(first,other,*,same_units=False):
             other.domain,other.units,other.origin,other.step,len(other.values)):
         raise ValueError('Los ejes o las duraciones difieren. Alineá los canales antes de compararlos.')
     if first.domain=='discrete':
-        for field in ('sample_rate_hz','time_start_s'):
-            if (first.metadata.get(field) is None)!=(other.metadata.get(field) is None):
-                raise ValueError('Falta el reloj o el inicio físico de un canal. Revisá la alineación.')
-        validate_discrete_clocks(first,other)
+        validate_clock_group((first,other),require_matching_fields=True)
     if same_units and first.metadata.get('amplitude_units')!=other.metadata.get('amplitude_units'):
         raise ValueError('Las unidades de amplitud difieren. Usá escalas separadas.')
 
@@ -115,7 +112,13 @@ def channel_plan(rows,profile='auto',*,length=None,overlap=None,nfft=None):
     for row in rows[1:]:
         if any(first[k]!=row[k] for k in ('count','domain','units','step','origin')):
             raise ValueError('Para compartir la grilla de STFT, alineá antes los canales.')
-    rate=1/first['step'] if first['domain']=='continuous' else first['metadata'].get('sample_rate_hz')
+    if first['domain']=='continuous':
+        rate=1/first['step']
+    else:
+        from types import SimpleNamespace
+        clocks=(SimpleNamespace(origin=row['origin'],metadata=row['metadata'],sample_count=row['count'])
+                for row in rows)
+        rate=validate_clock_group(clocks,require_matching_fields=True)
     return plan_stft(first['count'],rate=rate,profile=profile,channels=len(rows),
                      length=length,overlap=overlap,nfft=nfft)
 

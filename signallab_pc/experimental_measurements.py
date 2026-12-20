@@ -52,9 +52,8 @@ def measure_record(source, *, maximum_peaks=20, zero_component=None, execution=N
             trend = None
         metadata = source.metadata
         experimental = SampleBlock.from_signal(source, stop=1).context if 'experimental' in metadata else None
-        rate = experimental.clock.sample_rate_hz if experimental is not None else metadata.get('sample_rate_hz')
-        if rate is not None:
-            rate = _finite(rate, 'Fs', positive=True)
+        from .system_clock import common_rate
+        rate = experimental.clock.sample_rate_hz if experimental is not None else common_rate(source)
         result = {
             'sample_count': count, 'first_index': source.origin,
             'amplitude_units': experimental.amplitude_units if experimental is not None else metadata.get('amplitude_units', 'arbitrary'),

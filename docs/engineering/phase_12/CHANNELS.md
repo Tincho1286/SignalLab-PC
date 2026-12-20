@@ -141,6 +141,12 @@ Todos los canales seleccionados comparten una grilla. Si sus duraciones u oríge
 
 **Color común** usa el máximo de toda la selección como referencia. Si dos celdas tienen el mismo color, representan el mismo nivel incluso cuando están en páginas distintas. **Color por canal** muestra los 80 dB inferiores al máximo de cada mapa. Sirve para distinguir detalles en un canal débil. Para comparar niveles entre canales, volvé a la escala común. Cambiar de escala conserva el intervalo visible y los valores de las celdas.
 
+## Comprobar el reloj antes de comparar
+
+Para comparar canales sincronizados, cada índice compartido debe representar el mismo instante. Si un canal registra la frecuencia de muestreo o el instante inicial, los demás también deben aportar ese dato. Dos señales sin frecuencia registrada pueden compararse por índices. Si tienen el mismo origen y declaran inicios diferentes, corregí la alineación antes de continuar.
+
+En el espectro cruzado, la frecuencia de análisis también debe explicar los desplazamientos de origen. Por ejemplo, a 8 Hz un registro que empieza en n = −1 y t = −0,125 s coincide en n = 0 con otro que empieza en t = 0. A 16 Hz esos datos son incompatibles. El análisis conserva las muestras y evita asignar una frecuencia desconocida al registro original.
+
 ## Recorrer una selección grande
 
 Las vistas con paneles separados muestran hasta doce canales por página. Usá **Representación → Canales visibles** para cambiar de grupo y la barra vertical para recorrerlo. En los mapas y en las señales vinculadas, el intervalo horizontal se mantiene al cambiar de página. En las señales independientes, cada eje conserva su propio intervalo al cambiar de componente. El título indica qué canales se ven. Guardar la figura exporta la página visible completa, incluso los paneles que requieren desplazamiento. Para ver todas las señales en un único eje, elegí la vista superpuesta.

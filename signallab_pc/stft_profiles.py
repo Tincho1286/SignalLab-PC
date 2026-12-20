@@ -57,7 +57,8 @@ class StftPlan:
 
 
 def sample_rate(source):
-    return 1/source.step if source.domain == 'continuous' else source.metadata.get('sample_rate_hz')
+    from .system_clock import common_rate
+    return 1/source.step if source.domain == 'continuous' else common_rate(source)
 
 
 def _recommended(profile, count, rate, channels):

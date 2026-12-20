@@ -13,7 +13,7 @@ from .probability import _scalar
 from .resources import ResourceLimitError
 from .signal_semantics import require_temporal
 from .spectral_scaling import bounded, centered_bounded, finite_real_mean, restore_scalar, restore_scale
-from .system_clock import common_rate, lag_clock, validate_discrete_clocks
+from .system_clock import lag_clock, validate_clock_group
 
 
 _BLOCK = 131_072
@@ -25,13 +25,7 @@ def _align(records):
         if not isinstance(record, Signal) or record.domain != 'discrete':
             raise ValueError('La operación requiere registros discretos.')
         require_temporal(record)
-    known = [item for item in records if item.metadata.get('sample_rate_hz') is not None]
-    reference = next((item for item in known if item.metadata.get('time_start_s') is not None), known[0] if known else None)
-    known_rate = common_rate(reference) if reference is not None else None
-    for item in known:
-        if item is not reference:
-            validate_discrete_clocks(reference, item)
-    rate = known_rate if len(known) == len(records) else None
+    rate = validate_clock_group(records)
     start = max(item.origin for item in records)
     end = min(item.origin + len(item.values) for item in records)
     if end <= start:

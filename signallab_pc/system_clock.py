@@ -72,22 +72,59 @@ def _start(source):
     return value
 
 
-def validate_discrete_clocks(first, second):
-    """For index alignment, a shared index must map to the same time."""
-    rate = common_rate(first, second)
-    left, right = _start(first), _start(second)
-    if any(source.metadata.get('sample_rate_hz') is None for source in (first, second)):
-        return None
-    if left is not None and right is not None:
-        offset = (int(second.origin) - int(first.origin)) / rate
-        interval = 1 / rate
+def validate_clock_group(sources, *, analysis_rate=None, require_matching_fields=False):
+    """Check all known anchors without attributing an unknown clock to a record."""
+    sources = tuple(sources)
+    if require_matching_fields:
+        for field in ('sample_rate_hz', 'time_start_s'):
+            if len({s.metadata.get(field) is None for s in sources}) > 1:
+                raise ValueError('Falta el reloj o el inicio físico de un canal. Revisá la alineación.')
+    recorded = common_rate(*sources)
+    if analysis_rate is not None:
+        analysis_rate = _clock_number(analysis_rate, 'Fs de análisis', positive=True)
+        if recorded is not None and not math.isclose(analysis_rate, recorded, rel_tol=1e-12):
+            raise ValueError('La frecuencia de muestreo no coincide con los registros.')
+    anchors = {}
+    reference = None
+    message = 'Los tiempos físicos registrados no corresponden a los mismos índices. Revisá los orígenes de las entradas.'
+    for source in sources:
+        start = _start(source)
+        origin = int(source.origin)
+        rate = analysis_rate if analysis_rate is not None else common_rate(source)
+        if rate is not None:
+            # Live processors may supply a clock anchor without a sample vector.
+            count = len(source.values) if hasattr(source, 'values') else getattr(source, 'sample_count', 1)
+            validate_clock_resolution(start or 0., rate, count)
+        if start is None:
+            continue
+        # Equal indices with conflicting timestamps contradict each other even
+        # when neither record has a sampling rate.
+        previous, previous_rate = anchors.setdefault(origin, (start, rate))
+        if (rate is None or previous_rate is None) and previous != start:
+            raise ValueError(message)
+        if rate is None:
+            anchors[origin] = (start, None)
+            continue
+        if reference is None:
+            reference = origin, start
+        first, left = reference
+        offset = (origin-first)/(analysis_rate or recorded)
+        interval = 1/rate
         if not math.isfinite(offset) or not math.isfinite(interval):
             raise ValueError('La alineación del reloj excede el rango numérico.')
-        error = abs(math.fsum((right, -left, -offset)))
-        tolerance = min(interval / 4, max(interval * 1e-9, math.ulp(left)+math.ulp(right)))
+        try:
+            error = abs(math.fsum((start, -left, -offset)))
+        except OverflowError as exc:
+            raise ValueError(message) from exc
+        tolerance = min(interval / 4, max(interval * 1e-9, math.ulp(left)+math.ulp(start)))
         if error > tolerance:
-            raise ValueError('Los tiempos físicos registrados no corresponden a los mismos índices. Revisá los orígenes de las entradas.')
-    return rate
+            raise ValueError(message)
+    return recorded if all(s.metadata.get('sample_rate_hz') is not None for s in sources) else None
+
+
+def validate_discrete_clocks(first, second):
+    """For index alignment, a shared index must map to the same time."""
+    return validate_clock_group((first, second))
 
 
 def combined_clock(first, second, origin, count, *, mode):
