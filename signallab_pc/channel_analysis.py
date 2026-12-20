@@ -6,7 +6,8 @@ from .experimental_comparison import record_reference
 from .jobs import checkpoint
 from .resources import ensure_working_set
 from .statistical_spectra import cross_spectra
-from .stochastic_covariance import covariance_matrix, estimate_correlation
+from .stochastic_covariance import covariance_matrix, correlation_pair
+from .spectral_scaling import restore_scalar
 
 
 FLOOR = 1e-12
@@ -27,9 +28,10 @@ def _fmt(number):
     return 'N/D' if number is None else f'{number:.7g}'
 
 
-def _ratio(numerator, denominator):
+def _ratio(numerator, denominator, exponent):
     with np.errstate(all='ignore'):
-        z = numerator / denominator
+        value = numerator / denominator
+    z = complex(restore_scalar(value.real, exponent),restore_scalar(value.imag, exponent))
     if not np.isfinite(z) or (z == 0 and numerator != 0):
         return None
     return [float(z.real), float(z.imag)]
@@ -41,14 +43,14 @@ def _spectrum(x, y, result, lines):
     if not fs or n < 8:
         lines.append('El espectro cruzado requiere Fs y al menos ocho muestras por canal.')
         return None
-    spectra = cross_spectra(y, x, segment=min(256, n//2))
+    spectra = cross_spectra(y, x, segment=min(256, n//2), keep_scaled=True)
     settings = dict(spectra.coherence)
     coherence = settings.pop('values')
     result['welch'] = settings
-    if any(v is None for v in (spectra.first, spectra.second, spectra.cross)):
-        lines.append('Las densidades exceden la precisión disponible. H1 y H2 quedan sin estimar.')
-        return spectra.cross
-    syy, sxx, syx = spectra.first.values.real, spectra.second.values.real, spectra.cross.values
+    if settings['unrepresentable_outputs']:
+        lines.append('Densidades fuera de rango · '+', '.join(settings['unrepresentable_outputs'])+
+                     '. Las relaciones se calculan antes de recuperar las unidades físicas.')
+    syy, sxx, syx, exponent = spectra.scaled_products
     tx, ty, tc = (np.max(abs(v))*FLOOR for v in (sxx, syy, syx))
     bins = result['bins'] = []
     lines.extend([f"Welch · {settings['segments_used']} segmentos Hann de {settings['segment']} muestras"
@@ -57,8 +59,8 @@ def _spectrum(x, y, result, lines):
     for i, c in enumerate(syx):
         valid = sxx[i] > tx and syy[i] > ty
         phase = float(np.angle(c)) if valid and abs(c) > tc else None
-        h1 = _ratio(c, sxx[i]) if sxx[i] > tx else None
-        h2 = _ratio(syy[i], c.conjugate()) if phase is not None else None
+        h1 = _ratio(c, sxx[i], exponent) if sxx[i] > tx else None
+        h2 = _ratio(syy[i], c.conjugate(), exponent) if phase is not None else None
         gamma = coherence[i] if valid and coherence is not None else None
         freq = settings['start_hz'] + i*settings['step_hz']
         bins.append(dict(hz=freq, phase_rad=phase, coherence_squared=gamma, h1=h1, h2=h2))
@@ -69,10 +71,15 @@ def _spectrum(x, y, result, lines):
 
 def _pair(x, y, baseline, lines, save):
     lag = len(x.values)-1
-    save(estimate_correlation(y, x, max_lag=lag, method='fft'), 'Correlación cruzada')
+    raw, normalized = correlation_pair(y, x, max_lag=lag)
+    if raw is not None:
+        save(raw, 'Correlación cruzada')
+        if raw.metadata.get('underflowed_samples'):
+            lines.append(raw.metadata['scope'])
+    else:
+        lines.append('Correlación en unidades físicas fuera del rango numérico. Se omite esa curva.')
     delay = None
-    if np.any(x.values) and np.any(y.values):
-        normalized = estimate_correlation(y, x, max_lag=lag, normalize=True, method='fft')
+    if normalized is not None:
         save(normalized, 'Correlación normalizada')
         magnitude = abs(normalized.values)
         peaks = np.flatnonzero(np.isclose(magnitude, magnitude.max(), rtol=1e-10, atol=1e-14))

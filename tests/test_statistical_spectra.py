@@ -204,6 +204,35 @@ class CrossSpectrumTests(unittest.TestCase):
         self.assertEqual(result.coherence['common_origin'],0)
         self.assertEqual(result.coherence['common_last_index'],6)
 
+    def test_batched_welch_matches_direct_dft_after_cancel_and_retry(self):
+        from threading import Event
+        from signallab_pc.jobs import OperationCancelled
+        rng=np.random.default_rng(272)
+        x,y=[Signal(rng.normal(size=521)+1j*rng.normal(size=521),
+                    metadata={'sample_rate_hz':600.}) for _ in range(2)]
+        cancel=Event()
+        context=ExecutionContext(cancel=cancel,progress=lambda p:cancel.set() if p>=15 else None)
+        with self.assertRaises(OperationCancelled):
+            cross_spectra(y,x,segment=15,overlap=9,remove_mean=True,execution=context)
+        cancel.clear()
+        result=cross_spectra(y,x,segment=15,overlap=9,remove_mean=True,
+                             execution=ExecutionContext(cancel=cancel))
+        # 85 segments, including an incomplete batch. Do not average batch means equally.
+        n=np.arange(15)
+        taper=.5-.5*np.cos(2*np.pi*n/14)
+        basis=np.exp(-2j*np.pi*np.outer(np.arange(-7,8),n)/15)
+        def direct(values):
+            return np.array([basis@(taper*(row-row.mean())) for i in range(0,507,6)
+                             for row in [values[i:i+15]]])
+        a,b=direct(y.values),direct(x.values)
+        expected=np.mean(a*b.conjugate(),axis=0)/(600*np.sum(taper**2))
+        self.assertEqual(result.coherence['segments_used'],85)
+        self.assertEqual(result.coherence['unused_tail'],2)
+        np.testing.assert_allclose(result.cross.values,expected,atol=1e-16,rtol=1e-12)
+        np.testing.assert_allclose(result.cross.axis,np.arange(-7,8)*40)
+        coherence=abs(np.sum(a*b.conjugate(),axis=0))**2/(np.sum(abs(a)**2,axis=0)*np.sum(abs(b)**2,axis=0))
+        np.testing.assert_allclose(result.coherence['values'],coherence,atol=1e-14)
+
     def test_cross_phase_and_undefined_coherence(self):
         x=Signal([1,1j,-1,-1j]*2,metadata={'sample_rate_hz':4})
         delay=x.copy_with(values=[-1j,1,1j,-1]*2)

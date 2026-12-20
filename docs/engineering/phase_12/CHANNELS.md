@@ -106,6 +106,12 @@ Por ejemplo, si X contiene un impulso en la muestra 4 e Y contiene el mismo impu
 - $H_1=S_{yx}/S_{xx}$ resulta útil cuando el ruido no correlacionado está principalmente en la salida. $H_2=S_{yy}/S_{yx}^*$ supone ruido principalmente en la entrada. Una coherencia $|S_{yx}|^2/(S_{xx}S_{yy})$ baja exige cautela con ambos estimadores. Una coherencia alta por sí sola tampoco demuestra causalidad.
 - **N/D** indica que falta una condición para estimar el dato o que se excedió el rango numérico. El umbral relativo de cada denominador es $10^{-12}$ de su máximo espectral. Es una protección numérica. La incertidumbre de una medición real depende también del ruido y del número de segmentos.
 
+### Cómo interpretar una curva ausente
+
+Si uno de los registros es silencio, el programa conserva la correlación física cero. La correlación normalizada y el retardo quedan indefinidos porque falta energía en una entrada.
+
+Con niveles extremadamente altos o bajos puede ocurrir lo contrario. Por ejemplo, si $y[n]=-0.5x[n]$, el cuadrado de la amplitud puede exceder el rango numérico aunque la ganancia sea perfectamente representable. El informe avisa si omite una curva física por este motivo. Las relaciones espectrales se calculan con señales escaladas por potencias de dos y se compensa la diferencia de escalas al obtener la ganancia. En las frecuencias con excitación suficiente, ambos estimadores deben dar −0,5 y una diferencia de fase de π radianes, equivalente a −π.
+
 ## Comparar espectrogramas
 
 Elegí **STFT y espectrogramas** y un perfil. Antes de calcular, revisá la cantidad de ventanas, la memoria estimada y las condiciones de reconstrucción. Con **Personalizado** podés ajustar longitud, solape y puntos FFT. Dejá en blanco los ajustes que quieras calcular automáticamente. Aumentar los puntos FFT con ceros acerca los bins. Para separar tonos próximos suele hacer falta observar más tiempo por ventana.

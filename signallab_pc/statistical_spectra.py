@@ -80,10 +80,12 @@ class CrossSpectra:
     first: Signal | None
     second: Signal | None
     coherence: dict
+    # Optional Welch products before restoring physical units, in centered order.
+    scaled_products: tuple | None = None
 
 
 def cross_spectra(first, second, *, rate=None, segment=None, overlap=None, window='hann', beta=5.,
-                  remove_mean=False, execution=None):
+                  remove_mean=False, execution=None, keep_scaled=False):
     """Bilateral Welch products with Sxy = average(X conj(Y))."""
     start,end,_ = _align((first,second))
     recorded = common_rate(first,second)
@@ -100,7 +102,9 @@ def cross_spectra(first, second, *, rate=None, segment=None, overlap=None, windo
     context = execution or ExecutionContext()
     x = first.values[start-first.origin:end-first.origin]
     y = second.values[start-second.origin:end-second.origin]
-    with context.reserve(88*count + 480*segment):
+    # Limit temporary FFT frames independently of the number of overlapping segments.
+    batch = max(1,min(blocks,256,32768//segment,count//(4*segment)))
+    with context.reserve(88*count + 480*segment + 112*(batch-1)*segment):
         digests = tuple(content_digest(source,context.checkpoint) for source in (first,second))
         left, px = bounded(x,normalize=True)
         right, py = bounded(y,normalize=True)
@@ -108,18 +112,25 @@ def cross_spectra(first, second, *, rate=None, segment=None, overlap=None, windo
         energy = real(float(np.dot(taper,taper)),'Energía de ventana',positive=True)
         cross = np.zeros(segment,dtype=complex)
         xx,yy = np.zeros(segment),np.zeros(segment)
-        for i in range(blocks):
-            context.checkpoint(90*i//blocks)
-            row = slice(i*hop,i*hop+segment)
-            a,b = left[row],right[row]
+        def frames(values, start, size):
+            span = values[start:start+(size-1)*hop+segment]
+            rows = np.lib.stride_tricks.sliding_window_view(span,segment)[::hop]
             if remove_mean:
-                a,b = a-np.mean(a),b-np.mean(b)
-            a,b = np.fft.fft(taper*a),np.fft.fft(taper*b)
+                rows = rows - rows.mean(axis=1,keepdims=True)
+            transformed = np.fft.fft(taper*rows,axis=1)
             if remove_mean and window=='boxcar':
-                a[0] = b[0] = 0.
-            cross += (a*b.conj()-cross)/(i+1)
-            xx += (abs(a)**2-xx)/(i+1)
-            yy += (abs(b)**2-yy)/(i+1)
+                transformed[:,0] = 0.
+            return transformed
+
+        for i in range(0,blocks,batch):
+            context.checkpoint(90*i//blocks)
+            size = min(batch,blocks-i)
+            a,b = frames(left,i*hop,size),frames(right,i*hop,size)
+            weight = size/(i+size)
+            cross += ((a*b.conj()).mean(axis=0)-cross)*weight
+            xx += ((abs(a)**2).mean(axis=0)-xx)*weight
+            yy += ((abs(b)**2).mean(axis=0)-yy)*weight
+            del a,b
 
         settings = {'schema':1,'method':'welch','sample_rate_hz':rate,'window':window,'segment':segment,
                     'overlap':overlap,'remove_segment_mean':bool(remove_mean),'segments_used':blocks,
@@ -159,7 +170,10 @@ def cross_spectra(first, second, *, rate=None, segment=None, overlap=None, windo
             coherence['scope']='Se necesitan al menos dos bloques para estimar coherencia. El espectro cruzado sigue definido.'
         verify_inputs((first,second),digests,context.checkpoint)
         context.checkpoint(100)
-        return CrossSpectra(cross_out,first_out,second_out,coherence)
+        products = None
+        if keep_scaled:
+            products = (np.fft.fftshift(xx),np.fft.fftshift(yy),np.fft.fftshift(cross),px-py)
+        return CrossSpectra(cross_out,first_out,second_out,coherence,products)
 
 
 def store_cross_spectra(project, result, inputs, *, execution=None, tool=None):

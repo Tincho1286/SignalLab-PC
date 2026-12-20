@@ -49,6 +49,46 @@ class ChannelComparison(TestCase):
             self.assertAlmostEqual(row['coherence_squared'],1)
             self.assertAlmostEqual(row['phase_rad'],.3)
 
+    def test_scale_independent_transfer_and_delays_at_extreme_powers(self):
+        v = np.random.default_rng(23).normal(size=513)
+        for exponent in (-700,700):
+            with self.subTest(exponent=exponent):
+                source = np.ldexp(v,exponent)
+                gain = -.25+.75j
+                x,y = self.add(source),self.add(gain*source)
+                keys = self.compare(x,y).commit(self.p)
+                restored = Project.from_document(json.loads(json.dumps(self.p.document(),allow_nan=False)))
+                self.assertEqual(len(keys),2)
+                relative = restored.get(keys[0])
+                self.assertAlmostEqual(relative.values[len(v)-1],gain/abs(gain))
+                self.assertNotIn('underflowed_samples',relative.metadata)
+                report = restored.get(keys[-1])
+                self.assertIn('fuera del rango',report['report'])
+                data = report['calculated_data']
+                self.assertIsNone(data['matrices']['covariance']['real'][0][0])
+                self.assertEqual(data['matrices']['correlation']['real'][0][0],1.)
+                output = data['outputs'][0]
+                self.assertEqual(output['delay_samples'],0)
+                self.assertEqual(len(output['welch']['unrepresentable_outputs']),3)
+                for row in output['bins']:
+                    self.assertAlmostEqual(complex(*row['h1']),gain)
+                    self.assertAlmostEqual(complex(*row['h2']),gain)
+                    self.assertAlmostEqual(row['phase_rad'],np.angle(gain))
+                    self.assertAlmostEqual(row['coherence_squared'],1)
+
+    def test_one_correlation_fft_matches_explicit_overlap_sums(self):
+        from scipy.signal import correlate
+        a = np.array([1+2j,3,-2,4j,0,1,-1,0])
+        b = np.array([0,1j,2,5,-.5j,1,1,0])
+        x,y = self.add(a),self.add(b)
+        with patch('signallab_pc.stochastic_covariance.correlate',wraps=correlate) as fft:
+            keys = self.compare(x,y).commit(self.p)
+            self.assertEqual(fft.call_count,1)
+        sums = np.array([sum(b[n+k]*a[n].conjugate() for n in range(8) if 0<=n+k<8)
+                         for k in range(-7,8)])
+        assert_allclose(self.p.get(keys[0]).values,sums/8,atol=1e-14)
+        assert_allclose(self.p.get(keys[1]).values,sums/np.sqrt(sum(abs(a)**2)*sum(abs(b)**2)),atol=1e-14)
+
     def test_lag_sign_and_ambiguity(self):
         a = np.zeros(32)
         a[4] = 2

@@ -1,5 +1,15 @@
 # Auditoría complementaria de la Fase 12
 
+## Comparación de canales y rango numérico
+
+En `d0f99fb`, la comparación de dos registros relacionados por una ganancia de −0,5 fallaba al recuperar las unidades físicas antes de calcular las relaciones. Se usaron 65 536 muestras normales de NumPy con semilla 23 a 48 kHz. Al multiplicar las entradas por $2^{-700}$ se informaba covarianza cero y se perdía la ganancia. Con $2^{700}$ se interrumpía el cálculo. La corrección conserva la correlación normalizada y calcula los cocientes de Welch antes de recuperar las escalas. En ambos extremos se obtuvo −0,5 y retardo cero. Los valores de covarianza no representables se muestran como N/D.
+
+La curva de correlación física y la normalizada utilizan una única correlación por FFT. Las pruebas contrastan cada retardo con sumas de productos conjugados sobre el solapamiento. Para Welch se compararon 85 ventanas Hann de longitud 15 y salto 6 contra una matriz de DFT explícita, tras cancelar y repetir la operación. El último lote aporta su número real de ventanas al promedio.
+
+Prueba exploratoria de rendimiento local en Windows con un hilo de OpenBLAS, dos vectores normales independientes de 543 743 muestras a 48 kHz, generados consecutivamente con `np.random.default_rng(124)`. Cuatro llamadas a `cross_spectra(x,y,segment=256)` sobre las mismas entradas, 4246 ventanas. Antes se midieron 216,5, 210,6, 209,5 y 210,6 ms. Después se midieron 90,6, 83,6, 83,1 y 83,4 ms. El ensayo usa registros sintéticos y mide únicamente el motor, sin archivo ni interfaz.
+
+Pasaron 54 pruebas locales con `python -m unittest test_channel_analysis test_stochastic_covariance test_statistical_spectra test_probability_desktop test_channels test_channel_edits`. La validación integral sobre un candidato común sigue pendiente.
+
 ## Integridad de muestras y cancelación en Resultados
 
 En la revisión de `865ba19`, un proyecto JSON con `[[], [1], [true,false]]` producía las muestras 0, 1 y 1. El constructor de complejos de Python admitía cero o un argumento y convertía booleanos en números. Ahora cada muestra, coeficiente de proyecto y entrada de una matriz de estado requiere dos componentes numéricas finitas. La lectura conserva el signo de los ceros. Un sistema de transferencia en formato 3 sin período identifica el campo obligatorio que falta.

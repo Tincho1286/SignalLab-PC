@@ -61,6 +61,19 @@ def _overlap(x, y, shift):
 def estimate_correlation(first, second=None, *, max_lag=None, remove_mean=False,
                          denominator='N', normalize=False, method='auto', execution=None):
     """Calculate Rxy[k] = mean(x[n+k] conj(y[n])) using the shared interval."""
+    return _correlations(first, second, max_lag=max_lag, remove_mean=remove_mean,
+                         denominator=denominator, normalize=normalize, method=method,
+                         execution=execution, both=False)
+
+
+def correlation_pair(first, second, *, max_lag, execution=None):
+    """Share one FFT. Missing physical scale or zero energy affects only its own output."""
+    return _correlations(first, second, max_lag=max_lag, remove_mean=False, denominator='N',
+                         normalize=False, method='fft', execution=execution, both=True)
+
+
+def _correlations(first, second, *, max_lag, remove_mean, denominator, normalize, method, execution, both):
+    """Calculate Rxy[k] = mean(x[n+k] conj(y[n])) using the shared interval."""
     if method not in METHODS or denominator not in ('N', 'overlap'):
         raise ValueError('Método o divisor de correlación desconocido.')
     auto = second is None
@@ -75,6 +88,8 @@ def estimate_correlation(first, second=None, *, max_lag=None, remove_mean=False,
     y = x if auto else second.values[start-second.origin:end-second.origin]
     context = execution or ExecutionContext()
     estimate = (480 if method == 'fft' else 160)*count + 32*(2*lag+1)
+    if both:
+        estimate += 48*(2*lag+1)
     with context.reserve(estimate):
         hashes = tuple(content_digest(source, context.checkpoint) for source in inputs)
         mean = _average(x, context.checkpoint) if auto else None
@@ -85,9 +100,9 @@ def estimate_correlation(first, second=None, *, max_lag=None, remove_mean=False,
             left, ex = bounded(x, normalize=True)
             right, ey = (left, ex) if auto else bounded(y, normalize=True)
         power = float(np.mean(abs(left)**2))
-        if normalize:
+        if normalize or both:
             factor = power if auto else math.sqrt(power) * math.sqrt(float(np.mean(abs(right)**2)))
-            if factor == 0:
+            if factor == 0 and not both:
                 raise ValueError('No se puede normalizar con potencia o varianza cero en el intervalo común.')
         if method == 'fft':
             context.checkpoint()
@@ -113,11 +128,13 @@ def estimate_correlation(first, second=None, *, max_lag=None, remove_mean=False,
         else:
             values = restore_scale(normalized, ex+ey)
             dropped = int(np.count_nonzero((values == 0) & (normalized != 0)))
-        if not np.all(np.isfinite(values)):
+        representable = np.isfinite(values).all()
+        if not representable and not both:
             raise ValueError('La correlación excede el rango de float64.')
         verify_inputs(inputs, hashes, context.checkpoint)
         scope = ('Se usan los índices observados en común. Los retardos grandes tienen menos pares. '
                  'Al restar la media muestral, dividir por N−|k| no elimina en general el sesgo.')
+        physical_scope = scope
         if dropped:
             scope += f' {dropped} retardos no nulos se redondearon a cero por el rango de float64.'
         meta = {'schema': 1, 'input_samples': count, 'input_hashes': list(hashes), 'maximum_lag': lag,
@@ -138,6 +155,17 @@ def estimate_correlation(first, second=None, *, max_lag=None, remove_mean=False,
                         first_samples=len(first.values),
                         second_samples=len(second.values),
                         normalization='sqrt(Px*Py) on common interval' if normalize else 'none')
+        if both:
+            physical = relative = None
+            if representable and (not dropped or np.any(values)):
+                physical = Signal(values, -lag, 1, 'retardo k', title, 'discrete', metadata=meta)
+            if factor:
+                context.checkpoint()
+                info = dict(meta, normalization='sqrt(Px*Py) on common interval', scope=physical_scope)
+                info.pop('underflowed_samples', None)
+                relative = Signal(normalized/factor, -lag, 1, 'retardo k', title+' normalizada',
+                                  'discrete', metadata=info)
+            return physical, relative
         if normalize:
             title += ' normalizada'
         return Signal(values, -lag, 1, 'retardo k', title, 'discrete', metadata=meta)
@@ -176,8 +204,10 @@ def _matrix_moments(columns, size, count, divisor, context):
     shift = np.add.outer(powers, powers)
     with np.errstate(over='ignore', under='ignore'):
         for matrix in (covariance, pseudo):
+            nonzero = matrix != 0
             np.ldexp(matrix.real, shift, out=matrix.real)
             np.ldexp(matrix.imag, shift, out=matrix.imag)
+            matrix[nonzero & (matrix == 0)] = np.nan
     covariance[lower,upper] = covariance[upper,lower].conj()
     correlation[lower,upper] = correlation[upper,lower].conj()
     pseudo[lower,upper] = pseudo[upper,lower]
