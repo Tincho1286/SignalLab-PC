@@ -7,7 +7,7 @@ from sympy.functions.special.hyper import TupleArg
 from sympy.integrals.risch import NonElementaryIntegral
 from .resources import ensure_working_set
 from .impulse_pairs import impulse
-from .cas_domains import bare, substitute, with_domain, scoped_result, solve_scalar, intrinsic_system_domain, function_domain
+from .cas_domains import bare, substitute, scoped_result, intrinsic_system_domain, function_domain
 from .cas_calculus import (characteristic, compare, eigenvectors, gradient, hessian, jacobian, linear_solve, matrix_rank_condition,
                            numeric_root_seed)
 from .cas_result_status import classify
@@ -564,32 +564,8 @@ class Calculator:
                                                 if not term.free_symbols & (replaced-supplied))
             return substitute(args[0],pairs)
         if name in {'solve','solve_real','linsolve'}:
-            if len(args)!=2:raise ValueError('Indicá ecuación y variable: solve(expr,x), o una lista de ecuaciones y variables.')
-            expression,variables=args
-            condition=sp.And(*domains)
-            if isinstance(variables,(tuple,list,sp.Tuple)):
-                if name=='solve_real':raise ValueError('Solve_real resuelve una variable real. Para sistemas usá solve o linsolve y revisá sus soluciones.')
-                if not all(isinstance(v,sp.Symbol) for v in variables):raise ValueError('Las incógnitas deben ser símbolos libres; purgá sus valores asignados.')
-                result=(sp.linsolve if name=='linsolve' else sp.nonlinsolve)(expression,variables)
-                return with_domain(result,tuple(variables),condition)
-            if not isinstance(variables,sp.Symbol):raise ValueError('La incógnita debe ser un símbolo libre; usá purge(nombre) si tiene un valor asignado.')
-            if isinstance(expression,Relational) and not isinstance(expression,sp.Equality):
-                if name!='solve_real':raise ValueError('Para desigualdades usá solve_real(expr,x).')
-                from .cas_assumptions import solution_domain
-                domain=solution_domain(variables,self.assumptions).intersect(sp.S.Reals)
-                try:result=sp.solve_univariate_inequality(expression,variables,relational=False).intersect(domain)
-                except NotImplementedError:result=sp.ConditionSet(variables,expression,domain)
-                return with_domain(result,variables,condition)
-            if name=='linsolve':
-                from sympy.solvers.solveset import NonlinearError
-                try:
-                    sp.linear_eq_to_matrix([expression],[variables])
-                except NonlinearError as exc:
-                    raise ValueError('Linsolve requiere ecuaciones lineales. Para una ecuación no lineal usá solve o solve_real.') from exc
-            from .cas_assumptions import solution_domain
-            domain=solution_domain(variables,self.assumptions)
-            if name=='solve_real':domain=domain.intersect(sp.S.Reals)
-            return with_domain(solve_scalar(expression,variables,domain),variables,condition)
+            from .cas_solve import solve
+            return solve(name,args,domains,self.assumptions)
         raise ValueError('Comando no disponible.')
 
 

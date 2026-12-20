@@ -1060,17 +1060,25 @@
       "arguments": [
         [
           "ecuaciones",
-          "Lista de igualdades o expresiones igualadas a cero."
+          "Cada igualdad impone una condición. Si escribís una expresión sin signo igual, el CAS la iguala a cero. Para una sola ecuación podés omitir los corchetes. También podés ingresar una matriz ampliada con una fila por ecuación y el término independiente en la última columna."
         ],
         [
           "x, y",
-          "Lista ordenada de incógnitas libres. El resultado es un conjunto de tuplas en ese orden; puede representar ninguna solución, una solución o una familia parametrizada."
+          "Escribí cada incógnita una sola vez y en el orden en que querés leer las respuestas. En una matriz, las columnas de coeficientes siguen ese mismo orden. Un conjunto vacío indica que las ecuaciones son incompatibles. Si queda una variable libre en el resultado, cada valor permitido de esa variable da una solución."
         ]
       ],
       "examples": [
         [
           "linsolve([x+y=3,x-y=1],[x,y])",
           "{(2,1)}"
+        ],
+        [
+          "linsolve(matrix([[1,1,3],[1,-1,1]]),[x,y])",
+          "La primera fila representa x+y=3 y la segunda, x−y=1. Se obtiene x=2 e y=1."
+        ],
+        [
+          "linsolve(x+y=1,[x,y])",
+          "{(1−y, y)}. Podés elegir y libremente. Por ejemplo, si y=3, entonces x=−2."
         ]
       ]
     },
@@ -1152,7 +1160,7 @@
       "arguments": [
         [
           "expr",
-          "Ecuación o expresión igualada a cero, conservando su dominio."
+          "Ingresá una ecuación, una desigualdad o una expresión que quieras igualar a cero. Para exigir varias condiciones a la vez, escribilas entre corchetes y separalas con comas. Para admitir cualquiera de dos condiciones usá or y encerrá cada condición entre paréntesis."
         ],
         [
           "x",
@@ -1163,6 +1171,18 @@
         [
           "solve_real(x^2-2,x)",
           "{-sqrt(2), sqrt(2)}"
+        ],
+        [
+          "solve_real(0<=x<2,x)",
+          "[0, 2). El cero está incluido y el dos queda fuera del intervalo."
+        ],
+        [
+          "solve_real([-3<x<2,x^2=4],x)",
+          "{−2}. De las dos raíces, solo −2 pertenece al intervalo."
+        ],
+        [
+          "solve_real((x<0) or (x>=2),x)",
+          "Se admiten los números negativos y los mayores o iguales a dos."
         ]
       ]
     },

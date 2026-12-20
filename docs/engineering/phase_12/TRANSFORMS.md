@@ -40,3 +40,11 @@ $env:OMP_NUM_THREADS='1'
 python -B -X utf8 -m unittest test_math_laplace_cas_coverage test_symbolic_fourier test_z_inverse test_inverse_numeric_display test_cas_worksheet
 python -B -X utf8 -m unittest test_symbolic_fourier test_phase11_fourier_spectral test_math_sampling_fourier test_advanced_fourier test_inverse_numeric_display test_expression_measures
 ```
+
+## Expansión de Z y verificación de la transferencia
+
+En la expansión racional en infinito, el primer índice se calcula restando el grado del numerador al grado del denominador después de cancelar los factores comunes. Los coeficientes se obtienen en orden descendente de z. Así, en `z/(z-q)`, q sigue siendo el parámetro del polo y las primeras muestras son 1, q, q² y q³. Si la ROC es interior o anular se necesita la inversión algebraica con la región correspondiente.
+
+Cuando una componente exacta supera el rango de precisión doble o se convertiría en cero por redondeo, la expansión conserva sus términos exactos y explica por qué no entrega muestras numéricas. En los sistemas con adelanto, el procedimiento incluye el factor de z que desplaza la secuencia. Por ejemplo, para `z^2+z` se obtiene `z^2*(1+1/z)`.
+
+Las pruebas de `test_z_expansion_contracts` comparan la recurrencia y la inversión por propiedades con la integral de contorno sobre un círculo de radio 1,6, exterior a los polos de los ejemplos. También contrastan el resultado recuperado del CAS y la respuesta numérica con la fórmula evaluada en el círculo unitario.
