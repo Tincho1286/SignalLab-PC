@@ -88,6 +88,11 @@ class ChannelManager(QDialog):
         for key,title in OPERATIONS.items():
             self.operation.addItem(title,key)
         process.addWidget(self.operation,1)
+        self.reference=QComboBox()
+        self.reference.setPlaceholderText('Elegí la entrada X')
+        self.reference.setToolTip('Entrada X. Se compara cada otro canal marcado con esta referencia.')
+        self.reference.setMaximumWidth(250)
+        process.addWidget(self.reference)
         self.system=QComboBox()
         self.system.setPlaceholderText('Elegí un filtro digital')
         self.profile=QComboBox()
@@ -124,6 +129,7 @@ class ChannelManager(QDialog):
         self.first.setVisible(op=='crop')
         self.last.setVisible(op=='crop')
         self.system.setVisible(op=='filter')
+        self.reference.setVisible(op=='compare')
         self.profile.setVisible(op=='stft')
         self.ratio.setVisible(op=='resample')
 
@@ -175,6 +181,12 @@ class ChannelManager(QDialog):
             if self.project.describe(record['id'])['domain']=='digital':
                 self.system.addItem(record['title'],record['id'])
         self.system.setCurrentIndex(self.system.findData(previous))
+        previous=self.reference.currentData()
+        self.reference.clear()
+        for i,row in enumerate(self.rows.values(),1):
+            if row['kind']=='temporal' and row['domain']=='discrete':
+                self.reference.addItem(f"X · {i} · {row['title']}",row['id'])
+        self.reference.setCurrentIndex(self.reference.findData(previous))
         self.actions.setEnabled(bool(self.rows))
         self.details()
         self.counts()
@@ -313,13 +325,16 @@ class ChannelManager(QDialog):
             ratio=tuple(integer_field(edit,minimum=1) for edit in (self.up,self.down)) if op=='resample' else (1,1)
             batch=read_with_progress(self,prepare_batch,self.project.snapshot(),self.keys(0),op,
                 interval=(self.first.text(),self.last.text()),system=self.system.currentData(),
-                profile=self.profile.currentData(),ratio=ratio,title=OPERATIONS[op]+'…')
+                profile=self.profile.currentData(),ratio=ratio,reference_key=self.reference.currentData(),
+                title=OPERATIONS[op]+'…')
             if batch is None:return
             if self.project is not self.owner.project:
                 raise ValueError('Cambió el proyecto durante el cálculo.')
             keys=batch.commit(self.project)
             self.owner.refresh_project()
             self.notice.setText(f'{len(keys)} resultados disponibles en el proyecto · {OPERATIONS[op]}')
+            if op=='compare':
+                self.info.setPlainText(self.project.get(keys[-1])['report'])
             if op=='stft':
                 maps=read_with_progress(self,load_maps,self.project.snapshot(),keys,title='Preparando mapas…')
                 if maps:self.show_plot(maps,maps=True)

@@ -11,6 +11,7 @@ from .system_clock import validate_discrete_clocks
 
 OPERATIONS={
     'dft':'DFT centrada', 'idft':'DFT inversa', 'stft':'STFT y espectrogramas',
+    'compare':'Comparar con referencia',
     'crop':'Extraer intervalo común', 'filter':'Filtrar por bloques', 'resample':'Remuestrear L/M',
     'normalize':'Normalizar el pico a 1', 'wavelet':'Reducir ruido con wavelets',
     'duplicate':'Duplicar', 'extract':'Extraer como señal independiente',
@@ -77,10 +78,13 @@ class ChannelBatch:
         return self.keys
 
 
-def prepare_batch(project,keys,operation,*,interval=None,system=None,profile='auto',block_size=8192,ratio=(1,1)):
+def prepare_batch(project,keys,operation,*,interval=None,system=None,profile='auto',block_size=8192,ratio=(1,1),reference_key=None):
     """Prepare a complete set of outputs. The owner explicitly commits it once."""
     from . import operations
     base=project.snapshot()
+    if operation=='compare':
+        from .channel_analysis import compare
+        return compare(base,keys,reference_key)
     rows=_selection(base,keys)
     if operation not in OPERATIONS:
         raise ValueError('Operación de canales desconocida.')
