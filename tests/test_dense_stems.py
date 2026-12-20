@@ -26,6 +26,20 @@ class DenseStems(TestCase):
         fig.canvas.draw()
         return fig,axis,stems,y
 
+    def test_fractional_probe_and_zoom_do_not_promote_full_integer_axis(self):
+        fig,axis,stems,y=self.build(250000)
+        trace=collect(fig)[0]
+        search=np.searchsorted
+        def bounded(data,value,*args,**kwargs):
+            if isinstance(data,np.ndarray) and data.size==len(y) and data.dtype.kind in 'iu':
+                self.assertNotEqual(np.asarray(value).dtype.kind,'f')
+            return search(data,value,*args,**kwargs)
+        with patch.object(np,'searchsorted',bounded):
+            axis.set_xlim(407.9,409.1)
+            np.testing.assert_array_equal(stems.markerline.get_xdata(),[407,408,409,410])
+            for x,i in [(408.4,408),(408.6,409),(249998.9,249999)]:
+                self.assertEqual(trace.point(x),(i,y[i]))
+
     def check_gaps(self,stems):
         paths=stems.stemlines.get_paths()
         self.assertEqual(len(paths),1)

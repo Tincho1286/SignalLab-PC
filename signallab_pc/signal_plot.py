@@ -1,4 +1,6 @@
 """Convención común de muestras, curvas y discontinuidades de fase."""
+from bisect import bisect_left, bisect_right
+
 import numpy as np
 from .signal_semantics import is_discrete_plot
 
@@ -92,8 +94,9 @@ class AdaptiveSamples:
             low,high=sorted(bounds)
             # A large integer origin is subtracted only for plotting, not for readings.
             low,high=low+self.base,high+self.base
-            start=max(0,int(np.searchsorted(self.x,low,side='left'))-1)
-            end=min(len(self.x),int(np.searchsorted(self.x,high,side='right'))+1)
+            native=int if self.x.dtype.kind in 'iu' else float
+            start=max(0,bisect_left(self.x,float(low),key=native)-1)
+            end=min(len(self.x),bisect_right(self.x,float(high),key=native)+1)
             if end<=start or high<self.x[0] or low>self.x[-1]:
                 self._extent=None
                 return np.empty(0,dtype=np.int64)

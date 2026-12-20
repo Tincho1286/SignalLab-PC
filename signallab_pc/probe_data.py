@@ -91,7 +91,8 @@ class Trace:
             if len(ordered)==1:
                 if not self.single_x_hit(position(ordered[0]),x):return None
             elif x<position(ordered[0]) or x>position(ordered[-1]):return None
-            where=bisect_left(ordered,x,key=position) if base else int(np.searchsorted(ordered,x))
+            # NumPy promotes an entire integer axis when searching for a float.
+            where=bisect_left(ordered,x,key=position)
             index=self.nearest_x(ordered,where,position,x);index=len(coordinates)-1-index if descending else index
             coordinate=int(coordinates[index]) if coordinates.dtype.kind in 'iu' else float(coordinates[index])
             point=coordinate,float(values[index])
