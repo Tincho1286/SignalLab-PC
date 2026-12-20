@@ -21,7 +21,7 @@ _SAMPLE_BYTES = {'b': {1}, 'i': {1, 2, 4, 8}, 'u': {1, 2, 4, 8}, 'f': {2, 4, 8},
 _AXES = {'discrete': ('n',), 'continuous': ('s',), 'frequency': ('rad/s', 'rad/muestra')}
 
 
-def _read_layout(stream, size):
+def _read_layout(stream, size, *, matrix=False):
     try:
         version = npy_format.read_magic(stream)
     except ValueError as error:
@@ -38,17 +38,19 @@ def _read_layout(stream, size):
     if len(header) != header_size:
         raise ValueError('La cabecera NPY está incompleta.')
     try:
-        shape, _, dtype = parse(BytesIO(prefix + header), max_header_size=_HEADER_BYTES)
+        shape, fortran, dtype = parse(BytesIO(prefix + header), max_header_size=_HEADER_BYTES)
     except (ValueError, TypeError, SyntaxError, TokenError, OverflowError, RecursionError) as error:
         raise ValueError('La cabecera NPY no describe un vector compatible.') from error
-    if len(shape) != 1 or type(shape[0]) is not int or shape[0] <= 0:
+    if matrix and (len(shape) not in (1,2) or any(type(d) is not int or d<=0 for d in shape)):
+        raise ValueError('Se requiere un vector o matriz NPY sin dimensiones vacías.')
+    if not matrix and (len(shape) != 1 or type(shape[0]) is not int or shape[0] <= 0):
         raise ValueError('El archivo NPY debe contener un vector numérico no vacío de una dimensión.')
     if dtype.itemsize not in _SAMPLE_BYTES.get(dtype.kind, ()):
         raise ValueError('El NPY debe contener números de precisión compatible o valores booleanos.')
-    count = shape[0]
+    count = shape[0] if len(shape)==1 else shape[0]*shape[1]
     if stream.tell() + count * dtype.itemsize != size:
         raise ValueError('El tamaño del archivo NPY no coincide con las muestras declaradas.')
-    return count, dtype
+    return (shape,fortran,dtype) if matrix else (count,dtype)
 
 
 def load_numpy_signal(path, execution=None, *, domain='discrete', origin=0, step=None, units=None):

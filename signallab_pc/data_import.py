@@ -4,7 +4,7 @@ from PySide6.QtWidgets import QFileDialog,QInputDialog
 from .resources import ensure_working_set
 
 
-SIGNAL_FILES='Señales y resultados (*.json *.csv *.tsv *.mat *.m *.slbin *.npy)'
+SIGNAL_FILES='Señales y resultados (*.json *.csv *.tsv *.mat *.m *.slbin *.npy *.wav)'
 _SIGNAL_EXPORTS = {'Señal SignalLab (*.json)': '.json', 'Tabla CSV (*.csv)': '.csv',
                    'Señal binaria SignalLab (*.slbin)': '.slbin', 'Muestras NumPy sin eje, fórmula ni metadatos (*.npy)': '.npy'}
 SIGNAL_EXPORTS = ';;'.join(_SIGNAL_EXPORTS)
@@ -15,9 +15,9 @@ def signal_export_path(path, selected):
     return path if path.suffix else path.with_suffix(_SIGNAL_EXPORTS.get(selected, '.json'))
 
 
-def _import_dialog(dialog_type, path, kind, parent):
+def _import_dialog(dialog_type, path, kind, parent, **options):
     # Attach only after construction, so a failed preview cannot leak a child.
-    dialog = dialog_type(path, kind)
+    dialog = dialog_type(path, kind, **options)
     try:
         if parent is not None:
             dialog.setParent(parent, dialog.windowFlags())
@@ -56,9 +56,12 @@ def load_signal(parent,kind='discrete',path=None,*,multiple=False):
     if suffix=='.slbin':
         from .scientific_storage import load_binary_signal
         return read_with_progress(parent, load_binary_signal, path)
-    if suffix=='.npy':
+    if suffix in ('.npy','.wav'):
+        from .sample_file import inspect_samples
         from .numpy_import_dialog import NumpyImportDialog
-        return _import_dialog(NumpyImportDialog, path, kind, parent)
+        layout=read_with_progress(parent,inspect_samples,path,title='Inspeccionando canales y formato…')
+        if layout is None:return None
+        return _import_dialog(NumpyImportDialog, layout, kind, parent, multiple=multiple)
     ensure_working_set(path.stat().st_size,bytes_per_sample=1,live_arrays=8)
     if suffix in ('.csv','.tsv'):
         from .storage import load_csv, native_csv

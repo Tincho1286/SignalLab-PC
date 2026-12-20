@@ -46,6 +46,9 @@ def load_signal_file(path, execution):
     if suffix == '.slbin':
         from .scientific_storage import load_binary_signal
         source = load_binary_signal(path, execution)
+    elif suffix == '.wav':
+        from .sample_file import inspect_samples,read_samples
+        source = read_samples(inspect_samples(path,execution),execution)
     elif suffix == '.npy':
         from .numpy_exchange import load_numpy_signal
         source = load_numpy_signal(path, execution)
@@ -59,7 +62,7 @@ def load_signal_file(path, execution):
 
 def add_session_arguments(parser, *, output_help='Ruta de la sesión resultante.'):
     source = parser.add_mutually_exclusive_group(required=True)
-    source.add_argument('--signal', type=Path, help='Señal JSON o SLBIN, o vector NPY indexado desde n=0.')
+    source.add_argument('--signal', type=Path, help='Señal JSON o SLBIN, WAV mono o vector NPY desde n=0.')
     source.add_argument('--session', type=Path, help='Proyecto o sesión SignalLab existente.')
     parser.add_argument('--record', help='Identificador de la señal dentro de --session.')
     add_output_arguments(parser, output_help=output_help)
