@@ -23,6 +23,7 @@ from . import stft_storage
 MAGIC = b'SLPROJ\x00\x01'
 MAGIC_RF = b'SLPROJ\x00\x02'
 MAGIC_STFT = b'SLPROJ\x00\x03'
+CHANNEL_MAGIC = b'SLPCBIN\x02'
 _MAX_HEADER = 16 * 1024**2
 _MAX_RECORDS = 10000
 _CHUNK = 1024**2
@@ -49,7 +50,7 @@ def _stored_bytes(row, count):
     return count * _DTYPE.itemsize if row.get('kind')=='signal' else count
 
 
-def save(path, project, workspace=None, *, before_commit=None, checkpoint=None):
+def save(path, project, workspace=None, *, before_commit=None, checkpoint=None, channel_bundle=False):
     check = checkpoint or check_job
     check()
     records = project._stable_records()
@@ -79,6 +80,10 @@ def save(path, project, workspace=None, *, before_commit=None, checkpoint=None):
     if len(header) > _MAX_HEADER:
         raise ResourceLimitError('Los metadatos del proyecto científico superan 16 MiB.')
     magic = MAGIC_STFT if has_stft else MAGIC_RF if largest_rf else MAGIC
+    if channel_bundle:
+        if workspace is not None or not project.channel_headers():
+            raise ValueError('SLBIN multicanal requiere canales y no admite una sesión.')
+        magic=CHANNEL_MAGIC
     prefix = magic + struct.pack('<I', len(header))
     size = len(prefix) + len(header) + sum(_stored_bytes(row,count) for row,count in zip(records,counts,strict=True)) + 32
     if size > disk_usage(Path(path).parent).free:
@@ -113,9 +118,10 @@ def save(path, project, workspace=None, *, before_commit=None, checkpoint=None):
         file.write(digest.digest())
 
 
-def _read_manifest(file, size):
+def _read_manifest(file, size, *, channel_bundle=False):
     prefix = file.read(len(MAGIC) + 4)
-    if len(prefix) != len(MAGIC) + 4 or not prefix.startswith((MAGIC,MAGIC_RF,MAGIC_STFT)):
+    signatures=(CHANNEL_MAGIC,) if channel_bundle else (MAGIC,MAGIC_RF,MAGIC_STFT)
+    if len(prefix) != len(MAGIC) + 4 or not prefix.startswith(signatures):
         raise ValueError('Formato de proyecto científico desconocido.')
     length = struct.unpack('<I', prefix[len(MAGIC):])[0]
     if not 0 < length <= _MAX_HEADER or len(prefix) + length + 32 > size:
@@ -129,6 +135,8 @@ def _read_manifest(file, size):
     if not isinstance(manifest, dict) or set(manifest) != {'project', 'workspace', 'counts'}:
         raise ValueError('Manifiesto de proyecto científico inválido.')
     document, workspace, counts = (manifest[key] for key in ('project', 'workspace', 'counts'))
+    if channel_bundle and workspace is not None:
+        raise ValueError('Un lote de canales no puede incluir una sesión.')
     records = document.get('records') if isinstance(document, dict) else None
     if (not isinstance(records, list) or not isinstance(counts, list)
             or len(records) != len(counts) or len(records) > _MAX_RECORDS):
@@ -140,9 +148,9 @@ def _read_manifest(file, size):
             if not count or not isinstance(row.get('data'), dict) or 'values' in row['data']:
                 raise ValueError('La señal requiere una referencia binaria no vacía.')
         elif _stored_stft(row):
-            if not prefix.startswith(MAGIC_STFT) or stft_storage.payload_size(row['data']) != count or 'blocks' in row['data']:
+            if not prefix.startswith((MAGIC_STFT,CHANNEL_MAGIC)) or stft_storage.payload_size(row['data']) != count or 'blocks' in row['data']:
                 raise ValueError('Referencia binaria STFT inválida.')
-        elif prefix.startswith((MAGIC_RF, MAGIC_STFT)) and _stored_rf(row):
+        elif prefix.startswith((MAGIC_RF, MAGIC_STFT, CHANNEL_MAGIC)) and _stored_rf(row):
             if payload_size(row['data'])!=count or 'data_base64' in row['data']:
                 raise ValueError('La red RF requiere una referencia binaria válida.')
         elif count:
@@ -189,14 +197,16 @@ def _read_samples(file, document, counts, digest, check):
         raise ValueError('Falló la integridad del proyecto científico.')
 
 
-def load(path, *, checkpoint=None):
+def load(path, *, checkpoint=None, channel_bundle=False):
     check = checkpoint or check_job
     check()
     with regular_binary_file(path, 'El proyecto científico requiere un archivo regular.') as (file, info):
-        document, workspace, counts, digest, footprint = _read_manifest(file, info.st_size)
+        document, workspace, counts, digest, footprint = _read_manifest(file, info.st_size,channel_bundle=channel_bundle)
         with ExecutionContext().reserve(footprint):
             _read_samples(file, document, counts, digest, check)
             check()
             project = Project.from_document(document, checkpoint=check)
+            if channel_bundle and not project.channel_headers():
+                raise ValueError('El lote SLBIN no contiene canales activos.')
     check()
     return project, workspace

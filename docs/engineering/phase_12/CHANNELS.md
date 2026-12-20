@@ -13,6 +13,20 @@ Abrí **Resultados → Administrador de canales**. Cada fila representa un regis
 
 Al seleccionar una fila podés consultar el historial, cambiar el color, renombrarla o enviarla a otra herramienta. El nombre se guarda en el proyecto. Los datos originales permanecen disponibles. Para un gráfico XY, marcá **Ver** en dos filas. La primera ocupa el eje horizontal. Si necesitás comparar niveles, superponé los canales o activá la misma escala vertical en los paneles vinculados.
 
+## Compartir una selección de canales
+
+**Exportar → Canal actual** guarda la señal de la fila activa. Para compartir varias señales, marcá **Procesar** en cada una y elegí **Exportar → Canales marcados**. La columna **Ver** solo controla la visualización.
+
+El título de la ventana de guardado indica cuántos registros de origen acompañan a las señales elegidas. Por ejemplo, si dos salidas derivan de una misma entrada, el archivo incluye las dos salidas y una sola copia de la entrada. Revisá ese recuento antes de compartir los datos. La entrada queda desmarcada y oculta en la copia. El proyecto de trabajo conserva su selección y sigue pendiente de guardado si tenía cambios.
+
+| Formato | Cuándo elegirlo |
+| --- | --- |
+| SLPROJ | Para abrir la selección como proyecto o recuperar algunos de sus canales. |
+| JSON | Para inspeccionar los registros e intercambiarlos en texto. Los archivos grandes pueden requerir más memoria. |
+| SLBIN multicanal | Para intercambiar los datos binarios y su historial entre versiones con soporte para lotes SLBIN 2. El lector de señales individuales anterior solo admite SLBIN 1. |
+
+Al importar señales, revisá nombres, cantidades de muestras, orígenes, pasos y unidades. Podés cambiar las marcas antes de confirmar. El administrador conserva el orden del catálogo y las referencias entre resultados. Los canales pueden tener relojes distintos. La importación no los remuestrea ni los alinea. En una herramienta con una sola entrada elegí la fila que querés usar. Para conservar la procedencia en el proyecto, hacé la importación desde Resultados.
+
 ## Importar audio y matrices
 
 Desde la importación de señales del proyecto, elegí un archivo WAV o NPY. La numeración de las muestras y los canales del diálogo empieza en 1. En **Canales** escribí **Todos** o una lista como `3,1` para importar primero el tercero y después el primero. Una herramienta con una sola entrada pide elegir un único canal.

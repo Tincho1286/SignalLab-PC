@@ -61,7 +61,12 @@ class ChannelManager(QDialog):
         _button(actions,'Color…',self.color)
         _button(actions,'Estadísticas',self.measure)
         _button(actions,'Historial',self.history)
-        _button(actions,'Exportar…',self.export)
+        export=QPushButton('Exportar')
+        menu=QMenu(export)
+        menu.addAction('Canal actual…',self.export)
+        self.export_selected=menu.addAction('Canales marcados…',self.export_batch)
+        export.setMenu(menu)
+        actions.addWidget(export)
         reuse=QPushButton('Usar señal en…')
         self.menu=QMenu(reuse)
         self.menu.aboutToShow.connect(self.destinations)
@@ -235,6 +240,7 @@ class ChannelManager(QDialog):
         selected,visible=len(self.keys(0)),len(self.keys(1))
         self.status.setText(f'{len(self.rows)} canales · {selected} para procesar · {visible} visibles')
         self.run_button.setEnabled(bool(selected))
+        self.export_selected.setEnabled(bool(selected))
         self.plot_button.setEnabled(bool(visible))
         self.preview()
 
@@ -300,6 +306,28 @@ class ChannelManager(QDialog):
                 mean=complex(*data['mean'])
                 self.info.setPlainText(f"Media {mean:.7g} · RMS {data['rms']['text']}\n"
                     f"Potencia media {data['power']['text']} · Energía {data['energy']['text']}\n{data['scope']}")
+        except Exception as exc:self.warning(exc)
+
+    def export_batch(self):
+        from pathlib import Path
+        from .channel_exchange import save_selection,EXPORT_FORMATS
+        keys=self.keys(0)
+        if not keys:return
+        source=self.project.snapshot()
+        parents=source.origin_count(keys)
+        title=f'Exportar {len(keys)} canales y {parents} registros de origen'
+        path,choice=QFileDialog.getSaveFileName(self,title,'canales',';;'.join(EXPORT_FORMATS))
+        if not path:return
+        target=Path(path)
+        if not target.suffix:
+            target=target.with_suffix(EXPORT_FORMATS.get(choice,'.slproj'))
+            if target.exists() and QMessageBox.question(self,'Reemplazar archivo',
+                    f'Ya existe {target.name}. ¿Querés reemplazarlo?')!=QMessageBox.StandardButton.Yes:
+                return
+        try:
+            count=read_with_progress(self,save_selection,target,source,keys,title='Exportando canales…')
+            if count is not None:
+                self.notice.setText(f'{len(keys)} canales exportados con {count-len(keys)} registros de origen.')
         except Exception as exc:self.warning(exc)
 
     def export(self):

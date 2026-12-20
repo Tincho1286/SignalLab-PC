@@ -4,7 +4,7 @@ from PySide6.QtWidgets import QFileDialog,QInputDialog
 from .resources import ensure_working_set
 
 
-SIGNAL_FILES='Señales y resultados (*.json *.csv *.tsv *.mat *.m *.slbin *.npy *.wav)'
+SIGNAL_FILES='Señales y resultados (*.json *.csv *.tsv *.mat *.m *.slbin *.slproj *.npy *.wav)'
 _SIGNAL_EXPORTS = {'Señal SignalLab (*.json)': '.json', 'Tabla CSV (*.csv)': '.csv',
                    'Señal binaria SignalLab (*.slbin)': '.slbin', 'Muestras NumPy sin eje, fórmula ni metadatos (*.npy)': '.npy'}
 SIGNAL_EXPORTS = ';;'.join(_SIGNAL_EXPORTS)
@@ -53,9 +53,10 @@ def load_signal(parent,kind='discrete',path=None,*,multiple=False):
     if not path:return None
     path=Path(path)
     suffix=path.suffix.lower()
-    if suffix=='.slbin':
-        from .scientific_storage import load_binary_signal
-        return read_with_progress(parent, load_binary_signal, path)
+    if suffix in ('.json','.slbin','.slproj'):
+        from .channel_exchange import read_native
+        from .channel_selection_dialog import choose_channels
+        return choose_channels(parent,read_with_progress(parent,read_native,path),kind,multiple)
     if suffix in ('.npy','.wav'):
         from .sample_file import inspect_samples
         from .numpy_import_dialog import NumpyImportDialog
@@ -94,7 +95,14 @@ def load_results(parent,kind,constraints):
     path,_=QFileDialog.getOpenFileName(parent,'Importar archivo compatible','',SIGNAL_FILES if kind in ('signal','cas_source') else 'Resultados o expresiones SignalLab (*.json)')
     if not path:return None
     path=Path(path);staged=Project()
-    if kind in ('signal','cas_source') and path.suffix.lower()!='.json':
+    if path.suffix.lower() in ('.slbin','.slproj'):
+        from .channel_exchange import read_native
+        from .import_progress import read_with_progress
+        source=read_with_progress(parent,read_native,path)
+        if source is None:return None
+        if isinstance(source,Project):staged=source
+        else:staged.add(source,operation='Importación de '+path.name)
+    elif kind in ('signal','cas_source') and path.suffix.lower()!='.json':
         domains=constraints.get('domains');domain=domains[0] if domains and len(domains)==1 else 'import'
         value=load_signal(parent,domain,str(path))
         if value is None:return None

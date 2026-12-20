@@ -170,7 +170,7 @@ class WorkbenchWindow(ToolboxWindow):
                     imported=self.project.incorporate(value)
                     self.refresh_project()
                     self.workspace_dock.show()
-                    self.statusBar().showMessage(f'{len(imported)} canales importados y disponibles en Resultados.')
+                    self.statusBar().showMessage(f'{len(imported)} registros importados y disponibles en Resultados.')
                     return
                 suffix = Path(path).suffix.lower()
                 operation = 'Importación MATLAB' if suffix in ('.mat', '.m') else 'Importación de ' + Path(path).name

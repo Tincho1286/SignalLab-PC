@@ -506,8 +506,12 @@ class Project:
         return expression_result(record['data']) if record['kind']=='calculation' else None
     @staticmethod
     def _required_records(key, records):
+        return Project._dependency_closure([key],records)
+
+    @staticmethod
+    def _dependency_closure(keys,records):
         selected = set()
-        pending = [key]
+        pending = list(keys)
         while pending:
             current = pending.pop()
             if current not in selected:
@@ -515,6 +519,33 @@ class Project:
                 record = records[current]
                 pending.extend(ref for ref in _dependencies(record) if ref in records)
         return selected
+
+    def origin_count(self,keys):
+        records={row['id']:row for row in self._stable_records()}
+        roots=set(keys)
+        return len(self._dependency_closure(roots,records)-roots)
+
+    def channel_selection(self,keys):
+        """Return just the requested channels and the union of their origins."""
+        source=self.snapshot()
+        requested=tuple(keys)
+        roots=set(requested)
+        if not roots or len(roots)!=len(requested):
+            raise ValueError('Marcá al menos un canal y evitá identificadores repetidos.')
+        if not roots.issubset(row['id'] for row in source.channel_headers()):
+            raise ValueError('La selección contiene canales inexistentes, archivados o incompatibles.')
+        required=self._dependency_closure(roots,source._records)
+        subset=Project()
+        for key,row in source._records.items():
+            if key not in required:
+                continue
+            if row['kind']=='signal':
+                view={**row.get('channel_view',{}),'selected':key in roots}
+                if key not in roots:
+                    view['visible']=False
+                row={**row,'channel_view':view}
+            subset._records[key]=row
+        return subset
 
     def export_record(self,key,path):
         from .project_json import save
