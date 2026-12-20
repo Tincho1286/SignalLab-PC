@@ -11,6 +11,86 @@ from signallab_pc.symbolic import N, Z, parse
 
 
 class RecurrenceContracts(unittest.TestCase):
+    def test_combined_quadratic_modes_reproduce_period_three_exactly(self):
+        # Subtract consecutive equations to get y[n] = y[n-3].
+        # At n0 the history gives y[n0] = A - (A - 1) = 1.
+        request = dict(coefficients=['1','1','1'], initial=['-1','10^100'],
+                       expression='10^100', rest=False, start=-2, count=6)
+        result = solve(request)
+        exact = restore(result['cas_encoded'])
+        expected = [1,10**100,-1]*2
+        self.assertEqual([sp.simplify(exact.subs(N,k)) for k in range(-2,4)], expected)
+        self.assertEqual(result['numeric_samples'], [[float(v),0] for v in expected])
+        self.assertTrue(result['symbolic_check']['verified'])
+        self.assertEqual(result['residual_check']['absolute_max'], 0)
+
+    def test_large_initial_terms_cancel_without_erasing_small_output(self):
+        from signallab_pc.difference_equations import numerical
+        for power in (20, 100, 250):
+            large = '10^'+str(power)
+            for history in (['-1',large], [large,'-1']):
+                request = dict(coefficients=['1','1','1'], rest=False,
+                               initial=history, expression=large, count=1)
+                result = numerical(request)
+                self.assertEqual(result['numeric_samples'], [[1.,0.]])
+                self.assertEqual(result['residual_check']['absolute_max'], 0)
+
+    def test_complex_accumulation_and_overflow(self):
+        from signallab_pc.difference_equations import numerical
+        from signallab_pc.transform_samples import NumericSamplingError
+        request = dict(coefficients=['1','i','1'], initial=['10^220','-2+3*i'],
+                       expression='10^220*i', rest=False, count=1)
+        self.assertEqual(numerical(request)['numeric_samples'], [[2.,-3.]])
+        with self.assertRaises(NumericSamplingError):
+            numerical(dict(coefficients=['1','10^200'], initial=['10^200'],
+                           expression='0', rest=False, count=1))
+
+    def test_residual_is_local_even_after_a_large_transient(self):
+        from signallab_pc.equation_checks import difference
+        # An independent trace drops a tiny but fully resolved input sample.
+        request = dict(expression='where(n<1,10^250,10^(-250))')
+        result = dict(numeric_samples=[[1e250,0],[0,0]], origin=0,
+                      coefficients=['1'], initial=[])
+        check = difference(request, result)
+        self.assertEqual(check['normalized_max'], 1)
+        self.assertEqual(check['absolute_max'], 1e-250)
+        self.assertEqual(check['worst_index'], 1)
+        self.assertFalse(check.get('normalized_equation', False))
+
+    def test_complex_history_can_cancel_products_larger_than_binary64(self):
+        from signallab_pc.equation_checks import difference
+        # (1+i)A * (1-i)A + (-2A) * A = 0, with A² beyond binary64.
+        a = 2.**600
+        arrays = (np.array([complex(a,a),-2*a]), np.array([a]),
+                  np.array([complex(a,-a)]), np.array([2.**300]))
+        result = dict(numeric_samples=[[a,-a]], origin=-7)
+        check = difference({}, result, arrays=arrays)
+        self.assertEqual(check['absolute_max'], 2.**300)
+        self.assertEqual(check['normalized_max'], 2.**-902)
+        self.assertEqual(check['worst_index'], -7)
+        arrays[-1][0] = 0
+        self.assertEqual(difference({}, result, arrays=arrays)['absolute_max'], 0)
+        arrays[-1][0] = 2.**-600
+        self.assertNotIn('normalized_max', difference({}, result, arrays=arrays))
+
+    def test_out_of_range_absolute_residual_not_reported_as_zero(self):
+        from signallab_pc.equation_checks import difference
+        for value in (2.**600, 2.**-600):
+            arrays = (np.array([value]), np.array([]), np.array([value]), np.array([0.]))
+            check = difference({}, dict(numeric_samples=[[value,0]], origin=0), arrays=arrays)
+            self.assertIsNone(check['absolute_max'])
+            self.assertEqual(check['normalized_max'], 1)
+
+    def test_both_modes_report_the_same_normalized_equation(self):
+        from signallab_pc.difference_equations import numerical
+        request = dict(coefficients=['2','-1'], expression='1', count=4)
+        numeric = numerical(request)
+        exact = solve(request)
+        self.assertEqual(numeric['numeric_samples'], [[.5,0],[.75,0],[.875,0],[.9375,0]])
+        self.assertEqual(numeric['residual_check'], exact['residual_check'])
+        self.assertTrue(numeric['residual_check']['normalized_equation'])
+        self.assertEqual(numeric['residual_check']['absolute_max'], 0)
+
     def test_overlapping_piecewise_conditions_use_first_matching_interval(self):
         request = dict(coefficients=['1', '-1/2'], start=-3, count=9, rest=False,
                        initial=['3'], expression='Piecewise((2,n<=-1),(4,n<2),(0,True))')

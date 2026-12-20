@@ -33,6 +33,68 @@ def ode(request,result):
             'scope':'Se sustituye la fórmula en la EDO para t>0. Los datos iniciales en 0− se comprueban sobre la respuesta de entrada cero. Se informa también el límite 0+ de la solución completa, que puede cambiar por la excitación impulsiva. Los impulsos en t=0 pertenecen al arranque causal y se excluyen sólo de la ecuación interior; los impulsos desplazados no se eliminan. Un residuo simbólico sin reducir no demuestra por sí solo que la solución sea incorrecta.'}
 
 
+def _wide_residuals(a, history, y, f):
+    """Evaluate extreme binary64 products before converting their residual to float."""
+    from collections import deque
+    from math import fsum, hypot
+    from .jobs import checkpoint
+    from .resources import ensure_working_set
+
+    ensure_working_set(len(a), bytes_per_sample=4096, live_arrays=1)
+
+    # Every binary64 number is an integer multiple of the least subnormal.
+    # Accumulating in those units squared preserves even a small remainder
+    # after cancellation between two products beyond the range of double.
+    unit = 1 << 1074
+    squared = unit * unit
+
+    def units(value):
+        num, den = float(value).as_integer_ratio()
+        return num * (unit // den)
+
+    def pair(value):
+        return units(value.real), units(value.imag)
+
+    coefficients = [pair(c) for c in a]
+    past = deque(map(pair, history), maxlen=len(a))
+    ratios, absolute = np.empty(len(y)), np.empty(len(y))
+    for i, (sample, target) in enumerate(zip(y, f, strict=True)):
+        if i % 64 == 0:
+            checkpoint()
+        past.appendleft(pair(sample))
+        fr, fi = pair(target)
+        terms = [(-fr*unit, -fi*unit)]
+        for (ar, ai), (yr, yi) in zip(coefficients, past, strict=True):
+            terms.append((ar*yr-ai*yi, ar*yi+ai*yr))
+        real = sum(r for r, _ in terms)
+        imag = sum(j for _, j in terms)
+        if not (real or imag):
+            ratios[i] = absolute[i] = 0.
+            continue
+        scale = max(max(abs(r), abs(j)) for r, j in terms)
+        denominator = fsum(hypot(r/scale, j/scale) for r, j in terms)
+        ratio = hypot(real/scale, imag/scale) / denominator
+        ratios[i] = ratio if ratio else np.nan
+        try:
+            absolute[i] = hypot(real/squared, imag/squared)
+        except OverflowError:
+            absolute[i] = np.inf
+        if absolute[i] == 0:
+            absolute[i] = np.nan
+    return ratios, absolute
+
+
+def ordinary_recurrence_range(*arrays):
+    """Reserve exponent room for products and guard bits for cancellation."""
+    low, high = np.inf, 0.
+    for values in arrays:
+        for component in (values.real, values.imag):
+            magnitude = np.abs(np.asarray(component, dtype=float))
+            low = min(low, np.min(magnitude, where=magnitude!=0, initial=np.inf))
+            high = max(high, np.max(magnitude, initial=0.))
+    return high <= 2.**450 and low >= 2.**-450 and high * 2.**-48 <= low
+
+
 def difference(request,result,arrays=None):
     values=result.get('numeric_samples');start=result['origin']
     data={'status':'Sin muestras numéricas: no se calcula un residuo de registro.','scope':'Se verifica la recurrencia de las muestras generadas y se incorpora el historial indicado. Esta comprobación numérica no certifica por sí sola la fórmula cerrada.'}
@@ -40,22 +102,29 @@ def difference(request,result,arrays=None):
         from scipy.signal import lfilter
         from .resources import ensure_working_set
         ensure_working_set(len(values)+(len(arrays[1]) if arrays is not None else len(result['initial'])),live_arrays=16)
-        if arrays is not None:a,history,y,f=arrays
+        if arrays is not None:
+            a,history,y,f=arrays
+            data['normalized_equation']=True
+            data['scope']+=' El residuo corresponde a la ecuación dividida por a₀. El máximo absoluto usa esa escala.'
         else:
             a=np.array([complex(parse(v).evalf(18)) for v in result['coefficients']]);history=np.array([complex(parse(v).evalf(18)) for v in result['initial']]);y=np.array([complex(*v) for v in values])
             fexpr=parse(request['expression']);f=np.array([complex(fexpr.subs(N,start+i).evalf(18)) for i in range(len(y))])
-        # Scale coefficients and amplitudes before evaluating the residual.
-        cs=float(max(abs(a.real).max(),abs(a.imag).max()));ys=float(max(np.max(abs(y.real)),np.max(abs(y.imag)),np.max(abs(history.real),initial=0),np.max(abs(history.imag),initial=0),np.max(abs(f.real)),np.max(abs(f.imag))))
-        if ys==0:normalized=np.zeros(len(y));absolute=np.zeros(len(y))
+        if not all(np.isfinite(v).all() for v in (a,history,y,f)):
+            data['status']='El registro contiene valores no finitos. No se pudo evaluar el residuo.'
+            return data
+        if not ordinary_recurrence_range(a,history,y,f):
+            normalized,absolute=_wide_residuals(a,history,y,f)
         else:
-            aa=a/cs;ext=np.r_[history[::-1]/ys,y/ys];ff=(f/ys)/cs
-            lhs=lfilter(aa,[1],ext)[len(history):];residual=lhs-ff
-            denominator=lfilter(abs(aa),[1],abs(ext))[len(history):]+abs(ff)
-            normalized=np.divide(abs(residual),denominator,out=np.where(abs(residual)==0,0.,np.nan),where=denominator>0)
-            with np.errstate(over='ignore',invalid='ignore'):absolute=(abs(residual)*cs)*ys
+            ext=np.r_[history[::-1],y]
+            absolute=abs(lfilter(a,[1],ext)[len(history):]-f)
+            denominator=lfilter(abs(a),[1],abs(ext))[len(history):]+abs(f)
+            normalized=np.divide(absolute,denominator,out=np.zeros_like(absolute),where=denominator>0)
         finite=np.isfinite(normalized)
         if finite.all():
-            worst=int(np.argmax(normalized));maximum=float(np.max(absolute))
+            worst=int(np.argmax(normalized))
+            maximum=float(np.max(absolute,where=~np.isnan(absolute),initial=0.))
+            if maximum==0 and np.isnan(absolute).any():
+                maximum=np.nan
             data.update(status='Residuo numérico evaluado sobre el registro.',normalized_max=float(normalized[worst]),worst_index=start+worst,absolute_max=maximum if np.isfinite(maximum) else None,interval=[start,start+len(y)-1],count=len(y))
         else:data['status']='El residuo excede el rango numérico; no se declara una comprobación satisfactoria.'
     return data

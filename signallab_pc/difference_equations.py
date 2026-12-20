@@ -141,6 +141,11 @@ def _invert_forward(expression):
     result=inverse({'expression':rational,'roc':'right','include_samples':False,'start':0,'count':1})
     k=sp.Dummy('m',integer=True,nonnegative=True)
     value=restore(result['cas_encoded']).subs(N,k+1)
+    # The same quadratic factor may come from a higher-order partial fraction
+    # expansion and from a degree-two one. Use identical exact bases before
+    # adding the free and forced responses or checking the starting samples.
+    value=value.xreplace({root:sp.rootof(root.expr,root.index)
+                          for root in value.atoms(sp.CRootOf) if root.poly.degree()==2})
     terms=[]
     for term in sp.Add.make_args(sp.expand_mul(value)):
         for gate in list(term.atoms(sp.Heaviside)):
@@ -184,6 +189,32 @@ def _input(request):
     return coefficients,history,start,count,definition
 
 
+def _wide_recurrence(a, initial, inputs):
+    """Accumulate each step exactly for the stored normalized binary model."""
+    from collections import deque
+    import numpy as np
+    from .rational_frequency import exact, mul, sub, real_float
+    from .transform_samples import NumericSamplingError
+
+    ensure_working_set(len(a), bytes_per_sample=4096, live_arrays=1)
+    coefficients = [exact(v) for v in a[1:]]
+    history = deque(map(exact, initial), maxlen=len(coefficients))
+    output = np.empty(len(inputs), dtype=complex)
+    for i, sample in enumerate(inputs):
+        if i % 64 == 0:
+            checkpoint()
+        value = exact(sample)
+        for j, (coef, previous) in enumerate(zip(coefficients, history, strict=True)):
+            if j and j % 256 == 0:
+                checkpoint()
+            value = sub(value, mul(coef, previous))
+        output[i] = complex(real_float(value[0]), real_float(value[1]))
+        if not np.isfinite(output[i]):
+            raise NumericSamplingError('Una componente de la recurrencia queda fuera del rango numérico.')
+        history.appendleft(exact(output[i]))
+    return output
+
+
 def _recurrence(coefficients, history, forcing, start, count):
     import numpy as np
     from scipy.signal import lfilter,lfiltic
@@ -201,10 +232,14 @@ def _recurrence(coefficients, history, forcing, start, count):
         inputs.append(complex(*sample_pair(sp.cancel(exact_input/coefficients[0]))))
     b=np.array([1.+0j])
     from .repeated_filter import RepeatedFilter
+    from .equation_checks import ordinary_recurrence_range
+    inputs=np.asarray(inputs)
     cascade=RepeatedFilter.build(b,a)
     with np.errstate(all='ignore'):
         if cascade is None:
-            values=lfilter(b,a,np.asarray(inputs),zi=lfiltic(b,a,initial))[0]
+            values=lfilter(b,a,inputs,zi=lfiltic(b,a,initial))[0]
+            if len(a)>1 and (not np.isfinite(values).all() or not ordinary_recurrence_range(a,initial,inputs,values)):
+                values=_wide_recurrence(a,initial,inputs)
         else:
             try:
                 values,_=cascade.process(np.asarray(inputs),cascade.from_history(outputs=initial))
@@ -273,8 +308,7 @@ def solve(request):
             from .auxiliary import optional
             checked,check_notice=optional('Comprobación del residuo',lambda:difference(request,{'origin':start,'numeric_samples':numeric},arrays=arrays))
             if checked is not None:
-                residual_check=checked;residual_check['normalized_equation']=True
-                residual_check['scope']+=' El residuo corresponde a la ecuación dividida por a₀; el máximo absoluto usa esa escala.'
+                residual_check=checked
             elif check_notice:residual_check['status']=check_notice
         except NumericSamplingError as exc:
             numeric=None

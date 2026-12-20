@@ -89,6 +89,16 @@ Los oráculos son la integral explícita de rectángulos desplazados y su fase l
 
 El reconocimiento exacto cubre un portador afín por condición y expresiones racionales de grado hasta cuatro en su valor. También admite condiciones con el valor absoluto del portador. Otras condiciones siguen el recorrido general de integración.
 
+## Ecuaciones en diferencias con cancelación
+
+Para reproducir el problema, usá $y[n]+y[n-1]+y[n-2]=A$ con $A=10^{100}$ desde $n_0=-2$. Cargá el historial en orden decreciente de índice, primero $y[-3]=-1$ y luego $y[-4]=A$. La primera salida vale $A-(-1+A)=1$. Restar dos ecuaciones consecutivas da $y[n]=y[n-3]$ para $n>n_0$. Las primeras seis muestras deben ser $1,A,-1,1,A,-1$.
+
+Al construir el estado inicial del filtro, la suma en doble precisión podía perder el término de magnitud uno. En las recurrencias directas con gran separación de escalas se acumulan productos racionales de los valores binarios normalizados y se redondea al guardar cada muestra. Esta protección no recupera precisión perdida al ingresar un número ya redondeado. Los sistemas con polos repetidos conservan el cálculo en cascada.
+
+La comprobación independiente usa unidades enteras de la mínima fracción representable cuando la escala lo requiere. Así, un error en una muestra de orden $10^{-250}$ sigue siendo detectable aunque otra valga $10^{250}$. El máximo absoluto usa la ecuación dividida por $a_0$ en ambos métodos. El máximo relativo compara el módulo del residuo con la suma de módulos de los términos en ese mismo índice.
+
+En la solución algebraica, una raíz cuadrática podía aparecer con radicales en la respuesta libre y como raíz indexada en la forzada. Se usa la misma representación exacta antes de sumar y sustituir en la ecuación. Las pruebas de `tests/test_math_recurrence_workflows.py` verifican la identidad, las muestras, el orden del historial y los residuos con coeficientes reales y complejos.
+
 ## Reproducción
 
 En Windows pasaron 93 pruebas dirigidas del conjunto de Laplace y Z y 110 del conjunto de Fourier, muestreo y medidas. Los conjuntos comparten algunas pruebas. La calificación integral de ambas plataformas corresponde al candidato final.
