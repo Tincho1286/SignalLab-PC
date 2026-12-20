@@ -15,18 +15,24 @@ def measure_expression(request):
     variable=T if domain=='continuous' else N
     source_value = value = parse(request['expression'])
     cycle_power = discrete_cycle_mean_square if domain == 'discrete' else cycle_mean_square
-    if domain == 'discrete':
-        from .expression_definition import fold_discrete_gates
-        value = fold_discrete_gates(value)
-    value = sp.simplify(value)
-    if not isinstance(value,sp.Expr) or value.has(sp.DiracDelta,ImpulseTrain,PVCot,sp.oo,-sp.oo,sp.zoo,sp.nan):raise ValueError('La energía requiere una función ordinaria; no se eleva al cuadrado una distribución o un valor no finito.')
-    if value.free_symbols.intersection({T,N,W,S,Z}-{variable}):raise ValueError('Usá sólo t para tiempo continuo o n para secuencias; las otras variables de dominio no son parámetros.')
-    power_density=sp.simplify(value*sp.conjugate(value))
     def constant(text,integer=False):
         result=sp.simplify(parse(str(text)))
         if result.free_symbols or result.is_real is not True or result.is_finite is not True:raise ValueError('Los límites y el periodo deben ser constantes reales finitas.')
         if integer and result.is_integer is not True:raise ValueError('Los índices y periodos discretos deben ser enteros.')
         return result
+    if mode=='interval':
+        lower=constant(request.get('lower','0'),domain=='discrete');upper=constant(request.get('upper','1'),domain=='discrete')
+        if upper<lower or domain=='continuous' and upper==lower:raise ValueError('El intervalo debe ser creciente; en discreto puede contener un único índice.')
+    else:
+        lower,upper=-sp.oo,sp.oo
+    if domain == 'discrete':
+        from .expression_definition import complete_discrete_support,fold_discrete_gates
+        value = fold_discrete_gates(value)
+        value = complete_discrete_support(value,N,lower,upper)
+    value = sp.simplify(value)
+    if not isinstance(value,sp.Expr) or value.has(sp.DiracDelta,ImpulseTrain,PVCot,sp.oo,-sp.oo,sp.zoo,sp.nan):raise ValueError('La energía requiere una función ordinaria; no se eleva al cuadrado una distribución o un valor no finito.')
+    if value.free_symbols.intersection({T,N,W,S,Z}-{variable}):raise ValueError('Usá sólo t para tiempo continuo o n para secuencias; las otras variables de dominio no son parámetros.')
+    power_density=sp.simplify(value*sp.conjugate(value))
     def unresolved(expression):return expression.has(sp.Sum,sp.Integral,sp.Limit)
     def simplify_measure(expression):
         return expression if unresolved(expression) else sp.simplify(expression)
@@ -150,8 +156,6 @@ def measure_expression(request):
     wrapping=wrapped_period(value if mode=='periodic' else power_density,variable) if mode!='interval' else None
     interval_energy=None;period_verified=False;energy_converges=False
     if mode=='interval':
-        lower=constant(request.get('lower','0'),domain=='discrete');upper=constant(request.get('upper','1'),domain=='discrete')
-        if upper<lower or domain=='continuous' and upper==lower:raise ValueError('El intervalo debe ser creciente; en discreto puede contener un único índice.')
         measure=upper-lower+(1 if domain=='discrete' else 0)
         energy=accumulated(lower,upper);power=simplify_measure(energy/measure)
         scope='Promedio sobre el intervalo indicado; no es la potencia media de toda la señal. Los índices discretos incluyen ambos extremos.'
@@ -190,7 +194,9 @@ def measure_expression(request):
         lower,upper=-sp.oo,sp.oo
         power=harmonic_power(value,variable) if wrapping is None else None
         discrete_period = None
-        if domain == 'discrete' and wrapping is None and power is None and value.has(sp.Mod,sp.Piecewise):
+        if domain == 'discrete' and wrapping is None and power is None and (
+                value.has(sp.Mod,sp.Piecewise,sp.tan) or any(
+                    p.exp.is_negative and p.base.has(sp.sin,sp.cos) for p in value.atoms(sp.Pow))):
             from .signal_period import expression_period
             period = expression_period(value,variable)
             if period is not None and period.is_Integer and period>0:
@@ -213,7 +219,7 @@ def measure_expression(request):
                 total += power_density.subs(variable,index)
             power = sp.simplify(total/discrete_period)
             energy = energy_from_mean(power)
-            scope='Se demostraron los períodos de los tramos y se evaluaron todos los índices de un ciclo común.'
+            scope='Se verificó un período de la secuencia y se promedió el cuadrado del módulo de todas las muestras de ese ciclo.'
         elif (power:=cycle_power(source_value,variable)) is not None:
             energy=energy_from_mean(power)
             scope=('Se promedian los productos de las componentes que comparten frecuencias en su ciclo común. '
@@ -291,14 +297,15 @@ def sample_measure_expression(request):
     variable = T if domain == 'continuous' else N
     value = parse(request['expression'])
     if domain == 'discrete':
-        from .expression_definition import fold_discrete_gates
+        from .expression_definition import complete_discrete_support,fold_discrete_gates
         value = fold_discrete_gates(value)
+        lower=sp.simplify(parse(str(request['start'])));upper=sp.simplify(parse(str(request['stop'])))
+        if lower.is_integer is not True or upper.is_integer is not True or lower.is_finite is not True or upper.is_finite is not True:raise ValueError('La ventana discreta requiere índices enteros finitos.')
+        value = complete_discrete_support(value,N,lower,upper)
     value = sp.simplify(value)
     if value.has(sp.DiracDelta,ImpulseTrain,PVCot,sp.Integral,sp.Sum,sp.Limit):raise ValueError('La expresión no es una función evaluable en muestras ordinarias.')
     if value.free_symbols-{variable}:raise ValueError('Asigná valores numéricos a los parámetros antes de crear muestras.')
     if domain=='discrete':
-        lower=sp.simplify(parse(str(request['start'])));upper=sp.simplify(parse(str(request['stop'])))
-        if lower.is_integer is not True or upper.is_integer is not True or lower.is_finite is not True or upper.is_finite is not True:raise ValueError('La ventana discreta requiere índices enteros finitos.')
         start,stop=int(lower),int(upper);count=stop-start+1;step=1
         if count<1:raise ValueError('El índice final debe ser mayor o igual al inicial.')
         if max(abs(start),abs(stop))>2**53:raise ValueError('Estos índices no se representan exactamente en la evaluación numérica.')

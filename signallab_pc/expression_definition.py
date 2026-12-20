@@ -55,6 +55,127 @@ def fold_discrete_gates(expression):
     return expression
 
 
+def _integer_progression(group):
+    """Extract the first residue and stride of a rational affine family."""
+    if not isinstance(group,sp.ImageSet) or group.base_set!=sp.S.Integers:
+        return None
+    k,=group.lamda.variables
+    term=sp.expand(group.lamda.expr)
+    if not (term.coeff(k).is_Rational and (term-term.coeff(k)*k).is_Rational):
+        return None
+    integers=group.intersect(sp.S.Integers)
+    if not isinstance(integers,sp.ImageSet):
+        return None
+    k,=integers.lamda.variables
+    term=sp.expand(integers.lamda.expr)
+    step=abs(term.coeff(k))
+    offset=term.subs(k,0)
+    if step.is_Integer and step>0 and offset.is_Integer:
+        return offset%step,step
+
+
+def _complete_active_branches(expression,variable,lower,upper):
+    from .z_direct_pairs import intervals
+    try:
+        parts=expression.as_expr_set_pairs()
+    except (ValueError,TypeError,NotImplementedError):
+        return None
+    cases=[]
+    for branch,region in parts:
+        spans=intervals(region.intersect(sp.Interval(lower,upper)))
+        if spans is None:
+            return None
+        for start,stop in spans:
+            value=complete_discrete_support(branch,variable,start,stop)
+            cases.append((value,sp.And(variable>=start,variable<=stop)))
+    return sp.Piecewise(*cases,(0,True),evaluate=False) if cases else None
+
+
+def complete_discrete_support(expression,variable,lower,upper):
+    """Check isolated poles and periodic holes before integer simplification.
+
+    The continuous extension locates candidates only. An explicit sample or
+    an inactive branch still takes precedence over its surrounding formula.
+    """
+    if not expression.has(variable):
+        return expression
+    real=sp.Dummy('coordinate',real=True)
+    try:
+        continuous=expression.xreplace({variable:real})
+        points=sp.singularities(continuous,real,domain=sp.S.Reals)
+    except (NotImplementedError,ValueError,TypeError):
+        return expression
+    progressions=[]
+    for group in (points.args if isinstance(points,sp.Union) else (points,)):
+        if not isinstance(group,sp.FiniteSet):
+            progression=_integer_progression(group)
+            if progression is not None:
+                progressions.append(progression)
+            continue
+        for point in group:
+            if point.is_integer is not True or (point>=lower) is not sp.true or (point<=upper) is not sp.true:
+                continue
+            value=expression.subs(variable,point)
+            if value.has(sp.nan,sp.zoo,sp.oo,-sp.oo):
+                raise ValueError('La secuencia no tiene un valor finito en '+str(variable)+'='+str(point)+'. No es una indeterminación removible; definí esa muestra explícitamente por tramos o corregí el soporte.')
+    if points is sp.S.EmptySet and expression.has(sp.sin,sp.cos,sp.tan) and not continuous.has(real):
+        # Equal trigonometric factors can cancel on the real axis before
+        # either factor collapses to zero on the integer lattice.
+        return continuous
+    if not progressions:
+        return expression
+    if isinstance(expression,sp.Piecewise):
+        completed=_complete_active_branches(expression,variable,lower,upper)
+        if completed is not None:
+            return completed
+    from .signal_period import expression_period
+    from .singularities import finite_extension
+    from .jobs import checkpoint
+    from .resources import ensure_working_set
+    # A period of the real function also repeats the two one-sided limits.
+    # A period inferred only from integer samples would not prove that.
+    period=expression_period(continuous,real)
+    periodic=period is not None and period.is_Rational and period>0
+    if not periodic and not (lower.is_finite and upper.is_finite):
+        raise ValueError('Hay singularidades repetidas sin un período comprobado. Acotá el soporte o definí las muestras por tramos.')
+    if periodic:
+        period=sp.Integer(period.p)
+    replacements={}
+    for offset,step in progressions:
+        stride=sp.gcd(step,period) if periodic else step
+        first=offset%stride
+        if lower.is_finite:
+            first=lower+(first-lower)%stride
+        elif upper.is_finite:
+            first=upper-(upper-first)%stride
+            stride=-stride
+        count=int(period/abs(stride)) if periodic else None
+        if lower.is_finite and upper.is_finite:
+            active=int((upper-first)//stride)+1
+            count=min(count,active) if periodic else active
+        if count<=0:
+            continue
+        ensure_working_set(count,bytes_per_sample=1024,live_arrays=8)
+        for index in range(count):
+            checkpoint()
+            point=first+index*stride
+            key=point%period if periodic else point
+            if key in replacements:
+                continue
+            if expression.subs(variable,point).has(sp.nan,sp.zoo,sp.oo,-sp.oo):
+                try:
+                    replacements[key]=finite_extension(expression,variable,point)
+                except ValueError as exc:
+                    raise ValueError(f'La secuencia no tiene un valor finito en {variable}={point}. Definí esa muestra por tramos o corregí el soporte.') from exc
+    if not replacements:
+        return expression
+    phase=sp.Mod(variable,period) if periodic else variable
+    cases=[(v,sp.Eq(phase,k)) for k,v in replacements.items()]
+    # Keep the same proven cycle in the default branch so Z and DTFT
+    # can use their existing periodic pairs without an infinite sum.
+    return sp.Piecewise(*cases,(expression.subs(variable,phase),True),evaluate=False)
+
+
 def prepare(source,variable,domain,support=None,conditions=(),support_kind='signal_support'):
     from .symbolic import parse
     from .singularities import resolve_finite_support
@@ -77,18 +198,7 @@ def prepare(source,variable,domain,support=None,conditions=(),support_kind='sign
             # branch is not a sample of the indicated sequence.
             expression = fold_discrete_gates(expression)
             expression=resolve_finite_support(expression,variable,*support)
-            # Reject actual undefined integer samples, not real poles between
-            # samples. Finite explicit values in Piecewise take precedence.
-            real=sp.Dummy('coordinate',real=True)
-            try:points=sp.singularities(expression.xreplace({variable:real}),real,domain=sp.S.Reals)
-            except (NotImplementedError,ValueError,TypeError):points=sp.S.EmptySet
-            if isinstance(points,sp.FiniteSet):
-                lo,hi=support
-                for point in points:
-                    if point.is_integer is not True or (point>=lo) is sp.false or (point<=hi) is sp.false:continue
-                    if (point>=lo) is not sp.true or (point<=hi) is not sp.true:continue
-                    value=expression.subs(variable,point)
-                    if value.has(sp.nan,sp.zoo,sp.oo,-sp.oo):raise ValueError('La secuencia no tiene un valor finito en '+str(variable)+'='+str(point)+'. No es una indeterminación removible; definí esa muestra explícitamente por tramos o corregí el soporte.')
+            expression=complete_discrete_support(expression,variable,*support)
         if not expression.free_symbols and expression.has(sp.nan,sp.zoo,sp.oo,-sp.oo):raise ValueError('La entrada no representa una expresión finita definida.')
     return Definition(str(source),expression,variable,domain,support,support_kind,tuple(dict(r) for r in records.values()),tuple(map(str,conditions)))
 

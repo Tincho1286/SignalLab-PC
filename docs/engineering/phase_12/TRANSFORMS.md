@@ -1,5 +1,20 @@
 # Calificación matemática de transformadas
 
+## Cocientes trigonométricos en índices enteros
+
+La identidad $\sin(\pi n)=0$ para índices enteros puede ocultar una división por cero. Las medidas de energía y la ventana de muestras verifican el soporte antes de simplificar. La preparación compartida con Z y DTFT distingue los polos aislados y las familias de singularidades descritas mediante progresiones afines racionales. Un tramo inactivo no aporta muestras. Si existe una definición explícita en un índice, prevalece sobre el límite.
+
+| Entrada discreta | Referencia independiente |
+| --- | --- |
+| `sin(pi*n)/n^2` | Cerca de cero se comporta como $\pi/n$. Hay un polo si el soporte contiene cero. En los demás índices enteros vale cero. |
+| `sin(pi*n)/sin(pi*n/2)` | Por ángulo doble se obtiene $2\cos(\pi n/2)$. Las muestras de un período son 2, 0, −2, 0. La energía del ciclo es 8 y la potencia media es 2. |
+| `sin(pi*n)/sin(pi*n/2)^2` | Los índices pares son polos. La ventana que contiene únicamente el índice 3 tiene energía cero. |
+| `1/cos(pi*n/3)` | Los seis valores son 1, 2, −2, −1, −2, 2. El promedio de sus cuadrados es 3. Las singularidades de la función real quedan entre índices enteros. |
+
+Para la segunda entrada, la suma desde cero da $2z^2/(z^2+1)$ para $|z|>1$. La suma hasta −1 da el opuesto para $|z|<1$. La secuencia bilateral carece de anillo abierto de convergencia y tiene una DTFT de líneas en $\pm\pi/2$ y sus réplicas cada $2\pi$.
+
+La extensión a infinitos índices requiere un período demostrado para la función de variable real. Sin esa demostración se pueden verificar las posiciones de una ventana finita. Si una familia afín reconocida queda sin justificar sobre un soporte infinito, se solicita acotar el soporte o definir las muestras por tramos. La detección depende de que el motor simbólico pueda localizar las singularidades. Las pruebas de `tests/test_discrete_singular_support.py` contrastan las ventanas con sumas directas y comprueban las expresiones de Z y la concordancia entre la DTFT y el espectro de frontera.
+
 ## Inversión de Laplace con varios desplazamientos
 
 Una suma de cocientes podía fallar durante la inversión si la expansión distribuía un exponencial dentro de su denominador. Ahora el cálculo conserva cada denominador, distribuye el numerador y reúne los términos que comparten desplazamiento. La ROC se obtiene de los polos que permanecen después de comprobar las cancelaciones de la suma.
