@@ -23,6 +23,31 @@ def window_transform(chunk, weights, nfft):
     return fftshift(fft(scaled * weights, nfft)), exponent
 
 
+def _frame_batch(samples, first, rows, hop, weights, nfft, gain):
+    length=len(weights)
+    end=first+(rows-1)*hop+length
+    segment=samples[max(0,first):min(len(samples),end)]
+    if first<0 or end>len(samples):
+        segment=np.pad(segment,(max(0,-first),max(0,end-max(first,len(samples)))))
+    chunks=np.lib.stride_tricks.sliding_window_view(segment,length)[::hop]
+    # Keep the same independent binary scaling as window_transform, including
+    # adjacent windows with peaks at opposite ends of the float64 range.
+    peaks=np.maximum(abs(chunks.real).max(axis=1),abs(chunks.imag).max(axis=1))
+    shifts=np.frexp(peaks)[1]
+    extreme=np.flatnonzero(abs(shifts)>450)
+    if extreme.size:
+        chunks=chunks.copy()
+        for i in extreme:
+            chunks[i],_=bounded(chunks[i])
+    transformed=fftshift(fft(chunks*weights,nfft,axis=1),axes=1)
+    transformed/=gain
+    for i in extreme:
+        transformed[i]=restore_scale(transformed[i],int(shifts[i]))
+    if not np.isfinite(transformed).all():
+        raise ValueError('El espectro de una ventana supera el rango numérico disponible.')
+    return transformed.T
+
+
 def analyze(source,length,overlap,nfft,window,beta=5,*,boundary='tail'):
     from .distributions import regular_only
     from .signal_semantics import require_temporal
@@ -47,13 +72,12 @@ def analyze(source,length,overlap,nfft,window,beta=5,*,boundary='tail'):
     gain=float(weights.sum());energy=float(np.sum(weights**2))
     if not math.isfinite(gain) or gain<=0 or not energy>0:raise ValueError('La ventana no tiene ganancia y energía positivas.')
     values=np.empty((nfft,frames),complex)
-    for column in range(frames):
-        checkpoint(column/frames);offset=column*hop-left;chunk=np.zeros(length,complex)
-        lo=max(0,offset);hi=min(n,offset+length)
-        if hi>lo:chunk[lo-offset:hi-offset]=source.values[lo:hi]
-        transformed, exponent = window_transform(chunk, weights, nfft)
-        values[:,column] = restore_scale(transformed / gain, exponent)
-        if not np.all(np.isfinite(values[:,column])):raise ValueError('El espectro de una ventana supera el rango numérico disponible.')
+    batch=max(1,min(512,65536//nfft))
+    for column in range(0,frames,batch):
+        checkpoint(column/frames)
+        rows=min(batch,frames-column)
+        values[:,column:column+rows]=_frame_batch(source.values,column*hop-left,rows,hop,weights,nfft,gain)
+    checkpoint(1.)
     dt=source.step if source.domain=='continuous' else 1.
     frequency=fftshift(fftfreq(nfft,d=dt))*math.tau
     offsets=np.arange(frames)*hop-left

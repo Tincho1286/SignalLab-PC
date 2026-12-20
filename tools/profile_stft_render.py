@@ -1,7 +1,11 @@
 """Run with PYTHONPATH=tools;tests;. and QT_QPA_PLATFORM=offscreen on Windows."""
+import argparse
+import gc
 from time import perf_counter
+from weakref import ref
 
 import numpy as np
+from PySide6.QtCore import QEvent
 from PySide6.QtWidgets import QApplication
 
 from check_resource_limits import peak_rss
@@ -30,10 +34,27 @@ def profile():
     view.redraw(publish_frame=False)
     view.canvas.draw()
     end=perf_counter()
-    return dict(first_s=first-start,zoom_s=zoom-first,range_s=end-zoom,
-                peak_increment_mib=(peak_rss()-rss)/2**20,limits=view.axis.get_xlim())
+    metrics=dict(first_s=first-start,zoom_s=zoom-first,range_s=end-zoom,
+                 peak_increment_mib=(peak_rss()-rss)/2**20,limits=view.axis.get_xlim())
+    references = dict(view=ref(view), matrix=ref(data['values']),
+                      grid=ref(view.axis.images[0]._signallab_scientific_grid))
+    view.close()
+    view.owner.bar.deleteLater()
+    view.deleteLater()
+    return metrics, references
 
 
 if __name__=='__main__':
+    parser=argparse.ArgumentParser()
+    parser.add_argument('--cycles',type=int,default=1)
+    args=parser.parse_args()
     app=QApplication.instance() or QApplication([])
-    print(profile())
+    for cycle in range(args.cycles):
+        metrics, references=profile()
+        app.processEvents()
+        app.sendPostedEvents(None,QEvent.Type.DeferredDelete)
+        gc.collect()
+        kept=[name for name, reference in references.items() if reference() is not None]
+        print(cycle+1,metrics,'retained',kept,'peak MiB',peak_rss()/2**20,flush=True)
+        if kept:
+            raise RuntimeError('STFT resources retained after disposal')

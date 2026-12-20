@@ -12,6 +12,25 @@ from signallab_pc import stft_tools as st
 
 
 class StftMath(unittest.TestCase):
+    def test_batched_edges_and_extreme_frames_match_direct_sums(self):
+        samples=np.zeros(511*8+1,complex)
+        samples[4:12]=1e280*(1+2j)
+        samples[12:20]=1e-280*(2-1j)
+        samples[-1]=5j
+        data=st.analyze(Signal(samples),8,0,9,'boxcar',boundary='centered')
+        self.assertEqual(data['values'].shape,(9,513))
+        for index in (0,1,2,511,512):
+            segment=np.pad(samples,(4,12))[8*index:8*index+8]
+            factor=np.max(abs(segment)) or 1.
+            expected=[sum((segment/factor)*np.exp(-1j*w*np.arange(8)))/8 for w in data['frequency']]
+            assert_allclose(data['values'][:,index]/factor,expected,atol=2e-14)
+
+    def test_cancellation_stops_before_second_fft_batch(self):
+        with patch.object(st,'checkpoint',side_effect=[None,InterruptedError]),patch.object(st,'fft',wraps=st.fft) as fft:
+            with self.assertRaises(InterruptedError):
+                st.analyze(Signal(np.ones(20000)),32,16,128,'hann')
+            self.assertEqual(fft.call_count,1)
+
     def test_frame_spectrum_matches_direct_sum_with_shifted_complex_input(self):
         source=Signal(np.arange(15)+1j*np.arange(15)[::-1],-3)
         result=st.analyze(source,7,4,11,'hamming',boundary='centered')
