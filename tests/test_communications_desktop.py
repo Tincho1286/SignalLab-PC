@@ -129,6 +129,22 @@ class CommunicationsDesktopTests(unittest.TestCase):
                     self.app.processEvents()
                     self.assertTrue(figure.tools.isVisible())
                     self.assertTrue(area.contains(figure.frameGeometry()))
+                    for _ in range(5):
+                        self.app.processEvents()
+                    self.assertGreaterEqual(canvas.height(),230)
+                    self.assertTrue(all(a.bbox.height>25 for a in canvas.figure.axes))
+                    scroll=figure.viewport_area.verticalScrollBar()
+                    self.assertGreater(scroll.maximum(),0)
+                    scroll.setValue(scroll.maximum())
+                    self.app.processEvents()
+                    self.assertFalse(figure.controls_action.visibleRegion().isEmpty())
+                    self.assertFalse(figure.readouts.visibleRegion().isEmpty())
+                    figure.controls_action.click()
+                    for _ in range(5):
+                        self.app.processEvents()
+                    self.assertEqual(scroll.value(),0)
+                    self.assertGreaterEqual(canvas.height(),230)
+                    self.assertTrue(figure.controls_action.visibleRegion().boundingRect().height()>0)
                     figure.hide()
 
     def test_closing_calculated_link_restores_readable_catalog_and_inset_close_buttons(self):

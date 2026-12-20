@@ -1,7 +1,7 @@
 """The shared detached workspace for scientific figures."""
 from PySide6.QtCore import QSize, Qt
 from PySide6.QtGui import QAction, QKeySequence
-from PySide6.QtWidgets import QDialog, QFrame, QHBoxLayout, QLabel, QLayout, QMenu, QSizePolicy, QSplitter, QToolButton, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QDialog, QFrame, QHBoxLayout, QLabel, QLayout, QMenu, QScrollArea, QSizePolicy, QSplitter, QToolButton, QVBoxLayout, QWidget
 from .design import icon
 from .theme_tokens import COLORS as C
 from .window_fit import WatchWorkArea, fit_window
@@ -80,19 +80,32 @@ class FigureWindow(QDialog):
         row.addWidget(self.focus_action)
         root.addWidget(header)
 
+        # Keep the heading and the toggle reachable when the controls and
+        # cursor table need more space than a short desktop can provide.
+        self.viewport_area = QScrollArea()
+        self.viewport_area.setWidgetResizable(True)
+        self.viewport_area.setFrameShape(QFrame.Shape.NoFrame)
+        self.viewport_area.setAccessibleName('Controles y gráfico')
+        content, content_layout = self.section('figureContent')
+        self.viewport_area.setWidget(content)
+        root.addWidget(self.viewport_area, 1)
         self.tools, self.tools_layout = self.section('figureTools')
-        root.addWidget(self.tools)
+        content_layout.addWidget(self.tools)
         self.options, self.options_layout = self.section('figureOptions')
-        root.addWidget(self.options)
+        content_layout.addWidget(self.options)
         self.body = QSplitter()
         self.body.setObjectName('figureSplit')
         self.body.setChildrenCollapsible(False)
         self.body.setHandleWidth(7)
-        root.addWidget(self.body, 1)
+        content_layout.addWidget(self.body, 1)
         chart, chart_layout = self.section('figureChart')
         chart.setMinimumSize(0, 0)
         self.body.addWidget(chart)
         canvas_frame = QFrame()
+        # The Qt canvas reports its previous raster size as its preferred size.
+        # Feeding that hint into a scroll area makes the content grow on toggles.
+        canvas_frame.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Ignored)
+        canvas_frame.setMinimumHeight(240)
         canvas_frame.setObjectName('figureCanvasFrame')
         canvas_layout = QVBoxLayout(canvas_frame)
         canvas_layout.setContentsMargins(1, 1, 1, 1)
@@ -183,6 +196,8 @@ class FigureWindow(QDialog):
         self.tools.setVisible(show_controls)
         self.options.setVisible(show_controls)
         self.readouts.setVisible(not focused and (not self._short_screen or show_controls))
+        if not show_controls and not visible:
+            self.viewport_area.verticalScrollBar().setValue(0)
         if self.inspector is None:
             return
         orientation_changed = self.body.orientation() != orientation

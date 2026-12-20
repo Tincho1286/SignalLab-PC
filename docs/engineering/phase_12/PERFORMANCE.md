@@ -27,6 +27,12 @@ La vista temporal agrupa los trazos verticales que ocupan la misma columna de pa
 
 La medición excluye la apertura inicial y la presentación del sistema operativo. El resultado de estos dos ensayos no garantiza la misma latencia con otros tamaños, escalas DPI, equipos o números de canales. La prueba aislada de cuatro ejes a 1000 × 800 aún registró 115 ms de dibujo en el primer cambio.
 
+### Figuras en áreas de trabajo de poca altura
+
+En la prueba de Clarke a 683 × 360, abrir los controles reducía el lienzo de 244 a 44 píxeles en las distribuciones de envolvente y fase, y a 31 píxeles en autocorrelación y PSD Doppler. Matplotlib advertía que los ejes se habían quedado sin espacio. El límite de la ventana se respetaba aun cuando los gráficos eran ilegibles.
+
+La ventana de figuras mantiene el encabezado fuera del desplazamiento. El resto del contenido puede desplazarse cuando la barra y la tabla no caben junto al gráfico. La altura del lienzo anterior deja de condicionar la altura solicitada al volver a abrir los controles. La comprobación local con Qt offscreen registró al menos 236 píxeles de lienzo al desplegarlos. La prueba `test_clarke_report_and_figures_fit_the_short_work_area` verifica también la altura útil de ambos ejes, el acceso a la lectura inferior y la vuelta al inicio al cerrar los controles. Queda pendiente la inspección visual en escritorios reales.
+
 ## Ensayo aislado de canales
 
 Con el entorno de desarrollo activo, ejecutá `python tools/profile_channel_stress.py --output medicion.jsonl` desde la raíz. Elegí un archivo nuevo. El controlador registra la revisión, las dependencias y el estado del árbol. Inicia un proceso por combinación de 1, 2, 4 y 8 canales con ocho longitudes entre mil y veinte millones de muestras. Cada proceso elimina sus datos temporales al finalizar.
