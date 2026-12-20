@@ -97,7 +97,7 @@ def suggest(data):
 
 
 def inspect_matlab(path):
-    data=MatlabFile(path)
+    data=MatlabFile(path,preview=True)
     data.suggestion=suggest(data)
     return data
 

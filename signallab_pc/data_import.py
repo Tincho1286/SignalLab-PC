@@ -73,7 +73,11 @@ def load_signal(parent,kind='discrete',path=None,*,multiple=False):
         if data is None:
             return None
         data.allow_multiple=multiple
-        return _import_dialog(MatlabImportDialog, data, kind, parent)
+        try:
+            return _import_dialog(MatlabImportDialog, data, kind, parent)
+        finally:
+            data._preview.clear()
+            data.script=None
     from .storage import load_json
     return read_with_progress(parent, load_json, path)
 

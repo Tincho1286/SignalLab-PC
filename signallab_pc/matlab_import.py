@@ -270,7 +270,8 @@ def _local_dataset(file, name, h5):
 
 
 class MatlabFile:
-    def __init__(self,path):
+    def __init__(self,path,*,preview=False):
+        self._preview={}
         self.path=Path(path);self.script=None;self.hdf=False;self.entries={}
         if self.path.suffix.lower()=='.m':
             self.script=read_script(path);self.entries={k:v.shape for k,v in self.script.items() if v.size and v.ndim<=2}
@@ -279,11 +280,15 @@ class MatlabFile:
         from .matlab_process import file_identity, read_mat
         self.path = self.path.absolute()
         self._identity = file_identity(self.path)
-        self.hdf, self.entries = read_mat(self.path, self._identity)
+        self.hdf, self.entries = read_mat(self.path, self._identity,preview=self._preview if preview else None)
     def load(self,name):
         ensure_working_set(math.prod(self.entries[name]),live_arrays=6)
         if self.script is not None:return self.script[name]
-        from .matlab_process import read_mat
+        from .matlab_process import file_identity,read_mat
+        if name in self._preview:
+            if file_identity(self.path)!=self._identity:
+                raise ValueError('El archivo MAT cambió desde la selección. Volvé a abrirlo.')
+            return self._preview[name]
         return read_mat(self.path, self._identity, name=name, shape=self.entries[name])
 
 def vector(array,column=0):

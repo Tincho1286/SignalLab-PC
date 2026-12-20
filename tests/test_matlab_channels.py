@@ -13,6 +13,20 @@ from signallab_pc.project import Project
 
 
 class MatlabChannels(TestCase):
+    def test_preview_is_bounded_and_checks_file_revision_before_reuse(self):
+        from signallab_pc.matlab_process import _preview_names
+        self.assertFalse(_preview_names({'x':(5_000_000,2)}))
+        self.assertFalse(_preview_names({'x':(5,1),'y':(5,1)}))
+        path=self.path/'rx.mat'
+        savemat(path,{'x':np.arange(13.),'Fs':48000})
+        data=inspect_matlab(path)
+        with patch('signallab_pc.matlab_process.read_mat',side_effect=AssertionError('second native read')):
+            self.assertFalse(data.load('x').flags.writeable)
+            self.assertEqual(data.suggestion.rate,48000)
+            savemat(path,{'x':np.arange(14.)})
+            with self.assertRaisesRegex(ValueError,'cambió'):
+                data.load('x')
+
     def setUp(self):
         folder=TemporaryDirectory()
         self.addCleanup(folder.cleanup)

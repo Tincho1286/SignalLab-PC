@@ -27,6 +27,19 @@ _READERS = BoundedSemaphore(1)
 _HDF_SIGNATURE = b'\x89HDF\r\n\x1a\n'
 
 
+def _preview_names(entries):
+    """Allow a single bounded signal plus axes in a small, unambiguous catalog."""
+    if not 1<=len(entries)<=6 or sum(map(math.prod,entries.values()))*16>32*_MIB:
+        return ()
+    candidates=[name for name in entries if name.casefold() in {'x','signal','samples','data','audio','channels','y'}]
+    if len(candidates)!=1:
+        return ()
+    name=candidates[0]
+    return (name,)+tuple(k for k in entries if k.casefold() in
+                         {'t','time','time_s','tiempo','n','fs','sample_rate','sample_rate_hz','samplerate',
+                          'ts','dt','sample_period','sample_period_s'})
+
+
 def _stamp(info):
     if not stat.S_ISREG(info.st_mode):
         raise ValueError('El origen MAT debe ser un archivo regular.')
@@ -71,17 +84,17 @@ def file_identity(path):
     return _stamp(Path(path).stat())
 
 
-def read_mat(path, stamp, *, name=None, shape=None):
+def read_mat(path, stamp, *, name=None, shape=None, preview=None):
     checkpoint()
     if not _READERS.acquire(blocking=False):
         raise ResourceLimitError('Hay otro archivo MAT en lectura. Volvé a intentar cuando termine.')
     try:
-        return _run_reader(path, stamp, name, shape)
+        return _run_reader(path, stamp, name, shape, preview)
     finally:
         _READERS.release()
 
 
-def _run_reader(path, stamp, name, shape):
+def _run_reader(path, stamp, name, shape, preview=None):
     if file_identity(path) != stamp:
         raise ValueError('El archivo MAT cambió desde la selección. Volvé a abrirlo.')
     budget = min(MAT_WORKER_BYTES, int(.35 * available_physical_memory()))
@@ -90,7 +103,8 @@ def _run_reader(path, stamp, name, shape):
     with ExecutionContext().reserve(budget), TemporaryDirectory(prefix='signallab-mat-') as directory:
         folder = Path(directory)
         request = folder/'request.json'
-        request.write_text(json.dumps({'path': str(path), 'stamp': stamp, 'name': name, 'shape': shape, 'budget': budget}),
+        request.write_text(json.dumps({'path': str(path), 'stamp': stamp, 'name': name, 'shape': shape, 'budget': budget,
+                                       'preview':preview is not None}),
                            encoding='utf-8')
         entry = [sys.executable] if getattr(sys, 'frozen', False) else [
             sys.executable, str(Path(__file__).resolve().parent.parent/'main.py')]
@@ -122,19 +136,33 @@ def _run_reader(path, stamp, name, shape):
             error_type = ResourceLimitError if answer.get('resource') else ValueError
             raise error_type(answer.get('error', 'El lector MAT no pudo completar la operación.'))
         if name is None:
-            return answer['hdf'], {key: tuple(value) for key, value in answer['entries'].items()}
-        import numpy as np
+            entries={key: tuple(value) for key,value in answer['entries'].items()}
+            if preview is not None and 'preview' in answer:
+                for shape in entries.values():
+                    _array_bytes(shape,1)
+                names=_preview_names(entries)
+                ensure_working_set(sum(math.prod(entries[k]) for k in names),live_arrays=6)
+                for index,key in enumerate(names):
+                    checkpoint()
+                    values=_read_array(folder/f'preview-{index}.bin',answer['preview'][key],entries[key])
+                    values.setflags(write=False)
+                    preview[key]=values
+            return answer['hdf'],entries
+        return _read_array(folder/'values.bin',answer,shape)
 
-        dtype = np.dtype(answer['dtype'])
-        payload = folder/'values.bin'
-        if dtype.kind not in 'biufc' or dtype.itemsize > 16 or answer['shape'] != list(shape):
-            raise ValueError('La respuesta del lector MAT contiene una variable incompatible.')
-        size = _array_bytes(shape, dtype.itemsize)
-        ensure_working_set(size, bytes_per_sample=1, live_arrays=6)
-        with payload.open('rb') as stream:
-            if os.fstat(stream.fileno()).st_size != size:
-                raise ValueError('La variable MAT llegó incompleta.')
-            return np.fromfile(stream, dtype=dtype, count=math.prod(shape)).reshape(shape)
+
+def _read_array(payload,answer,shape):
+    import numpy as np
+
+    dtype = np.dtype(answer['dtype'])
+    if dtype.kind not in 'biufc' or dtype.itemsize > 16 or answer['shape'] != list(shape):
+        raise ValueError('La respuesta del lector MAT contiene una variable incompatible.')
+    size = _array_bytes(shape, dtype.itemsize)
+    ensure_working_set(size, bytes_per_sample=1, live_arrays=6)
+    with payload.open('rb') as stream:
+        if os.fstat(stream.fileno()).st_size != size:
+            raise ValueError('La variable MAT llegó incompleta.')
+        return np.fromfile(stream, dtype=dtype, count=math.prod(shape)).reshape(shape)
 
 
 def worker(folder):
@@ -152,6 +180,20 @@ def worker(folder):
             if request['name'] is None:
                 entries = _entries(stream, hdf)
                 result = {'hdf': hdf, 'entries': entries}
+                if request.get('preview') and not hdf:
+                    prepared={}
+                    for index,key in enumerate(_preview_names(entries)):
+                        stream.seek(0)
+                        try:
+                            array=_load(stream,hdf,key,entries[key])
+                        except (ValueError,KeyError):
+                            # A bad optional variable must not prevent selecting a valid one.
+                            break
+                        array.tofile(folder/f'preview-{index}.bin')
+                        prepared[key]={'shape':array.shape,'dtype':array.dtype.str}
+                    else:
+                        if prepared:
+                            result['preview']=prepared
             else:
                 array = _load(stream, hdf, request['name'], tuple(request['shape']))
                 array.tofile(folder/'values.bin')
