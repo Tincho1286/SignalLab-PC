@@ -1,6 +1,6 @@
 # SignalLab Engineering
 
-[English](README.en.md) · [Descargas](#descargas) · [Laboratorios](#herramientas) · [Primer cálculo](#primer-cálculo) · [Manuales](docs/README.md)
+[English](README.en.md) · [Descargas](#descargas) · [Laboratorios](#herramientas) · [Prácticas guiadas](#prácticas-guiadas) · [Manuales](docs/README.md)
 
 <p align="center"><img src="docs/assets/signallab-banner.svg" alt="SignalLab · Una señal continua y sus muestras discretas sobre el mismo eje" width="1200"></p>
 
@@ -80,15 +80,18 @@ Ambas ediciones incluyen Python. En Windows abrí el instalador o ejecutá el po
 
 [Catálogo de herramientas](docs/tools.md) · [Formatos de datos](docs/file-formats.md) · [Manuales](docs/README.md)
 
-## Primer cálculo
+## Prácticas guiadas
 
-Para ver cómo una ventana modifica el espectro de una señal, empezá por examinar sus muestras.
+Elegí una pregunta y seguí la guía con los datos del ejemplo. Las cuatro prácticas se pueden hacer en Engineering Preview sin conectar instrumentos.
 
-1. Presioná **Ctrl+K**, buscá **Generar ventanas** y elegí **Hann**.
-2. Ingresá **17 muestras**, centrá la ventana en cero y pulsá **Calcular**. El informe muestra los índices de **−8 a 8**.
-3. Abrí el gráfico. La ventana alcanza su máximo en el centro y cae a cero en los extremos. Enviá el resultado a Fourier para comparar su espectro con el de una ventana rectangular de la misma longitud.
+| Pregunta | Experimento |
+| --- | --- |
+| [¿Qué frecuencia tiene esta señal?](docs/fourier.md) | Generá 64 muestras de `cos(pi*n/4)` y ubicá los dos picos de la DFT centrada en k = ±8. |
+| [¿Qué tensión había entre dos mediciones?](docs/numerical.md) | Interpolá tres lecturas y usá la ecuación de cada tramo para estimar la tensión a los 2 segundos. |
+| [¿Cuándo se confunden dos símbolos?](docs/communications.md) | Simulá un enlace 4-PSK, aumentá el ruido y compará la dispersión de la constelación con la tasa de errores. |
+| [¿Cuánta señal vuelve hacia el generador?](docs/rf.md) | Cambiá la carga de una línea de 50 Ω y observá cómo se desplaza la reflexión de entrada en la carta de Smith. |
 
-**F1** abre la guía de la operación activa. Para retomar el ejercicio, guardalo desde **Archivo → Sesiones**. [Guía de primeros pasos](docs/getting-started.md)
+Usá **Ctrl+K** para buscar una herramienta y **F1** para abrir su guía. Desde **Archivo → Sesiones** podés guardar el experimento y retomarlo después. [Primeros pasos](docs/getting-started.md)
 
 ## Proyecto
 

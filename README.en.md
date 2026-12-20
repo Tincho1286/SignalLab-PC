@@ -1,6 +1,6 @@
 # SignalLab Engineering
 
-[Español](README.md) · [Downloads](#downloads) · [Labs](#capabilities) · [Getting started](#first-calculation) · [Manuals](docs/README.md)
+[Español](README.md) · [Downloads](#downloads) · [Labs](#capabilities) · [Guided experiments](#guided-experiments) · [Manuals](docs/README.md)
 
 <p align="center"><img src="docs/assets/signallab-banner.svg" alt="SignalLab · A continuous signal and its discrete samples on the same axis" width="1200"></p>
 
@@ -80,15 +80,18 @@ Both editions include Python. On Windows, run the installer or open the portable
 
 [Tool catalog](docs/tools.md) · [Data formats](docs/file-formats.md) · [Manuals](docs/README.md)
 
-## First calculation
+## Guided experiments
 
-Explore how windowing affects a spectrum by looking at the samples first.
+Pick a question and follow the guide using the example data. All four experiments run in Engineering Preview without external hardware.
 
-1. Press **Ctrl+K**, search for **Generar ventanas** and select **Hann**.
-2. Set the length to **17 samples**, center the window at zero and press **Calcular**. The report shows indices **−8 through 8**.
-3. Open the plot. The window peaks at the center and falls to zero at both ends. Send the result to Fourier and compare its spectrum with a rectangular window of the same length.
+| Question | Experiment |
+| --- | --- |
+| [What frequency is this signal?](docs/fourier.md) | Generate 64 samples of `cos(pi*n/4)` and locate the two peaks at k = ±8 in the centered DFT. |
+| [What was the voltage between readings?](docs/numerical.md) | Interpolate three readings and use the piecewise equation to estimate the voltage at 2 seconds. |
+| [When does a receiver confuse two symbols?](docs/communications.md) | Simulate a 4-PSK link, increase the noise and compare constellation spread with the error rate. |
+| [How much signal returns to the source?](docs/rf.md) | Change the load on a 50 Ω line and track the input reflection coefficient on the Smith chart. |
 
-Press **F1** for help with the active operation. Save your work under **Archivo → Sesiones**. [Getting started](docs/getting-started.md)
+Use **Ctrl+K** to find a tool and **F1** to open its guide. Save your experiment under **Archivo → Sesiones** to resume it later. [Getting started](docs/getting-started.md)
 
 ## Project
 
