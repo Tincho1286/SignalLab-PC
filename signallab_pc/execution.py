@@ -8,7 +8,7 @@ from threading import Event, Lock
 from time import monotonic
 
 from . import jobs
-from .resources import ResourceLimitError, available_physical_memory
+from .resources import ResourceLimitError, available_physical_memory, memory_amount
 
 
 class ResourcePool:
@@ -27,8 +27,15 @@ class ResourcePool:
             raise ValueError('La reserva requiere bytes enteros no negativos.')
         with self._lock:
             capacity = self._capacity() if callable(self._capacity) else self._capacity
-            if amount > max(0, capacity - self._used):
-                raise ResourceLimitError('La reserva compartida está ocupada o es insuficiente.')
+            remaining = max(0, capacity - self._used)
+            if amount > remaining:
+                exact = amount-remaining < 1024**2
+                suggestion = ('Esperá a que terminen los otros cálculos o reducí los datos.'
+                              if self._used and amount <= capacity else 'Reducí los datos antes de reintentar.')
+                raise ResourceLimitError(
+                    f'El cálculo solicita {memory_amount(amount,exact=exact)}. '
+                    f'Quedan {memory_amount(remaining,exact=exact)} de la reserva compartida. '
+                    + suggestion)
             self._used += amount
         try:
             yield

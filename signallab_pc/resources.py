@@ -7,6 +7,12 @@ from pathlib import Path, PurePosixPath
 import sys
 
 
+def memory_amount(size, *, exact=False):
+    if exact or size < 1024**2:
+        return f'{size:_} bytes'.replace('_',' ')
+    return f'{size/1024**2:_.1f} MiB'.replace('_',' ').replace('.',',')
+
+
 class ResourceLimitError(MemoryError):
     """El cálculo solicitado excede el presupuesto de memoria de trabajo actual."""
 
@@ -83,10 +89,12 @@ def ensure_working_set(sample_count: int, *, bytes_per_sample: int = 16,
     required = sample_count * bytes_per_sample * live_arrays
     budget = int(available * fraction_of_available)
     if required > budget:
-        mib = required / (1024 ** 2)
-        free_mib = available / (1024 ** 2)
+        exact = required-budget < 1024**2
+        percent = f'{100*fraction_of_available:g}'.replace('.',',')
         raise ResourceLimitError(
-            f"El cálculo estima {mib:,.0f} MiB de memoria temporal; "
-            f"hay {free_mib:,.0f} MiB disponibles. Reducí el tamaño o liberá memoria."
+            f"El cálculo requiere unos {memory_amount(required,exact=exact)} de memoria temporal. "
+            f"El presupuesto es de {memory_amount(budget,exact=exact)} "
+            f"({percent} % de los {memory_amount(available,exact=exact)} disponibles). "
+            "Reducí la cantidad de datos o liberá memoria antes de reintentar."
         )
     return required
