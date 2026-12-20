@@ -1145,12 +1145,16 @@
       ],
       "examples": [
         [
-          "En una celda: a:=3; en la siguiente: ans+2",
-          "5"
+          "a:=3",
+          "Ejecutá los tres ejemplos en orden, en la misma hoja. Esta primera celda guarda 3 en a."
+        ],
+        [
+          "ans+2",
+          "En la segunda celda, ans recupera el 3 anterior. La suma da 5 y a conserva el valor 3."
         ],
         [
           "purge(a)",
-          "Libera el nombre a."
+          "Libera el nombre a. Si escribís a en otra celda, volverás a ver el símbolo."
         ]
       ]
     },
@@ -1206,7 +1210,7 @@
       "examples": [
         [
           "dsolve(eq(diff(y(x),x),y(x)),y(x))",
-          "y(x)=C1*exp(x)"
+          "Se obtiene y(x)=C1*exp(x). Su derivada coincide con y(x) para cualquier constante C1. Para elegir una solución concreta necesitás un dato adicional, por ejemplo y(0)=3 fija C1=3."
         ]
       ]
     },

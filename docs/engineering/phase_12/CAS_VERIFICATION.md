@@ -2,6 +2,18 @@
 
 La [matriz de Fase 11](../phase_11/CAS_VERIFICATION.md) conserva las referencias históricas. Este suplemento identifica casos adicionales. El inventario indica qué pruebas consultar. Para saber si una revisión aprueba hay que ejecutar las pruebas sobre esa revisión.
 
+## Ejemplos ejecutables de la Biblioteca
+
+`tests/test_cas_library_examples.py` lee las 77 fichas de `assets/library/cas.json` y ejecuta 129 celdas. Cada ficha comienza con una hoja vacía. Dentro de la ficha se mantiene el orden de los ejemplos para poder comprobar asignaciones, referencias al resultado anterior y liberación de variables.
+
+La prueba recupera cada valor desde la representación que guarda la hoja y lo contrasta con referencias escritas por separado. Comprueba índices y fases en las matrices de muestras, multiplicidades, intervalos, restricciones y convenciones de las variables. Para la cúbica x³−3x+1 usa la identidad del ángulo triple con x=2 cos θ. En la forma exponencial se comprueban tanto la presentación como el valor complejo recuperado.
+
+Dos regresiones afectan la interpretación del resultado. Una ecuación explícita como y(x)=C₁ exp(x) puede estar resuelta aunque quede libre la constante de integración. Una dependencia desconocida en el lado derecho mantiene el aviso de cálculo pendiente. En los conjuntos de soluciones, un extremo abierto infinito describe un intervalo sin cota. Un infinito que aparece como valor del resultado sigue recibiendo la clasificación de dominio extendido.
+
+Para repetir esta revisión desde la raíz del proyecto, ejecutar `python -m unittest discover -s tests -p "test_cas_library_examples.py"`. El alcance es la colección de ejemplos de estas fichas. El inventario de alias, el resto de los artículos y la validación visual tienen comprobaciones independientes.
+
+## Referencias por comando
+
 | Comando | Resultado esperado y método | Pruebas |
 | --- | --- | --- |
 | `fresnelc(x)` | Integral de cos(πt²/2) desde cero hasta x. Cuadratura independiente en seis puntos, paridad impar, derivada de C(2x) y límites ±1/2. | `tests/test_cas_fresnel.py` |

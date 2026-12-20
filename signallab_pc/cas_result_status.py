@@ -38,6 +38,33 @@ def _values(value,sp):
         yield value
 
 
+def explicit_function(term):
+    """Recognize the dependent function in an explicit equation, including recalled cells."""
+    import sympy as sp
+    from sympy.core.function import AppliedUndef
+
+    if not isinstance(term, sp.Equality) or not isinstance(term.lhs, AppliedUndef):
+        return None
+    lhs = term.lhs
+    if (lhs.args and all(isinstance(arg, sp.Symbol) for arg in lhs.args)
+            and len(set(lhs.args)) == len(lhs.args) and not term.rhs.has(lhs.func)):
+        return lhs
+    return None
+
+
+def _extended_value(term, sp):
+    # Infinity as an open interval endpoint is not a member of the solution.
+    if not term.has(sp.oo, -sp.oo):
+        return False
+    nodes = sp.preorder_traversal(term)
+    for node in nodes:
+        if isinstance(node, sp.Interval):
+            nodes.skip()
+        elif node is sp.oo or node is -sp.oo:
+            return True
+    return False
+
+
 def classify(value,*,conditioned=False,source='',approximate=False):
     import sympy as sp
     from sympy.core.function import AppliedUndef
@@ -55,8 +82,9 @@ def classify(value,*,conditioned=False,source='',approximate=False):
                 conditioned=True
         asymptotic=asymptotic or term.has(sp.Order)
         undefined=undefined or term.has(sp.zoo,sp.nan)
-        extended=extended or term.has(sp.oo,-sp.oo)
-        unknown=unknown or term.has(AppliedUndef)
+        extended=extended or _extended_value(term, sp)
+        if term.has(AppliedUndef):
+            unknown=unknown or explicit_function(term) is None or term.rhs.has(AppliedUndef)
     constructor=re.match(r'\s*(integral|derivative)\s*\(',source,re.IGNORECASE)
     if undefined:primary='undefined'
     elif pending:primary='unevaluated' if constructor else 'pending'

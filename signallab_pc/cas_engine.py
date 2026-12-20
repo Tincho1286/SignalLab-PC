@@ -10,7 +10,7 @@ from .impulse_pairs import impulse
 from .cas_domains import bare, substitute, scoped_result, intrinsic_system_domain, function_domain
 from .cas_calculus import (characteristic, compare, eigenvectors, gradient, hessian, jacobian, linear_solve, matrix_rank_condition,
                            numeric_root_seed)
-from .cas_result_status import classify
+from .cas_result_status import classify, explicit_function
 from .cas_algebra import COMPLEX_COMMANDS, POLYNOMIAL_COMMANDS
 from .cas_dft import COMMANDS as FINITE_FOURIER_COMMANDS
 from .cas_series import COMMANDS as SERIES_COMMANDS
@@ -720,7 +720,12 @@ def calculate(request):
     encoded=encode(value);restore(encoded)
     state.update(variables={name:encode(v) for name,v in calculator.variables.items()},functions={name:{'parameters':params,'body':encode(body)} for name,(params,body) in calculator.functions.items()})
     state['results'][str(cell)]=encoded;state['ans']=cell
-    if calculator.undefined:notice.append('Funciones simbólicas sin definición: '+', '.join(sorted(calculator.undefined))+'.')
+    unresolved_names=calculator.undefined.copy()
+    for equation in value if isinstance(value,(tuple,list)) else (value,):
+        dependent=explicit_function(equation)
+        if dependent is not None:
+            unresolved_names.discard(str(dependent.func))
+    if unresolved_names:notice.append('Funciones simbólicas sin definición: '+', '.join(sorted(unresolved_names))+'.')
     if calculator.numeric_root:notice.append('Raíz numérica local: depende de la aproximación inicial y no representa todas las soluciones.')
     if defined:notice.append('Definición guardada: '+defined+'.')
     from .cas_context import combine,remember
