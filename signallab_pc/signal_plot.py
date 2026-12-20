@@ -36,6 +36,23 @@ def plot_indices(values, budget=60000):
     return np.unique(np.concatenate(chosen))
 
 
+def _bucket_extrema(matrix):
+    """Avoid two full contiguous copies when reducing strided I/Q views."""
+    if matrix.flags.c_contiguous:
+        return np.argmin(matrix,axis=1),np.argmax(matrix,axis=1)
+    count,width=matrix.shape
+    block=max(1,65536//width)
+    minima=np.empty(count,dtype=np.intp)
+    maxima=np.empty_like(minima)
+    for offset in range(0,count,block):
+        rows=slice(offset,offset+block)
+        part=np.ascontiguousarray(matrix[rows])
+        np.argmin(part,axis=1,out=minima[rows])
+        np.argmax(part,axis=1,out=maxima[rows])
+        del part
+    return minima,maxima
+
+
 def _envelope_indices(y,start,end,budget):
     """First/last and extrema of each bucket, in original traversal order."""
     size=end-start
@@ -44,7 +61,8 @@ def _envelope_indices(y,start,end,budget):
     count=size//width
     matrix=y[start:start+count*width].reshape(count,width)
     offsets=np.arange(count,dtype=np.int64)*width+start
-    chosen=[np.array([start,end-1]),offsets+np.argmin(matrix,axis=1),offsets+np.argmax(matrix,axis=1)]
+    minima,maxima=_bucket_extrema(matrix)
+    chosen=[np.array([start,end-1]),offsets+minima,offsets+maxima]
     if start+count*width<end:
         tail=y[start+count*width:end]
         chosen.append(start+count*width+np.array([np.argmin(tail),np.argmax(tail)]))
@@ -65,10 +83,15 @@ def _stem_vertices(x,y):
     return points
 
 
-def _dense_stems(axis,x,y,color,label):
+def _dense_stems(axis,x,y,color,label,channel_panel=False):
     from matplotlib.container import StemContainer
     from matplotlib.collections import LineCollection
-    stems=LineCollection([_stem_vertices(x,y)],colors=[color],linewidths=.9,label='_nolegend_')
+    if channel_panel:
+        from .channel_stems import ChannelStems
+        collection=ChannelStems
+    else:
+        collection=LineCollection
+    stems=collection([_stem_vertices(x,y)],colors=[color],linewidths=.9,label='_nolegend_')
     stems.get_paths()[0].should_simplify=False
     # Only the markers and the zero baseline contribute to autoscaling.
     axis.add_collection(stems,autolim=False)
@@ -159,7 +182,7 @@ def vertical_axis_name(axis):
     original, rendered = getattr(axis.yaxis.label, '_signallab_axis_text', (text, text))
     return original if text == rendered else text
 
-def plot_samples(axis,x,y,*,discrete=False,label=None,color=None,phase=False,source=None,component=None):
+def plot_samples(axis,x,y,*,discrete=False,label=None,color=None,phase=False,source=None,component=None,channel_panel=False):
     x=np.asarray(x);y=np.asarray(y)
     adaptive=_adaptive_data(axis,x,y,source,component,discrete,phase)
     if adaptive is not None:
@@ -195,7 +218,7 @@ def plot_samples(axis,x,y,*,discrete=False,label=None,color=None,phase=False,sou
         x=np.asarray(indices,dtype=float)
     color=color or axis._get_lines.get_next_color()
     if adaptive is not None or len(x)>=512:
-        result=_dense_stems(axis,x,y,color,label)
+        result=_dense_stems(axis,x,y,color,label,channel_panel and adaptive is not None)
     else:
         result=axis.stem(x,y,linefmt=color,markerfmt='o',basefmt=' ',label=label)
     result.markerline.set_color(color);result.markerline.set_markersize(3)

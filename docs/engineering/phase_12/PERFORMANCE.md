@@ -12,6 +12,21 @@ El selector reutiliza ejes y trazas en vistas temporales. La preparación de los
 
 Una comprobación local adicional utilizó dos canales reales de 543 743 muestras a 48 kHz importados desde MATLAB. El cambio de componente tardó 6,82–13,19 ms y la rasterización 79,40–89,95 ms en vista completa. Con zoom fueron 2,87–4,77 ms y 59,30–65,46 ms respectivamente. El archivo original queda fuera del repositorio.
 
+### Latencia con la ventana de canales abierta
+
+La función `measure_window` del mismo script abre la ventana, espera a que se estabilice y alterna parte imaginaria, módulo y parte real durante cuatro ciclos. Mide desde el cambio del selector hasta el último evento de dibujo de cada operación. Comprueba el valor original de cada canal en la muestra 500 012. Cada uno de los doce cambios produjo un solo evento de dibujo en ambas variantes.
+
+Se compararon los módulos de dibujo de `d65f589` con la optimización por columnas sobre Windows 11 Home, Ryzen 5 4500U, CPython 3.14.10, NumPy 2.5.0, Matplotlib 3.11.2 y PySide6 6.12.1. Qt funcionó en modo offscreen a 100 dpi. Se usaron las mismas dimensiones, señales, controles y número de hilos en ambas pasadas.
+
+| Señales y lienzo | Mediana anterior | Mediana nueva | Percentil 95 nuevo | Máximo nuevo |
+|---|---:|---:|---:|---:|
+| MAT local de dos canales, 780 × 578 | 69,54 ms | 56,75 ms | 61,18 ms | 62,26 ms |
+| Cuatro paneles de un millón de muestras, 766 × 728 | 144,33 ms | 94,76 ms | 96,64 ms | 96,70 ms |
+
+La vista temporal agrupa los trazos verticales que ocupan la misma columna de pantalla y conserva los extremos a ambos lados del cero. Las columnas vacías siguen transparentes. Al ampliar hasta distinguir muestras individuales se recupera el trazado habitual. Los gráficos superpuestos, las exportaciones y los grosores fuera de 1 a 1,5 píxeles conservan el dibujo de Matplotlib. Las vistas intercaladas de datos complejos calculan mínimos y máximos por bloques para limitar las copias.
+
+La medición excluye la apertura inicial y la presentación del sistema operativo. El resultado de estos dos ensayos no garantiza la misma latencia con otros tamaños, escalas DPI, equipos o números de canales. La prueba aislada de cuatro ejes a 1000 × 800 aún registró 115 ms de dibujo en el primer cambio.
+
 ## Ensayo aislado de canales
 
 Con el entorno de desarrollo activo, ejecutá `python tools/profile_channel_stress.py --output medicion.jsonl` desde la raíz. Elegí un archivo nuevo. El controlador registra la revisión, las dependencias y el estado del árbol. Inicia un proceso por combinación de 1, 2, 4 y 8 canales con ocho longitudes entre mil y veinte millones de muestras. Cada proceso elimina sus datos temporales al finalizar.

@@ -92,7 +92,7 @@ class ChannelTraceLayout(ConstrainedLayoutEngine):
             axis.title.set_parse_math(False)
             axis.title.set_fontsize(10)
             axis.set_title(_short_title(axis._channel_name,axis.title,renderer,
-                                        max(1,room-112)*pixels),fontsize=10)
+                                        max(1,room-140)*pixels),fontsize=10,y=1.)
             axis.set_xlabel(axis._channel_unit if last or not self.linked else '')
             axis.yaxis.set_major_locator(MaxNLocator(nbins=max(2,min(6,int(panel/36))),prune='both'))
         self.geometry=key

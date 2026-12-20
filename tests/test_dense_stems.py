@@ -13,6 +13,18 @@ from signallab_pc.probe_data import collect
 
 
 class DenseStems(TestCase):
+    def test_interleaved_extrema_keep_ties_and_partial_buckets_in_traversal_order(self):
+        signal=np.zeros(400019,dtype=complex)
+        signal[3::81]=2-3j
+        signal[4::81]=-5+4j
+        signal[-5]=30-50j
+        for view in (signal.real,signal.imag,signal.real[::-1],signal.imag[::-1]):
+            selected=signal_plot._envelope_indices(view,2,len(view)-1,2410)
+            expected=signal_plot._envelope_indices(view.copy(),2,len(view)-1,2410)
+            np.testing.assert_array_equal(selected,expected)
+            self.assertIn(np.argmax(np.abs(view)),selected)
+            self.assertTrue(np.all(np.diff(selected)>0))
+
     def build(self,size):
         fig=Figure(figsize=(6,3),dpi=100)
         FigureCanvasAgg(fig)
@@ -62,6 +74,48 @@ class DenseStems(TestCase):
         buffer=BytesIO()
         fig.savefig(buffer,format='svg')
         self.assertIn(b'<svg',buffer.getvalue())
+
+    def test_screen_envelope_preserves_sign_peaks_and_gaps_without_rasterizing_export(self):
+        fig=Figure(figsize=(6,3),dpi=100)
+        FigureCanvasAgg(fig)
+        axis=fig.add_axes([0,0,1,1])
+        axis.set_axis_off()
+        x=np.r_[0:20000,40000:60000]
+        y=np.where(x<20000,1.,-1.)
+        y[10000:10002]=[2.,-2.]
+        stems=signal_plot.plot_samples(axis,x,y,discrete=True,color='#ff0000',channel_panel=True)
+        stems.markerline.set_visible(False)
+        axis.set_xlim(0,60000)
+        axis.set_ylim(-3,3)
+        renderer=fig.canvas.get_renderer()
+        def pixel(col,row):
+            return tuple(np.asarray(fig.canvas.buffer_rgba())[299-row,col,:3])
+        red,white=(255,0,0),(255,255,255)
+        with patch.object(renderer,'draw_image',wraps=renderer.draw_image) as draw_image:
+            fig.canvas.draw()
+            draw_image.assert_called_once()
+            self.assertEqual(pixel(50,175),red)
+            self.assertEqual(pixel(50,125),white)
+            self.assertEqual(pixel(450,125),red)
+            self.assertEqual(pixel(450,175),white)
+            for row in (75,225):
+                self.assertEqual(pixel(100,row),red)
+            for row in (125,175):
+                self.assertEqual(pixel(300,row),white)
+            axis.invert_yaxis()
+            fig.canvas.draw()
+            self.assertEqual(pixel(50,125),red)
+            self.assertEqual(pixel(450,175),red)
+            axis.set_xlim(9990,10010)
+            fig.canvas.draw()
+            self.assertEqual(draw_image.call_count,2)
+            self.assertEqual(pixel(300,75),red)
+            self.assertEqual(pixel(315,75),white)
+        axis.set_xlim(0,60000)
+        buffer=BytesIO()
+        fig.savefig(buffer,format='svg')
+        self.assertNotIn(b'<image',buffer.getvalue())
+        self.check_gaps(stems)
 
     def test_pixel_budget_keeps_adjacent_extrema_and_exact_readout(self):
         fig,axis,stems,y=self.build(10000)

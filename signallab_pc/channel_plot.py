@@ -164,7 +164,8 @@ class ChannelPlot(QWidget):
             if counts[title]>1:
                 title=f'{title} ({(self.page.currentData() or 0)+index+1})'
             artists=plot_samples(axis,signal.axis,_series(signal,component),discrete=signal.domain=='discrete',
-                                 label=title,color=row['color'],source=signal,component=component)
+                                 label=title,color=row['color'],source=signal,component=component,
+                                 channel_panel=not overlay)
             self.sample_artists.append(artists)
             axis.set_ylabel(signal.metadata.get('amplitude_units','Amplitud'))
             axis.set_xlabel(signal.units)
