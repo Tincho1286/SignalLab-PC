@@ -59,6 +59,45 @@ def _short_title(title,artist,renderer,width):
     return title[:left-left//3]+'…'+title[len(title)-left//3:]
 
 
+class ChannelTraceLayout(ConstrainedLayoutEngine):
+    """One shared horizontal span for the complete stack of time series."""
+    def __init__(self,linked):
+        super().__init__()
+        self.linked=linked
+        self.geometry=None
+
+    def execute(self,figure):
+        axes=figure.axes
+        if not axes or figure.legends or any(not hasattr(a,'_channel_name') for a in axes):
+            self.geometry=None
+            return super().execute(figure)
+        pixels=figure.dpi/100
+        width,height=figure.bbox.width/pixels,figure.bbox.height/pixels
+        if width<1 or height<1:return
+        key=width,height,pixels,tuple(id(a) for a in axes)
+        if self.geometry==key:return
+        # Leave room for the scientific multiplier and the unit of each channel.
+        renderer=figure._get_renderer()
+        left,right=min(104,width*.32),min(44,width*.15)
+        room=width-left-right
+        count=len(axes)
+        top=min(38,height/count*.24)
+        bottom=min(56,height/count*.32)
+        middle=min(16,height/count*.1) if self.linked else bottom
+        panel=(height-bottom-(count-1)*middle)/count-top
+        for i,axis in enumerate(axes):
+            last=i==count-1
+            y=height-(i+1)*(panel+top)-i*middle
+            axis.set_position([left/width,y/height,room/width,panel/height])
+            axis.title.set_parse_math(False)
+            axis.title.set_fontsize(10)
+            axis.set_title(_short_title(axis._channel_name,axis.title,renderer,
+                                        max(1,room-112)*pixels),fontsize=10)
+            axis.set_xlabel(axis._channel_unit if last or not self.linked else '')
+            axis.yaxis.set_major_locator(MaxNLocator(nbins=max(2,min(6,int(panel/36))),prune='both'))
+        self.geometry=key
+
+
 class ChannelMapLayout(ConstrainedLayoutEngine):
     def __init__(self,total,common):
         super().__init__()

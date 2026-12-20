@@ -7,7 +7,7 @@ from matplotlib.figure import Figure
 from PySide6.QtCore import QSignalBlocker
 from PySide6.QtWidgets import QComboBox,QVBoxLayout,QWidget
 
-from .channel_map_layout import ChannelMapLayout,ChannelScroll,update_map_colors
+from .channel_map_layout import ChannelMapLayout,ChannelTraceLayout,ChannelScroll,update_map_colors
 from .figure_representation import register_choices
 from .plot_view import enlarge_plot,install_enlarge,set_figure_title
 from .signal_plot import plot_samples
@@ -118,6 +118,10 @@ class ChannelPlot(QWidget):
     def draw_samples(self):
         data=self.visible_data
         overlay=self.mode=='overlay'
+        if self.mode in ('linked','independent'):
+            self.figure.set_layout_engine(ChannelTraceLayout(self.mode=='linked'))
+        elif isinstance(self.figure.get_layout_engine(),ChannelTraceLayout):
+            self.figure.set_layout_engine('constrained')
         axes=self.figure.subplots(1 if overlay or self.mode=='xy' else len(data),1,
                                   sharex=self.mode=='linked',sharey=self.shared,squeeze=False)[:,0]
         component=('real','imag','magnitude')[self.component.currentIndex()]
@@ -140,6 +144,8 @@ class ChannelPlot(QWidget):
             axis.set_ylabel(signal.metadata.get('amplitude_units','Amplitud'))
             axis.set_xlabel(signal.units)
             if not overlay:
+                axis._channel_name=title
+                axis._channel_unit=signal.units
                 axis.set_title(title,color=row['color'])
         if overlay:
             axes[0].legend()

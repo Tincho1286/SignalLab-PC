@@ -82,6 +82,34 @@ class ChannelFigures(TestCase):
         self.assertEqual(len(plot.figure.axes),4)
         self.assertEqual(sum(a.get_visible() for a in plot.figure.axes[2:]),1)
 
+    def test_long_titles_fit_and_export_with_shared_time_labels(self):
+        plot=self.make_plot(False)
+        data=[({'title':'Captura de tensión · '+'registro '*15+str(i),'color':'#6688bb'},
+               Signal(np.sin(np.arange(8192)/13)*10**(i*4),metadata={'amplitude_units':'mV'}))
+              for i in range(4)]
+        plot.present(data,'linked')
+        self.render(plot)
+        self.check_layout(plot,4)
+        axes=plot.figure.axes
+        self.assertEqual([a.get_xlabel() for a in axes],['','','','n'])
+        for i,axis in enumerate(axes):
+            self.assertIn('…',axis.get_title())
+            self.assertTrue(axis.get_title().endswith(str(i)))
+            self.assertEqual(axis._channel_name,data[i][0]['title'])
+        axes[1].set_xlim(104,128)
+        self.render(plot)
+        for axis in axes:
+            self.assertEqual(axis.get_xlim(),(104,128))
+        buf=BytesIO()
+        plot.canvas.print_figure(buf,format='svg')
+        self.assertIn(b'<svg',buf.getvalue())
+        self.render(plot)
+        self.check_layout(plot,4)
+        plot.present(data,'independent')
+        self.render(plot)
+        self.assertEqual([a.get_xlabel() for a in plot.figure.axes],['n']*4)
+        self.check_layout(plot,4)
+
     def test_temporal_panels_keep_independent_zoom_and_release_space(self):
         plot=self.make_plot(False)
         data=[({'title':'Entrada','color':'#6688bb'},Signal(np.exp(1j*np.arange(80)*i))) for i in range(13)]
