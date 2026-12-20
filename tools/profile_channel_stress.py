@@ -225,8 +225,8 @@ def main():
     env=dict(os.environ,QT_QPA_PLATFORM='offscreen',OPENBLAS_NUM_THREADS='1',OMP_NUM_THREADS='1')
     revision=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
     dirty=subprocess.check_output(['git','status','--porcelain'],cwd=ROOT,text=True).strip()
-    from importlib.metadata import version
-    dependencies={name:version(name) for name in ('numpy','scipy','matplotlib','PySide6')}
+    from importlib import import_module
+    dependencies={name:import_module(name).__version__ for name in ('numpy','scipy','matplotlib','PySide6')}
     with args.output.open('x',encoding='utf8') as log:
         print(json.dumps(dict(sha=revision,dirty=bool(dirty),dependencies=dependencies,
                               python=platform.python_version(),platform=platform.platform(),
