@@ -11,6 +11,52 @@ from .atomic_file import atomic_text_file,write_json
 
 
 _CSV_HEADER_LOCK=Lock()
+_CSV_V1 = '# SignalLab CSV v1'
+_CSV_V2 = '# SignalLab CSV v2'
+
+
+def native_csv(line):
+    return line.startswith('# SignalLab CSV v')
+
+
+def _csv_expression(version, fields, metadata):
+    """Read the formula as data. Never evaluate an imported definition here."""
+    import ast
+    from .engine import _FUNCS, _PERIODIC
+    from .math_source import normalize
+
+    if not isinstance(metadata, dict):
+        raise ValueError('Los metadatos del CSV deben ser un diccionario.')
+    active = [metadata[key] for key in ('full_axis_definition', 'periodic_definition') if key in metadata]
+    if version == _CSV_V1:
+        expression = active[0] if active else ''
+    else:
+        if 'expression' not in fields:
+            raise ValueError('Falta la expresión en la cabecera CSV v2.')
+        expression = json.loads(fields['expression'])
+    if not isinstance(expression, str) or any(value != expression for value in active):
+        raise ValueError('La definición de la señal no coincide con la expresión del CSV.')
+    if not active:
+        return expression
+    try:
+        tree = ast.parse(normalize(expression), mode='eval')
+    except (SyntaxError, RecursionError, ValueError) as error:
+        raise ValueError('La definición matemática del CSV está incompleta.') from error
+    functions = _FUNCS.keys() | _PERIODIC | {
+        'mod', 'min', 'max', 'where', 'piecewise', 'kroneckerdelta', 'eq', 'ne', 'conjugate'}
+    names = functions | {'pi', 'e', 'i', 'j', 'n', 't', 'x', 'k', 'w'}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Name) and node.id.lower() in names:
+            continue
+        if isinstance(node, ast.Constant) and isinstance(node.value, (float, complex, int)):
+            continue
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and not node.keywords and node.func.id.lower() in functions:
+            continue
+        if not isinstance(node, (ast.Expression, ast.Load, ast.BinOp, ast.UnaryOp, ast.Compare,
+                                 ast.BoolOp, ast.IfExp, ast.Tuple, ast.operator, ast.unaryop,
+                                 ast.boolop, ast.cmpop)):
+            raise ValueError('La definición matemática del CSV contiene sintaxis no admitida.')
+    return expression
 
 
 def _read_own_csv_header(reader,size):
@@ -66,7 +112,8 @@ def save_csv(signal: Signal, path: str | Path, *, execution=None) -> None:
     ctx.checkpoint()
     with atomic_text_file(path,newline="",encoding="utf-8-sig",before_commit=ctx.checkpoint) as stream:
         writer = csv.writer(stream)
-        writer.writerow(["# SignalLab CSV v1", f"name={signal.name}", f"domain={signal.domain}",
+        writer.writerow([_CSV_V2, f"name={signal.name}", f"domain={signal.domain}",
+                        "expression=" + json.dumps(signal.expression, ensure_ascii=False),
                         "origin=" + (str(signal.origin) if signal.domain == "discrete" else format(signal.origin, ".17g")), f"step={signal.step:.17g}", f"units={signal.units}", "metadata="+json.dumps(signal.metadata,ensure_ascii=False,allow_nan=False)])
         writer.writerow(["axis", "real", "imag"])
         for index,value in enumerate(signal.values):
@@ -100,16 +147,23 @@ def load_csv(path,*,domain='discrete',delimiter=',',skip_rows=1,axis_column=0,re
     from .resources import ensure_working_set
     if delimiter not in (',',';','\t'):raise ValueError('Separador no admitido.')
     if decimal_comma and delimiter==',':raise ValueError('Para coma decimal elegí punto y coma o tabulación como separador.')
+    expression = ''
     path=Path(path);metadata={};name=path.stem;units={'discrete':'n','continuous':'s','frequency':'rad/s'}.get(domain,'n')
     values=[];coordinates=[];first=None;spacing=None;previous=None;axis_scale=1
     source_units=axis_units or units
     with path.open('r',newline='',encoding='utf-8-sig') as stream:
         first_line=stream.readline(100);stream.seek(0)
-        own=first_line.startswith('# SignalLab CSV v1')
+        own=native_csv(first_line)
         reader=csv.reader(stream,delimiter=',' if own else delimiter)
         if own:
-            header=_read_own_csv_header(reader,path.stat().st_size);fields=dict(cell.split('=',1) for cell in header[1:] if '=' in cell)
+            header = _read_own_csv_header(reader, path.stat().st_size)
+            if header[0] not in (_CSV_V1, _CSV_V2):
+                raise ValueError('Versión CSV de SignalLab no admitida.')
+            fields = dict(cell.split('=', 1) for cell in header[1:] if '=' in cell)
+            if len(fields) != len(header)-1 or 'domain' not in fields:
+                raise ValueError('Cabecera CSV incompleta o con campos duplicados.')
             domain=fields['domain'];name=fields.get('name',name);units=fields.get('units',units);metadata=json.loads(fields.get('metadata','{}'))
+            expression = _csv_expression(header[0], fields, metadata)
             origin=fields.get('origin','0');step=float(fields.get('step','1'));axis_column=0;real_column=1;imag_column=2;decimal_comma=False
             if next(reader,None)!=['axis','real','imag']:raise ValueError('Encabezado de columnas SignalLab inválido.')
         else:
@@ -168,4 +222,4 @@ def load_csv(path,*,domain='discrete',delimiter=',',skip_rows=1,axis_column=0,re
     if not own and domain!='discrete':
         first*=axis_scale;actual_step*=axis_scale
         if not math.isfinite(first) or not math.isfinite(actual_step) or actual_step<=0:raise ValueError('El eje convertido excede la precisión numérica disponible.')
-    return Signal(values,first,actual_step,units,name,domain,'',metadata if own else {'operation':'import_csv','source_file':path.name,'uniform_axis':True,'source_axis_units':source_units})
+    return Signal(values,first,actual_step,units,name,domain,expression,metadata if own else {'operation':'import_csv','source_file':path.name,'uniform_axis':True,'source_axis_units':source_units})

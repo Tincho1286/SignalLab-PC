@@ -6,13 +6,45 @@ from .resources import ensure_working_set
 
 SIGNAL_FILES='Señales y resultados (*.json *.csv *.tsv *.mat *.m *.slbin *.npy)'
 _SIGNAL_EXPORTS = {'Señal SignalLab (*.json)': '.json', 'Tabla CSV (*.csv)': '.csv',
-                   'Señal binaria SignalLab (*.slbin)': '.slbin', 'Muestras NumPy sin eje (*.npy)': '.npy'}
+                   'Señal binaria SignalLab (*.slbin)': '.slbin', 'Muestras NumPy sin eje, fórmula ni metadatos (*.npy)': '.npy'}
 SIGNAL_EXPORTS = ';;'.join(_SIGNAL_EXPORTS)
 
 
 def signal_export_path(path, selected):
     path = Path(path)
     return path if path.suffix else path.with_suffix(_SIGNAL_EXPORTS.get(selected, '.json'))
+
+
+def _import_dialog(dialog_type, path, kind, parent):
+    # Attach only after construction, so a failed preview cannot leak a child.
+    dialog = dialog_type(path, kind)
+    try:
+        if parent is not None:
+            dialog.setParent(parent, dialog.windowFlags())
+        return dialog.result_signal if dialog.exec() else None
+    finally:
+        dialog.result_signal = None
+        dialog.deleteLater()
+
+
+def bind_axis_step(domain, step):
+    """Remember the editable step of each physical domain independently."""
+    drafts = {'discrete': '1', 'continuous': '0.01', 'frequency': '1'}
+    previous = None
+
+    def sync():
+        nonlocal previous
+        if previous and previous != 'discrete':
+            drafts[previous] = step.text()
+        previous = domain.currentData()
+        step.setText(drafts[previous])
+        discrete = previous == 'discrete'
+        step.setEnabled(not discrete)
+        step.setToolTip('Los índices n son enteros consecutivos. El paso siempre es 1.' if discrete
+                        else 'Distancia entre dos muestras consecutivas en la unidad del eje.')
+
+    domain.currentIndexChanged.connect(sync)
+    sync()
 
 
 def load_signal(parent,kind='discrete',path=None):
@@ -25,20 +57,17 @@ def load_signal(parent,kind='discrete',path=None):
         return load_binary_signal(path)
     if suffix=='.npy':
         from .numpy_import_dialog import NumpyImportDialog
-        dialog=NumpyImportDialog(path,kind,parent)
-        return dialog.result_signal if dialog.exec() else None
+        return _import_dialog(NumpyImportDialog, path, kind, parent)
     ensure_working_set(path.stat().st_size,bytes_per_sample=1,live_arrays=8)
     if suffix in ('.csv','.tsv'):
-        from .storage import load_csv
-        with path.open(encoding='utf-8-sig') as stream:own=stream.readline(100).startswith('# SignalLab CSV v1')
+        from .storage import load_csv, native_csv
+        with path.open(encoding='utf-8-sig') as stream:own=native_csv(stream.readline(100))
         if own:return load_csv(path)
         from .csv_import_dialog import CsvImportDialog
-        dialog=CsvImportDialog(str(path),kind,parent)
-        return dialog.result_signal if dialog.exec() else None
+        return _import_dialog(CsvImportDialog, str(path), kind, parent)
     if suffix in ('.mat','.m'):
         from .matlab_import_dialog import MatlabImportDialog
-        dialog=MatlabImportDialog(str(path),kind,parent)
-        return dialog.result_signal if dialog.exec() else None
+        return _import_dialog(MatlabImportDialog, str(path), kind, parent)
     from .storage import load_json
     return load_json(path)
 

@@ -19,7 +19,13 @@ class MatlabImportDialog(QDialog):
         form.addRow('Variable de la señal',self.variable)
         self.column=QSpinBox();self.column.setMinimum(1);form.addRow('Canal / columna de la matriz',self.column)
         form.addRow('Variable del eje',self.axis)
-        self.origin=QLineEdit('0');self.step=QLineEdit('1' if kind!='continuous' else '0.01');form.addRow('Inicio del eje generado',self.origin);form.addRow('Paso del eje generado (o eje de un punto)',self.step)
+        from .data_import import bind_axis_step
+        self.origin = QLineEdit('0')
+        self.step = QLineEdit()
+        bind_axis_step(self.domain, self.step)
+        form.addRow('Inicio del eje generado', self.origin)
+        form.addRow('Paso del eje generado (o eje de un punto)', self.step)
+        self.origin.setToolTip('Coordenada de la primera muestra si no seleccionás una variable de eje.')
         self.units=QComboBox();self.units.addItems(['rad/s','rad/muestra']);form.addRow('Unidad del espectro',self.units)
         note=QLabel('Elegí la variable que contiene las muestras. Para matrices, cada columna es un canal; no se concatenan canales. El eje debe ser uniforme y creciente. Los valores complejos se conservan.');note.setWordWrap(True);layout.addWidget(note)
         self.help=QPlainTextEdit();self.help.setReadOnly(True);self.help.setPlainText('MAT: vectores y matrices numéricos, incluidos complejos, versiones clásicas y 7.3. No se interpretan objetos, celdas ni tablas MATLAB.\n\nM: asignaciones numéricas, vectores/matrices, rangos inicio:paso:fin, linspace, zeros, ones, pi, i/j y funciones sin, cos, exp, sqrt, abs, real, imag, conj, log, log10, sinc. Se admiten operaciones escalares y .*, ./, .^. Para expresiones dentro de [ ], separá los elementos con comas.\n\nNo se ejecuta el script: bucles, funciones propias, indexación, gráficos y otras instrucciones requieren guardar las variables en MATLAB como .mat.\n\nImportar no normaliza ni remuestrea la señal. Para una señal continua sin variable de tiempo, ingresá el paso en segundos (por ejemplo 1/Fs, reemplazando Fs por su valor).');layout.addWidget(self.help,1)
@@ -35,6 +41,6 @@ class MatlabImportDialog(QDialog):
             domain=self.domain.currentData();axis=self.axis.currentData()
             # Hidden inputs do not block import of a complete axis.
             origin=(integer_field(self.origin) if domain=='discrete' else real_field(self.origin)) if axis is None else 0
-            step=real_field(self.step) if axis is None or __import__('math').prod(self.data.entries[axis])==1 else 1
+            step=real_field(self.step) if domain!='discrete' and (axis is None or __import__('math').prod(self.data.entries[axis])==1) else 1
             self.result_signal=make_signal(self.data,self.variable.currentData(),self.column.value()-1,domain,axis,origin,step,self.units.currentText() if domain=='frequency' else None);self.accept()
         except Exception as exc:QMessageBox.warning(self,'Revisá la selección',str(exc))

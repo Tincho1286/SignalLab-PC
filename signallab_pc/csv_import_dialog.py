@@ -22,7 +22,15 @@ class CsvImportDialog(QDialog):
         self.real=QSpinBox();self.real.setRange(1,1000000);self.real.setValue(2)
         self.imag=QSpinBox();self.imag.setRange(0,1000000);self.imag.setSpecialValueText('Sin parte imaginaria')
         form.addRow('Columna del eje (desde 1)',self.axis);form.addRow('Columna real',self.real);form.addRow('Columna imaginaria',self.imag)
-        self.origin=QLineEdit('0');self.step=QLineEdit('1' if kind=='discrete' else '0.01');form.addRow('Inicio si se genera el eje',self.origin);form.addRow('Paso si se genera el eje o hay un solo punto',self.step)
+        from .data_import import bind_axis_step
+        self.origin = QLineEdit('0')
+        self.step = QLineEdit()
+        bind_axis_step(self.domain, self.step)
+        form.addRow('Inicio si se genera el eje', self.origin)
+        form.addRow('Paso si se genera el eje o hay un solo punto', self.step)
+        self.origin.setToolTip('Coordenada de la primera muestra cuando el archivo solo contiene valores.')
+        self.axis.valueChanged.connect(lambda column: self.origin.setEnabled(column == 0))
+        self.origin.setEnabled(False)
         note=QLabel('Inicio y paso usan las unidades elegidas. El eje debe ser uniforme y creciente. Se conservan los valores; no se remuestrea. Vista previa de las primeras líneas:');note.setWordWrap(True);layout.addWidget(note)
         preview=QPlainTextEdit();preview.setReadOnly(True)
         with Path(path).open(encoding='utf-8-sig') as stream:

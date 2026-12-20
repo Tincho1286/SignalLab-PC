@@ -17,6 +17,67 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class SignalImportContracts(DesktopSessionFixture):
+    def test_generated_discrete_step_is_fixed_and_preserves_physical_drafts(self):
+        window = self.window()
+        csv_path = self.path / 'registro.tsv'
+        csv_path.write_text('amplitud\n4\n5\n6\n', encoding='utf-8')
+        mat_path = self.path / 'datos.m'
+        mat_path.write_text('x = [4, 5, 6];', encoding='utf-8')
+        for kind in ('import', 'discrete'):
+            table = CsvImportDialog(csv_path, kind, window)
+            table.axis.setValue(0)
+            table.real.setValue(1)
+            for dialog in (table, MatlabImportDialog(mat_path, kind, window)):
+                self.assertEqual(dialog.step.text(), '1')
+                self.assertFalse(dialog.step.isEnabled())
+                if kind == 'import':
+                    dialog.domain.setCurrentIndex(1)
+                    dialog.step.setText('0.125')
+                    dialog.domain.setCurrentIndex(2)
+                    dialog.step.setText('2')
+                    dialog.domain.setCurrentIndex(1)
+                    self.assertEqual(dialog.step.text(), '0.125')
+                    dialog.domain.setCurrentIndex(0)
+                dialog.origin.setText('-1')
+                dialog.load()
+                self.warning.assert_not_called()
+                np.testing.assert_array_equal(dialog.result_signal.axis, [-1, 0, 1])
+                np.testing.assert_array_equal(dialog.result_signal.values, [4, 5, 6])
+
+    def test_import_dialog_releases_arrays_after_accept_cancel_and_error(self):
+        import gc
+        import weakref
+        from PySide6.QtCore import QCoreApplication, QEvent
+        from signallab_pc.data_import import load_signal
+
+        window = self.window()
+        path = self.path / 'captura.npy'
+        refs = []
+
+        def accept(dialog):
+            dialog.load()
+            refs.append(weakref.ref(dialog.result_signal.values))
+            return dialog.result()
+
+        for count in (1000, 100000, 1000000):
+            np.save(path, np.arange(count, dtype=float))
+            with patch.object(NumpyImportDialog, 'exec', accept):
+                for _ in range(7):
+                    signal = load_signal(window, 'import', path)
+                    self.assertEqual(signal.values[-1], count - 1)
+                    del signal
+                    QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+                    self.assertFalse(window.findChildren(NumpyImportDialog))
+        with patch.object(NumpyImportDialog, 'exec', return_value=QDialog.DialogCode.Rejected):
+            self.assertIsNone(load_signal(window, 'import', path))
+        with patch.object(NumpyImportDialog, 'exec', side_effect=OSError('interrumpido')):
+            with self.assertRaisesRegex(OSError, 'interrumpido'):
+                load_signal(window, 'import', path)
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        gc.collect()
+        self.assertFalse(window.findChildren(NumpyImportDialog))
+        self.assertTrue(all(ref() is None for ref in refs))
+
     def test_numpy_picker_requires_an_axis_and_exports_both_interchange_formats(self):
         from signallab_pc.scientific_storage import load_binary_signal
 
@@ -46,7 +107,7 @@ class SignalImportContracts(DesktopSessionFixture):
         window.show_menu('Proyecto')
         window.project_list.setCurrentRow(0)
         target = self.path / 'salida'
-        for selected in ('Muestras NumPy sin eje (*.npy)', 'Señal binaria SignalLab (*.slbin)'):
+        for selected in ('Muestras NumPy sin eje, fórmula ni metadatos (*.npy)', 'Señal binaria SignalLab (*.slbin)'):
             with patch.object(QFileDialog, 'getSaveFileName', return_value=(str(target), selected)) as dialog:
                 window.export_selected()
             self.assertIn(selected, dialog.call_args.args[-1])
