@@ -289,6 +289,29 @@ except ValueError as error:
 
 
 class BootstrapTests(unittest.TestCase):
+    def test_mean_and_each_replica_preserve_cancellation_across_permutations(self):
+        from fractions import Fraction
+        from itertools import permutations
+        for middle, extreme in [(1., 1e16), (1e-200, 1e200), (1., 1e308)]:
+            for samples in permutations((extreme, middle, -extreme)):
+                result = bootstrap_record(Signal(samples), seed=17, replicas=24)
+                self.assertEqual(result['estimate'], middle/3)
+                expected = []
+                for index in range(24):
+                    rng = np.random.default_rng(np.random.SeedSequence(17, spawn_key=(index,)))
+                    draws = rng.integers(0, 3, 3)
+                    expected.append(float(sum(Fraction(samples[i]) for i in draws)/3))
+                np.testing.assert_array_equal(result['replicate_estimates'], expected)
+
+    def test_variance_with_large_dc_and_reproducible_subnormal_mean(self):
+        result = bootstrap_record(Signal([1e16, 1e16+2, 1e16+4]), seed=7, replicas=32, metric='variance')
+        self.assertEqual(result['estimate'], 4.)
+        tiny = math.ulp(0.)
+        constant = bootstrap_record(Signal([tiny, tiny]), seed=7, replicas=8)
+        self.assertEqual(constant['estimate'], tiny)
+        self.assertEqual(constant['replicate_estimates'], [tiny]*8)
+        self.assertEqual(constant['standard_error'], 0.)
+
     def test_iid_and_moving_block_quantiles_match_direct_reference(self):
         values=np.array([-2.,1.,1.5,3.,2.,8.,7.])
         source=Signal(values,origin=-5)
