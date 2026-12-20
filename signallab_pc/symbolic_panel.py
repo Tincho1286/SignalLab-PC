@@ -117,7 +117,7 @@ class SymbolicPanel(QWidget):
             labels={"result":"Resultado", "convergence":"Semiplano de convergencia", "condition":"Condición",
                     "scope":"Alcance", "roc":"Región de convergencia", "roc_finite_plane":"ROC finita",
                     "infinity_included":"Incluye z=infinito", "origin":"Primer índice", "Y(s)":"Y(s)",
-                    "forcing_convergence":"Convergencia de la entrada"}
+                    "forcing_convergence":"Convergencia de la entrada","numeric_notice":"Muestras numéricas"}
             for key,label in labels.items():
                 if key in result:lines.append(f"{label}: {result[key]}")
             if "evaluated" in result:
@@ -181,7 +181,7 @@ class SymbolicPanel(QWidget):
             raise ValueError("Calculá una Z inversa primero.")
         result=self.result["result"]
         values=result.get("numeric_samples")
-        if values is None:raise ValueError("No hay muestras numéricas finitas: puede haber parámetros simbólicos pendientes.")
+            if values is None:raise ValueError(result.get("numeric_notice") or "No hay muestras numéricas finitas.")
         sequence=Signal([complex(*v) for v in values],result["origin"],1,"n","Z_inversa","discrete","",
                         {"operation":"inverse_z_finite_window","roc":result["roc"],"scope":result["scope"],"source_expression":self.result["request"]["expression"]})
         self.owner._set_signal(sequence)

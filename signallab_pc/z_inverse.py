@@ -9,6 +9,70 @@ from .resources import ensure_working_set
 from .jobs import checkpoint
 
 
+def rational_prefix(request):
+    """Series at infinity from descending z coefficients, with no auxiliary symbol."""
+    from .scalar_expression import integer_value
+    from .partial_fractions import coefficient_condition
+
+    count=integer_value(request['count'])
+    if count<1:
+        raise ValueError('N debe ser un entero positivo.')
+    ensure_working_set(count,bytes_per_sample=1024,live_arrays=12)
+    if request.get('roc','right')!='right':
+        raise ValueError('La expansión en infinito requiere una ROC exterior. Para otra ROC usá Z inversa algebraica.')
+    raw=parse(request['expression'])
+    if not isinstance(raw,sp.Expr) or raw.has(T,N,S,W):
+        raise ValueError('Z inversa: ingresá X(z) usando z y parámetros constantes.')
+    rational=sp.cancel(raw)
+    if rational.has(sp.zoo,sp.oo,sp.nan):
+        raise ValueError('La entrada debe definir una función racional finita.')
+    if not rational.is_rational_function(Z):
+        raise ValueError('La expansión en infinito requiere un cociente de polinomios en z.')
+    numerator,denominator=(sp.Poly(part,Z) for part in sp.fraction(rational))
+    # Dividing each polynomial by its own leading power gives a recurrence
+    # in z^-1. The difference in degrees carries the whole shift.
+    degree=int(denominator.degree())
+    origin=0 if numerator.is_zero else degree-int(numerator.degree())
+    # Poly.terms() gives descending powers, hence increasing lags.
+    taps=[(degree-power,c) for (power,),c in denominator.terms() if 0<degree-power<count]
+    leading=denominator.LC()
+    condition=coefficient_condition([rational],leading,coordinate=Z)
+    coefficients=[]
+    numeric=[]
+    notice=''
+    for index in range(count):
+        if index%64==0:
+            checkpoint()
+        power=degree-origin-index
+        value=numerator.nth(power) if power>=0 else sp.S.Zero
+        for lag,tap in taps:
+            if lag>index:
+                break
+            value-=tap*coefficients[index-lag]
+        exact=sp.cancel(value/leading)
+        coefficients.append(exact)
+        if numeric is not None:
+            if exact.free_symbols:
+                numeric=None
+                notice='Asigná los parámetros para utilizar las muestras numéricas.'
+            else:
+                try:
+                    numeric.append(sample_pair(exact))
+                except NumericSamplingError as exc:
+                    numeric=None
+                    notice=str(exc)
+    result={'operation':'Z inversa racional: expansión alrededor de z=infinito',
+            'origin':origin,'coefficients':[str(value) for value in coefficients],
+            'numeric_samples':numeric,'parameters':sorted(map(str,rational.free_symbols-{Z})),
+            'scope':'Primeros N términos de la expansión en infinito. La secuencia puede continuar después del intervalo.',
+            'roc':'Exterior de los polos finitos no cancelados. Otra ROC puede dar otra secuencia.'}
+    if condition is not sp.true:
+        result['condition']=str(condition)
+    if notice:
+        result['numeric_notice']=notice
+    return result
+
+
 def inverse(request, *, sample_sink=None):
     from .z_properties import inverse_pairs,inverse_parameter_condition
     source=request['expression']

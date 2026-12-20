@@ -543,7 +543,7 @@ def _execute(request):
         b=sp.Poly(numerator,variable).all_coeffs();a=sp.Poly(denominator,variable).all_coeffs()
         advance=max(0,len(b)-len(a)) if domain=='digital' else 0
         if domain=='digital':b=[sp.S.Zero]*max(0,len(a)-len(b))+b
-        result=execute(dict(operation='system_analysis',domain=domain,b=b,a=a,impulse=request.get('impulse',False)))
+        result=execute(dict(operation='system_analysis',domain=domain,b=b,a=a,advance=advance,impulse=request.get('impulse',False)))
         result.update(transfer=str(expr),cas_encoded=encode(expr),factored=str(sp.factor(expr)),advance=advance,scope=('Expresión racional ingresada. Las potencias de z positivas y negativas se convierten algebraicamente; una fórmula sola no fija la ROC ni prueba estabilidad interna tras cancelaciones.' if domain=='digital' else 'Expresión racional en s. La fórmula no fija por sí sola causalidad ni prueba estabilidad interna tras cancelaciones.'))
         return result
     if operation == "system_analysis":
@@ -558,11 +558,17 @@ def _execute(request):
         if any(v.has(S,Z,T,N,sp.oo,sp.zoo,sp.nan) for v in b+a):raise ValueError('Los coeficientes deben ser constantes finitas o parámetros.')
         if domain=='digital' and a[0]==0:raise ValueError('La representación digital requiere a0 distinto de cero.')
         variable=S if domain=='analog' else Z
-        numerator=polynomial(b,variable);denominator=polynomial(a,variable)
+        advance=request.get('advance',0)
+        if type(advance) is not int or advance<0 or (domain!='digital' and advance):
+            raise ValueError('El avance debe ser un entero no negativo de un sistema digital.')
+        numerator=polynomial(b,variable)*variable**advance
+        denominator=polynomial(a,variable)
         expression=sp.cancel(numerator/denominator)
         validity=coefficient_domain(a,digital=domain=='digital')
         result={'operation':'system_analysis','domain':domain,'evaluated':True,
                 'output_variable':str(variable),'cas_encoded':encode(expression)}
+        if advance:
+            result['advance']=advance
         if validity is not sp.true:
             result['cas_domain_condition']=encode(validity)
         if request.get('algebra_only'):
@@ -572,11 +578,15 @@ def _execute(request):
                 'coefficient_convention':'descending powers of s' if domain=='analog' else 'ascending powers of z^-1',
                 'exact_b':[str(v) for v in b],'exact_a':[str(v) for v in a],
                 'scope':'Representación algebraica de los coeficientes ingresados. Simplificar H no prueba estabilidad interna ni identifica una ROC.',
-                'parameters':sorted(str(v) for coefficient in b+a for v in coefficient.free_symbols)})
+                'parameters':sorted({str(v) for coefficient in b+a for v in coefficient.free_symbols})})
         from .procedure import step
         condition=str(sp.Ne(denominator,0))
-        result['procedure']=[step('Construir los polinomios','Aplicar la convención de coeficientes',None,str(numerator)+' / ('+str(denominator)+')',conditions='Potencias descendentes de s' if domain=='analog' else 'Potencias ascendentes de z⁻¹',source='symbolic.system_analysis'),
-            step('Simplificar la transferencia','Cancelación algebraica exacta',str(numerator)+' / ('+str(denominator)+')',expression,conditions=condition,interpretation='No se infiere estabilidad interna ni una ROC de una cancelación.',source='sympy.cancel')]
+        quotient=f'({numerator}) / ({denominator})'
+        convention='Potencias descendentes de s' if domain=='analog' else 'Potencias ascendentes de z⁻¹'
+        if advance:
+            convention+=f'. El factor z^{advance} adelanta la respuesta {advance} muestra'+('s' if advance!=1 else '')+'.'
+        result['procedure']=[step('Construir los polinomios','Aplicar la convención de coeficientes',None,quotient,conditions=convention,source='symbolic.system_analysis'),
+            step('Simplificar la transferencia','Cancelación algebraica exacta',quotient,expression,conditions=condition,interpretation='No se infiere estabilidad interna ni una ROC de una cancelación.',source='sympy.cancel')]
         if not any(v.free_symbols for v in b+a):
             normalizer=next(v for v in a if v!=0)
             try:
@@ -661,34 +671,8 @@ def _execute(request):
                 "infinity_included": not support or min(support)>=0,
                 "scope": "Cero fuera del soporte; los decimales representan las muestras almacenadas"},definition)
     if operation == "inverse_z":
-        count = int(request["count"])
-        if count < 1: raise ValueError("N debe ser positivo.")
-        ensure_working_set(count, bytes_per_sample=1024, live_arrays=12)
-        q = sp.Symbol("q")
-        rational = sp.cancel(parse(expression).subs(Z, 1/q))
-        numerator, denominator = sp.fraction(rational)
-        b, a = sp.Poly(numerator,q), sp.Poly(denominator,q)
-        if not a.as_expr(): raise ValueError("Denominador nulo.")
-        if b.is_zero:
-            origin=0; coefficients=[sp.Integer(0)]*count
-        else:
-            bfirst=min(m[0] for m in b.monoms()); afirst=min(m[0] for m in a.monoms())
-            origin=bfirst-afirst
-            b=sp.Poly(sp.cancel(b.as_expr()/q**bfirst),q); a=sp.Poly(sp.cancel(a.as_expr()/q**afirst),q)
-            coefficients=[]
-            for index in range(count):
-                value=b.nth(index)-sum(a.nth(j)*coefficients[index-j] for j in range(1,min(index,a.degree())+1))
-                coefficients.append(sp.cancel(value/a.nth(0)))
-        numeric=[]
-        for value in coefficients:
-            if value.free_symbols: numeric=None; break
-            number=complex(value.evalf())
-            if not math.isfinite(number.real) or not math.isfinite(number.imag): numeric=None; break
-            numeric.append([number.real,number.imag])
-        return {"operation": "Z inversa racional: expansión alrededor de z=infinito", "origin": int(origin),
-                "coefficients": [str(value) for value in coefficients], "numeric_samples": numeric,
-                "scope": "Rama de soporte acotado inferiormente; primeros N términos, no toda la señal infinita",
-                "roc": "Exterior de todos los polos finitos no cancelados. La misma expresión con otra ROC puede dar otra secuencia."}
+        from .z_inverse import rational_prefix
+        return rational_prefix(request)
     if operation=='ode_numerical':
         from .ode_equations import numerical
         return numerical(request)
