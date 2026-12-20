@@ -34,6 +34,26 @@ for canal in proyecto.channel_headers():
 
 La entrada directa `--signal` de la CLI admite WAV mono. Para un WAV multicanal, guardá el proyecto y elegí el registro mediante `--session` y `--record`.
 
+## Importar una tabla de mediciones
+
+Abrí el CSV o TSV desde el proyecto y revisá las primeras líneas. Si la primera fila contiene solo números, el importador propone conservarla como datos. El selector de encabezado indica cuántas filas se omiten. Para archivos con coma decimal, elegí tabulación o punto y coma como separador.
+
+Supongamos que un instrumento guarda esta tabla con el tiempo en milisegundos.
+
+| Entrada | tiempo (ms) | I | Q |
+|---:|---:|---:|---:|
+| 1 | 0,1 | 2 | 3 |
+| 2 | 0,2 | 4 | 6 |
+| 3 | 0,3 | 6 | 9 |
+
+1. Elegí **Secuencia discreta**. Comprobá que el eje sea la columna 2 y que la unidad sea **Tiempo (ms)**. La separación de 0,1 ms equivale a 10 kHz. La vista previa estima Fs con las filas visibles. La importación comprueba la uniformidad del intervalo completo que elegiste.
+2. Activá **Importar varios canales**. Marcá las filas 1 y 3. En la fila 3, escribí 4 en **Imaginaria** y elegí el nombre **Salida IQ**. Dejá desmarcada la fila 4 porque aporta la parte imaginaria de la tercera columna. También podés indicar la unidad de amplitud de cada señal.
+3. Para importar las dos últimas muestras, elegí desde 2 hasta 3. Con origen 0, los dos registros comienzan en el índice 1 y en el instante 0,0002 s. La entrada contiene 2 y 3. La salida contiene $4+6j$ y $6+9j$.
+
+En una secuencia discreta, **Índice n** exige enteros consecutivos. Las opciones de tiempo conservan un reloj físico junto con los índices. Si solo importás una fila con tiempo, indicá Fs porque un único instante no permite deducir el período. Con una tabla de amplitudes sin eje, seleccioná **Sin columna** e indicá el origen y, si lo conocés, el muestreo. El intervalo cuenta las filas de datos desde 1 y omite líneas vacías.
+
+En una entrada individual, elegí las columnas real e imaginaria de una sola señal. Los archivos CSV propios de SignalLab se abren directamente con su dominio y su definición guardada.
+
 ## Medir un sistema con una entrada y varias salidas
 
 1. Cargá la entrada y las salidas como registros discretos. Verificá las unidades, el inicio, la longitud y la frecuencia de muestreo. Para medir retardo físico necesitás una captura sincronizada.

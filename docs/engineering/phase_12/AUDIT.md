@@ -1,5 +1,15 @@
 # Auditoría complementaria de la Fase 12
 
+## CSV y TSV multicanal
+
+**fbb07d6.** El importador externo solo aceptaba una pareja de columnas y exigía índices enteros para toda señal discreta. El nuevo recorrido interpreta tiempos en s, ms o µs, comprueba la uniformidad del intervalo y conserva el reloj junto con los índices. Las parejas real e imaginaria, unidades y nombres se eligen por canal. Las columnas compartidas por error se rechazan. Se valida el conjunto antes de incorporarlo al proyecto. Los CSV nativos conservan su recorrido de lectura.
+
+En la primera regresión falló una de 59 pruebas. El detector había interpretado la cabecera W como una amplitud y descartado el eje angular. Tras corregir la detección y ampliar las pruebas pasaron 88 en 24,058 s en Windows con Qt fuera de pantalla. El comando fue `python -B -X utf8 -m unittest test_table_channels test_workbench_signal_import test_csv_definitions test_health_exchange test_audit_numeric_clocks test_sample_file test_matlab_channels test_channels test_channel_analysis`.
+
+La prueba local de volumen generó 543 743 filas TSV con t = i/48000, amplitud i módulo 768 y salida compleja −i + j(i+1), donde i es el número de fila desde cero. La lectura completa y preparación del proyecto tardó 3,356 s. El intervalo [12 900, 234 567) tardó 0,843 s. Ambos canales recuperaron 48 kHz y el recorte comenzó en 0,26875 s con igualdad exacta en índices y valores. La medición incluye una única ejecución por intervalo y excluye escritura y renderizado. Para llegar al inicio de un intervalo, el lector recorre las filas previas sin retener sus valores.
+
+La [guía de importación](CHANNELS.md#importar-una-tabla-de-mediciones) detalla el recorrido. La detección de encabezados es orientativa y se debe revisar al abrir una tabla ambigua.
+
 ## Audio, matrices y transferencia de informes
 
 **1bc85a5.** Los informes de comparación usaban identificadores literales como claves de un diccionario. Al incorporar el informe a un proyecto nuevo cambiaban los identificadores de las señales y quedaban referencias al proyecto anterior. El informe ahora usa las referencias estructuradas que reconoce el sistema de proyectos. La prueba de regresión comprueba el remapeo de X y de dos salidas tras guardar y recuperar el documento.
