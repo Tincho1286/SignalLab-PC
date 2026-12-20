@@ -757,11 +757,38 @@ class ResultView(QWidget):
             else:
                 if isinstance(self.result,tuple):
                     labels=['par','impar'] if getattr(self,'operation',None)=='parity' and len(self.result)==2 else [str(i+1) for i in range(len(self.result))]
-                    for label,source in zip(labels,self.result):save_signal_file(source,path.with_name(path.stem+'_'+label+path.suffix))
+                    from .batch_export import export_batch
+                    targets = export_batch(path, labels, self.result, save_signal_file, self._export_conflicts)
+                    if targets:
+                        self._show_export_paths(targets)
                 else:
                     from dataclasses import is_dataclass
                     write_json(path,asdict(self.result) if is_dataclass(self.result) else self.result)
         except Exception as exc:QMessageBox.warning(self,'No se pudo guardar',str(exc))
+
+    def _export_conflicts(self, conflicts):
+        dialog = QMessageBox(self)
+        dialog.setWindowTitle('Exportar señales')
+        dialog.setTextFormat(Qt.TextFormat.PlainText)
+        dialog.setText('Ya existen estos destinos:\n' + '\n'.join(p.name for p in conflicts))
+        rename = dialog.addButton('Renombrar todo el lote', QMessageBox.ButtonRole.AcceptRole)
+        replace = dialog.addButton('Reemplazar archivos', QMessageBox.ButtonRole.DestructiveRole)
+        dialog.addButton(QMessageBox.StandardButton.Cancel)
+        dialog.setDefaultButton(rename)
+        try:
+            dialog.exec()
+            if dialog.clickedButton() is replace:
+                return 'replace'
+            if dialog.clickedButton() is rename:
+                return 'rename'
+            return 'cancel'
+        finally:
+            dialog.deleteLater()
+
+    def _show_export_paths(self, targets):
+        window = self.window()
+        if isinstance(window, QMainWindow):
+            window.statusBar().showMessage('Archivos guardados · ' + ', '.join(p.name for p in targets))
 
 class LocalContext:
     def __init__(self,window,source,output):

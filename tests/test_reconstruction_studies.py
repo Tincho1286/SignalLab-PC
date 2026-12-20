@@ -114,6 +114,20 @@ class Interface(unittest.TestCase):
             path=str(Path(folder)/'curvas.csv')
             with patch('PySide6.QtWidgets.QFileDialog.getSaveFileName',return_value=(path,'Tabla CSV (*.csv)')):p.view.export()
             self.assertEqual(self.errors,[]);self.assertEqual(sorted(f.name for f in Path(folder).glob('*.csv')),['curvas_1.csv','curvas_2.csv','curvas_3.csv','curvas_4.csv'])
+    def test_cancel_export_from_view_keeps_only_previous_file(self):
+        view = self.calculate().view
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'curvas.csv'
+            existing = path.with_name('curvas_2.csv')
+            existing.write_bytes(b'original')
+            with patch('PySide6.QtWidgets.QFileDialog.getSaveFileName', return_value=(str(path), 'Tabla CSV (*.csv)')), \
+                    patch.object(view, '_export_conflicts', return_value='cancel') as resolve:
+                view.export()
+            resolve.assert_called_once_with([existing])
+            self.assertEqual(self.errors, [])
+            self.assertEqual(list(path.parent.iterdir()), [existing])
+            self.assertEqual(existing.read_bytes(), b'original')
+
     def test_new_primary_calculation_clears_previous_inspector(self):
         p=self.calculate();p.inspect();self.assertIsNotNone(p.inspection);p.source.samples.setText('1,1');p.calculate();self.assertEqual(self.errors,[]);self.assertIsNone(p.inspection);self.assertEqual(p.parts.rows,[])
 
