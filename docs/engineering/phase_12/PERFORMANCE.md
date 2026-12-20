@@ -12,6 +12,30 @@ La admisión inicial reutiliza la estimación del lector. El ensayo combinado pr
 
 La duración de cada acción se mide en segundos. El tiempo transcurrido incluye la entrega a Qt. Durante las acciones en segundo plano se registra la pausa máxima entre eventos de un temporizador de 10 ms. En el registro y el dibujo síncrono se informa la duración completa de la llamada en el hilo de interfaz. Qt se ejecuta fuera de pantalla. La memoria residente inicial, máxima y final se mide en bytes e incluye bibliotecas del proceso. La diferencia entre pico y valor final no mide por sí sola fugas de memoria.
 
+### Resultados del ensayo de canales en Windows
+
+Mediciones sobre un Ryzen 5 4500U en Windows 11 con Python 3.14.10, NumPy 2.5.0, SciPy 1.18.0, Matplotlib 3.11.2 y PySide6 6.12.1. Se usó un hilo para BLAS y Qt fuera de pantalla. Cada combinación se midió una vez por revisión. Las cifras comparan ejecuciones locales y pueden variar con la carga del equipo.
+
+Las dos series completas tuvieron los mismos 26 casos admitidos. Cada serie procesó 109 821 145 muestras sumando los canales de todos los casos admitidos. En todos ellos se canceló una lectura y se completó el reintento. Las muestras se recuperaron sin diferencias en la selección y en el proyecto. Los tres rechazos del lector fueron 10 millones × 8, 20 millones × 4 y 20 millones × 8. El presupuesto adicional del ensayo descartó 5 millones × 8, 10 millones × 4 y 20 millones × 2. Esos seis casos quedan sin validar de extremo a extremo.
+
+| Muestras por canal | Canales | Dibujo inicial (ms) | Trazado adaptativo (ms) | Con distribución reutilizable (ms) |
+|---:|---:|---:|---:|---:|
+| 1 000 | 1 | 196 | 177 | 135 |
+| 10 000 | 8 | 2255 | 713 | 505 |
+| 543 743 | 2 | 368 | 276 | 231 |
+| 1 000 000 | 8 | 1700 | 1052 | 930 |
+| 20 000 000 | 1 | 722 | 572 | 520 |
+
+La mediana del tiempo de dibujo entre los 26 perfiles pasó de 599 a 390 ms. Los picos de memoria residente de cada serie fueron 1,998 y 2,015 GB respectivamente. Durante las acciones en segundo plano, la mayor separación observada entre eventos del temporizador pasó de 36,16 a 33,33 ms. El dibujo síncrono todavía supera los 100 ms. El tercer ensayo cubre solo las cinco filas de la tabla. Queda pendiente medir navegación y respuesta durante el dibujo en escritorios físicos.
+
+[Serie inicial de baf9084](evidence/channel-stress-baf9084.jsonl) · [Serie de 1385715](evidence/channel-stress-1385715.jsonl) · [Cinco perfiles de 0d907bb](evidence/channel-layout-0d907bb.jsonl)
+
+### Hallazgos y regresiones
+
+- **GRA-12-01 · Alta · 1385715.** En `signal_plot.py`, 10 000 muestras por canal provocaban más trabajo que 100 000 por el umbral fijo de 12 000. El trazado usa ahora el ancho en píxeles y agrupa los tallos con separadores. Se evita volver a buscar extremos si se conserva el intervalo visible. El zoom que sale del registro deja el eje vacío y recupera los extremos al volver. `test_dense_stems` contrasta máximos, mínimos adyacentes, lectura exacta de muestras omitidas en pantalla, zoom inverso y SVG. Pasaron 77 pruebas de gráficos e instrumentos en Windows.
+- **GRA-12-02 · Media · 0d907bb.** El cálculo general de márgenes se repetía en cada dibujo y los títulos largos podían salirse del panel. `channel_map_layout.py` y `channel_plot.py` reutilizan la geometría de los paneles temporales y ajustan los títulos al ancho, conservando el nombre original. `test_channel_figures` comprueba cuatro títulos extensos, unidades, ejes vinculados e independientes y exportación. Pasaron 78 pruebas de gráficos y canales.
+- **REC-12-01 · Media · 6182944.** El rechazo de 5 millones × 8 indicaba más RAM libre de la que se solicitaba sin explicar la fracción utilizable. `resources.py` muestra la estimación y el presupuesto aplicable. `execution.py` aclara cuándo esperar a que termine otra tarea puede liberar suficiente reserva. `test_math_resource_envelope` verifica límites de un byte y reservas simultáneas. Pasaron 27 pruebas de recursos e importación. Los registros originales de las series conservan el mensaje anterior.
+
 ## Guardado y apertura de sesiones
 
 El escritor JSON de 2.9.10 convertía todas las muestras del proyecto en listas de pares complejos antes de escribir. La indentación agregaba bytes al archivo y trabajo al intérprete. El escritor actual serializa bloques de hasta 8.192 muestras y conserva los campos y las versiones de los formatos de proyecto y sesión. Al terminar el archivo temporal, sincroniza su contenido y sustituye el destino. Una cancelación antes del reemplazo descarta el temporal y conserva el archivo anterior.
