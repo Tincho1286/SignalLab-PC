@@ -10,6 +10,10 @@
       "Escribí una expresión y presioná Enter o Evaluar. Por ejemplo, factor(x^2-4) devuelve (x-2)*(x+2). La hoja distingue la entrada In [1] de su salida r1. Para editar una entrada, hacé clic en su etiqueta. Al evaluarla se agrega un cálculo nuevo.\n\nMayús+Enter agrega una línea. Ctrl+↑/↓ recupera entradas para editarlas. Ir a un cálculo lleva a una celda de la hoja y permite seleccionar su resultado mientras conservás el borrador."
     ],
     [
+      "Usar una fórmula en métodos numéricos",
+      "Para integrar, derivar o buscar una raíz, elegí una fórmula con una sola variable real. Si partís de una ecuación, la búsqueda de raíces usa la diferencia entre sus dos lados.\n\nRevisá los puntos donde la fórmula no está definida. Por ejemplo, podés integrar 1/sqrt(x) entre 1 y 4 y obtener 2. Si elegís de −1 a 1, el intervalo cruza el cero y el método rechaza el cálculo. Una simplificación tampoco vuelve válidos los puntos excluidos de la fórmula original."
+    ],
+    [
       "Operar sobre un resultado",
       "Elegí una celda en Ir a un cálculo y abrí Operar resultado. Simplificar, Desarrollar, Factorizar, Fracciones parciales y Aproximar agregan una entrada usando su referencia rN. Si la descomposición tiene varias variables, el CAS te pide cuál usar.\n\nCifras significativas controla cuántos dígitos usa Aproximar resultado y conserva tu preferencia. Las operaciones mantienen las condiciones y el contexto de la referencia original. Si la entrada está vacía, las plantillas de Comandos también pueden partir de ese resultado."
     ],

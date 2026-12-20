@@ -8,6 +8,7 @@ import sympy as sp
 
 from .cas_domains import bare
 from .cas_engine import restore
+from .cas_result_status import UNAVAILABLE_FOR_REUSE
 from .execution import ExecutionContext
 from .expression_dialects import to_numeric
 from .matrix_application import MatrixRequest,run_matrix
@@ -18,7 +19,6 @@ from .numerical_linear import MAX_DIMENSION
 from .operation_provenance import encoded_digest
 
 
-_PENDING={'pending','unevaluated','undefined','extended'}
 _SCALAR_OPERATIONS={'differentiate','integrate','root'}
 _MAX_SCALAR_SOURCE=16*MAX_FORMULA_LENGTH
 _MAX_MATRIX_SOURCE=2*1024**2
@@ -35,7 +35,9 @@ def cas_answer(project,key):
 def _read(answer,*,limit):
     source=answer.get('encoded_value')
     status=answer.get('result_status','unknown')
-    if not isinstance(status,str) or status in _PENDING or not isinstance(source,str) or not source or len(source)>limit:
+    if status=='asymptotic' or isinstance(source,str) and 'Order(' in source:
+        raise ValueError('El desarrollo conserva un término de orden. Elegí explícitamente el polinomio truncado para calcular una aproximación.')
+    if not isinstance(status,str) or status in UNAVAILABLE_FOR_REUSE or not isinstance(source,str) or not source or len(source)>limit:
         raise ValueError('El destino requiere un resultado definido y dentro del tamaño admitido.')
     value=restore(source)
     condition=answer.get('domain_condition')
@@ -88,6 +90,32 @@ def _bounds(domain):
     return intervals
 
 
+def _nonzero_factors(value, symbol):
+    """Reduce finite, nonzero conditions without expanding powers or losing poles."""
+    if value.is_Mul:
+        return value.args
+    if value.func is sp.Abs:
+        return value.args
+    if value.is_Pow and isinstance(value.exp, sp.Rational) and value.exp != 0:
+        # Negative powers exclude the base's zeros as poles, positive ones as zeros.
+        return (value.base,)
+    if value.func in (sp.sinh, sp.cosh):
+        # Only for real rational arguments. For instance cosh(i*x) has real zeros.
+        from .cas_algebra import _degree_bound
+        numerator, denominator = value.args[0].as_numer_denom()
+        real = sp.Dummy(real=True)
+        for part in (numerator, denominator):
+            try:
+                if _degree_bound(part, symbol) > 8:
+                    return None
+            except ValueError:
+                return None
+            if part.xreplace({symbol:real}).is_real is not True:
+                return None
+        return (denominator, numerator) if value.func is sp.sinh else (denominator,)
+    return None
+
+
 def _domain(condition, symbol):
     def permitted(term):
         if term is sp.true:
@@ -100,6 +128,10 @@ def _domain(condition, symbol):
             return sp.Union(*(permitted(part) for part in term.args))
         if isinstance(term,sp.Contains) and term.args[0]==symbol:
             return term.args[1]
+        if isinstance(term,sp.Unequality) and (term.rhs==0 or term.lhs==0):
+            factors=_nonzero_factors(term.lhs if term.rhs==0 else term.rhs,symbol)
+            if factors is not None:
+                return sp.Intersection(*(permitted(sp.Ne(part,0)) for part in factors))
         if isinstance(term,sp.core.relational.Relational) and (
                 term.lhs==symbol and not term.rhs.free_symbols or term.rhs==symbol and not term.lhs.free_symbols):
             return term.as_set()

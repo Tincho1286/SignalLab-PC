@@ -2,6 +2,14 @@
 
 La revisión de WP06 parte del commit `e85765c`. Comprueba dos recorridos completos entre herramientas, con condiciones de dominio y con registros que incluyen reloj.
 
+## Del CAS a métodos numéricos
+
+La conversión de una expresión a una función de una variable real comprueba los puntos excluidos antes de integrar, derivar o buscar raíces. Un producto distinto de cero exige que cada factor sea distinto de cero. El módulo y las potencias racionales de exponente distinto de cero conservan la exclusión de los ceros de su base. Esta comprobación permite reconocer factores repetidos sin expandir el polinomio.
+
+Para un argumento racional real, el coseno hiperbólico nunca se anula. El seno hiperbólico se anula cuando el argumento vale cero. En ambos casos se excluyen los polos del argumento. El adaptador limita esta reducción a numeradores y denominadores de grado hasta ocho y admite hasta ocho intervalos. Si no puede certificar la condición, rechaza la conversión. Por ejemplo, con un argumento imaginario, cosh(ix) equivale a cos(x) y sus ceros se repiten indefinidamente.
+
+La coordenada real admite valores complejos de la función. En la rama principal, la integral de 1/√x vale 2 entre 1 y 4 y −2i entre −4 y −1. El adaptador rechaza el intervalo de −1 a 1 porque atraviesa un punto excluido. Esto limita el método de integración por intervalos y no implica que la integral impropia sea divergente. Las pruebas de `tests/test_cas_numerical_handoff.py` verifican ambos resultados y el rechazo sin guardar resultados parciales.
+
 ## De CAS al generador
 
 La hoja representa el supuesto `t>=1` como pertenencia al intervalo cerrado por la izquierda. Antes, el envío no reconocía esa representación cuando CAS había identificado la variable por su nombre. Además, un borrador que ya tenía activada la repetición podía envolver una expresión recién cargada con su período anterior.

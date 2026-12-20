@@ -12,7 +12,8 @@ import sympy as sp
 from signallab_pc import session
 from signallab_pc.cas_engine import calculate,encode,restore
 from signallab_pc.cas_import import import_result
-from signallab_pc.cas_numerical import matrix_input, run_cas_matrix, run_cas_scalar, scalar_input
+from signallab_pc.cas_numerical import convert_worker_input, matrix_input, run_cas_matrix, run_cas_scalar, scalar_input
+from signallab_pc.numeric_formula import compile_numeric_formula
 from signallab_pc.cas_transfer import payload,saved_answer
 from signallab_pc.matrix_application import MatrixRequest,store_matrix
 from signallab_pc.numerical_application import NumericalRequest,store_numerical
@@ -26,6 +27,54 @@ def calculate_record(project, expression, state=None, cell=1):
 
 
 class CasNumericalHandoffTests(unittest.TestCase):
+    def test_nonzero_factors_preserve_holes_and_complex_values(self):
+        # A real coordinate may produce complex values. A pole is excluded on both sides.
+        for formula, holes, point, expected in (
+            ('1/abs(x-1)', (1,), -1, .5),
+            ('1/abs(x+i)', (), 0, 1),
+            ('1/(x-1)^100', (1,), 0, 1),
+            ('1/(sqrt(x-1)*(x+2))', (-2,1), 0, -.5j),
+            ('1/sqrt((x-1)/(x+1))', (-1,1), 0, -1j),
+            ('1/(x-2)^(-3/2)', (2,), 6, 8),
+            ('1/abs(1/(x-5))', (5,), 3, 2),
+            ('tanh(x+1)', (), -1, 0),
+            ('tanh(x+i*pi/2)', (0,), 1, 1/math.tanh(1)),
+            ('tanh(1/(x-3))', (3,), 4, math.tanh(1)),
+            ('coth((x-1)/(x+2))', (-2,1), 0, -1/math.tanh(.5)),
+        ):
+            with self.subTest(formula=formula):
+                _,answer,_=calculate_record(Project(),formula)
+                result=convert_worker_input({'answer':answer,'kind':'scalar'})
+                left=[None]+[math.nextafter(h,math.inf) for h in holes]
+                right=[math.nextafter(h,-math.inf) for h in holes]+[None]
+                self.assertEqual(result['intervals'],[list(pair) for pair in zip(left,right)])
+                f=compile_numeric_formula(result['expression'],('x',))
+                self.assertAlmostEqual(f(float(point)),expected,delta=1e-13)
+
+    def test_unresolved_periodic_poles_and_asymptotic_results_stay_protected(self):
+        for formula in ('1/abs(sin(x))','tanh(i*x)','tanh(i*(x+1))'):
+            with self.subTest(formula=formula):
+                _,answer,_=calculate_record(Project(),formula)
+                with self.assertRaisesRegex(ValueError,'intervalos reales'):
+                    convert_worker_input({'answer':answer,'kind':'scalar'})
+        _,answer,_=calculate_record(Project(),'series(exp(x),x,0,4)')
+        for status in ('asymptotic','exact'):
+            with self.subTest(status=status),self.assertRaisesRegex(ValueError,'término de orden'):
+                convert_worker_input({'answer':dict(answer,result_status=status),'kind':'scalar'})
+
+    def test_root_denominator_integrates_on_one_side_and_refuses_crossing(self):
+        project=Project()
+        key,answer,_=calculate_record(project,'1/sqrt(x)')
+        expression=scalar_input(answer).expression
+        def integrate(lo,hi):
+            request=NumericalRequest('integrate','gauss',(expression,),(('bounds',((lo,hi),)),('size',32)))
+            return run_cas_scalar(project,key,request)[0].result.value
+        self.assertAlmostEqual(integrate(1,4),2,delta=1e-13)
+        self.assertAlmostEqual(integrate(-4,-1),-2j,delta=1e-13)
+        with self.assertRaisesRegex(ValueError,'mismo intervalo válido'):
+            integrate(-1,1)
+        self.assertEqual(len(project.headers()),1)
+
     def test_exported_spectrum_preserves_disjoint_bands_and_open_exact_endpoints(self):
         project=Project()
         answer=import_result({'cell':1,'payload':{'kind':'expression','source':'w^2','variable':'w',
