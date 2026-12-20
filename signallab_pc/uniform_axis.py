@@ -61,17 +61,34 @@ def interval_slice(source, low, high, *, include_low=True, include_high=True, al
     return slice(count - stop, count - start) if reverse else slice(start, stop)
 
 
-def uniform_step(coordinates):
+def uniform_step(coordinates, *, declared_step=None):
+    """Verify a clock in source units, bounding scratch arrays independently of duration."""
+    from .jobs import checkpoint
     values=np.asarray(coordinates,dtype=float)
-    offsets=values-values[0]
-    step=float(offsets[-1])/(len(values)-1)
-    if not math.isfinite(step) or step<=0 or np.any(np.diff(values)<=0):
+    if values.ndim!=1 or len(values)<2:
+        raise ValueError('Se necesitan al menos dos coordenadas para verificar el paso.')
+    origin=float(values[0])
+    step=(float(values[-1])-origin)/(len(values)-1) if declared_step is None else declared_step
+    if not math.isfinite(step) or step<=0 or not math.isfinite(origin):
         raise ValueError('El eje debe ser uniforme y estrictamente creciente.')
     # Absolute coordinates may carry one ulp of rounding. Tolerance must
     # stay below a meaningful fraction of a sample interval.
     ulp=max(math.ulp(float(values[0])),math.ulp(float(values[-1])))
     tolerance=min(step/4,max(step*1e-7,ulp))
-    predicted=values[0]+step*np.arange(len(values),dtype=float)
-    if np.any(abs(offsets-step*np.arange(len(values)))>max(tolerance,ulp/2)) or np.any(abs(values-predicted)>tolerance):
-        raise ValueError('El eje no es uniforme con la precisión de entrada. No se remuestrean las coordenadas.')
+    for begin in range(1,len(values),65536):
+        checkpoint()
+        end=min(begin+65536,len(values))
+        block=values[begin:end]
+        if not np.isfinite(block).all() or np.any(block<=values[begin-1:end-1]):
+            raise ValueError('El eje debe ser uniforme y estrictamente creciente.')
+        with np.errstate(over='ignore',invalid='ignore'):
+            offsets=step*np.arange(begin,end,dtype=float)
+            predicted=origin+offsets
+            mismatch=(not np.isfinite(predicted).all() or
+                      np.any(abs((block-origin)-offsets)>max(tolerance,ulp/2)) or
+                      np.any(abs(block-predicted)>tolerance))
+        if mismatch:
+            if declared_step is not None:
+                raise ValueError('Fs no coincide con el eje temporal uniforme. Revisá la tasa y los tiempos.')
+            raise ValueError('El eje no es uniforme con la precisión de entrada. No se remuestrean las coordenadas.')
     return step

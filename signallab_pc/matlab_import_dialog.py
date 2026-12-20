@@ -81,7 +81,10 @@ class MatlabImportDialog(QDialog):
             axis=self.axis.currentData()
             discrete=self.domain.currentData()=='discrete'
             form.setRowVisible(self.axis_kind,axis is not None and discrete)
-            form.setRowVisible(self.rate,discrete and (axis is None or self.axis_kind.currentIndex()==0))
+            timed=bool(axis and (discrete and self.axis_kind.currentIndex()==1 or
+                                self.domain.currentData()=='continuous' and dimensions(self.data.entries[axis])[0]>1))
+            self.rate.setPlaceholderText('Opcional · se verifica cada tiempo' if timed else 'Opcional para secuencias sin reloj')
+            form.setRowVisible(self.rate,discrete or timed)
             form.setRowVisible(self.origin,axis is None or (discrete and self.axis_kind.currentIndex()==1))
             form.setRowVisible(self.step,axis is None or dimensions(self.data.entries[axis])[0]==1)
             form.setRowVisible(self.units,self.domain.currentData()=='frequency')
@@ -96,7 +99,8 @@ class MatlabImportDialog(QDialog):
             if valid and axis is None and info.rate and self.domain.currentData()=='continuous':
                 text+=f'\nReloj del archivo de {info.rate:.10g} Hz · paso sugerido {1/info.rate:.10g} s. Si editás el paso, se usa tu valor.'
             if valid and info.time and axis==info.time and info.rate and self.domain.currentData()!='frequency':
-                text+=f'\nReloj detectado de {info.rate:.10g} Hz · inicio {info.start:.9g} s · duración nominal {count/info.rate:.6g} s'
+                label='Fs del archivo' if info.rate_declared else 'Fs estimada'
+                text+=f'\n{label} de {info.rate:.10g} Hz · inicio {info.start:.17g} s · duración nominal {count/info.rate:.6g} s'
             self.summary.setText(text+('\n'+info.note if info.note else ''))
         def change_axis():
             key=self.axis.currentData()
@@ -151,7 +155,7 @@ class MatlabImportDialog(QDialog):
             origin=(integer_field(self.origin) if domain=='discrete' else real_field(self.origin)) if axis is None or (domain=='discrete' and physical) else 0
             step=real_field(self.step) if domain!='discrete' and (axis is None or __import__('math').prod(self.data.entries[axis])==1) else 1
             from .import_progress import read_with_progress
-            rate=real_field(self.rate,minimum=0,strict=True) if domain=='discrete' and not physical and self.rate.text().strip() else None
+            rate=real_field(self.rate,minimum=0,strict=True) if (domain=='discrete' or physical) and self.rate.text().strip() else None
             multiple=getattr(self.data,'allow_multiple',False) and self.selection.currentIndex()!=0 and self.column.maximum()>1
             channels=[self.column.value()-1]
             if multiple:

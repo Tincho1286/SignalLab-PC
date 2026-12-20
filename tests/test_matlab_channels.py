@@ -91,6 +91,25 @@ class MatlabChannels(TestCase):
             with self.assertRaises(OperationCancelled):
                 read_channels(data,'signal',None,'discrete',rows=True,project=True)
 
+    def test_absolute_timestamps_do_not_override_an_exact_clock(self):
+        path=self.path/'epoch.mat'
+        t=1_700_000_000.+np.arange(257)/48000
+        x=np.column_stack((np.arange(257),-np.arange(257)))
+        for clock in ({'Fs':48000.}, {'dt':1/48000}, {}):
+            with self.subTest(clock=clock):
+                savemat(path,dict(t=t,x=x,**clock))
+                data=inspect_matlab(path)
+                if clock:
+                    self.assertEqual(data.suggestion.rate,48000.)
+                    self.assertEqual(data.suggestion.time,'t')
+                sample=read_channels(data,'x',[1],'discrete','t',time_axis=True,
+                                     rate=None if clock else 48000.,interval=(3,240))
+                self.assertEqual(sample.metadata['sample_rate_hz'],48000.)
+                self.assertEqual(sample.metadata['time_start_s'],t[3])
+                np.testing.assert_array_equal(sample.values,x[3:240,1])
+                with self.assertRaisesRegex(ValueError,'no coincide'):
+                    read_channels(data,'x',[1],'discrete','t',time_axis=True,rate=47990.)
+
     def test_ambiguous_axes_invalid_times_and_conflicting_rates(self):
         path=self.path/'test.m'
         path.write_text('x = [1,2,3]; t = [0,0.5,1]; Fs=3;',encoding='utf-8')

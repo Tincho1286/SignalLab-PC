@@ -266,12 +266,13 @@ def load_csv(path,*,domain='discrete',delimiter=',',skip_rows=1,axis_column=0,re
     if not count:raise ValueError('No hay muestras para importar. Revisá encabezados y columnas.')
     if stop is not None and start+count!=stop:
         raise ValueError('El intervalo termina después de la última muestra.')
+    if physical and rate is not None and (type(rate) not in (int,float) or not math.isfinite(rate) or rate<=0):
+        raise ValueError('Fs debe ser positiva y finita.')
     if len(coordinates)>1:
         from .uniform_axis import uniform_step
-        spacing=uniform_step(coordinates)
+        spacing=uniform_step(coordinates,declared_step=1/rate/axis_scale if physical and rate is not None else None)
     if physical and count==1:
         if rate is None:raise ValueError('Para una sola muestra temporal indicá la frecuencia de muestreo en Hz.')
-        if not math.isfinite(rate) or rate<=0:raise ValueError('Fs debe ser positiva y finita.')
         actual_step=1/rate/axis_scale
     elif domain=='discrete':actual_step=1
     elif spacing is not None:actual_step=spacing

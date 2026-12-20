@@ -56,6 +56,33 @@ class TableChannels(TestCase):
             with self.subTest(extra=extra), self.assertRaises(ValueError):
                 load_csv(self.path,**(self.options|extra))
 
+    def test_absolute_time_fs_matches_every_row_in_original_units(self):
+        for units,scale in (('s',1), ('ms',1000), ('us',1000000)):
+            with self.subTest(units=units):
+                times=[(1_700_000_000.+i/48000)*scale for i in range(257)]
+                self.path.write_text(''.join(f'{stamp:.17g},{i}\n' for i,stamp in enumerate(times)))
+                params=dict(axis_units=units,skip_rows=0,rate=48000.)
+                signal=load_csv(self.path,**params)
+                self.assertEqual(signal.metadata['sample_rate_hz'],48000.)
+                self.assertEqual(signal.metadata['time_start_s'],1_700_000_000.)
+                self.assertEqual(signal.values[-1],256.)
+                times[129]+=scale/96000
+                self.path.write_text(''.join(f'{stamp:.17g},{i}\n' for i,stamp in enumerate(times)))
+                with self.assertRaisesRegex(ValueError,'no coincide'):
+                    load_csv(self.path,**params)
+
+    def test_clock_checks_across_chunk_boundary_and_cancellation(self):
+        import numpy as np
+        from signallab_pc.uniform_axis import uniform_step
+        t=np.arange(65540)/48000
+        self.assertEqual(uniform_step(t,declared_step=1/48000),1/48000)
+        with patch('signallab_pc.jobs.checkpoint',side_effect=[None,OperationCancelled]):
+            with self.assertRaises(OperationCancelled):
+                uniform_step(t)
+        t[65537]=t[65536]
+        with self.assertRaisesRegex(ValueError,'creciente'):
+            uniform_step(t)
+
     def test_errors_and_cancel_during_second_channel(self):
         def cancel(fraction):
             if fraction is not None and .975<fraction<1:

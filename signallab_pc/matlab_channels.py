@@ -34,6 +34,7 @@ class Suggestion:
     rate: float | None = None
     start: float | None = None
     note: str = ''
+    rate_declared: bool = False
 
 
 def dimensions(shape, rows=False):
@@ -42,12 +43,15 @@ def dimensions(shape, rows=False):
     return (shape[1],shape[0]) if rows else shape
 
 
-def clock_from_time(values):
+def clock_from_time(values,rate=None):
     axis=np.asarray(values).reshape(-1)
     if len(axis)<2 or np.any(axis.imag) or not np.isfinite(axis).all():
         raise ValueError('Se necesita un eje temporal real y finito con al menos dos muestras.')
-    step=uniform_step(axis.real)
-    rate=1/step
+    if rate is not None and (isinstance(rate,bool) or not isfinite(rate) or rate<=0):
+        raise ValueError('Fs debe ser positiva y finita.')
+    step=uniform_step(axis.real,declared_step=1/rate if rate is not None else None)
+    if rate is None:
+        rate=1/step
     start=float(axis.real[0])
     validate_clock_resolution(start,rate,len(axis))
     return rate,start
@@ -78,8 +82,6 @@ def suggest(data):
         rows=shape[1]>shape[0]
     rate=start=None
     try:
-        if time is not None:
-            rate,start=clock_from_time(data.load(time))
         clocks=[name for name,v in entries.items() if prod(v)==1 and _key(name) in _RATE|_PERIOD]
         if len(clocks)>4:
             return Suggestion(variable,rows=rows,note='Hay varios relojes. Seleccioná el eje o ingresá Fs.')
@@ -88,12 +90,21 @@ def suggest(data):
             if value.imag or not isfinite(value.real) or value.real<=0:
                 raise ValueError('El reloj declarado debe ser real, positivo y finito.')
             declared=float(value.real) if _key(name) in _RATE else 1/float(value.real)
+            if not isfinite(declared):
+                raise ValueError('El período declarado da una frecuencia fuera del rango numérico.')
             if rate is not None and not isclose(rate,declared,rel_tol=1e-9):
                 raise ValueError('Los relojes del archivo no coinciden. Elegí el eje o ingresá Fs.')
             rate=declared
+        if time is not None:
+            try:
+                rate,start=clock_from_time(data.load(time),rate)
+            except ValueError as exc:
+                if rate is not None:
+                    raise ValueError(f'Los relojes del archivo no coinciden. {exc}') from exc
+                raise
     except ValueError as exc:
         return Suggestion(variable,rows=rows,note=str(exc))
-    return Suggestion(variable,time,rows,rate,start)
+    return Suggestion(variable,time,rows,rate,start,rate_declared=bool(clocks))
 
 
 def inspect_matlab(path):
@@ -102,15 +113,22 @@ def inspect_matlab(path):
     return data
 
 
-def _selected_clock(data,axis):
+def _selected_clock(data,axis,rate):
     # Reuse the validated clock only for the exact inspected file revision.
     info=getattr(data,'suggestion',None)
     if info and info.time==axis and info.rate is not None and data.script is None:
         from .matlab_process import file_identity
         if file_identity(data.path)!=data._identity:
             raise ValueError('El archivo MAT cambió desde la inspección. Volvé a abrirlo.')
+        if rate is not None and rate!=info.rate:
+            if not info.rate_declared:
+                return clock_from_time(data.load(axis),rate)
+            if not isclose(rate,info.rate,rel_tol=1e-9):
+                raise ValueError('Fs no coincide con el vector de tiempo seleccionado.')
         return info.rate,info.start
-    return clock_from_time(data.load(axis))
+    if rate is None and info and info.time==axis:
+        rate=info.rate
+    return clock_from_time(data.load(axis),rate)
 
 
 def sample_preview(data,variable,rows=False,first=0,stop=None):
@@ -165,10 +183,7 @@ def read_channels(data, variable, channels, domain, axis=None, origin=0, step=No
     if time_axis:
         if not axis or domain=='frequency':
             raise ValueError('Seleccioná una variable de tiempo compatible.')
-        detected,start=_selected_clock(data,axis)
-        if rate is not None and not isclose(rate,detected,rel_tol=1e-9):
-            raise ValueError('Fs no coincide con el vector de tiempo seleccionado.')
-        rate=detected
+        rate,start=_selected_clock(data,axis,rate)
         if domain=='continuous':
             origin,step=start,1/rate
     if rate is not None:

@@ -89,7 +89,8 @@ def finish_table(samples,groups,path,domain,units,source_units,first,step,start,
         measured=1/step
         if rate is not None and not math.isclose(rate,measured,rel_tol=1e-8):
             raise ValueError('La frecuencia indicada no coincide con la columna de tiempo.')
-        rate=measured
+        if rate is None:
+            rate=measured
         base['time_start_s']=first
         try:
             index=Decimal(str(origin))

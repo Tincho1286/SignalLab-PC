@@ -143,6 +143,10 @@ Todos los canales seleccionados comparten una grilla. Si sus duraciones u oríge
 
 ## Comprobar el reloj antes de comparar
 
+Si las marcas de tiempo incluyen muchos segundos desde una fecha de referencia, la resta de dos tiempos cercanos puede dar una estimación imprecisa de Fs. En MATLAB, el importador distingue una tasa declarada en el archivo de una estimada a partir del eje. Si conocés la tasa de adquisición y el archivo solo contiene tiempos y muestras, podés ingresar el valor en Hz. SignalLab comprueba cada instante frente a ese reloj. En una tabla CSV, elegí primero las unidades de la columna temporal.
+
+Por ejemplo, para 48 kHz con inicio en 1 700 000 000 s, el período es aproximadamente 20,833 µs. La precisión de las marcas absolutas puede ocultar una fracción de microsegundo. Si una fila se desplaza medio período, la importación se detiene. Revisá las unidades y los posibles saltos o duplicados en la captura.
+
 Para comparar canales sincronizados, cada índice compartido debe representar el mismo instante. Si un canal registra la frecuencia de muestreo o el instante inicial, los demás también deben aportar ese dato. Dos señales sin frecuencia registrada pueden compararse por índices. Si tienen el mismo origen y declaran inicios diferentes, corregí la alineación antes de continuar.
 
 En el espectro cruzado, la frecuencia de análisis también debe explicar los desplazamientos de origen. Por ejemplo, a 8 Hz un registro que empieza en n = −1 y t = −0,125 s coincide en n = 0 con otro que empieza en t = 0. A 16 Hz esos datos son incompatibles. El análisis conserva las muestras y evita asignar una frecuencia desconocida al registro original.

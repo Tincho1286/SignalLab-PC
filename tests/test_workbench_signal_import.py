@@ -17,6 +17,20 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class SignalImportContracts(DesktopSessionFixture):
+    def test_matlab_absolute_clock_can_be_supplied_from_the_dialog(self):
+        path=self.path/'absolute.mat'
+        t=1_700_000_000.+np.arange(257)/48000
+        savemat(path,dict(t=t,x=np.arange(257)))
+        dialog=MatlabImportDialog(path,'discrete',self.window())
+        self.assertEqual(dialog.axis.currentData(),'t')
+        self.assertFalse(dialog.rate.isHidden())
+        dialog.rate.setText('48000')
+        with patch('signallab_pc.matlab_import_dialog.QMessageBox.warning',side_effect=AssertionError):
+            dialog.load()
+        self.assertEqual(dialog.result_signal.metadata['sample_rate_hz'],48000.)
+        self.assertEqual(dialog.result_signal.metadata['time_start_s'],t[0])
+        np.testing.assert_array_equal(dialog.result_signal.values,np.arange(257))
+
     def test_matlab_project_accepts_one_selection_for_multiple_channels(self):
         window=self.window()
         path=self.path/'rx.m'
