@@ -2,6 +2,16 @@
 
 [Fase 12](README.md) · [Compatibilidad de proyectos](PERSISTENCE.md)
 
+## Cursores y cambios de componente
+
+Para reproducir el ensayo en Windows, configurá `PYTHONPATH` con la raíz del proyecto y `tools`, `QT_QPA_PLATFORM=offscreen` y un hilo para OpenBLAS y OpenMP. Ejecutá `python tools/profile_channel_interaction.py`. La prueba representa la misma exponencial compleja de un millón de muestras en cuatro ejes enlazados. Verifica las lecturas originales y el intervalo ampliado al cambiar entre parte imaginaria, módulo y parte real.
+
+Sobre el código de referencia `3666d4b`, cien consultas de posición fraccionaria en un eje entero tardaron 235,61 ms. La búsqueda promovía el eje completo a coma flotante. El pico temporal medido con tracemalloc era de 8 000 824 bytes. Con búsqueda binaria sobre los índices originales, la misma secuencia tardó 3,64 ms con un pico de 272 bytes. La medición cubre la consulta del dato y excluye el dibujo del cursor.
+
+El selector reutiliza ejes y trazas en vistas temporales. La preparación de los tres cambios de componente bajó de 148–162 a 22–43 ms por cambio en vista completa y de 225–253 a 8–15 ms con zoom. En otra pasada con dibujo explícito, rasterizar los cuatro ejes llevó 122–176 ms en vista completa y 90–98 ms con zoom. El dibujo sigue superando el objetivo de 100 ms en la vista completa. Estos intervalos corresponden a tres operaciones por vista, sin medir el compositor del escritorio ni la latencia percibida.
+
+Una comprobación local adicional utilizó dos canales reales de 543 743 muestras a 48 kHz importados desde MATLAB. El cambio de componente tardó 6,82–13,19 ms y la rasterización 79,40–89,95 ms en vista completa. Con zoom fueron 2,87–4,77 ms y 59,30–65,46 ms respectivamente. El archivo original queda fuera del repositorio.
+
 ## Ensayo aislado de canales
 
 Con el entorno de desarrollo activo, ejecutá `python tools/profile_channel_stress.py --output medicion.jsonl` desde la raíz. Elegí un archivo nuevo. El controlador registra la revisión, las dependencias y el estado del árbol. Inicia un proceso por combinación de 1, 2, 4 y 8 canales con ocho longitudes entre mil y veinte millones de muestras. Cada proceso elimina sus datos temporales al finalizar.

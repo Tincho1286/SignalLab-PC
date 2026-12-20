@@ -208,6 +208,35 @@ def plot_samples(axis,x,y,*,discrete=False,label=None,color=None,phase=False,sou
     return result
 
 
+def update_sample_component(artists,source,component,values):
+    """Replace only amplitudes for the same time base, including exact probe data."""
+    from matplotlib.container import StemContainer
+    from .probe_data import attach_signal
+
+    stems=isinstance(artists,StemContainer)
+    marker=artists.markerline if stems else artists[0]
+    adaptive=getattr(marker,'_signallab_adaptive',None)
+    if adaptive is not None:
+        adaptive.y=values
+        adaptive._extent=None
+        marker._signallab_probe_curve=(adaptive.x,values)
+        adaptive.refresh()
+    else:
+        marker.set_ydata(values)
+        if stems:
+            x=marker.get_xdata()
+            if len(x)>=512:
+                artists.stemlines.set_segments([_stem_vertices(x,values)])
+                artists.stemlines.get_paths()[0].should_simplify=False
+            else:
+                segments=np.zeros((len(x),2,2))
+                segments[:,:,0]=np.asarray(x)[:,None]
+                segments[:,1,1]=values
+                artists.stemlines.set_segments(segments)
+    attach_signal(artists,source,component)
+    return marker.axes
+
+
 from fractions import Fraction
 from matplotlib.ticker import MaxNLocator, ScalarFormatter, FuncFormatter, Locator
 

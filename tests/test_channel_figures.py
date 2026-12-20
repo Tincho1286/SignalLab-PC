@@ -8,6 +8,7 @@ from PySide6.QtWidgets import QApplication,QWidget
 from signallab_pc.channel_plot import ChannelPlot
 from signallab_pc.model import Signal
 from signallab_pc.plot_view import hide_plot
+from signallab_pc.probe_data import collect,figure_revision
 
 
 class ChannelFigures(TestCase):
@@ -40,6 +41,48 @@ class ChannelFigures(TestCase):
             self.assertGreaterEqual(box.y0,-1)
             self.assertLessEqual(box.y1,plot.figure.bbox.height+1)
             self.assertFalse(any(box.overlaps(other) for other in bounds[index+1:]))
+
+    def test_component_change_keeps_zoom_and_refreshes_exact_samples_and_bounds(self):
+        plot=self.make_plot(False)
+        values=np.full(100000,3+4j)
+        values[15]=3-70j
+        values[58001]=5+12j
+        data=[({'title':'A','color':'#6688bb'},Signal(values)),
+              ({'title':'B','color':'#bb8866'},Signal([1+80j,2-3j]))]
+        plot.present(data,'linked',shared=True)
+        self.render(plot)
+        first,second=plot.figure.axes
+        first.set_xlim(57990,58010)
+        revision=figure_revision(plot.figure)
+        plot.component.setCurrentIndex(1)
+        self.render(plot)
+        self.assertEqual(plot.figure.axes,[first,second])
+        self.assertNotEqual(figure_revision(plot.figure),revision)
+        self.assertEqual(first.get_xlim(),(57990,58010))
+        self.assertLessEqual(first.get_ylim()[0],-70)
+        self.assertGreaterEqual(first.get_ylim()[1],80)
+        self.assertEqual(first.get_ylim(),second.get_ylim())
+        self.assertEqual(collect(plot.figure)[0].point(58001.1),(58001,12))
+        np.testing.assert_array_equal(second.containers[0].stemlines.get_segments()[1],[[1,0],[1,-3]])
+        first.set_ylim(-1,14)
+        plot.component.setCurrentIndex(2)
+        self.render(plot)
+        self.assertEqual(first.get_ylim(),(-1,14))
+        self.assertEqual(collect(plot.figure)[0].point(58001.1),(58001,13))
+
+    def test_overlay_component_updates_existing_lines_and_combines_amplitudes(self):
+        plot=self.make_plot(False)
+        data=[({'title':str(i),'color':'#6688bb'},Signal(np.full(600,1+v*1j)))
+              for i,v in enumerate((-12,5))]
+        plot.present(data,'overlay')
+        axis=plot.figure.axes[0]
+        plot.component.setCurrentIndex(1)
+        self.render(plot)
+        self.assertIs(axis,plot.figure.axes[0])
+        self.assertLessEqual(axis.get_ylim()[0],-12)
+        self.assertGreaterEqual(axis.get_ylim()[1],5)
+        self.assertEqual([trace.point(32)[1] for trace in collect(plot.figure)],[-12,5])
+        self.assertEqual(axis.containers[0].stemlines.get_paths()[0].vertices[1,1],-12)
 
     def test_map_zoom_and_reference_survive_paging_color_and_export(self):
         x=np.arange(64)*.002

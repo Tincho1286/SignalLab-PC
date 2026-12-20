@@ -10,8 +10,12 @@ from PySide6.QtWidgets import QComboBox,QVBoxLayout,QWidget
 from .channel_map_layout import ChannelMapLayout,ChannelTraceLayout,ChannelScroll,update_map_colors
 from .figure_representation import register_choices
 from .plot_view import enlarge_plot,install_enlarge,set_figure_title
-from .signal_plot import plot_samples
+from .signal_plot import plot_samples,update_sample_component
 from .spectrogram_image import SpectrogramImage
+
+
+def _series(signal,component):
+    return abs(signal.values) if component=='magnitude' else getattr(signal.values,component)
 
 
 class ChannelPlot(QWidget):
@@ -90,6 +94,8 @@ class ChannelPlot(QWidget):
     def change_component(self,*_):
         if self.maps and self.data and isinstance(self.figure.get_layout_engine(),ChannelMapLayout):
             update_map_colors(self)
+        elif self.data and not self.maps and self.mode!='xy' and getattr(self,'sample_artists',None):
+            self.update_components()
         elif self.data:
             # Preserve explicit horizontal zoom, but allow the new component to autoscale.
             limits=[a.get_xlim() if not a.get_autoscalex_on() else None for a in self.figure.axes]
@@ -100,6 +106,25 @@ class ChannelPlot(QWidget):
                 lo,hi=sorted(axis.get_xlim())
                 if self.mode!='xy' or max(limit)>lo and min(limit)<hi:
                     axis.set_xlim(limit)
+
+    def update_components(self):
+        component=('real','imag','magnitude')[self.component.currentIndex()]
+        updated=set()
+        for artists,(_,signal) in zip(self.sample_artists,self.visible_data,strict=True):
+            values=_series(signal,component)
+            axis=update_sample_component(artists,signal,component,values)
+            # Zoomed adaptive artists span only the viewport. Include off-screen
+            # peaks and the stem baseline, without touching x limits or history.
+            if values.size:
+                bounds=[values.min(),values.max()]
+                if signal.domain=='discrete':
+                    bounds.append(0.)
+                axis.dataLim.update_from_data_y(bounds,ignore=axis not in updated)
+                updated.add(axis)
+        for axis in updated:
+            if axis.get_autoscaley_on():
+                axis.autoscale_view(scalex=False)
+        self.canvas.draw_idle()
 
     def draw(self,*_):
         if not self.data:
@@ -125,11 +150,10 @@ class ChannelPlot(QWidget):
         axes=self.figure.subplots(1 if overlay or self.mode=='xy' else len(data),1,
                                   sharex=self.mode=='linked',sharey=self.shared,squeeze=False)[:,0]
         component=('real','imag','magnitude')[self.component.currentIndex()]
-        def series(signal):
-            return abs(signal.values) if component=='magnitude' else getattr(signal.values,component)
+        self.sample_artists=[]
         if self.mode=='xy':
             (a,x),(b,y)=self.data
-            axes[0].plot(series(x),series(y),color=b['color'],lw=.9,marker='.' if len(x.values)<500 else None)
+            axes[0].plot(_series(x,component),_series(y,component),color=b['color'],lw=.9,marker='.' if len(x.values)<500 else None)
             axes[0].set_xlabel(a['title'])
             axes[0].set_ylabel(b['title'])
             return
@@ -139,8 +163,9 @@ class ChannelPlot(QWidget):
             title=row['title']
             if counts[title]>1:
                 title=f'{title} ({(self.page.currentData() or 0)+index+1})'
-            plot_samples(axis,signal.axis,series(signal),discrete=signal.domain=='discrete',
-                         label=title,color=row['color'],source=signal,component=component)
+            artists=plot_samples(axis,signal.axis,_series(signal,component),discrete=signal.domain=='discrete',
+                                 label=title,color=row['color'],source=signal,component=component)
+            self.sample_artists.append(artists)
             axis.set_ylabel(signal.metadata.get('amplitude_units','Amplitud'))
             axis.set_xlabel(signal.units)
             if not overlay:
