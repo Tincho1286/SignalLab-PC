@@ -15,7 +15,7 @@ def inventory():
     from signallab_pc.cas_commands import COMMAND_ALIASES,GROUPS
     from signallab_pc.cas_reference import command_names
 
-    docs=ROOT/'docs/engineering/phase_11/CAS_VERIFICATION.md'
+    documents=[ROOT/f'docs/engineering/phase_{phase}/CAS_VERIFICATION.md' for phase in (11,12)]
     help_path=ROOT/'signallab_pc/assets/library/cas.json'
     forms=json.loads(help_path.read_text(encoding='utf-8'))['forms']
     function_path=ROOT/'signallab_pc/assets/library/functions.json'
@@ -35,10 +35,12 @@ def inventory():
         for form in form_list:
             for name in set(command_names(form['syntax'])) & names:
                 rows[name]['help'].append({'article':article,'title':form['title'],'syntax':form['syntax']})
-    for line_number,line in enumerate(docs.read_text(encoding='utf-8').splitlines(),1):
-        if line.startswith('| `'):
-            for name in set(command_names(line.split('|')[1])) & names:
-                rows[name]['verification_rows'].append(line_number)
+    for docs in documents:
+        for line_number,line in enumerate(docs.read_text(encoding='utf-8').splitlines(),1):
+            if line.startswith('| `'):
+                for name in set(command_names(line.split('|')[1])) & names:
+                    rows[name]['verification_rows'].append({
+                        'document':docs.relative_to(ROOT).as_posix(),'line':line_number})
     counts=Counter({'registered_names':len(rows)})
     for name,row in rows.items():
         canonical=COMMAND_ALIASES.get(name.lower())
@@ -52,7 +54,7 @@ def inventory():
         if row['templates'] or canonical and rows[canonical]['templates']:
             counts['searchable_names']+=1
     return {'source':source_identity(),'counts':dict(counts),'catalog_help':str(help_path.relative_to(ROOT).as_posix()),
-            'verification_document':str(docs.relative_to(ROOT).as_posix()),
+            'schema':2,'verification_documents':[doc.relative_to(ROOT).as_posix() for doc in documents],
             'scope':'Registry and cross-references. A verification row records a test reference; its presence does not certify every command variant.',
             'commands':list(rows.values())}
 
