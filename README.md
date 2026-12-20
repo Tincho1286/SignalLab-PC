@@ -29,6 +29,31 @@ Ambas ediciones incluyen Python. En Windows abrí el instalador o ejecutá el po
 | **Álgebra y ecuaciones** | **Flujos en vivo** |
 | [![Álgebra y ecuaciones](docs/assets/engineering-cas.png)](docs/assets/engineering-cas.png) | [![Flujos en vivo](docs/assets/engineering-workflow.png)](docs/assets/engineering-workflow.png) |
 
+<details>
+<summary>Más capturas de los laboratorios</summary>
+
+| DFT | Filtro FIR |
+| :---: | :---: |
+| [![DFT](docs/assets/lab-fourier-figure.png)](docs/assets/lab-fourier-figure.png) | [![Filtro FIR](docs/assets/lab-filters-figure.png)](docs/assets/lab-filters-figure.png) |
+
+| Ruido gaussiano | Monte Carlo |
+| :---: | :---: |
+| [![Ruido gaussiano](docs/assets/lab-random-figure.png)](docs/assets/lab-random-figure.png) | [![Monte Carlo](docs/assets/lab-statistics-figure.png)](docs/assets/lab-statistics-figure.png) |
+
+| Enlace digital | Canal multitrayecto |
+| :---: | :---: |
+| [![Enlace digital](docs/assets/lab-communications-figure.png)](docs/assets/lab-communications-figure.png) | [![Canal multitrayecto](docs/assets/lab-channels.png)](docs/assets/lab-channels.png) |
+
+| Interpolación | Punto fijo |
+| :---: | :---: |
+| [![Interpolación](docs/assets/lab-numerical.png)](docs/assets/lab-numerical.png) | [![Punto fijo](docs/assets/lab-fixed.png)](docs/assets/lab-fixed.png) |
+
+| Líneas de transmisión | SDR virtual |
+| :---: | :---: |
+| [![Líneas de transmisión](docs/assets/lab-rf.png)](docs/assets/lab-rf.png) | [![SDR virtual](docs/assets/lab-sdr.png)](docs/assets/lab-sdr.png) |
+
+</details>
+
 <sub>Seleccioná una captura para ampliarla. Las imágenes corresponden a la edición en desarrollo.</sub>
 
 ## Herramientas
@@ -38,19 +63,19 @@ Ambas ediciones incluyen Python. En Windows abrí el instalador o ejecutá el po
 | [Señales](docs/tools.md#señales) | Generá pulsos, secuencias y señales por tramos. Usá correlación para medir el retardo entre dos registros. |
 | [Fourier y espectros](docs/fourier.md) | Descomponé una señal periódica en armónicos. Compará la DFT con la DTFT y seguí los cambios de frecuencia en un espectrograma. |
 | [Muestreo](docs/reconstruction-studies.md) | Cambiá la tasa de muestreo para observar aliasing y compará la señal reconstruida con la original. |
-| [Señales aleatorias](docs/tools.md#señales-aleatorias) | Caracterizá el ruido de una medición mediante su autocorrelación y su densidad espectral de potencia. |
+| [Señales aleatorias](docs/statistics.md#examinar-una-realización) | Caracterizá el ruido de una medición mediante su autocorrelación y su densidad espectral de potencia. |
 | [Sistemas LTI](docs/tools.md#sistemas-lti) | Dibujá un diagrama de bloques, obtené la función de transferencia y observá cómo responde el sistema a un escalón. |
 | [Filtros FIR e IIR](docs/tools.md#diseño-y-análisis-de-filtros) | Diseñá por bandas y tolerancias o ubicá polos y ceros. Compará atenuación, fase y retardo de grupo. |
 | [Laplace y Z](docs/tools.md#laplace-z-y-ecuaciones) | Calculá transformadas directas e inversas. Explorá cómo cambia la respuesta temporal al elegir otra región de convergencia. |
 | [Espacio de estados](docs/state-studies.md) | Simulá un modelo en espacio de estados y examiná la evolución de sus variables para distintas condiciones iniciales. |
 | [Calculadora CAS](docs/cas.md) | Resolvé ecuaciones, encontrá raíces de polinomios y trabajá con matrices, derivadas, integrales y series. |
-| [Métodos numéricos](docs/engineering/phase_08/README.md) | Interpolá mediciones, ajustá curvas y resolvé ecuaciones diferenciales a partir de condiciones iniciales. |
-| [Estadística](docs/engineering/phase_05/README.md) | Simulá experimentos de Monte Carlo y estimá la incertidumbre de tus mediciones mediante bootstrap. |
-| [DSP en punto fijo](docs/engineering/phase_07/README.md) | Elegí cuántos bits dedicar a la parte fraccionaria y medí cómo afecta la cuantización a la respuesta de un filtro. |
-| [Comunicaciones digitales](docs/engineering/phase_03/README.md) | Modulá símbolos, observá la constelación I/Q y medí la tasa de error de bit al variar el ruido. |
-| [Canales de propagación](docs/engineering/phase_04/README.md) | Simulá trayectos múltiples y estudiá cómo el desvanecimiento afecta la recepción de una señal. |
-| [RF y microondas](docs/engineering/phase_06/README.md) | Analizá redes multipuerto, explorá la adaptación de impedancias en la carta de Smith y calculá la reflexión de entrada. |
-| [SDR e instrumentación](docs/engineering/phase_10/DEVICE_QUALIFICATION.md) | Sintonizá una banda con un receptor compatible y seguí las transmisiones en el espectro y el diagrama de cascada. |
+| [Métodos numéricos](docs/numerical.md) | Interpolá mediciones, ajustá curvas y resolvé ecuaciones diferenciales a partir de condiciones iniciales. |
+| [Estadística](docs/statistics.md) | Simulá experimentos de Monte Carlo y estimá la incertidumbre de tus mediciones mediante bootstrap. |
+| [DSP en punto fijo](docs/fixed.md) | Elegí cuántos bits dedicar a la parte fraccionaria y medí cómo afecta la cuantización a la respuesta de un filtro. |
+| [Comunicaciones digitales](docs/communications.md) | Modulá símbolos, observá la constelación I/Q y medí la tasa de error de bit al variar el ruido. |
+| [Canales de propagación](docs/channels.md) | Simulá trayectos múltiples y estudiá cómo el desvanecimiento afecta la recepción de una señal. |
+| [RF y microondas](docs/rf.md) | Analizá redes multipuerto, explorá la adaptación de impedancias en la carta de Smith y calculá la reflexión de entrada. |
+| [SDR e instrumentación](docs/sdr.md) | Sintonizá una banda con un receptor compatible y seguí las transmisiones en el espectro y el diagrama de cascada. |
 | [Constructor de Flujos](docs/flujos.md) | Conectá generadores, filtros y visores. Procesá una grabación o compará en vivo la señal original con la filtrada. |
 
 [Catálogo de herramientas](docs/tools.md) · [Formatos de datos](docs/file-formats.md) · [Manuales](docs/README.md)

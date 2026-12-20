@@ -29,6 +29,31 @@ Both editions include Python. On Windows, run the installer or open the portable
 | **Algebra and equations** | **Live workflows** |
 | [![Algebra and equations](docs/assets/engineering-cas.png)](docs/assets/engineering-cas.png) | [![Live workflows](docs/assets/engineering-workflow.png)](docs/assets/engineering-workflow.png) |
 
+<details>
+<summary>More lab screenshots</summary>
+
+| DFT | FIR filter |
+| :---: | :---: |
+| [![DFT](docs/assets/lab-fourier-figure.png)](docs/assets/lab-fourier-figure.png) | [![FIR filter](docs/assets/lab-filters-figure.png)](docs/assets/lab-filters-figure.png) |
+
+| Gaussian noise | Monte Carlo |
+| :---: | :---: |
+| [![Gaussian noise](docs/assets/lab-random-figure.png)](docs/assets/lab-random-figure.png) | [![Monte Carlo](docs/assets/lab-statistics-figure.png)](docs/assets/lab-statistics-figure.png) |
+
+| Digital link | Multipath channel |
+| :---: | :---: |
+| [![Digital link](docs/assets/lab-communications-figure.png)](docs/assets/lab-communications-figure.png) | [![Multipath channel](docs/assets/lab-channels.png)](docs/assets/lab-channels.png) |
+
+| Interpolation | Fixed point |
+| :---: | :---: |
+| [![Interpolation](docs/assets/lab-numerical.png)](docs/assets/lab-numerical.png) | [![Fixed point](docs/assets/lab-fixed.png)](docs/assets/lab-fixed.png) |
+
+| Transmission lines | Virtual SDR |
+| :---: | :---: |
+| [![Transmission lines](docs/assets/lab-rf.png)](docs/assets/lab-rf.png) | [![Virtual SDR](docs/assets/lab-sdr.png)](docs/assets/lab-sdr.png) |
+
+</details>
+
 <sub>Select a screenshot to enlarge it. Images show the development build.</sub>
 
 ## Capabilities
@@ -38,19 +63,19 @@ Both editions include Python. On Windows, run the installer or open the portable
 | [Signals](docs/tools.md#señales) | Generate pulses, sequences and piecewise signals. Measure the delay between two recordings using cross-correlation. |
 | [Fourier and spectra](docs/fourier.md) | Break a periodic signal into harmonics. Compare the DFT and DTFT, then track frequency changes on a spectrogram. |
 | [Sampling](docs/reconstruction-studies.md) | Change the sampling rate to explore aliasing and compare the reconstructed waveform with the original. |
-| [Random signals](docs/tools.md#señales-aleatorias) | Characterize measurement noise using autocorrelation and power spectral density. |
+| [Random signals](docs/statistics.md#examinar-una-realización) | Characterize measurement noise using autocorrelation and power spectral density. |
 | [LTI systems](docs/tools.md#sistemas-lti) | Draw a block diagram, derive the transfer function and inspect the step response. |
 | [FIR and IIR filters](docs/tools.md#diseño-y-análisis-de-filtros) | Specify bands and tolerances or place poles and zeros. Compare attenuation, phase and group delay. |
 | [Laplace and Z transforms](docs/tools.md#laplace-z-y-ecuaciones) | Compute forward and inverse transforms. Explore how the region of convergence changes the time-domain response. |
 | [State-space models](docs/state-studies.md) | Simulate a state-space model and compare trajectories under different initial conditions. |
 | [Computer algebra (CAS)](docs/cas.md) | Solve equations, find polynomial roots and work with matrices, derivatives, integrals and series. |
-| [Numerical methods](docs/engineering/phase_08/README.md) | Interpolate measurements, fit curves and solve initial-value problems. |
-| [Statistics](docs/engineering/phase_05/README.md) | Run Monte Carlo experiments and use bootstrap resampling to estimate measurement uncertainty. |
-| [Fixed-point DSP](docs/engineering/phase_07/README.md) | Choose the number of fractional bits and measure how quantization affects a filter’s response. |
-| [Digital communications](docs/engineering/phase_03/README.md) | Modulate symbols, inspect the I/Q constellation and measure bit error rates at different noise levels. |
-| [Propagation channels](docs/engineering/phase_04/README.md) | Simulate multipath propagation and investigate the effect of fading on reception. |
-| [RF and microwaves](docs/engineering/phase_06/README.md) | Analyze multiport networks, explore impedance matching on a Smith chart and calculate input reflection. |
-| [SDR and instrumentation](docs/engineering/phase_10/DEVICE_QUALIFICATION.md) | Tune a compatible receiver and track transmissions on a live spectrum and waterfall. |
+| [Numerical methods](docs/numerical.md) | Interpolate measurements, fit curves and solve initial-value problems. |
+| [Statistics](docs/statistics.md) | Run Monte Carlo experiments and use bootstrap resampling to estimate measurement uncertainty. |
+| [Fixed-point DSP](docs/fixed.md) | Choose the number of fractional bits and measure how quantization affects a filter’s response. |
+| [Digital communications](docs/communications.md) | Modulate symbols, inspect the I/Q constellation and measure bit error rates at different noise levels. |
+| [Propagation channels](docs/channels.md) | Simulate multipath propagation and investigate the effect of fading on reception. |
+| [RF and microwaves](docs/rf.md) | Analyze multiport networks, explore impedance matching on a Smith chart and calculate input reflection. |
+| [SDR and instrumentation](docs/sdr.md) | Tune a compatible receiver and track transmissions on a live spectrum and waterfall. |
 | [Workflow builder](docs/flujos.md) | Connect generators, filters and displays. Process a recording or compare the input and filtered output live. |
 
 [Tool catalog](docs/tools.md) · [Data formats](docs/file-formats.md) · [Manuals](docs/README.md)

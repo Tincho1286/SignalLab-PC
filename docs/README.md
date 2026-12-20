@@ -1,4 +1,4 @@
-# Documentación de SignalLab PC
+# Documentación de SignalLab Engineering
 
 [← Proyecto](../README.md) · [Descargar la última estable](https://github.com/Tincho1286/SignalLab-PC/releases/latest) · [Novedades de la 2.0.0](releases/v2.0.0.md)
 
@@ -29,6 +29,20 @@
 | [Apariencia](appearance.md) | Elegir un tema o usar una foto de fondo. |
 
 Dentro de la aplicación, **F1** abre la ayuda de la herramienta activa. La biblioteca explica cada entrada y muestra esquemas de bandas, ventanas, raíces y ejes para interpretar el resultado.
+
+## Prácticas de laboratorio
+
+Buscá el nombre de cada herramienta con **Ctrl+K**. Las prácticas usan datos sintéticos y se pueden repetir sin instrumentos externos. Las capturas corresponden a la edición de Engineering en desarrollo. Algunas funciones requieren la [Preview](../README.md#descargas).
+
+| Disciplina | Práctica |
+| --- | --- |
+| [Métodos numéricos](numerical.md) | Interpolar tres mediciones. |
+| [Estadística y señales aleatorias](statistics.md) | Medir la incertidumbre de una media. |
+| [DSP en punto fijo](fixed.md) | Elegir los bits de una representación. |
+| [Comunicaciones digitales](communications.md) | Interpretar una constelación y medir errores. |
+| [Canales de propagación](channels.md) | Simular una señal con un eco. |
+| [RF y microondas](rf.md) | Medir una línea de transmisión. |
+| [SDR e instrumentación](sdr.md) | Capturar muestras I/Q y examinar una banda. |
 
 ## Construir un flujo
 

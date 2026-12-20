@@ -10,6 +10,8 @@ En la versión en desarrollo, la figura, el cursor y la tabla de resultados omit
 
 El umbral de visualización es $4\varepsilon\max(1,\lceil\log_2 N\rceil)P$, donde $P$ es el máximo absoluto entre las partes reales e imaginarias de toda la DFT y $\varepsilon=2^{-52}$ en doble precisión. Se usa como orientación para el redondeo. Una señal real muy débil también puede quedar debajo de ese umbral.
 
+![Dos líneas de módulo 32 en la DFT centrada y fase nula en ambas](assets/lab-fourier-figure.png)
+
 ## Elegir el cálculo
 
 | Herramienta | Entrada y pregunta | Coordenada del resultado |

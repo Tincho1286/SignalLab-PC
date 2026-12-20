@@ -17,3 +17,13 @@ python -B -X utf8 tools/audit_workbench_visual.py --theme navy --width 1400 --he
 ```
 
 El recorrido abrió 125 herramientas y obtuvo 21 capturas. Las imágenes documentan las superficies observadas en ese entorno y se actualizarán con el candidato calificado.
+
+## Prácticas de laboratorio
+
+Las capturas `lab-*.png` proceden del commit `118c7fe` en Windows con Qt fuera de pantalla, sin retoque. El recorrido abre diez herramientas en un perfil temporal y calcula los ejemplos con datos sintéticos. Para reproducirlo elegí un directorio de salida vacío.
+
+```powershell
+python -B -X utf8 tools/audit_workbench_visual.py --theme navy --width 1400 --height 900 --labs --output ../phase12-labs-reviewed
+```
+
+Se seleccionaron los informes de interpolación, punto fijo, multitrayecto, RF y recepción virtual, junto con las figuras de Monte Carlo, enlace digital, ruido gaussiano, DFT y filtro FIR. La imagen de Monte Carlo muestra la curva de convergencia sin exponer la carpeta local de la campaña. Las capturas del SDR virtual documentan el uso del programa y no acreditan rendimiento de un equipo físico.
