@@ -11,6 +11,7 @@ from PySide6.QtWidgets import (
 from .distributions import dirac_terms
 from .design import icon
 from .numeric_input import integer_field, real_field
+from .phase_display import phase_floor
 from .uniform_axis import sample_coordinate, sample_index
 from .validation import invalid
 from .wrapping_row import WrappingRow
@@ -22,6 +23,7 @@ class ResultRows(QAbstractTableModel):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.source = None
+        self.phase_floor = 0.
         self.offset = 0
 
     def rowCount(self, parent=QModelIndex()):
@@ -79,6 +81,8 @@ class ResultRows(QAbstractTableModel):
             component = abs(value)
         elif value == 0:
             return 'No definida' if exact else 'N/D'
+        elif abs(value) <= self.phase_floor:
+            return 'No fiable' if exact else 'N/D'
         else:
             component = np.angle(value)
         return format(component, '.17g' if exact else '.12g')
@@ -90,6 +94,8 @@ class ResultRows(QAbstractTableModel):
             return self.value(index.row(), index.column(), exact=False)
         if role == Qt.ItemDataRole.ToolTipRole:
             value = self.value(index.row(), index.column())
+            if value == 'No fiable':
+                return 'Fase no fiable al nivel del redondeo de la DFT. El coeficiente se conserva.'
             return 'Fase indefinida para módulo cero.' if value == 'No definida' else value
         if role == Qt.ItemDataRole.TextAlignmentRole:
             return Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
@@ -107,6 +113,7 @@ class ResultRows(QAbstractTableModel):
     def set_source(self, source):
         self.beginResetModel()
         self.source = source
+        self.phase_floor = phase_floor(source)
         self.offset = 0
         self.endResetModel()
 

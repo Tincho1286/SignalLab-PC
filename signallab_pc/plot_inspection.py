@@ -3,6 +3,7 @@ import ast
 import numpy as np
 from scipy.signal import find_peaks
 from .resources import ensure_working_set
+from .phase_display import display_phase
 
 
 def system_curve(artist,system,component,*,advance=0,phase_kind='continuous'):
@@ -36,7 +37,7 @@ def values(trace):
     if source is not None:
         signal,component=source;x=signal.axis;z=signal.values
         with np.errstate(all='ignore'):
-            y=z.real if component=='real' else z.imag if component=='imag' else np.abs(z) if component=='magnitude' else np.where(z.real>0,10*np.log10(z.real),np.nan) if component=='density_db' else np.where(z!=0,np.angle(z),np.nan)
+            y=z.real if component=='real' else z.imag if component=='imag' else np.abs(z) if component=='magnitude' else np.where(z.real>0,10*np.log10(z.real),np.nan) if component=='density_db' else display_phase(signal,z)
         return x,np.asarray(y),True
     full=getattr(trace.artist,'_signallab_probe_curve',None)
     if full is not None:

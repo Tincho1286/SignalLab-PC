@@ -2,6 +2,14 @@
 
 [Documentación](README.md) · [Convenciones matemáticas](conventions.md) · [Medidas espectrales](spectral-measurements.md)
 
+## Cómo interpretar la fase de una DFT
+
+Probá `cos(pi*n/4)` desde n = 0 con 64 muestras, ventana rectangular y DFT de 64 puntos. El registro contiene ocho períodos completos. Los únicos coeficientes distintos de cero en aritmética exacta aparecen en k = ±8, con módulo 32 y fase cero. En los demás índices, el redondeo puede producir números complejos diminutos cuyo ángulo cambia mucho ante variaciones insignificantes.
+
+En la versión en desarrollo, la figura, el cursor y la tabla de resultados omiten la fase en esos niveles. Si ves **N/D**, podés consultar el coeficiente en las columnas real e imaginaria. La DFT y su inversa siguen usando todos los valores almacenados.
+
+El umbral de visualización es $4\varepsilon\max(1,\lceil\log_2 N\rceil)P$, donde $P$ es el máximo absoluto entre las partes reales e imaginarias de toda la DFT y $\varepsilon=2^{-52}$ en doble precisión. Se usa como orientación para el redondeo. Una señal real muy débil también puede quedar debajo de ese umbral.
+
 ## Elegir el cálculo
 
 | Herramienta | Entrada y pregunta | Coordenada del resultado |

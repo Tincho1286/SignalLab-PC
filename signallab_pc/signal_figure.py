@@ -6,6 +6,7 @@ import numpy as np
 
 from .distributions import dirac_terms
 from .probe_data import attach_signal
+from .phase_display import display_phase
 from .signal_plot import configure_axis, configure_signal_axis, is_discrete_plot, plot_impulse_areas, plot_samples
 from .uniform_axis import sample_coordinate
 
@@ -75,7 +76,7 @@ def draw_signal_figure(figure, signals, *, polar, select_indices, sampled_time=F
             second[first > 0] = 10 * np.log10(first[first > 0])
         elif polar:
             first = np.abs(values)
-            second = np.where(first > 0, np.angle(values), np.nan)
+            second = display_phase(source, values)
         else:
             first, second = values.real, values.imag
         plot_samples(axes[0], x, first, discrete=discrete, label=source.name, source=source,
@@ -124,6 +125,8 @@ def draw_signal_figure(figure, signals, *, polar, select_indices, sampled_time=F
             axis.legend()
     if polar:
         note = '10 log10 de la densidad · cero → −∞' if density else 'Fase principal · indefinida para módulo cero'
+        if not density and any(s.metadata.get('operation') == 'DFT' for s in signals):
+            note = 'Fase principal · se omiten ceros y niveles de redondeo de la DFT'
         axes[1].set_title(note, fontsize=9)
 
 

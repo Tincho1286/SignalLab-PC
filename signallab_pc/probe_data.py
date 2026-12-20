@@ -7,12 +7,16 @@ import numpy as np
 from matplotlib.container import BarContainer, StemContainer
 from matplotlib.collections import PathCollection, QuadMesh
 from .signal_plot import vertical_axis_name
+from .phase_display import phase_floor
 from .uniform_axis import sample_coordinate, sample_index
 
 
 def attach_signal(artists, source, component):
     targets=[artists.markerline] if isinstance(artists,StemContainer) else artists if isinstance(artists,(tuple,list)) else [artists]
-    for artist in targets:artist._signallab_probe_source=(source,component)
+    floor = phase_floor(source) if component == 'phase' else 0.0
+    for artist in targets:
+        artist._signallab_probe_source=(source,component)
+        artist._signallab_phase_floor=floor
 
 
 @dataclass
@@ -77,7 +81,7 @@ class Trace:
         elif component == 'density_db':
             value = 10 * np.log10(value.real) if value.real > 0 else np.nan
         else:
-            value = np.angle(value) if value else np.nan
+            value = np.angle(value) if abs(value) > getattr(self.artist,'_signallab_phase_floor',0.) else np.nan
         return coordinate, float(value)
 
     def point(self,x,y=None):

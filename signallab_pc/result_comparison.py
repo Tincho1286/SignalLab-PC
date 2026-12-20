@@ -5,6 +5,7 @@ from .filters import Transfer
 from .comparison_core import compare, compatible, compatible_descriptions, errors, physical_axis, summary
 from .experimental_comparison import ExperimentAlignment, compatible_records
 from .form_options import AdvancedOptions
+from .phase_display import display_phase
 
 def open_comparison(window):
     dialog=getattr(window,'_result_comparison',None)
@@ -190,7 +191,7 @@ class ComparisonDialog(QDialog):
         elif 'signals' in self.data:
             physical=self.data.get('alignment')=='physical'
             for letter,source in zip(('A','B'),self.data['signals']):
-                ids=SignalLabWindow._plot_indices(source.values);v=source.values[ids];phase=np.where(abs(v)>0,np.angle(v),np.nan)
+                ids=SignalLabWindow._plot_indices(source.values);v=source.values[ids];phase=display_phase(source,v) if polar else None
                 for axis,values,component in zip(axes,(abs(v),phase) if polar else (v.real,v.imag),('magnitude','phase') if polar else ('real','imag')):
                     coordinates=physical_axis(source) if physical else source.axis
                     plot_samples(axis,coordinates[ids],values,discrete=is_discrete_plot(source),label=letter+' · '+source.name,
