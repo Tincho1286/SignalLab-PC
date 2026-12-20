@@ -40,6 +40,28 @@ def shifted_roots(zeros,poles,advance):
     return zeros,poles
 
 
+def _section_polynomials(sections):
+    """Check the support of each product before trimming the SOS padding."""
+    # In ascending powers of z^-1 a leading zero is a delay. Polynomial
+    # routines for descending powers can discard it before multiplication.
+    b=a=np.ones(1)
+    with np.errstate(over='ignore',invalid='ignore',under='ignore'):
+        for row in sections:
+            b=np.convolve(b,row[:3])
+            a=np.convolve(a,row[3:])
+    for factor,product in ((sections[:,:3],b),(sections[:,3:],a)):
+        support=factor!=0
+        if not support.any(axis=1).all():
+            continue
+        # The outer terms are products of nonzero coefficients. Unlike
+        # interior terms they cannot vanish through additive cancellation.
+        first=int(support.argmax(axis=1).sum())
+        last=2*len(sections)-int(support[:,::-1].argmax(axis=1).sum())
+        if last>=len(product) or product[first]==0 or product[last]==0:
+            raise ValueError('El producto de las secciones pierde coeficientes extremos por falta de rango numérico.')
+    return np.trim_zeros(b,'b') if np.any(b) else np.array([0.]),np.trim_zeros(a,'b')
+
+
 @dataclass
 class Transfer:
     b: np.ndarray
@@ -63,11 +85,12 @@ class Transfer:
                 raise ValueError('Las secciones requieren un sistema digital y seis coeficientes por fila.')
             if not np.all(np.isfinite(sections)) or np.any(sections.imag) or np.any(sections[:,3]==0):
                 raise ValueError('Las secciones deben ser reales, finitas y tener a0 distinto de cero.')
-            self.sos=sections.real.copy()/sections[:,3].real[:,None]
+            with np.errstate(over='ignore',invalid='ignore',under='ignore'):
+                self.sos=sections.real/sections[:,3].real[:,None]
             if not np.all(np.isfinite(self.sos)):raise ValueError('Las secciones exceden el rango numérico.')
-            self.b,self.a=sp.sos2tf(self.sos)
-            self.b=np.trim_zeros(self.b,'b') if np.any(self.b) else np.array([0.])
-            self.a=np.trim_zeros(self.a,'b')
+            if np.any((sections.real!=0)&(self.sos==0)):
+                raise ValueError('Normalizar las secciones elimina coeficientes no nulos por falta de rango numérico.')
+            self.b,self.a=_section_polynomials(self.sos)
         self.b, self.a = coefficients(self.b), coefficients(self.a)
         if self.domain not in {"digital", "analog"}:
             raise ValueError("Dominio: digital o analog.")
@@ -93,9 +116,7 @@ class Transfer:
                 while self.advance and row[0]==0:
                     row[:3]=[row[1],row[2],0];self.advance-=1;changed=True
             if changed:
-                self.b,self.a=sp.sos2tf(self.sos)
-                self.b=np.trim_zeros(self.b,'b') if np.any(self.b) else np.array([0.])
-                self.a=np.trim_zeros(self.a,'b')
+                self.b,self.a=_section_polynomials(self.sos)
                 self.b,self.a=coefficients(self.b),coefficients(self.a)
         if self.advance and self.sos is None:
             if not np.any(self.b):self.advance=0
@@ -124,8 +145,8 @@ class Transfer:
         version=document.get('version')
         if type(version) is not int or version not in (1,2,3,4,5):raise ValueError('Versión de archivo de sistema no compatible; se admiten 1 a 5.')
         advance=document.get('advance',0)
-        if version in (2,3,4,5) and 'advance' not in document:raise ValueError('Los formatos 2 y 3 deben indicar advance; no se supone que el avance sea cero.')
-        if type(advance) is not int or advance<0 or version==1 and advance:raise ValueError('El avance debe ser un entero no negativo y requiere formato 2 o 3 si es distinto de cero.')
+        if version in (2,3,4,5) and 'advance' not in document:raise ValueError('Los formatos 2 a 5 deben indicar advance.')
+        if type(advance) is not int or advance<0 or version==1 and advance:raise ValueError('El avance debe ser un entero no negativo. El formato 1 solo admite avance cero.')
         domain=document.get('domain');name=document.get('name','Sistema importado')
         if domain not in ('digital','analog') or domain=='analog' and advance:raise ValueError('El dominio debe ser analog o digital; un avance sólo corresponde a un sistema digital.')
         if not isinstance(name,str):raise ValueError('El nombre del sistema debe ser texto.')
@@ -139,8 +160,8 @@ class Transfer:
             if not np.isfinite(result).all():raise ValueError('Los coeficientes de '+key+' deben ser finitos.')
             return result[:,0]+1j*result[:,1]
         period=document.get('sample_period_s')
-        if version==3 and type(period) not in (int,float):raise ValueError('El formato 3 debe registrar sample_period_s como número positivo y finito.')
-        if version not in (3,4,5) and period is not None:raise ValueError('El período de un archivo de transferencia requiere formato 3.')
+        if (version==3 or period is not None) and type(period) not in (int,float):raise ValueError('El período sample_period_s debe ser un número positivo y finito.')
+        if version not in (3,4) and period is not None:raise ValueError('El período de un archivo de transferencia requiere formato 3 o 4.')
         roc=document.get('roc')
         if version in (4,5) and roc is None:raise ValueError('Los formatos 4 y 5 deben incluir la definición de ROC.')
         if version not in (4,5) and roc is not None:raise ValueError('La ROC requiere formato 4 (digital) o 5 (analógico).')
@@ -152,6 +173,10 @@ class Transfer:
         reference=cls(b,a,domain,name);stored=cls(b,a,domain,name,sos)
         for key in ('b','a'):
             one,two=getattr(reference,key),getattr(stored,key)
+            # Earlier writers used sos2tf, which omitted leading delays.
+            # Only accept that exact legacy vector, never an arbitrary shift.
+            if key=='b' and two[0]==0 and np.array_equal(one,np.trim_zeros(two,'f')):
+                continue
             one=np.trim_zeros(one,'b');two=np.trim_zeros(two,'b');size=max(len(one),len(two))
             one=np.pad(one,(0,size-len(one)));two=np.pad(two,(0,size-len(two)))
             scale=max(float(np.max(abs(one.real),initial=0)),float(np.max(abs(one.imag),initial=0)),float(np.max(abs(two.real),initial=0)),float(np.max(abs(two.imag),initial=0)))
