@@ -300,6 +300,7 @@ def convert_system(system,period,method):
 def normalize_gain(system,omega,target):
     target=float(target)
     if not math.isfinite(target) or target<=0:raise ValueError('El módulo objetivo debe ser positivo y finito.')
+    if not math.isfinite(omega):raise ValueError('La frecuencia de referencia debe ser finita.')
     value=system.response(np.array([omega]))[0]
     scale=max(abs(value.real),abs(value.imag))
     if not np.isfinite(value) or scale==0:raise ValueError('No se puede normalizar sobre un cero o un punto singular.')
@@ -317,22 +318,59 @@ def normalize_gain(system,omega,target):
             raise ValueError('Los coeficientes normalizados exceden el rango representable.')
         return output
 
+    # Multiplying before cancellation can turn a removable singularity into
+    # a genuine pole when individual numerator coefficients round differently.
+    from .transfer_plane import causal_sections, effective_plane_system
     if system.sos is not None:
-        sections=system.sos.copy();sections[0,:3]=rescale(sections[0,:3])
+        sections=causal_sections(system).copy()
+        reduced=not np.array_equal(sections,system.sos)
+        sections[0,:3]=rescale(sections[0,:3])
         result=Transfer.from_sos(sections,'Sistema normalizado',sample_period_s=system.sample_period_s)
     else:
+        original=system
+        system=effective_plane_system(system)
+        reduced=system is not original
         numerator=rescale(system.b.real)+1j*rescale(system.b.imag)
         result=Transfer(numerator,system.a,system.domain,'Sistema normalizado',advance=system.advance,sample_period_s=system.sample_period_s)
     result.advance=system.advance
     from copy import deepcopy
     result.roc=deepcopy(system.roc)
+    def matches(model):
+        measured=model.response(np.array([omega]))[0]
+        if not np.isfinite(measured):return False
+        # Compare normalized vectors without dividing by a subnormal complex.
+        if not math.isclose(math.hypot(measured.real,measured.imag),target,rel_tol=1e-8):return False
+        unit=complex(value.real/scale,value.imag/scale)
+        return abs(complex(measured.real/target,measured.imag/target)-unit/abs(unit))<=1e-8
+
+    if not matches(result):
+        # Near a notch, rounding scaled coefficients independently can change
+        # even the sign. Keep the gain separate whenever the model permits it.
+        if system.sos is not None:
+            stages=causal_sections(system)
+        elif (system.domain=='digital' and max(len(system.b),len(system.a))<=3
+              and not np.any(system.b.imag) and not np.any(system.a.imag)):
+            stages=np.zeros((1,6))
+            stages[0,:len(system.b)]=system.b.real
+            stages[0,3:3+len(system.a)]=system.a.real
+        else:
+            stages=None
+        if stages is not None:
+            gain=rescale(np.ones(1))[0]
+            result=Transfer([1],[1],name='Sistema normalizado',advance=system.advance,
+                            sos=np.vstack((stages,[gain,0,0,1,0,0])),
+                            sample_period_s=system.sample_period_s,roc=deepcopy(system.roc))
+        if stages is None or not matches(result):
+            raise ValueError('La precisión de los coeficientes no permite conservar la respuesta objetivo en esa frecuencia. Revisá la cercanía a un cero o usá secciones.')
     def display_scale(base,power):
         try:value=math.ldexp(base,power)
         except OverflowError:value=0.
         return f'{value:.12g}' if value else f'{base:.12g} × 2^{power}'
     magnitude=display_scale(source_mantissa,source_exponent)
     factor=display_scale(mantissa,exponent)
-    return bundle(f'Normalización de ganancia\n\nFrecuencia angular: {omega:g}\nMódulo previo: {magnitude}\nMódulo objetivo: {target:g}\nFactor aplicado: {factor}\n\nSe modifica sólo la ganancia; la fase y las posiciones de polos y ceros se conservan.',systems=[result])
+    units = 'rad/s' if system.domain=='analog' else 'rad/muestra'
+    note = 'Se simplificaron factores comunes exactos antes de aplicar la ganancia. ' if reduced else ''
+    return bundle(f'Normalización de ganancia\n\nFrecuencia angular: {omega:g} {units}\nMódulo previo: {magnitude}\nMódulo objetivo: {target:g}\nFactor aplicado: {factor}\n\n'+note+'El factor positivo conserva la fase y los polos y ceros de la transferencia reducida.',systems=[result])
 
 def phase_structure(system):
     from .phase_adjustment import factor_phase

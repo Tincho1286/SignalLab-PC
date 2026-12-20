@@ -12,7 +12,9 @@ def analyze(low,high,candidate=None):
     width=high-low;ratio=high/width
     if not np.isfinite(ratio) or ratio>=2**53:
         raise ValueError('La banda es demasiado estrecha respecto de su frecuencia para distinguir los intervalos con precisión.')
-    count=math.floor(ratio)
+    # A theoretical point interval may round just below an integer (e.g.
+    # 0.04/(0.04-0.03)). Let the same edge test decide the last zone too.
+    count=math.ceil(ratio)
     ensure_working_set(count,live_arrays=12)
     checkpoint(0)
     m=np.arange(1,count+1,dtype=np.float64)
@@ -24,6 +26,9 @@ def analyze(low,high,candidate=None):
     nonempty=upper>=lower-tolerance
     m=m[nonempty];lower=lower[nonempty];upper=upper[nonempty];tolerance=tolerance[nonempty]
     zero_margin=(upper-lower)<=tolerance
+    # Never export reversed endpoints for a contact within rounding error.
+    contact=lower[zero_margin]+(upper[zero_margin]-lower[zero_margin])/2
+    lower[zero_margin]=upper[zero_margin]=contact
     status='Sin tasa candidata';index=None
     if candidate is not None:
         interior=(candidate>lower+tolerance)&(candidate<upper-tolerance)&~zero_margin

@@ -69,6 +69,10 @@ def window_frequency_response(response, window='hamming', beta=8.6, retard=True,
 
     if response.domain != 'frequency' or response.units != 'rad/muestra':
         raise ValueError('Para diseñar el FIR, cargá una H(ω) discreta en rad/muestra.')
+    if custom is not None:
+        # Use the same interval for inversion and multiplication, even when
+        # a Python caller supplied the defaults for a standard window.
+        length, start = len(custom.values), custom.origin
     closed = math.isclose((response.values.size-1)*response.step, math.tau, rel_tol=1e-12)
     independent = response.values.size-int(closed)
     if length > independent:
