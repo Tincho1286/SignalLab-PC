@@ -160,6 +160,32 @@ class ScientificChannels(TestCase):
 
 
 class DesktopChannels(DesktopSessionFixture):
+    def test_dtmf_example_uses_real_picker_and_commits_only_after_selection(self):
+        from signallab_pc.matlab_import_dialog import MatlabImportDialog
+        window=self.window()
+        original=window.project.add(Signal([42]))
+        window.refresh_project()
+        manager=window.open_channels()
+        def select(dialog):
+            self.assertEqual(dialog.variable.currentData(),'x')
+            self.assertEqual(dialog.axis.currentData(),'t')
+            self.assertEqual(dialog.last.value(),543743)
+            self.assertFalse(dialog.orientation.currentData())
+            dialog.selection.setCurrentIndex(1)
+            dialog.load()
+            return dialog.result()
+        with patch.object(manager,'warning',side_effect=AssertionError),patch.object(MatlabImportDialog,'exec',select):
+            manager.example()
+        self.assertEqual(window.project.active_count(),3)
+        self.assertEqual(window.project.get(original).values[0],42)
+        x,y=[window.project.get(key) for key in manager.rows if key!=original]
+        self.assertEqual(len(x.values),543743)
+        self.assertAlmostEqual(x.metadata['sample_rate_hz'],48000)
+        np.testing.assert_array_equal(y.values,.75*np.roll(x.values,17))
+        with patch('signallab_pc.channel_manager.read_with_progress',return_value=None):
+            manager.example()
+        self.assertEqual(window.project.active_count(),3)
+
     def test_workspace_batch_view_and_history(self):
         window=self.window()
         window.show()

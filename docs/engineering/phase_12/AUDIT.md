@@ -1,5 +1,13 @@
 # Auditoría complementaria de la Fase 12
 
+## Importación MATLAB y recorrido DTMF
+
+En `956141c`, al interpretar un archivo con `Fs=48000` y sin vector temporal como señal continua, la ventana proponía un paso de 0,01 s. El origen del error era el valor genérico del selector de dominio. Ahora se propone el inverso de la frecuencia detectada, se conserva la edición manual y el intervalo importado registra el reloj y el inicio físico. Una solicitud que proporciona un reloj incompatible con su eje en segundos se rechaza.
+
+Se verificó en Windows el archivo original de referencia con el selector Qt fuera de pantalla. El lector aislado reconoció x de 543 743 × 2 y t de 1 × 543 743, con inicio cero y reloj de 48 kHz. La máxima diferencia del eje respecto de n/48 000 fue inferior a 2 × 10⁻¹⁵ s. Se compararon todas las muestras con las columnas leídas en ambos dominios. La prueba incluyó DFT, STFT, comparación, intercambio SLBIN y recuperación SLPROJ. El error absoluto máximo de reconstrucción de cada canal fue inferior a 2 × 10⁻¹⁶. El archivo original y sus datos permanecen fuera del repositorio.
+
+La [práctica de canales](CHANNELS.md) usa un archivo sintético independiente. Ejecutá `python tools/profile_matlab_channels.py --exercise` desde la raíz para verificar ambos ejes, picos, retardo, amplitud, exportación y reconstrucción. La opción `--figure ejemplo.png` genera la ilustración en una ruta nueva. El modo sin opciones conserva el ensayo de tiempos original.
+
 ## Comparación de canales y rango numérico
 
 En `d0f99fb`, la comparación de dos registros relacionados por una ganancia de −0,5 fallaba al recuperar las unidades físicas antes de calcular las relaciones. Se usaron 65 536 muestras normales de NumPy con semilla 23 a 48 kHz. Al multiplicar las entradas por $2^{-700}$ se informaba covarianza cero y se perdía la ganancia. Con $2^{700}$ se interrumpía el cálculo. La corrección conserva la correlación normalizada y calcula los cocientes de Welch antes de recuperar las escalas. En ambos extremos se obtuvo −0,5 y retardo cero. Los valores de covarianza no representables se muestran como N/D.

@@ -137,7 +137,7 @@ class _Loaded:
         return self.arrays[name]
 
 
-def read_channels(data, variable, channels, domain, axis=None, origin=0, step=1, units=None,
+def read_channels(data, variable, channels, domain, axis=None, origin=0, step=None, units=None,
                   *, rows=False, time_axis=False, rate=None, amplitude_units='', interval=None,
                   project=False):
     from .project import Project
@@ -165,13 +165,20 @@ def read_channels(data, variable, channels, domain, axis=None, origin=0, step=1,
     if time_axis:
         if not axis or domain=='frequency':
             raise ValueError('Seleccioná una variable de tiempo compatible.')
-        rate,start=_selected_clock(data,axis)
+        detected,start=_selected_clock(data,axis)
+        if rate is not None and not isclose(rate,detected,rel_tol=1e-9):
+            raise ValueError('Fs no coincide con el vector de tiempo seleccionado.')
+        rate=detected
         if domain=='continuous':
             origin,step=start,1/rate
     if rate is not None:
         if domain=='frequency':
             raise ValueError('Una frecuencia de muestreo requiere una señal temporal.')
         validate_clock_resolution(start or 0.,rate,count)
+        if domain=='continuous' and step is None:
+            step=1/rate
+    if step is None:
+        step=1
     group=uuid4().hex
     staged=Project() if project else None
     for order,index in enumerate(channels):
@@ -180,6 +187,12 @@ def read_channels(data, variable, channels, domain, axis=None, origin=0, step=1,
         if first or stop!=count:
             offset=first if domain=='discrete' else first*signal.step
             signal=signal.copy_with(values=signal.values[first:stop],origin=signal.origin+offset)
+        if domain=='continuous' and signal.units=='s':
+            actual=1/signal.step
+            validate_clock_resolution(signal.origin,actual,len(signal.values))
+            if rate is not None and not isclose(rate,actual,rel_tol=1e-9):
+                raise ValueError('El paso del eje en segundos no coincide con Fs.')
+            signal.metadata.update(sample_rate_hz=actual,time_start_s=signal.origin)
         if domain=='discrete' and rate is not None:
             signal.metadata['sample_rate_hz']=rate
             if start is not None:

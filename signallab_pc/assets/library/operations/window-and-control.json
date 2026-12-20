@@ -53,6 +53,22 @@
           "A 48 kHz probá el perfil DTMF con Hann. Una ventana de 2048 muestras abarca 42,67 ms y avanza 1024 muestras. La FFT de 2048 puntos separa los bins por 23,44 Hz. Para un registro real, el mapa muestra las frecuencias positivas y un rango de 80 dB respecto del máximo."
         ],
         [
+          "Práctica de dos canales · Importar",
+          "Abrí el Administrador de canales y pulsá Ejemplo DTMF. La aplicación crea un archivo MAT temporal. Elegí x como señal, t como tiempo en segundos y Muestras × canales como orientación. Hay 543 743 filas y dos columnas. El reloj de 48 kHz se deduce del tiempo entre filas. Elegí Secuencia discreta y Todos los canales. Pulsá Importar selección."
+        ],
+        [
+          "Comparar en el tiempo y en frecuencia",
+          "Marcá Ver para los dos registros y abrí el gráfico superpuesto. Ampliá los primeros 5 ms. Para estudiar los tonos, marcá Procesar en ambas entradas originales y elegí DFT centrada. El cálculo por FFT usa todo el registro. Los picos positivos quedan cerca de 697 y 1209 Hz. En radianes por muestra, convertí cada frecuencia multiplicando por 2π y dividiendo por 48 000."
+        ],
+        [
+          "Leer el espectrograma del ejemplo",
+          "Con los dos canales originales marcados, elegí STFT y espectrogramas con el perfil DTMF. Buscá dos bandas horizontales. Los máximos del tramo central aparecen en 703,125 y 1218,75 Hz. Son los puntos disponibles más próximos a los tonos. La ventana corta permite seguir cambios en el tiempo y separa las frecuencias con menos detalle que la DFT del registro completo."
+        ],
+        [
+          "Comprobar el retardo y guardar",
+          "Elegí Comparar con referencia. Usá el canal 1 como X y el canal 2 como Y. El máximo de la correlación normalizada indica 17 muestras de retraso, unos 0,354 ms. El valor eficaz de Y es el 75 % del de X. Para compartir solo los originales, marcalos en Procesar y elegí Exportar → Canales marcados. Guardá además el proyecto completo en SLPROJ y volvé a abrirlo para recuperar los informes y los mapas."
+        ],
+        [
           "Elegir qué mide el color",
           "Amplitud sirve para comparar tonos. Potencia por bin indica el aporte de cada intervalo del espectro. Densidad divide esa potencia por la separación entre bins. La vista unilateral combina las frecuencias positiva y negativa de una señal real."
         ],

@@ -2,6 +2,27 @@
 
 [Consultar la compatibilidad de cada herramienta](CHANNEL_COMPATIBILITY.md)
 
+## Práctica de dos canales DTMF
+
+Abrí **Resultados → Administrador de canales → Ejemplo DTMF**. El ejemplo crea un archivo MAT temporal. El primer canal suma dos tonos de 697 y 1209 Hz. El segundo contiene la misma suma con amplitud multiplicada por 0,75 y un desplazamiento circular de 17 muestras hacia la derecha. Las últimas 17 muestras del original aparecen al inicio de la salida. Este detalle explica la discontinuidad en el primer milisegundo.
+
+1. **Inspección.** En el importador MATLAB buscá la matriz de 543 743 filas por dos columnas. Usá **Ver primeras muestras del intervalo** para inspeccionar valores.
+2. **Variables.** Elegí `x` como señal y **Muestras × canales** como orientación. Cada columna representa una señal completa.
+3. **Reloj.** Seleccioná `t` como eje e interpretalo en segundos. La separación de 1/48 000 s entre muestras corresponde a 48 kHz. El registro empieza en cero y su duración nominal es 11,328 s.
+4. **Selección.** Elegí **Secuencia discreta**, **Todos los canales** e **Importar selección**. También podés importar el ejemplo como señal continua muestreada para observar el eje en segundos. Para seguir con la DFT y la comparación usá las secuencias discretas.
+5. **Tiempo.** Marcá **Ver** en las dos filas. Superponé las señales y ampliá los primeros 5 ms. El canal de salida alcanza una amplitud menor.
+6. **FFT.** Marcá **Procesar** en ambas señales originales. Elegí **DFT centrada** y pulsá **Procesar**. Para pasar del eje angular a Hz usá $f=48000\,\omega/(2\pi)$. Los picos positivos de la DFT completa quedan en 697,035 y 1209,042 Hz. Sus reflejos negativos se deben a que las muestras son reales.
+7. **Espectrograma.** Con los originales marcados, elegí **STFT y espectrogramas → DTMF**. La ventana Hann de 2048 muestras cubre 42,67 ms. Cada paso avanza 1024 muestras.
+8. **Frecuencias.** Buscá dos bandas horizontales. Los puntos de la FFT de cada tramo están separados 23,4375 Hz. Por eso sus máximos quedan cerca de 703,125 y 1218,75 Hz. La DFT completa tiene una separación mucho menor, de unos 0,088 Hz.
+9. **Correlación.** Elegí **Comparar con referencia** y seleccioná el canal 1 como X. El máximo de la correlación normalizada se ubica en +17 muestras, es decir, unos 0,354 ms de retraso de Y.
+10. **Niveles.** Dividí el valor eficaz de Y por el de X. La relación debe ser 0,75. La relación de potencias medias es su cuadrado, 0,5625.
+11. **Exportación.** Dejá marcados en **Procesar** solo los dos originales y elegí **Exportar → Canales marcados**. Guardá un lote SLBIN e importalo en un proyecto vacío para comparar los valores.
+12. **Recuperación.** Guardá el proyecto completo en SLPROJ antes de cerrarlo. Al abrirlo nuevamente, comprobá los informes y ambos mapas.
+
+![Señales superpuestas, espectro de la ventana central y retardo del ejemplo DTMF](dtmf.png)
+
+Los valores indicados corresponden al ejemplo generado. Para una captura propia, revisá los tonos por intervalos y medí la relación entre canales sin presuponer que uno es una copia retardada del otro.
+
 ## Editar registros sincronizados
 
 Marcá **Procesar** en las secuencias discretas que quieras editar. Tienen que compartir índices y reloj. Elegí la operación en **Procesar marcados** y pulsá **Procesar**. Cada salida queda vinculada con su registro original. Si un canal falla, se descarta todo el lote.

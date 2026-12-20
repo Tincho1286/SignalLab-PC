@@ -74,6 +74,14 @@ class MatlabChannels(TestCase):
         np.testing.assert_array_equal(sample.values,[7j,8j,9j])
         np.testing.assert_array_equal(sample.axis,[1.25,1.5,1.75])
         self.assertEqual(sample.metadata['row'],2)
+        self.assertEqual(sample.metadata['sample_rate_hz'],4.)
+        self.assertEqual(sample.metadata['time_start_s'],1.25)
+        with self.assertRaisesRegex(ValueError,'no coincide'):
+            read_channels(data,'signal',[1],'continuous','time',rows=True,time_axis=True,rate=8)
+        with self.assertRaisesRegex(ValueError,'no coincide'):
+            read_channels(data,'signal',[1],'continuous',rows=True,step=.5,rate=4)
+        manual=read_channels(data,'signal',[1],'continuous',rows=True,rate=4)
+        np.testing.assert_array_equal(manual.axis,np.arange(5)/4)
         self.assertNotIn('column',sample.metadata)
         self.assertIn('7j',sample_preview(data,'signal',True,1,2))
         sequence=read_channels(data,'signal',[0],'discrete','time',origin=-10,rows=True,time_axis=True,interval=(1,4))

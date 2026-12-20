@@ -27,9 +27,9 @@ def _import_dialog(dialog_type, path, kind, parent, **options):
         dialog.deleteLater()
 
 
-def bind_axis_step(domain, step):
+def bind_axis_step(domain, step, *, continuous_step='0.01'):
     """Remember the editable step of each physical domain independently."""
-    drafts = {'discrete': '1', 'continuous': '0.01', 'frequency': '1'}
+    drafts = {'discrete': '1', 'continuous': continuous_step, 'frequency': '1'}
     previous = None
 
     def sync():

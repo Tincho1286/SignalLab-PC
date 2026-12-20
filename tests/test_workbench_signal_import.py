@@ -88,6 +88,25 @@ class SignalImportContracts(DesktopSessionFixture):
         self.assertIsNone(dialog.result_signal)
         self.assertEqual(window.project.headers(), [])
 
+    def test_matlab_scalar_clock_proposes_physical_step_and_keeps_manual_override(self):
+        path=self.path/'clock.m'
+        path.write_text('x=[1,2,3,4]; Fs=48000;',encoding='utf8')
+        for kind in ('continuous','import'):
+            dialog=MatlabImportDialog(path,kind,self.window())
+            if kind=='import':
+                dialog.domain.setCurrentIndex(1)
+                dialog.step.setText('1/8000')
+                dialog.domain.setCurrentIndex(2)
+                dialog.domain.setCurrentIndex(1)
+            dialog.first.setValue(2)
+            dialog.load()
+            self.warning.assert_not_called()
+            rate=48000 if kind=='continuous' else 8000
+            result=dialog.result_signal
+            np.testing.assert_allclose(result.axis,np.array([1.,2.,3.])/rate)
+            self.assertAlmostEqual(result.metadata['sample_rate_hz'],rate)
+            self.assertAlmostEqual(result.metadata['time_start_s'],1/rate)
+
     def test_generated_discrete_step_is_fixed_and_preserves_physical_drafts(self):
         window = self.window()
         csv_path = self.path / 'registro.tsv'

@@ -45,6 +45,8 @@ class ChannelManager(QDialog):
         _button(header,'Seleccionar todos',lambda:self.select('all'))
         _button(header,'Invertir selección',lambda:self.select('invert'))
         _button(header,'Actualizar',self.refresh)
+        demo=_button(header,'Ejemplo DTMF…',self.example)
+        demo.setToolTip('Prepará un MAT temporal con dos canales a 48 kHz. Elegí Todos los canales para comparar el retardo.')
         self.table=QTreeWidget()
         self.table.setRootIsDecorated(False)
         self.table.setHeaderLabels(['Procesar','Ver','Canal','Muestras','Reloj','Amplitud','Origen'])
@@ -157,6 +159,33 @@ class ChannelManager(QDialog):
         self.notice=QLabel('Marcá «Procesar» para calcular y «Ver» para graficar. Cada salida conserva su origen.')
         self.notice.setWordWrap(True)
         layout.addWidget(self.notice)
+
+    def example(self):
+        from tempfile import TemporaryDirectory
+        from .data_import import load_signal
+        from .dtmf_example import create_example
+        from .project import Project
+        try:
+            with TemporaryDirectory() as folder:
+                path=read_with_progress(self,create_example,folder,title='Preparando dos canales DTMF…')
+                if path is None:
+                    return
+                source=load_signal(self,'import',path,multiple=True)
+                if source is None:
+                    return
+            if self.owner.project is not self.project:
+                raise ValueError('Cambió el proyecto durante la importación.')
+            if not isinstance(source,Project):
+                selected=Project()
+                selected.add(source,operation='Ejemplo DTMF')
+                source=selected
+            self.project.incorporate(source,operation_prefix='Ejemplo DTMF · ')
+            self.owner.refresh_project()
+            self.refresh()
+            self.notice.setText('DTMF sintético · Marcá los canales importados. Buscá 697 y 1209 Hz con el perfil DTMF. '
+                                'La guía de Espectro por ventanas explica cómo comparar los canales.')
+        except Exception as exc:
+            self.warning(exc)
 
     def options(self):
         op=self.operation.currentData()

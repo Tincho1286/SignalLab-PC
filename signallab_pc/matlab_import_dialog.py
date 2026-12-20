@@ -49,7 +49,8 @@ class MatlabImportDialog(QDialog):
         from .data_import import bind_axis_step
         self.origin = QLineEdit('0')
         self.step = QLineEdit()
-        bind_axis_step(self.domain, self.step)
+        bind_axis_step(self.domain, self.step,
+                       continuous_step=str(1/info.rate) if info.rate else '0.01')
         form.addRow('Inicio del eje generado', self.origin)
         form.addRow('Paso del eje generado (o eje de un punto)', self.step)
         self.amplitude=QLineEdit()
@@ -92,6 +93,8 @@ class MatlabImportDialog(QDialog):
             text=f'{count} muestras por canal · {total} {"canal" if total==1 else "canales"}' if valid else 'Revisá la variable, la orientación y el eje.'
             if valid:
                 text+=f' · matriz en complex128 de {count*total*16/2**20:.3g} MiB'
+            if valid and axis is None and info.rate and self.domain.currentData()=='continuous':
+                text+=f'\nReloj del archivo de {info.rate:.10g} Hz · paso sugerido {1/info.rate:.10g} s. Si editás el paso, se usa tu valor.'
             if valid and info.time and axis==info.time and info.rate and self.domain.currentData()!='frequency':
                 text+=f'\nReloj detectado de {info.rate:.10g} Hz · inicio {info.start:.9g} s · duración nominal {count/info.rate:.6g} s'
             self.summary.setText(text+('\n'+info.note if info.note else ''))
