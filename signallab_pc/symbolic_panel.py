@@ -181,7 +181,8 @@ class SymbolicPanel(QWidget):
             raise ValueError("Calculá una Z inversa primero.")
         result=self.result["result"]
         values=result.get("numeric_samples")
-            if values is None:raise ValueError(result.get("numeric_notice") or "No hay muestras numéricas finitas.")
+        if values is None:
+            raise ValueError(result.get("numeric_notice") or "No hay muestras numéricas finitas.")
         sequence=Signal([complex(*v) for v in values],result["origin"],1,"n","Z_inversa","discrete","",
                         {"operation":"inverse_z_finite_window","roc":result["roc"],"scope":result["scope"],"source_expression":self.result["request"]["expression"]})
         self.owner._set_signal(sequence)
