@@ -118,10 +118,13 @@ def complete_discrete_support(expression,variable,lower,upper):
             value=expression.subs(variable,point)
             if value.has(sp.nan,sp.zoo,sp.oo,-sp.oo):
                 raise ValueError('La secuencia no tiene un valor finito en '+str(variable)+'='+str(point)+'. No es una indeterminación removible; definí esa muestra explícitamente por tramos o corregí el soporte.')
-    if points is sp.S.EmptySet and expression.has(sp.sin,sp.cos,sp.tan) and not continuous.has(real):
+    if points is sp.S.EmptySet and expression.has(sp.sin,sp.cos,sp.tan) and (
+            not continuous.has(real) or not continuous.has(sp.sin,sp.cos,sp.tan)):
         # Equal trigonometric factors can cancel on the real axis before
         # either factor collapses to zero on the integer lattice.
-        return continuous
+        from .algebraic_carriers import continuous_envelope
+        if not continuous.has(real) or continuous_envelope(continuous,real):
+            return continuous.xreplace({real:variable})
     if not progressions:
         return expression
     if isinstance(expression,sp.Piecewise):
@@ -136,6 +139,11 @@ def complete_discrete_support(expression,variable,lower,upper):
     # A period inferred only from integer samples would not prove that.
     period=expression_period(continuous,real)
     periodic=period is not None and period.is_Rational and period>0
+    if not periodic:
+        from .algebraic_carriers import cancel_harmonic_quotient
+        reduced=cancel_harmonic_quotient(continuous,real)
+        if reduced is not None:
+            return reduced.xreplace({real:variable})
     if not periodic and not (lower.is_finite and upper.is_finite):
         raise ValueError('Hay singularidades repetidas sin un período comprobado. Acotá el soporte o definí las muestras por tramos.')
     if periodic:

@@ -1,4 +1,5 @@
 """Bounded Euler identities for the exact transform and integration tables."""
+from functools import reduce
 from itertools import islice
 from math import comb
 
@@ -10,6 +11,92 @@ from .jobs import checkpoint
 _CARRIERS = (sp.sin, sp.cos, sp.sinh, sp.cosh)
 _MAX_TERMS = 256
 _MAX_NODES = 1024
+
+
+def continuous_envelope(value,variable):
+    """Only multiply a continuous extension by a factor finite at the holes."""
+    try:
+        return sp.calculus.util.continuous_domain(value,variable,sp.S.Reals)==sp.S.Reals
+    except (ValueError,NotImplementedError,TypeError):
+        return False
+
+
+def _harmonic_degree(node,q):
+    if node==q:
+        return 1
+    if not node.has(q):
+        return 0
+    if node.is_Pow and node.exp.is_Integer:
+        return abs(node.exp)*_harmonic_degree(node.base,q)
+    if node.is_Add or node.is_Mul:
+        return sum(_harmonic_degree(child,q) for child in node.args)
+    return _MAX_TERMS+1
+
+
+def cancel_harmonic_quotient(value, variable):
+    """Cancel commensurate carriers before restricting a real identity to integers.
+
+    Write q = exp(i*base*x). Only a Laurent polynomial in q is safe to
+    evaluate at every phase. A remaining non-monomial denominator can have
+    genuine poles and must go through the ordinary support checks.
+    """
+    if sum(1 for _ in islice(sp.preorder_traversal(value),_MAX_NODES+1))>_MAX_NODES:
+        return None
+    carriers,envelope=[],[]
+    for factor in sp.Mul.make_args(value):
+        (carriers if factor.has(sp.sin,sp.cos) else envelope).append(factor)
+    wave=sp.Mul(*carriers)
+    if not any(p.exp.is_negative and p.base.has(variable) for p in wave.atoms(sp.Pow)):
+        return None
+    amplitude=sp.Mul(*envelope)
+    if not continuous_envelope(amplitude,variable):
+        return None
+    angles={}
+    for node in wave.atoms(sp.sin,sp.cos):
+        if not node.has(variable):
+            continue
+        arg=sp.expand(node.args[0])
+        rate=arg.coeff(variable)
+        offset=arg-rate*variable
+        ratio=sp.cancel(rate/sp.pi)
+        if not ratio.is_Rational or not ratio or offset.free_symbols or offset.is_real is not True:
+            return None
+        angles[node]=(ratio,offset)
+    if not angles:
+        return None
+    base=reduce(sp.gcd,(abs(ratio) for ratio,_ in angles.values()))
+    q=sp.Dummy('harmonic',nonzero=True)
+    substitutions={}
+    for node,(ratio,offset) in angles.items():
+        order=ratio/base
+        if not order.is_Integer or abs(order)>_MAX_TERMS:
+            return None
+        carrier=sp.exp(sp.I*offset)*q**order
+        substitutions[node]=((carrier-1/carrier)/(2*sp.I) if node.func==sp.sin
+                             else (carrier+1/carrier)/2)
+    wave=wave.xreplace(substitutions)
+    if wave.has(variable) or _harmonic_degree(wave,q)>_MAX_TERMS or not wave.is_rational_function(q):
+        return None
+    numerator,denominator=sp.fraction(wave)
+    if max(_term_bound(numerator),_term_bound(denominator))>_MAX_TERMS:
+        return None
+    checkpoint()
+    try:
+        numerator,denominator=sp.fraction(sp.cancel(wave))
+        divisor=sp.Poly(denominator,q)
+        if not divisor.is_monomial or divisor.is_zero:
+            return None
+        coefficients={degree-divisor.degree():weight/divisor.LC()
+                      for (degree,),weight in sp.Poly(numerator,q).terms()}
+    except sp.PolynomialError:
+        return None
+    result=coefficients.get(0,sp.S.Zero)
+    for order in sorted({abs(k) for k in coefficients if k}):
+        positive=coefficients.get(order,sp.S.Zero)
+        negative=coefficients.get(-order,sp.S.Zero)
+        angle=order*base*sp.pi*variable
+        result+=(positive+negative)*sp.cos(angle)+sp.I*(positive-negative)*sp.sin(angle)
+    return amplitude*result
 
 
 def euler_form(value, variable, *, quotients=False):

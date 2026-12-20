@@ -15,6 +15,16 @@ Para la segunda entrada, la suma desde cero da $2z^2/(z^2+1)$ para $|z|>1$. La s
 
 La extensión a infinitos índices requiere un período demostrado para la función de variable real. Sin esa demostración se pueden verificar las posiciones de una ventana finita. Si una familia afín reconocida queda sin justificar sobre un soporte infinito, se solicita acotar el soporte o definir las muestras por tramos. La detección depende de que el motor simbólico pueda localizar las singularidades. Las pruebas de `tests/test_discrete_singular_support.py` contrastan las ventanas con sumas directas y comprueban las expresiones de Z y la concordancia entre la DTFT y el espectro de frontera.
 
+### Envolventes no periódicas
+
+Un producto puede dejar de ser periódico aunque todas sus indeterminaciones provengan de un cociente periódico. En ese caso se separan los factores continuos y se expresan los senos y cosenos de frecuencias conmensurables mediante $q=\exp(i\omega_0 t)$. Si la cancelación exacta deja un polinomio de Laurent en $q$, ese polinomio define los límites en todas las fases porque $q$ nunca se anula. La sustitución de índices enteros se hace después de recuperar los armónicos. La expansión tiene un presupuesto de complejidad. Si queda un denominador potencialmente singular se conserva la comprobación de soporte.
+
+Para $x[n]=n\sin(\pi n)/\sin(\pi n/2)$ se obtiene $2n\cos(\pi n/2)$. La transformada desde cero es $-4z^2/(z^2+1)^2$ en $|z|>1$, por derivación de la serie geométrica. La cola negativa tiene el signo contrario y converge en $|z|<1$. En la secuencia bilateral, la energía y la potencia media divergen.
+
+Para estudiar la potencia, se reúnen los tonos de cada grado polinómico y se combinan las frecuencias equivalentes antes de decidir si hay crecimiento. Un grado positivo con potencia armónica no nula produce un promedio divergente. Si se cancelan todos los grados positivos, queda el promedio de los tonos de grado cero. Por ejemplo, $n[\cos(\pi n/4)-\cos(9\pi n/4)]+3$ tiene potencia 9.
+
+Con la envolvente $2^{-|n|}$ en lugar de $n$, la energía de la primera secuencia pasa a ser $4+8\sum_{k=1}^{\infty}16^{-k}=68/15$ y su potencia es cero.
+
 ## Inversión de Laplace con varios desplazamientos
 
 Una suma de cocientes podía fallar durante la inversión si la expansión distribuía un exponencial dentro de su denominador. Ahora el cálculo conserva cada denominador, distribuye el numerador y reúne los términos que comparten desplazamiento. La ROC se obtiene de los polos que permanecen después de comprobar las cancelaciones de la suma.

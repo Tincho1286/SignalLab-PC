@@ -85,6 +85,52 @@ def harmonic_power(value, variable, *, tail=0):
     return sp.simplify(sp.Add(*powers))
 
 
+def polynomial_tone_power(value,variable):
+    """Mean square of polynomially weighted tones, with coherent cancellation.
+
+    The highest surviving degree d contributes a positive multiple of R^(2d)
+    to the symmetric average. Cross terms at distinct frequencies are lower
+    order. Check *all* coefficients before applying that argument.
+    """
+    if not value.has(variable) or value.free_symbols-{variable}:
+        return None
+    if not value.has(sp.sin,sp.cos,sp.exp) and not any(p.exp.has(variable) for p in value.atoms(sp.Pow)):
+        return None
+    expanded=exponential_expansion(value,variable)
+    if expanded is None:
+        return None
+    groups={}
+    for term in sp.Add.make_args(expanded):
+        degree=sp.S.Zero
+        factors=[]
+        for factor in sp.Mul.make_args(term):
+            base,exponent=factor.as_base_exp()
+            if base==variable:
+                if not exponent.is_Integer or exponent<0:
+                    return None
+                degree+=exponent
+            else:
+                factors.append(factor)
+        groups.setdefault(degree,[]).append(sp.Mul(*factors))
+    if not any(groups):
+        return None
+    powers={}
+    for degree,weights in groups.items():
+        power=harmonic_power(sp.Add(*weights),variable)
+        if power is None or power.is_finite is not True or power.is_nonnegative is not True:
+            return None
+        powers[degree]=power
+    for degree in sorted(powers,reverse=True):
+        power=powers[degree]
+        if degree==0:
+            return power
+        if power.is_positive is True:
+            return sp.oo
+        if power.is_zero is not True:
+            return None
+    return sp.S.Zero
+
+
 def _intervals(value,variable):
     if variable.is_integer:
         from .z_direct_pairs import pieces

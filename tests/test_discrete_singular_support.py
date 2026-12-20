@@ -96,6 +96,46 @@ class DiscreteSingularSupport(unittest.TestCase):
             expected=2*sp.pi if k%2 else 0
             self.assertEqual(sp.simplify(weight.subs(W,k*sp.pi/2)),expected)
 
-    def test_nonperiodic_infinite_support_needs_explanation(self):
+    def test_unresolved_nonperiodic_poles_need_explanation(self):
         with self.assertRaisesRegex(ValueError,'soporte'):
-            self.request('n*sin(pi*n)/sin(pi*n/2)',mode='global')
+            self.request('n*sin(pi*n)/sin(pi*n/2)^2',mode='global')
+
+    def test_nonperiodic_envelopes_preserve_harmonic_limits(self):
+        for source,expected in (
+            ('n*sin(pi*n)/sin(pi*n/2)',lambda n:2*n*np.cos(np.pi*n/2)),
+            ('(n-1)*sin(pi*(n-1))/sin(pi*(n-1)/2)',lambda n:2*(n-1)*np.sin(np.pi*n/2)),
+            ('n*sin(pi*n)/sin(pi*n)',lambda n:n),
+            ('exp(-abs(n))*sin(pi*n)/sin(pi*n/3)',lambda n:np.where(n%3==0,3*np.exp(-np.abs(n)),0)),
+            ('(1/2)^n*sin(pi*n)/cos(pi*n/2)',lambda n:2*.5**n*np.sin(np.pi*n/2)),
+        ):
+            with self.subTest(source=source):
+                samples=self.request(source,'signal_measures_window',-8,8)['samples']
+                np.testing.assert_allclose([complex(*v) for v in samples],expected(np.arange(-8,9)),atol=1e-12)
+        decay=self.request('2^(-abs(n))*sin(pi*n)/sin(pi*n/2)',mode='global')
+        # Only even samples remain. Sum 4 + 8 * sum(16**(-k), k>=1).
+        self.assertEqual(decay['energy']['exact'],'68/15')
+        self.assertEqual(decay['mean_square']['exact'],'0')
+
+    def test_envelope_z_matches_geometric_derivative_and_both_regions(self):
+        for source,expected,radius in (
+            ('n*sin(pi*n)/sin(pi*n/2)',-4*Z**2/(Z**2+1)**2,1),
+            ('(1/2)^n*sin(pi*n)/sin(pi*n/2)',8*Z**2/(4*Z**2+1),sp.S.Half),
+        ):
+            for lower,upper,sign in [('0','oo',1),('-oo','-1',-1)]:
+                with self.subTest(source=source,lower=lower):
+                    result=self.request(source,'z_expression',lower,upper)
+                    branch,=result['branches']
+                    self.assertEqual(sp.cancel(parse(branch['expression'])-sign*expected),0)
+                    condition=parse(branch['condition'])
+                    for factor in (sp.S.Half,1,2):
+                        self.assertEqual(condition.subs(Z,sp.I*radius*factor),sign*(factor-1)>0)
+
+    def test_growth_requires_a_surviving_tone_after_alias_cancellation(self):
+        for expr,domain in [('n*sin(pi*n)/sin(pi*n/2)','discrete'),
+                            ('n^2*exp(i*n)+n*sin(n)','discrete'),('t*cos(t)','continuous')]:
+            with self.subTest(expr=expr):
+                result=execute(dict(operation='signal_measures_expression',expression=expr,domain=domain,mode='global'))
+                for field in ('energy','mean_square','rms'):
+                    self.assertEqual(result[field]['status'],'divergent')
+        coherent=self.request('n*(cos(pi*n/4)-cos(9*pi*n/4))+3',mode='global')
+        self.assertEqual(coherent['mean_square']['exact'],'9')

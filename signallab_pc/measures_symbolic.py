@@ -188,7 +188,7 @@ def measure_expression(request):
         scope='Periodicidad demostrada para el periodo indicado. Promedio calculado en un periodo; energía total sobre todo el eje.'
         classification=None
     else:
-        from .harmonic_measures import exponential_energy, harmonic_power, piecewise_harmonic_power, rational_tail_measures
+        from .harmonic_measures import exponential_energy, harmonic_power, piecewise_harmonic_power, polynomial_tone_power, rational_tail_measures
         from .oscillatory_measures import oscillatory_measures
 
         lower,upper=-sp.oo,sp.oo
@@ -220,6 +220,10 @@ def measure_expression(request):
             power = sp.simplify(total/discrete_period)
             energy = energy_from_mean(power)
             scope='Se verificó un período de la secuencia y se promedió el cuadrado del módulo de todas las muestras de ese ciclo.'
+        elif (power:=polynomial_tone_power(value,variable)) is not None:
+            energy=energy_from_mean(power)
+            scope=('Tras combinar las frecuencias equivalentes, queda una amplitud polinómica creciente. El promedio del módulo al cuadrado diverge.'
+                   if power==sp.oo else 'Los términos crecientes se cancelan al combinar frecuencias equivalentes. Se promedia la parte armónica restante.')
         elif (power:=cycle_power(source_value,variable)) is not None:
             energy=energy_from_mean(power)
             scope=('Se promedian los productos de las componentes que comparten frecuencias en su ciclo común. '
