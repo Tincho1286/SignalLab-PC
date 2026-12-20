@@ -149,3 +149,20 @@ La sugerencia de ventana tiene en cuenta la multiplicidad mediante la cola de un
 Pasaron 197 pruebas con Qt fuera de pantalla y la carpeta tests en PYTHONPATH. En las entradas por tramos incompletas, el diagnóstico identifica también el primer índice sin valor si hay un límite inferior finito.
 
 `python -m unittest test_repeated_filter test_transfer_multiplicity test_transfer_contracts test_filters test_experimental_dsp test_live_workflow test_sdr_acquisition test_math_recurrence_workflows test_temporal_tools test_math_lti_workflows test_math_contracts test_calculation_methods test_discrete_singular_support`
+
+## Escala física en la respuesta continua
+
+Se ensayó H(s) = (r/(s+r))ᵐ con órdenes 2, 4, 8 y 12. Para cada orden se probaron tasas de 10⁻¹⁰, 10⁻⁶, 1, 10³, 10⁶ y 10¹⁰ rad/s. En todas las pruebas se tomaron 1001 puntos desde t = 0 hasta t = 30/r. La variable auxiliar u = rt permite comparar las curvas a la misma escala.
+
+- La respuesta al escalón es 1 − exp(−u) Σ uᵏ/k!, con k desde 0 hasta m−1.
+- La parte regular del impulso es r exp(−u) uᵐ⁻¹/(m−1)!. La comparación usa h(t)/r para conservar la referencia al cambiar las unidades de tiempo.
+
+La forma compañera original combinaba potencias muy distintas de la frecuencia en la matriz que se exponencia. Con m = 8 y r = 10⁶, el error absoluto máximo del escalón alcanzó 9,18 × 10²³⁵. La simulación ahora multiplica cada estado j, numerado desde cero, por F elevado a j+1. F es una potencia de dos elegida con los coeficientes del denominador y acotada por el rango de las componentes reales e imaginarias. La entrada, el tiempo en segundos y la salida mantienen sus unidades. En los 24 ensayos el máximo error absoluto fue inferior a 1,1 × 10⁻¹³ en el escalón y a 2,3 × 10⁻¹⁴ en el impulso dividido por r. Estos valores corresponden a los ensayos registrados. Otros sistemas, especialmente los de constantes de tiempo muy dispares, pueden requerir un análisis específico.
+
+El término directo D se conserva incluso cuando es pequeño. El cálculo de la parte regular resta los coeficientes de D por el denominador con aritmética racional antes del redondeo. En H(s) = ((1−ε)s+1)/(s+1+ε), con ε = 2⁻²⁷, el impulso incluye tanto el peso 1−ε en t = 0 como la cola ε² exp(−(1+ε)t). Si la realización no puede representar simultáneamente las escalas, informa la limitación.
+
+La normalización de H(s) y H(z) admite factores comunes subnormales y complejos de gran amplitud. Un cociente que perdería una componente no nula se rechaza. El constructor de segundo orden también comprueba que la frecuencia natural al cuadrado, el amortiguamiento y el numerador puedan almacenarse.
+
+En Windows pasaron 210 pruebas del lote indicado. Luego se añadieron dos pruebas de cancelación numérica y escalas incompatibles y pasaron las siete pruebas de test_analog_scaling. Para reproducir el lote actualizado, agregar tests a PYTHONPATH y usar QT_QPA_PLATFORM=offscreen.
+
+`python -m unittest test_analog_scaling test_transfer_contracts test_math_lti_workflows test_temporal_tools test_repeated_filter test_transfer_multiplicity test_math_contracts test_math_study_workflows test_filters test_filter_profiles test_fixed_filter test_phase_compensation test_noncausal_design test_transform_numeric test_loop_studies test_precision test_math_preventive`

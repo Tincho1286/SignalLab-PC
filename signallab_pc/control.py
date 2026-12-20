@@ -8,6 +8,7 @@ from .operations import _finite_output
 from .resources import ensure_working_set
 from .sampling import positive_integer, positive_finite
 from .jobs import checkpoint
+from .analog_realization import companion
 
 
 def second_order(natural_frequency, damping, gain=1):
@@ -15,7 +16,16 @@ def second_order(natural_frequency, damping, gain=1):
     damping, gain = float(damping), float(gain)
     if not math.isfinite(damping) or damping < 0 or not math.isfinite(gain):
         raise ValueError("ζ debe ser finito y no negativo; ganancia finita.")
-    return Transfer([gain*wn*wn], [1, 2*damping*wn, wn*wn], "analog", "Segundo orden")
+    from fractions import Fraction
+    frequency = Fraction(float(wn))
+    exact = (2*Fraction(damping)*frequency, frequency**2, Fraction(gain)*frequency**2)
+    try:
+        linear, constant, drive = map(float, exact)
+    except OverflowError as exc:
+        raise ValueError('Los coeficientes de segundo orden exceden el rango numérico.') from exc
+    if any(value and rounded == 0 for value, rounded in zip(exact, (linear, constant, drive))):
+        raise ValueError('La escala elegida anula un coeficiente no nulo de segundo orden. Revisá la frecuencia, el amortiguamiento y la ganancia.')
+    return Transfer([drive], [1, linear, constant], "analog", "Segundo orden")
 
 
 def feedback(system, gain=1, positive=False):
@@ -53,7 +63,7 @@ def analog_response(system, duration, count, kind="step"):
         values = np.full(count, direct if kind == "step" else 0j)
     else:
         checkpoint(0)
-        a, bb, c, d = sp.tf2ss(b, system.a)
+        a, bb, c, d = companion(b, system.a)
         if kind == "impulse":
             # Delta(t)*D se informa aparte; no se dibuja como una muestra finita.
             _, values = sp.impulse((a, bb, c, np.zeros_like(d)), T=time)
@@ -64,7 +74,7 @@ def analog_response(system, duration, count, kind="step"):
                 "duration_s": duration, "finite_window": True}
     if kind == "impulse" and direct != 0:
         metadata["dirac_at_zero"] = [float(direct.real), float(direct.imag)]
-        metadata["warning"] = "The plotted regular part excludes the ideal Dirac at t=0; its exact weight is recorded separately."
+        metadata["warning"] = "El gráfico muestra la parte regular. El peso del impulso de Dirac en t=0 se registra por separado."
     return Signal(_finite_output(values, "La respuesta continua"), 0, float(time[1]), "s", f"{system.name}_{kind}", "continuous", "", metadata)
 
 
@@ -109,7 +119,7 @@ def forced_response(system, source, interpolation="linear"):
             values = (b[0]/system.a[0])*source.values
         else:
             checkpoint(0)
-            a, bb, c, d = sp.tf2ss(b, system.a)
+            a, bb, c, d = companion(b, system.a)
             _, values, _ = sp.lsim((a,bb,c,d), U=source.values, T=time, interp=interpolation=="linear")
             checkpoint(1)
         singular={}

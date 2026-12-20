@@ -29,6 +29,48 @@ def coefficients(values):
     return result.copy()
 
 
+def _normalized(values, a0):
+    """Divide components directly on the axes and repair ill-scaled complex ratios."""
+    underflow = 'Normalizar por a0 elimina coeficientes no nulos o una de sus componentes. Reescalá los coeficientes.'
+    overflow = 'Normalizar por a0 excede el rango numérico finito.'
+    with np.errstate(over='ignore', under='ignore', invalid='ignore'):
+        if not a0.imag or not a0.real:
+            real, imag = (values.real, values.imag) if not a0.imag else (values.imag, -values.real)
+            divisor = a0.real if not a0.imag else a0.imag
+            result = np.empty_like(values)
+            np.divide(real, divisor, out=result.real)
+            np.divide(imag, divisor, out=result.imag)
+            if np.any((real != 0) & (result.real == 0)) or np.any((imag != 0) & (result.imag == 0)):
+                raise ValueError(underflow)
+        else:
+            from .jobs import checkpoint
+            from .rational_frequency import div, exact
+            result = values / a0
+            result[values == 0] = 0
+            limit = np.finfo(float)
+            large = np.maximum(abs(result.real), abs(result.imag))
+            small = np.minimum(abs(result.real), abs(result.imag))
+            suspect = ~np.isfinite(result) | (small <= np.maximum(limit.tiny, 64*limit.eps*large))
+            suspect |= np.maximum(abs(values.real), abs(values.imag)) < limit.tiny
+            if min(abs(a0.real), abs(a0.imag)) < limit.tiny or max(abs(a0.real),abs(a0.imag)) > limit.max/2:
+                suspect[:] = True
+            denominator = exact(a0)
+            for n, index in enumerate(np.flatnonzero(suspect & (values != 0))):
+                if n % 64 == 0:
+                    checkpoint()
+                re, im = div(exact(values[index]), denominator)
+                try:
+                    number = complex(float(re), float(im))
+                except OverflowError as exc:
+                    raise ValueError(overflow) from exc
+                if (re and not number.real) or (im and not number.imag):
+                    raise ValueError(underflow)
+                result[index] = number
+    if not np.isfinite(result).all():
+        raise ValueError(overflow)
+    return result
+
+
 def positive_integer(value, label="N"):
     if isinstance(value, bool) or int(value) != value or value < 1:
         raise ValueError(f"{label} debe ser un entero positivo.")
@@ -102,13 +144,7 @@ class Transfer:
             raise ValueError("El primer coeficiente de a debe ser distinto de cero.")
         a0 = self.a[0]
         if a0 != 1:
-            original_b,original_a=self.b,self.a
-            with np.errstate(over='ignore',under='ignore',invalid='ignore'):
-                self.b, self.a = self.b / a0, self.a / a0
-            if np.any((original_b!=0)&(self.b==0)) or np.any((original_a!=0)&(self.a==0)):
-                raise ValueError('Normalizar por a0 elimina coeficientes no nulos por falta de rango numérico. Reescalá los coeficientes.')
-            if not np.all(np.isfinite(self.b)) or not np.all(np.isfinite(self.a)):
-                raise ValueError("Normalizar por a0 excede el rango numérico finito.")
+            self.b, self.a = _normalized(self.b, a0), _normalized(self.a, a0)
         # a0 / a0 has an exact value. Retain it across serialization and reuse.
         self.a[0] = 1
         if self.advance and self.sos is not None:

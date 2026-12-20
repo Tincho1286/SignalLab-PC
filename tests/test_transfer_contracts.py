@@ -9,6 +9,24 @@ from signallab_pc.model import Signal
 
 
 class TransferContracts(TestCase):
+    def test_extreme_common_scales_preserve_monic_coefficients_and_zeros(self):
+        tiny = np.nextafter(0., 1.)
+        for scale in (tiny, 1j*tiny, complex(tiny, tiny), 1e308+1e308j, -3+5j):
+            for domain in ('analog', 'digital'):
+                with self.subTest(domain=domain, scale=scale):
+                    h = Transfer([0, 1j*scale], [scale, -scale], domain)
+                    assert_array_equal(h.b, [0, 1j])
+                    assert_array_equal(h.a, [1, -1])
+                    assert_array_equal(Transfer.from_document(h.to_document()).b, h.b)
+
+    def test_reject_unrepresentable_components_even_if_the_other_survives(self):
+        for divisor in (1e200, 1e200j, 1e200+1e-200j):
+            with self.subTest(a0=divisor), self.assertRaisesRegex(ValueError, 'componentes'):
+                Transfer([1+1e-200j], [divisor])
+        for divisor in (1e-320, 1e-320+1e-320j):
+            with self.assertRaisesRegex(ValueError, 'excede'):
+                Transfer([1], [divisor])
+
     def test_complex_quarter_turns_against_explicit_tap_sums(self):
         rng = np.random.default_rng(30012)
         w = np.arange(-8, 9)*np.pi/2
