@@ -58,6 +58,9 @@ def _export_record(record):
 
 
 def _validate_record(record, records, checkpoint=None):
+    if 'channel_view' in record:
+        from .channels import validate_view
+        validate_view(record['channel_view'],record['kind'])
     fields = _record_without_samples(record)
     if record['kind']=='calculation' and stft_storage.is_stft(record['data']):
         from .jobs import checkpoint as check_job
@@ -270,6 +273,43 @@ class Project:
         with self._records_lock:
             return sum(not record.get('organization', {}).get('archived')
                        for record in self._records.values())
+
+    def set_channel_views(self, updates):
+        """Commit presentation-only changes together, keeping immutable samples and proofs."""
+        from .channels import validate_view
+        with self._records_lock:
+            prepared={}
+            for key,fields in updates.items():
+                record=self._records[key]
+                view={**record.get('channel_view',{}),**fields}
+                validate_view(view,record['kind'])
+                if view!=record.get('channel_view',{}):
+                    prepared[key]={**record,'channel_view':view}
+            if prepared:
+                self._records.update(prepared)
+                self._mark_changed()
+
+    def channel_headers(self):
+        """Lightweight channel descriptors, without decoding or copying sample arrays."""
+        rows=[]
+        for record in self._stable_records():
+            if record['kind']!='signal' or record.get('organization',{}).get('archived'):
+                continue
+            data=record['data']
+            meta=data.get('metadata',{})
+            from .signal_semantics import signal_kind
+            kind=signal_kind(data['domain'],data['units'],meta)
+            if kind!='temporal' and meta.get('operation')!='DFT':
+                continue
+            rows.append(dict(id=record['id'],title=record['title'],operation=record['operation'],
+                             count=len(data['values']),domain=data['domain'],origin=data['origin'],
+                             step=data['step'],units=data['units'],kind=kind,
+                             view=dict(record.get('channel_view',{})),
+                             metadata={k:deepcopy(meta[k]) for k in (
+                                 'channel_group','channel_id','channel_index','sample_rate_hz',
+                                 'time_start_s','amplitude_units','source_file','source_variable',
+                                 'column','row','source_interval','operation') if k in meta}))
+        return rows
 
     def organize(self,key,*,title=None,group=None,description=None,tags=None,archived=None):
         """Edit catalog metadata without changing scientific values or provenance."""

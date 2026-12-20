@@ -240,8 +240,19 @@ class WorkbenchWindow(ToolboxWindow):
 
     def build_workspace(self):
         self.workspace_dock=QDockWidget('Espacio de trabajo · resultados calculados',self);self.workspace_dock.setObjectName('workspaceDock')
-        self.workspace_tree=QTreeWidget();self.workspace_tree.setHeaderLabels(['Nombre','Tipo','Operación']);self.workspace_tree.setRootIsDecorated(False);self.workspace_tree.setAlternatingRowColors(True);self.workspace_tree.itemDoubleClicked.connect(self.open_workspace_record);self.workspace_dock.setWidget(self.workspace_tree);self.addDockWidget(Qt.DockWidgetArea.BottomDockWidgetArea,self.workspace_dock);self.workspace_dock.hide()
+        self.workspace_tree=QTreeWidget();self.workspace_tree.setHeaderLabels(['Nombre','Tipo','Operación']);self.workspace_tree.setRootIsDecorated(False);self.workspace_tree.setAlternatingRowColors(True);self.workspace_tree.itemDoubleClicked.connect(self.open_workspace_record)
         self.workspace_dock.visibilityChanged.connect(self._refresh_workspace_tree)
+        self.channel_button=QPushButton('Canales…')
+        self.channel_button.clicked.connect(self.open_channels)
+        self.channel_button.hide()
+        workspace=QWidget()
+        box=QVBoxLayout(workspace)
+        box.setContentsMargins(2,2,2,2)
+        box.addWidget(self.channel_button,0,Qt.AlignmentFlag.AlignLeft)
+        box.addWidget(self.workspace_tree)
+        self.workspace_dock.setWidget(workspace)
+        self.addDockWidget(Qt.DockWidgetArea.BottomDockWidgetArea,self.workspace_dock)
+        self.workspace_dock.hide()
     def build_menus(self):
         from .tool_catalog import AREAS,ENTRIES
         file = self.menuBar().addMenu('Archivo')
@@ -249,6 +260,7 @@ class WorkbenchWindow(ToolboxWindow):
         self.populate_session_menu(file.addMenu('Sesiones'))
         from .result_comparison import open_comparison
         results=self.menuBar().addMenu('Resultados');results.addAction('Comparar resultados…',lambda:open_comparison(self))
+        results.addAction('Administrador de canales…',self.open_channels)
         from .workflow_desktop import open_workflow
         results.addAction('Constructor de flujos…',self.open_flow_builder)
         results.addAction('Ejecutar flujo…',lambda:open_workflow(self))
@@ -748,6 +760,12 @@ class WorkbenchWindow(ToolboxWindow):
         return (field for field in page.findChildren(LocalInput) if field.entry_modes.view == 3)
 
     def refresh_project(self, *, changed_record=None):
+        manager=getattr(self,'channels_dialog',None)
+        if manager is not None:
+            if manager.project is not self.project:
+                manager.close()
+            elif manager.isVisible():
+                manager.refresh()
         catalog = self.views.get(('menu', 'Proyecto'))
         visible = catalog is not None and self.stack.currentWidget() is catalog
         inputs = dict.fromkeys(self._active_project_inputs())
@@ -772,7 +790,21 @@ class WorkbenchWindow(ToolboxWindow):
         for record in reversed(self.project.headers(include_archived=False)):
             node=QTreeWidgetItem([record['title'],{'signal':'Señal','system':'Sistema','state_space':'Estados','calculation':'Cálculo'}.get(record['kind'],record['kind']),operation_label(record['operation'])]);node.setData(0,Qt.ItemDataRole.UserRole,record['id']);self.workspace_tree.addTopLevelItem(node)
         self.workspace_tree.resizeColumnToContents(0)
+        self.channel_button.setVisible(len(self.project.channel_headers())>1)
         self._workspace_tree_dirty = False
+
+    def open_channels(self):
+        from .channel_manager import ChannelManager
+        manager=getattr(self,'channels_dialog',None)
+        if manager is None or manager.project is not self.project:
+            if manager is not None:
+                manager.close()
+            self.channels_dialog=manager=ChannelManager(self)
+        manager.refresh()
+        manager.show()
+        manager.raise_()
+        manager.activateWindow()
+        return manager
     def refresh_calculation_status(self):
         if not hasattr(self, 'calculation_status'):
             return

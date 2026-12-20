@@ -1,0 +1,216 @@
+"""Channel operations over immutable project records, independent of Qt."""
+from dataclasses import dataclass
+import re
+from uuid import uuid4
+
+from .jobs import checkpoint
+from .resources import ensure_working_set
+from .signal_semantics import require_temporal
+from .system_clock import validate_discrete_clocks
+
+
+OPERATIONS={
+    'dft':'DFT centrada', 'idft':'DFT inversa', 'stft':'STFT y espectrogramas',
+    'crop':'Extraer intervalo común', 'filter':'Filtrar por bloques', 'resample':'Remuestrear L/M',
+    'normalize':'Normalizar el pico a 1', 'wavelet':'Reducir ruido con wavelets',
+    'duplicate':'Duplicar', 'extract':'Extraer como señal independiente',
+}
+
+
+def validate_view(view,kind):
+    if kind!='signal' or not isinstance(view,dict) or view.keys()-{'visible','selected','color'}:
+        raise ValueError('Configuración de canal incompatible.')
+    if any(type(view[k]) is not bool for k in ('visible','selected') if k in view):
+        raise ValueError('La visibilidad y la selección requieren valores booleanos.')
+    if 'color' in view and (not isinstance(view['color'],str) or not re.fullmatch('#[0-9a-fA-F]{6}',view['color'])):
+        raise ValueError('Indicá un color RGB de seis dígitos hexadecimales.')
+
+
+def aligned(first,other,*,same_units=False):
+    """Require identical sample positions. Never interpolate or truncate implicitly."""
+    for sample in (first,other):
+        require_temporal(sample)
+    if (first.domain,first.units,first.origin,first.step,len(first.values))!=(
+            other.domain,other.units,other.origin,other.step,len(other.values)):
+        raise ValueError('Los ejes o las duraciones difieren. Alineá los canales antes de compararlos.')
+    if first.domain=='discrete':
+        for field in ('sample_rate_hz','time_start_s'):
+            if (first.metadata.get(field) is None)!=(other.metadata.get(field) is None):
+                raise ValueError('Falta el reloj o el inicio físico de un canal. Revisá la alineación.')
+        validate_discrete_clocks(first,other)
+    if same_units and first.metadata.get('amplitude_units')!=other.metadata.get('amplitude_units'):
+        raise ValueError('Las unidades de amplitud difieren. Usá escalas separadas.')
+
+
+def statistics(source):
+    require_temporal(source)
+    if source.domain=='discrete':
+        from .experimental_measurements import measure_record
+        result=measure_record(source,maximum_peaks=0)
+        return dict(mean=result['mean'],rms=result['rms'],power=result['average_power'],
+                    energy=result['record_energy'],scope='Suma sobre muestras')
+    from .record_measurements import analyze
+    result=analyze(source)
+    return dict(mean=result['mean'],scope=result['scope'],**result['measures'])
+
+
+def _selection(project,keys):
+    keys=tuple(keys)
+    if not keys or len(keys)!=len(set(keys)):
+        raise ValueError('Seleccioná al menos un canal y evitá repetirlo.')
+    catalog={row['id']:row for row in project.channel_headers()}
+    if any(k not in catalog for k in keys):
+        raise ValueError('La selección incluye un registro ausente o archivado.')
+    rows=[catalog[k] for k in keys]
+    ensure_working_set(sum(row['count'] for row in rows),live_arrays=5)
+    return rows
+
+
+@dataclass
+class ChannelBatch:
+    base: object
+    prepared: object
+    keys: tuple
+
+    def commit(self,project):
+        project.publish_prepared(self.prepared,based_on=self.base,before_commit=checkpoint)
+        return self.keys
+
+
+def prepare_batch(project,keys,operation,*,interval=None,system=None,profile='auto',block_size=8192,ratio=(1,1)):
+    """Prepare a complete set of outputs. The owner explicitly commits it once."""
+    from . import operations
+    base=project.snapshot()
+    rows=_selection(base,keys)
+    if operation not in OPERATIONS:
+        raise ValueError('Operación de canales desconocida.')
+    prepared=base.snapshot()
+    outputs=[]
+    group=uuid4().hex
+    reference=None
+    transfer=base.get(system) if operation=='filter' and system else None
+    if operation=='filter' and (transfer is None or base.describe(system)['kind']!='system'):
+        raise ValueError('Elegí un filtro digital del proyecto.')
+    if operation=='resample':
+        if len(ratio)!=2 or any(type(v) is not int or v<1 for v in ratio):
+            raise ValueError('Los factores L y M deben ser enteros positivos.')
+        ensure_working_set(sum((row['count']*ratio[0]+ratio[1]-1)//ratio[1] for row in rows),live_arrays=5)
+    if operation=='stft':
+        from .stft_profiles import plan_stft
+        from .stft_storage import pack,attach
+        from .experimental_time_frequency import analyze_stft
+        plans=[]
+        for row in rows:
+            rate=1/row['step'] if row['domain']=='continuous' else row['metadata'].get('sample_rate_hz')
+            plans.append(plan_stft(row['count'],rate=rate,profile=profile,channels=len(rows)))
+    for index,row in enumerate(rows):
+        checkpoint(index/len(rows))
+        key=row['id']
+        value=base.get(key)
+        parents=[key]
+        name=row['title']
+        title=f'{OPERATIONS[operation]} · {name}'
+        try:
+            if operation=='idft':
+                if value.metadata.get('operation')!='DFT':
+                    raise ValueError('Seleccioná exclusivamente espectros DFT completos.')
+                out=operations.idft(value,restore_origin=True)
+            elif operation in ('extract','duplicate'):
+                out=value
+            else:
+                require_temporal(value)
+                if operation=='dft':
+                    out=operations.dft(value,centered=True,phase_reference='sample_indices')
+                elif operation in ('crop','resample'):
+                    if reference is None:
+                        reference=value
+                    else:
+                        aligned(reference,value)
+                    if operation=='crop':
+                        from .signal_segment import extract
+                        if not interval:
+                            raise ValueError('Indicá el inicio y el final del intervalo.')
+                        out=extract(value,*interval)
+                    else:
+                        from .sampling import resample_rational
+                        out=resample_rational(value,*ratio)
+                        for field in ('amplitude_units','center_frequency_hz'):
+                            if field in value.metadata:
+                                out.metadata[field]=value.metadata[field]
+                elif operation=='normalize':
+                    from .experimental_measurements import normalize_record
+                    out=normalize_record(value)
+                elif operation=='filter':
+                    from .experimental_dsp import filter_record
+                    parents.append(system)
+                    out=filter_record(value,transfer,block_size=block_size)
+                elif operation=='wavelet':
+                    from .wavelet_study import study_wavelet,WaveletRequest
+                    out=study_wavelet(value,WaveletRequest(mode='denoise')).signal
+                elif operation=='stft':
+                    if reference is None:
+                        reference=value
+                    else:
+                        aligned(reference,value,same_units=True)
+                    plan=plans[index]
+                    transform=analyze_stft(value,plan.length,plan.overlap,plan.nfft,'hann')
+                    out=attach(pack(transform),key,title+'\n'+plan.describe())
+                    del transform
+            if operation!='stft':
+                meta=out.metadata
+                for field in ('channel_group','channel_id','channel_index','channel_count','channel_orientation'):
+                    meta.pop(field,None)
+                if operation!='extract':
+                    meta.update(channel_group=group,channel_id=uuid4().hex,channel_index=index+1,
+                                channel_count=len(rows))
+                out.name=title
+            outputs.append(prepared.add(out,title=title,operation=OPERATIONS[operation],parents=parents))
+        except ValueError as exc:
+            raise ValueError(f'{name} · {exc}') from exc
+    if operation!='stft':
+        prepared.set_channel_views({key:{'visible':False} for key in outputs})
+    checkpoint(1.)
+    return ChannelBatch(base,prepared,tuple(outputs))
+
+
+def plot_inputs(project,keys,*,linked=True,shared_units=False):
+    rows=_selection(project,keys)
+    signals=[]
+    for index,row in enumerate(rows):
+        checkpoint(index/len(rows))
+        value=project.get(row['id'])
+        if linked and signals:
+            reference=signals[0]
+            if reference.domain=='frequency' and value.domain=='frequency':
+                if (reference.units,reference.origin,reference.step,len(reference.values))!=(
+                        value.units,value.origin,value.step,len(value.values)):
+                    raise ValueError('Las grillas de frecuencia difieren. Elegí ejes independientes.')
+                if shared_units and reference.metadata.get('amplitude_units')!=value.metadata.get('amplitude_units'):
+                    raise ValueError('Las unidades de amplitud difieren.')
+            else:
+                aligned(reference,value,same_units=shared_units)
+        signals.append(value)
+    return tuple(zip(rows,signals,strict=True))
+
+
+def load_maps(project,keys):
+    """Prepare calibrated maps from committed coefficients, without another FFT."""
+    from .experimental_time_frequency import stft_view_data
+    from .stft_storage import restore
+    from .stft_profiles import sample_rate
+    views=[]
+    reference=None
+    for index,key in enumerate(keys):
+        checkpoint(index/len(keys))
+        transform=restore(project,key)
+        source=transform['source']
+        if reference is None:
+            reference=source
+        else:
+            aligned(reference,source,same_units=True)
+        hz=sample_rate(source) is not None
+        view=stft_view_data(transform,scale='power_db',frequency_unit='hz' if hz else 'rad',physical=hz)
+        views.append((source.name,view.coordinates,view.frequencies,view.magnitude,
+                      view.metadata['time_units'],view.metadata['frequency_units'],
+                      view.metadata['hop']/(sample_rate(source) if hz else 1)))
+    return views

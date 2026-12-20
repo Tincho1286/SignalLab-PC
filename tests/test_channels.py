@@ -1,0 +1,174 @@
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest import TestCase
+from unittest.mock import patch
+
+import numpy as np
+from numpy.testing import assert_allclose
+
+from signallab_pc.channels import aligned,prepare_batch,plot_inputs,load_maps,statistics
+from signallab_pc.filters import Transfer
+from signallab_pc.jobs import OperationCancelled
+from signallab_pc.model import Signal
+from signallab_pc.project import Project
+from signallab_pc.project_archive import load
+from test_desktop_session import DesktopSessionFixture
+
+
+def populate(project):
+    t=np.arange(129)/128
+    values=np.cos(2*np.pi*8*t)+.2*np.sin(2*np.pi*19*t)
+    return [project.add(Signal(gain*values,-7,name=title,metadata={
+        'sample_rate_hz':128.,'time_start_s':.75,'amplitude_units':'V',
+        'channel_group':'group','channel_id':title,'channel_index':i}))
+        for i,(title,gain) in enumerate([('Entrada',1),('Salida',.5)],1)]
+
+
+class ScientificChannels(TestCase):
+    def setUp(self):
+        self.project=Project()
+        self.keys=populate(self.project)
+
+    def test_presentation_roundtrip_without_changing_samples_or_provenance(self):
+        project=self.project
+        a,b=self.keys
+        digest=project.record_digest(a,lambda:None)
+        with self.assertRaises(ValueError):
+            project.set_channel_views({a:{'selected':True},b:{'color':'#xyz'}})
+        self.assertFalse(project.channel_headers()[0]['view'])
+        project.set_channel_views({a:{'selected':True,'visible':False},b:{'color':'#cc5522'}})
+        project.organize(a,title='Entrada calibrada')
+        self.assertEqual(project.record_digest(a,lambda:None),digest)
+        with TemporaryDirectory() as folder:
+            path=Path(folder)/'test.slproj'
+            project.save(path)
+            for reopened in [load(path)[0],Project.from_document(project.document())]:
+                self.assertEqual(reopened.channel_headers(),project.channel_headers())
+                self.assertEqual(reopened.record_digest(a,lambda:None),digest)
+        bad=project.document()
+        bad['records'][0]['channel_view']={'visible':1}
+        with self.assertRaises(ValueError):Project.from_document(bad)
+
+    def test_dft_phase_matches_index_sum_and_restores_clock(self):
+        batch=prepare_batch(self.project,self.keys,'dft')
+        self.assertEqual(self.project.active_count(),2)
+        spectra=batch.commit(self.project)
+        back=prepare_batch(self.project,spectra,'idft').commit(self.project)
+        for original,freq,restored in zip(self.keys,spectra,back):
+            source=self.project.get(original)
+            transform=self.project.get(freq)
+            signal=self.project.get(restored)
+            expected=np.exp(-1j*transform.axis[:,None]*source.axis)@source.values
+            assert_allclose(transform.values,expected,atol=2e-12)
+            assert_allclose(signal.values,source.values,atol=2e-14)
+            aligned(source,signal,same_units=True)
+            self.assertEqual(self.project.dependencies()[restored],(freq,))
+
+    def test_failed_channel_or_cancel_does_not_publish(self):
+        with patch('signallab_pc.channels.checkpoint',side_effect=[None,OperationCancelled()]):
+            with self.assertRaises(OperationCancelled):
+                prepare_batch(self.project,self.keys,'normalize')
+        self.assertEqual(self.project.active_count(),2)
+        batch=prepare_batch(self.project,self.keys,'duplicate')
+        with patch('signallab_pc.channels.checkpoint',side_effect=OperationCancelled):
+            with self.assertRaises(OperationCancelled):batch.commit(self.project)
+        self.assertEqual(self.project.active_count(),2)
+        later=self.project.add(Signal([1,2],metadata={'sample_rate_hz':127.}))
+        with self.assertRaises(ValueError):
+            prepare_batch(self.project,[self.keys[0],later],'crop',interval=(-6,1))
+        self.assertEqual(self.project.active_count(),3)
+
+    def test_independent_clocks_and_amplitude_units(self):
+        first=self.project.get(self.keys[0])
+        for changes in ({'sample_rate_hz':127.},{'time_start_s':0.},{'time_start_s':None}):
+            other=first.copy_with(metadata={**first.metadata,**changes})
+            key=self.project.add(other)
+            with self.assertRaises(ValueError):plot_inputs(self.project,[self.keys[0],key])
+            self.assertEqual(len(plot_inputs(self.project,[self.keys[0],key],linked=False)),2)
+        current=first.copy_with(metadata={**first.metadata,'amplitude_units':'A'})
+        aligned(first,current)
+        with self.assertRaises(ValueError):aligned(first,current,same_units=True)
+
+    def test_maps_reuse_coefficients_and_match_expected_power_ratio(self):
+        keys=prepare_batch(self.project,self.keys,'stft').commit(self.project)
+        with patch('signallab_pc.stft_tools.fft',side_effect=AssertionError('repeated FFT')):
+            left,right=load_maps(self.project,keys)
+        i=np.unravel_index(left[3].argmax(),left[3].shape)
+        self.assertAlmostEqual(left[3][i]-right[3][i],20*np.log10(2))
+        self.assertEqual(left[4:6],('s','Hz'))
+        self.assertAlmostEqual(left[1][1]-left[1][0],left[-1])
+
+    def test_synchronized_rate_and_independent_denoising(self):
+        keys=prepare_batch(self.project,self.keys,'resample',ratio=(3,2)).commit(self.project)
+        a,b=map(self.project.get,keys)
+        aligned(a,b,same_units=True)
+        self.assertEqual(len(a.values),194)
+        self.assertEqual(a.metadata['sample_rate_hz'],192)
+        self.assertEqual(a.metadata['time_start_s'],.75)
+        self.assertEqual(a.metadata['amplitude_units'],'V')
+        assert_allclose(a.values,2*b.values)
+        denoised=prepare_batch(self.project,self.keys,'wavelet').commit(self.project)
+        for output in denoised:
+            self.assertEqual(len(self.project.get(output).values),129)
+        normalized=prepare_batch(self.project,self.keys,'normalize').commit(self.project)
+        for output in normalized:
+            self.assertAlmostEqual(max(abs(self.project.get(output).values)),1.)
+
+    def test_filter_boundary_extract_and_statistics(self):
+        key=self.project.add(Transfer([.5,.5],[1],'digital',sample_period_s=1/128))
+        filtered=prepare_batch(self.project,self.keys,'filter',system=key,block_size=7).commit(self.project)
+        for parent,out in zip(self.keys,filtered):
+            expected=np.convolve(self.project.get(parent).values,[.5,.5])[:-1]
+            assert_allclose(self.project.get(out).values,expected,atol=1e-15)
+            self.assertEqual(self.project.dependencies()[out],(parent,key))
+        extracted=prepare_batch(self.project,self.keys,'extract').commit(self.project)
+        self.assertNotIn('channel_group',self.project.get(extracted[0]).metadata)
+        crop=prepare_batch(self.project,self.keys,'crop',interval=(-5,5)).commit(self.project)
+        self.assertEqual(self.project.get(crop[0]).metadata['time_start_s'],.75+2/128)
+        self.assertEqual(statistics(Signal([3,4]))['energy']['value'],25)
+        self.assertAlmostEqual(statistics(Signal([0,1],0,1,'s',domain='continuous'))['energy']['value'],1/3)
+
+
+class DesktopChannels(DesktopSessionFixture):
+    def test_workspace_batch_view_and_history(self):
+        window=self.window()
+        window.show()
+        keys=populate(window.project)
+        window.refresh_project()
+        window.workspace_dock.show()
+        self.app.processEvents()
+        self.assertTrue(window.channel_button.isVisible())
+        manager=window.open_channels()
+        manager.select('all')
+        self.assertEqual(manager.keys(0),keys)
+        manager.select('invert')
+        self.assertEqual(manager.keys(0),[])
+        manager.select('all')
+        manager.measure()
+        self.assertIn('RMS',manager.info.toPlainText())
+        manager.destinations()
+        self.assertTrue(manager.menu.actions())
+        manager.plot()
+        figure=manager.plots[False].figure
+        self.assertEqual(len(figure.axes),2)
+        figure.axes[0].set_xlim(10,20)
+        self.assertEqual(figure.axes[1].get_xlim(),(10,20))
+        manager.mode.setCurrentIndex(manager.mode.findData('xy'))
+        manager.plot()
+        self.assertEqual(len(figure.axes),1)
+        self.assertEqual(figure.axes[0].get_xlabel(),'Entrada')
+        manager.operation.setCurrentIndex(manager.operation.findData('stft'))
+        manager.run()
+        self.assertEqual(len(manager.plots[True].figure.axes),4)
+        manager.operation.setCurrentIndex(manager.operation.findData('dft'))
+        manager.run()
+        manager.table.setCurrentItem(manager.table.topLevelItem(2))
+        manager.history()
+        self.assertIn('Entrada',manager.info.toPlainText())
+        self.assertEqual(window.project.active_count(),6)
+        manager.close()
+        self.assertIsNone(window.channels_dialog)
+        reopened=window.open_channels()
+        self.assertEqual(reopened.keys(0),keys)
+        self.assertEqual(reopened.keys(1),keys)
+        self.warning.assert_not_called()
