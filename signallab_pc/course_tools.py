@@ -213,10 +213,8 @@ def convert_system(system,period,method):
             b = b if b.size else np.array([0j])
             if np.any(b) and len(b)>=len(system.a):raise ValueError('Invarianza al impulso requiere H(s) estrictamente propia, sin término de Dirac directo.')
             roc = impulse_roc(system, period)
-            if np.any(b):
-                num,den,_=sp.cont2discrete((b.real,system.a.real),period,method='impulse');num=num.reshape(-1)
-            else:
-                num, den = [0], [1]
+            from .impulse_mapping import convert
+            result=convert(system,b,period,roc)
             note='h[n] = T · hc(nT), con el límite derecho en n=0. Los polos y la ROC se mapean mediante z=exp(sT). La respuesta puede sufrir aliasing y la transformación inversa no es única.'
             if system.roc is None:
                 note += ' Como la entrada no especifica una ROC, se adopta la interpretación causal.'
@@ -224,7 +222,6 @@ def convert_system(system,period,method):
             from .bilinear_mapping import convert
             result,procedure,exact_transfer=convert(system,period)
             note='s = (2/T) · (z−1)/(z+1). Ω = (2/T)tan(ω/2). No hay aliasing por el mapeo, pero sí deformación de frecuencia.'
-        if method=='impulse':result=Transfer(num,den,'digital','Conversión '+method,sample_period_s=period,roc=roc)
         if method == 'impulse':
             from .transfer_plane import convergence
             note += '\nROC discreta: ' + convergence(result)['text']
@@ -284,6 +281,8 @@ def convert_system(system,period,method):
         result,procedure,exact_transfer=convert(system,period,inverse=True)
         note='z = (1+sT/2)/(1−sT/2). Para un T fijado la sustitución racional es única. El resultado puede ser impropio y no tener una respuesta temporal ordinaria.'
     output=bundle('Conversión de sistemas\n\n'+note+'\nT: '+str(period)+' s',systems=[result])
+    if result.sos is not None:
+        output['report']+='\nSe conservan los polos en secciones para evitar que el redondeo del denominador expandido altere la estabilidad. Usá las secciones para reproducir la respuesta.'
     if method!='impulse':
         output.update(procedure=procedure,exact_transfer=exact_transfer)
         output['report']+='\n\nTransferencia obtenida por sustitución exacta del modelo almacenado: H = '+exact_transfer

@@ -166,3 +166,25 @@ La normalización de H(s) y H(z) admite factores comunes subnormales y complejos
 En Windows pasaron 210 pruebas del lote indicado. Luego se añadieron dos pruebas de cancelación numérica y escalas incompatibles y pasaron las siete pruebas de test_analog_scaling. Para reproducir el lote actualizado, agregar tests a PYTHONPATH y usar QT_QPA_PLATFORM=offscreen.
 
 `python -m unittest test_analog_scaling test_transfer_contracts test_math_lti_workflows test_temporal_tools test_repeated_filter test_transfer_multiplicity test_math_contracts test_math_study_workflows test_filters test_filter_profiles test_fixed_filter test_phase_compensation test_noncausal_design test_transform_numeric test_loop_studies test_precision test_math_preventive`
+
+## Conversión de filtros continuos a discretos
+
+### Invarianza al impulso
+
+Con H(s) = 10⁻²⁵/(s+1)² y T = 0,2 s, la conversión anterior entregaba un numerador nulo. La primera muestra debe ser cero y la segunda debe valer 0,04 exp(−0,2) × 10⁻²⁵ ≈ 3,274923 × 10⁻²⁷. Esa distinción importa al normalizar la ganancia o comparar filtros de distinta escala.
+
+La implementación obtiene los coeficientes de H(z) a partir de la respuesta autónoma muestreada. Para un modelo de orden m con variable escalada x = s/R, elige R como potencia de dos y representa la exponencial de xRT mediante el resto de su serie módulo el denominador mónico. Evalúa la serie con un argumento reducido y recupera el paso completo por cuadrados sucesivos. Las identidades de Newton permiten construir el denominador digital a partir de las sumas de potencias de los polos. Al convolucionarlo con las primeras m muestras se obtiene el numerador en potencias de z⁻¹. El grado del numerador es a lo sumo m−1. Esta vía conserva el primer cero de una respuesta retardada y evita restar dos polinomios característicos de amplitud casi idéntica.
+
+Los cálculos intermedios usan un contexto local de precisión ampliada. El resultado se guarda en doble precisión. Si un coeficiente no nulo quedaría en cero por falta de rango, la aplicación lo informa. La entrada debe ser real y estrictamente propia. Se conserva la convención h[n] = T h_c(nT) con límite por la derecha en el origen, incluida la selección de soporte mediante la ROC. La posibilidad de aliasing sigue vigente.
+
+### Realización en secciones
+
+Para H(s) = 1/(s+1)⁸ y T = 0,01 s, redondear el denominador digital expandido colocaba polos numéricos fuera del círculo. La última muestra de un escalón de 3000 puntos superaba 88000 en la conversión bilineal y 3100 en la conversión por impulso. Tras conservar los polos en secciones, ambas respuestas terminan cerca de 0,999999475. En la bilineal cada polo se sitúa en 1,99/2,01 y en la invarianza en exp(−0,01).
+
+Para polos repetidos o denominadores con cancelación numérica fuerte en continua o Nyquist, el conversor intenta conservar las raíces mapeadas en secciones reales. Verifica el producto de coeficientes antes de entregar el filtro. Esta comprobación detecta discrepancias globales y no certifica cada frecuencia. Las secciones son la realización de referencia después de reabrir el documento. Volver a introducir sólo los polinomios expandidos puede perder la estabilidad numérica. El diagrama calcula la diferencia de grados de toda la cascada una sola vez para evitar pares artificiales de polo y cero en el origen.
+
+El ensayo test_impulse_mapping usa sumas de exponenciales por fracciones simples, oscilaciones amortiguadas, un integrador doble, cascadas de hasta 33 polos iguales, ganancias entre 10⁻¹⁸⁰ y 10¹⁸⁰ y la sustitución bilineal en el eje imaginario. Comprueba también la restauración del filtro, el rechazo de escalas no representables y la recuperación después de cancelar.
+
+En Windows con Qt fuera de pantalla pasaron las 205 pruebas del lote en 54,113 s. Para reproducirlo con tests en PYTHONPATH y QT_QPA_PLATFORM=offscreen se ejecutó el siguiente comando.
+
+`python -m unittest test_impulse_mapping test_transfer_contracts test_transfer_multiplicity test_band_extrema_report test_math_study_workflows test_math_preventive test_math_reliability test_analog_scaling test_filters test_math_lti_workflows test_noncausal_design test_filter_profiles test_desktop_session.DesktopSessionTests.test_analog_bilinear_conversion_preserves_clock_and_dc_gain_in_results`

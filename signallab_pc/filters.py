@@ -228,9 +228,16 @@ class Transfer:
             zeros=[];poles=[]
             for row in self.sos:
                 b=np.trim_zeros(row[:3],'b');a=np.trim_zeros(row[3:],'b')
-                degree=max(len(b),len(a))
-                zeros.extend(polynomial_roots(np.pad(b,(0,degree-len(b)))))
-                poles.extend(polynomial_roots(np.pad(a,(0,degree-len(a)))))
+                zeros.extend(polynomial_roots(b))
+                poles.extend(polynomial_roots(a))
+            # Clear powers of z^-1 once for the entire transfer. Padding
+            # individual rows invents cancelling pairs at z=0 when their
+            # numerator and denominator degrees differ in opposite directions.
+            if np.any(self.b):
+                zeros.extend([0j]*max(0,len(self.a)-len(self.b)))
+            else:
+                zeros.clear()
+            poles.extend([0j]*max(0,len(self.b)-len(self.a)))
             return shifted_roots(np.asarray(zeros,dtype=complex),np.asarray(poles,dtype=complex),self.advance)
         b, a = self.b, self.a
         # El cálculo de raíces usa una matriz compañera: el costo de memoria es cuadrático.

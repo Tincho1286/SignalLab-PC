@@ -46,6 +46,9 @@ def convert(system,period,*,inverse=False):
     values_a=[numerical_value(sp.cancel(v/scale)) for v in out_a]
     result=Transfer(values_b,values_a,'analog' if inverse else 'digital','Bilineal inversa' if inverse else 'Bilineal de '+system.name,
                     advance=advance,sample_period_s=None if inverse else period)
+    if not inverse:
+        from .mapped_sections import preserve_poles
+        result=preserve_poles(system,result,period,'bilinear')
     s,z=sp.Symbol('s'),sp.Symbol('z')
     original_q=1/z if inverse else s
     original=(sum(v*original_q**(len(b)-1-i) for i,v in enumerate(b))/sum(v*original_q**(len(a)-1-i) for i,v in enumerate(a)))*(z**system.advance if inverse else 1)
