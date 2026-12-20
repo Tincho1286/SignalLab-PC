@@ -94,6 +94,7 @@ def breakpoints(expression, variable, start, stop):
 
 def integration_spans(expression, variable, lower, upper):
     """Integrate recognized branches without rounding their Boolean guards."""
+    lower, upper = sp.sympify(lower, strict=True), sp.sympify(upper, strict=True)
     intervals = None
     if lower.is_finite is True and upper.is_finite is True and expression.has(sp.Piecewise,sp.Heaviside):
         from .fourier_bands import _band_intervals

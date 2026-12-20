@@ -187,6 +187,7 @@ class FourierVariantContracts(DesktopSessionFixture):
                 method.activate_choice(method.findText('Numérico'))
                 window.calculate_active()
                 self.wait_for_calculation(window)
+                self.warning.assert_not_called()
                 self.assertEqual(panel.tabs.currentIndex(),0)
                 self.assertIn('Registro numérico',panel.report.toPlainText())
                 self.assertEqual(panel.output.views.currentIndex(),panel.output.table_index)
@@ -295,6 +296,17 @@ class FourierVariantContracts(DesktopSessionFixture):
         self.assertIn('inicio del registro',page.dft_study.spacing.text())
         page.dft_observed.setText('3')
         self.assertIn('N debe ser mayor o igual',page.dft_study.spacing.text())
+
+    def test_dft_preview_validates_clock_for_automatic_length(self):
+        window = self.window()
+        route = ROUTES['basic', 'dft']
+        window.open_tool(route)
+        page = window.pages[route]
+        for rate, expected in [('12', '4 Hz'), (-1, 'Fs registrada')]:
+            source = Signal([1, 2, 3], metadata={'sample_rate_hz': rate})
+            page.first.set_source(source, window.publish(source, operation='Registro'))
+            page.dft_study.refresh()
+            self.assertIn(expected, page.dft_study.spacing.text())
 
     def test_direct_dft_adjusts_window_and_resolution_in_the_same_workspace(self):
         from scipy.signal.windows import hann

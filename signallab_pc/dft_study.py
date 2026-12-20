@@ -64,8 +64,10 @@ def observation_dimensions(samples, observed=None, length=None):
 
 
 def analyze(source, observed, length, window, beta, phase, points=None):
+    from .system_clock import spectrum_clock
     execution = ExecutionContext()
     count,size = observation_dimensions(source.values.size,observed,length)
+    spectrum_clock(source)
     prepare = observed is not None or window != 'boxcar' or points is not None
     if prepare:
         ensure_working_set(count + size + (points or 0), live_arrays=14)

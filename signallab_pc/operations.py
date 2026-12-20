@@ -336,18 +336,8 @@ def idft(X: Signal, *, restore_origin=False) -> Signal:
             if restore_origin:origin=initial
         clock=source_meta.get('input_clock',{})
         if not isinstance(clock,dict):raise ValueError('El reloj de origen de la DFT no es válido.')
-        from .sampling import positive_finite
-        if 'sample_rate_hz' in clock:
-            metadata['sample_rate_hz']=positive_finite(clock['sample_rate_hz'],'Fs de origen')
-        if 'time_start_s' in clock:
-            t0=float(clock['time_start_s'])
-            if not np.isfinite(t0):raise ValueError('El tiempo de origen de la DFT debe ser finito.')
-            metadata['time_start_s']=t0
-            if 'sample_rate_hz' in metadata:
-                from .system_clock import validate_clock_resolution
-                validate_clock_resolution(t0,metadata['sample_rate_hz'],n)
-                metadata['time_mapping']='t = time_start_s + (n-origin)/sample_rate_hz'
-        from .system_clock import complex_baseband_clock
+        from .system_clock import complex_baseband_clock, reindex_clock
+        metadata.update(reindex_clock(clock, 0, n))
         metadata.update(complex_baseband_clock(clock,metadata.get('sample_rate_hz')))
         if context := restore_dft_context(X, origin, initial):
             metadata.update(context)

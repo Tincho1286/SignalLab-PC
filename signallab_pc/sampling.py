@@ -106,10 +106,9 @@ def resample(x, factor, method, phase=0):
     """
     _discrete(x)
     factor = positive_integer(factor, "Factor")
-    metadata = {key:x.metadata[key] for key in ('sample_rate_hz','time_start_s') if key in x.metadata}
-    metadata.update(operation="resample", method=method, factor=factor,
+    from .system_clock import reindex_clock
+    metadata = dict(operation="resample", method=method, factor=factor,
                     input_origin=int(x.origin), input_length=int(x.values.size))
-    rate = metadata.get("sample_rate_hz")
     if method == "decimate":
         if isinstance(phase, bool) or not isinstance(phase, (int, np.integer)) or not 0 <= phase < factor:
             raise ValueError("La fase debe ser un entero de 0 a M-1.")
@@ -121,18 +120,16 @@ def resample(x, factor, method, phase=0):
         origin = 0
         metadata.update(phase=int(phase), antialias_filter=False,
                         index_mapping="input n = input_origin + phase + factor * output n")
-        if rate is not None:
-            rate = positive_finite(rate, "Fs de entrada")
-            metadata["sample_rate_hz"] = positive_finite(rate / factor, "Fs de salida")
-            if 'time_start_s' in metadata:
-                metadata["time_start_s"] = float(metadata["time_start_s"]) + phase / rate
-        elif phase:
-            metadata.pop("time_start_s", None)
+        metadata.update(reindex_clock(x.metadata, int(phase), count, stride=factor))
     else:
         if method not in {"expand", "linear", "zoh", "sinc"}:
             raise ValueError("Método de remuestreo desconocido.")
         count = (x.values.size - 1) * factor + 1
         ensure_working_set(count, live_arrays={"sinc": 30, "linear": 14}.get(method, 8))
+        clock = reindex_clock(x.metadata, 0, x.values.size)
+        if 'sample_rate_hz' in clock:
+            clock['sample_rate_hz'] *= factor
+        metadata.update(reindex_clock(clock, 0, count))
         origin = int(x.origin) * factor
         limit = np.iinfo(np.int64)
         if origin < limit.min or origin + count - 1 > limit.max:
@@ -156,13 +153,7 @@ def resample(x, factor, method, phase=0):
         else:
             from .interpolation_kernels import linear_grid
             values = linear_grid(x.values, factor)
-        if rate is not None:
-            metadata["sample_rate_hz"] = positive_finite(float(rate)*factor, "Fs de salida")
         metadata["support"] = "Finite input, zero outside; output ends at last original sample"
-    if 'sample_rate_hz' in metadata and 'time_start_s' in metadata:
-        from .system_clock import CLOCK_MAPPING, validate_clock_resolution
-        validate_clock_resolution(metadata['time_start_s'],metadata['sample_rate_hz'],count)
-        metadata['time_mapping'] = CLOCK_MAPPING
     from .procedure import step,views
     formulas={'decimate':'y[m] = x[n0+phase+M*m]','expand':'y[L*k] = x[n0+k]; y[L*k+r] = 0, r != 0','linear':'y[L*k+r] = (1-r/L)*x[n0+k] + (r/L)*x[n0+k+1]',
               'zoh':'y[L*k+r] = x[n0+k]','sinc':'y[m] = Sum(x[n0+k]*sinc(m/L-k),(k,0,N-1))'}

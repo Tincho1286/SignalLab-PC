@@ -30,6 +30,9 @@ def analyze(source,length,overlap,nfft,window,beta=5,*,boundary='tail'):
     if source.domain not in ('continuous','discrete') or source.step<=0:raise ValueError('Se necesita una señal temporal con paso positivo.')
     length=integer(length,'La longitud de ventana',2);overlap=integer(overlap,'El solapamiento');nfft=integer(nfft,'Los puntos FFT',2)
     n=len(source.values)
+    from .system_clock import reindex_clock
+    clock = reindex_clock(source.metadata, 0, n)
+    clock.pop('time_mapping', None)
     if length>n:raise ValueError('La ventana no puede superar la longitud de la entrada.')
     if overlap>=length:raise ValueError('El solapamiento debe ser menor que la longitud de ventana.')
     if nfft<length:raise ValueError('Los puntos FFT deben ser al menos la longitud de ventana.')
@@ -60,7 +63,7 @@ def analyze(source,length,overlap,nfft,window,beta=5,*,boundary='tail'):
     metadata=dict(operation='stft',window=window,beta=float(beta) if window=='kaiser' else None,
         window_length=length,window_gain=gain,window_energy=energy,overlap=overlap,hop=hop,nfft=nfft,frames=frames,
         input_length=n,input_origin=source.origin,input_step=source.step,input_domain=source.domain,input_units=source.units,
-        input_name=source.name,input_clock={key:deepcopy(source.metadata[key]) for key in ('sample_rate_hz','time_start_s') if key in source.metadata},
+        input_name=source.name,input_clock=clock,
         boundary=boundary,left_padding=left,last_frame_zeros=max(0,(frames-1)*hop-left+length-n),
         normalization='FFT(x_segment * window) / sum(window)',phase_reference='local segment index starts at zero',
         frequency_units='rad/s' if source.domain=='continuous' else 'rad/muestra',time_units=source.units)

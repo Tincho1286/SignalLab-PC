@@ -19,17 +19,8 @@ def extract(source,low,high):
     metadata.update(operation='extract_edited_record',selected_offsets=[a,b],source_interval=[source.origin,int(source.origin)+len(source.values)-1 if source.domain=='discrete' else source.origin+(len(source.values)-1)*source.step])
     if source.expression:metadata['source_expression']=source.expression
     if source.domain=='discrete':
-        if 'experimental' in metadata:
-            from .experimental_signal import SampleBlock
-            first = SampleBlock.from_signal(source,start=a,stop=a+1)
-            first.context.clock.validate(origin,b-a+1)
-            clock = first.context.signal_metadata(origin,first.discontinuity,first.lost_before)
-        else:
-            from .system_clock import reindex_clock
-            clock = reindex_clock(source.metadata,a,b-a+1)
-        for key in ('sample_rate_hz','time_start_s','time_mapping'):
-            metadata.pop(key,None)
-        metadata.update(clock)
+        from .system_clock import update_segment_clock
+        update_segment_clock(metadata, source, a, b-a+1)
     elif source.domain=='continuous' and source.units=='s':
         rate=1/abs(source.step)
         if not math.isfinite(rate):raise ValueError('El reloj del tramo excede el rango numérico.')

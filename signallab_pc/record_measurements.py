@@ -37,14 +37,8 @@ def select(source, low=None, high=None):
     metadata=deepcopy(source.metadata);metadata.update(operation='selected_record',input_expression=source.expression,requested_interval=[a,b],measurement_scope='Muestras guardadas incluidas; extremos incluidos, sin extrapolación.')
     metadata.pop('core_provenance',None)
     if source.domain=='discrete':
-        if 'experimental' in metadata:
-            from .experimental_signal import SampleBlock
-            first = SampleBlock.from_signal(source,start=begin,stop=begin+1)
-            first.context.clock.validate(origin,end-begin)
-            metadata.update(first.context.signal_metadata(origin,first.discontinuity,first.lost_before))
-        elif metadata.get('sample_rate_hz') is not None:
-            from .system_clock import reindex_clock
-            metadata.update(reindex_clock(metadata,begin,end-begin))
+        from .system_clock import update_segment_clock
+        update_segment_clock(metadata, source, begin, end-begin)
     elif source.domain=='continuous':
         metadata['time_start_s']=origin
         if math.isfinite(1/step):metadata['sample_rate_hz']=1/step

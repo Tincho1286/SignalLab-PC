@@ -63,12 +63,13 @@ def _dtft_sum(values, omega, first, start, stop):
 
 def dtft(x, start=-math.pi, stop=math.pi, count=1025):
     _discrete(x)
+    from .system_clock import spectrum_clock
+    timing = spectrum_clock(x)
     omega = grid(start, stop, count)
     step = (float(stop)-float(start))/(count-1)
     values = _dtft_sum(x.values, omega, int(x.origin), float(start), float(stop))
-    from .system_clock import spectrum_clock
     result = Signal(values, float(start), step, 'rad/muestra', f'DTFT_{x.name}', 'frequency', '',
-        {"operation": "DTFT", **spectrum_clock(x), "input_length": int(x.values.size),
+        {"operation": "DTFT", **timing, "input_length": int(x.values.size),
          "frequency_bounds": [float(start), float(stop)],
          "convention": "sum x[n] exp(-j*w*n); finite record, zero outside"})
     from .quality_steps import numeric_fourier

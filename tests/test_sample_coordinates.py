@@ -13,6 +13,93 @@ from signallab_pc.signal_segment import extract
 
 
 class SampleCoordinateTests(unittest.TestCase):
+    def test_numeric_laplace_accepts_both_real_and_infinite_integration_limits(self):
+        from signallab_pc.transform_direct_numerical import calculate
+        for interpretation in ('unilateral', 'bilateral'):
+            result = calculate(dict(expression='exp(-t)*Step(t)', transform='laplace',
+                                    grid=['-1', '1', '3'], contour='0', interpretation=interpretation))
+            real, imag = np.array(result['samples']).T
+            np.testing.assert_allclose(real + 1j*imag, 1/(1 + 1j*np.arange(-1, 2)), atol=1e-9)
+
+    def test_resampling_and_frame_centers_use_the_same_physical_clock(self):
+        from signallab_pc import sampling, stft_tools
+        record = Signal(range(8), -2, metadata={'sample_rate_hz': '2', 'time_start_s': '12'})
+        changed = sampling.resample(record, 2, 'decimate', phase=1)
+        self.assertEqual(changed.metadata['time_start_s'], 12.5)
+        self.assertEqual(changed.metadata['sample_rate_hz'], 1.)
+        expanded = sampling.resample(record, 3, 'linear')
+        self.assertEqual(expanded.metadata['time_start_s'], 12.)
+        self.assertEqual(expanded.metadata['sample_rate_hz'], 6.)
+        data = stft_tools.analyze(record, 3, 1, 4, 'boxcar')
+        np.testing.assert_allclose(stft_tools.axes(data, True)[1], [12.5, 13.5, 14.5, 15.5])
+        del record.metadata['sample_rate_hz']
+        self.assertNotIn('time_start_s', sampling.resample(record, 2, 'decimate', phase=1).metadata)
+        self.assertEqual(sampling.resample(record, 2, 'decimate').metadata['time_start_s'], 12.)
+
+    def test_both_record_tools_replace_stale_clock_keys(self):
+        from signallab_pc.record_measurements import select
+        for crop in (select, extract):
+            source = Signal([2, 3, 4], -3, metadata={'time_start_s': 12, 'time_mapping': 'stale'})
+            first = crop(source, -3, -2)
+            self.assertEqual(first.metadata['time_start_s'], 12)
+            self.assertNotIn('time_mapping', first.metadata)
+            later = crop(source, -2, -1)
+            self.assertNotIn('time_start_s', later.metadata)
+            self.assertNotIn('time_mapping', later.metadata)
+            source.metadata['sample_rate_hz'] = '2'
+            timed = crop(source, -2, -1)
+            self.assertEqual(timed.metadata['time_start_s'], 12.5)
+            self.assertEqual(timed.metadata['sample_rate_hz'], 2)
+            self.assertEqual(source.metadata['time_start_s'], 12)
+
+    def test_imported_rate_and_start_with_automatic_or_explicit_observation(self):
+        from signallab_pc.dft_study import analyze
+        from signallab_pc.storage import load_json, save_json
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / 'record.json'
+            for origin in (-7, 0, 3):
+                metadata = {'sample_rate_hz': '1.2e1', 'time_start_s': '-0.25'}
+                save_json(Signal([1, 2, 3], origin, metadata=metadata), path)
+                source = load_json(path)
+                for observed in (None, 3):
+                    for window, points in [('boxcar', None), ('boxcar', 9), ('hann', None), ('hann', 9)]:
+                        result = analyze(source, observed, 4, window, 0, 'sample_indices', points)
+                        spectrum = result.transform.spectrum
+                        clock = {'sample_rate_hz': 12., 'time_start_s': -.25}
+                        self.assertEqual(spectrum.metadata['input_clock'], clock)
+                        if points:
+                            self.assertEqual(result.curve.metadata['input_clock'], clock)
+                        rows = result.summary(source, window).sections[0].rows
+                        self.assertIn(('Separación entre bins', '3 Hz'), rows)
+                        self.assertIn(('Duración observada L/Fs', '0.25 s'), rows)
+                        values = [1, 2, 3] if window == 'boxcar' else [0, 2, 0]
+                        oracle = np.exp(-1j * np.outer(spectrum.axis, source.axis)) @ values
+                        np.testing.assert_allclose(spectrum.values, oracle, atol=1e-13)
+                        self.assertEqual(source.metadata, metadata)
+
+    def test_invalid_clocks_are_rejected_by_automatic_and_manual_fourier(self):
+        from signallab_pc import operations, dft_study, fourier
+        for key, invalid in [('sample_rate_hz', [-1, '0', 'inf', 'nan', False, [], '1e-320']),
+                             ('time_start_s', ['inf', 'nan', True, {}, 'ayer'])]:
+            for value in invalid:
+                with self.subTest(key=key, value=value):
+                    source = Signal([1, 2, 3], metadata={key: value})
+                    for observed, window, points in [(None, 'boxcar', None), (3, 'boxcar', None),
+                                                     (None, 'hann', 9), (3, 'hann', None)]:
+                        with self.assertRaises(ValueError):
+                            dft_study.analyze(source, observed, None, window, 0, 'record_offset', points)
+                    with self.assertRaises(ValueError):
+                        operations.dft(source)
+                    with self.assertRaises(ValueError):
+                        fourier.dtft(source)
+        source = Signal([1, 2, 3])
+        spectrum = operations.dft(source)
+        self.assertEqual(spectrum.metadata['input_clock'], {})
+        np.testing.assert_allclose(operations.idft(spectrum).values, source.values)
+        spectrum.metadata['input_clock'] = {'time_start_s': True}
+        with self.assertRaises(ValueError):
+            operations.idft(spectrum)
+
     def test_extract_requires_both_clock_fields_to_move_the_time_reference(self):
         for metadata, expected in [
             ({'sample_rate_hz': 8}, {'sample_rate_hz': 8}),

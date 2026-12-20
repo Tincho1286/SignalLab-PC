@@ -92,7 +92,8 @@ class DFTStudyPanel(QGroupBox):
             elif size is None:
                 size=observed
             spacing = f'{2*pi/size:.6g} rad/muestra' if size else '2π/N rad/muestra'
-            rate = loaded.metadata.get('sample_rate_hz') if loaded is not None else None
+            from .system_clock import spectrum_clock
+            rate = spectrum_clock(loaded)['input_clock'].get('sample_rate_hz') if loaded is not None else None
             if rate and size:
                 spacing += f' · {rate/size:.6g} Hz'
         except (ValueError, OverflowError) as exc:

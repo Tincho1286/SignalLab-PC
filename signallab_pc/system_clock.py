@@ -1,5 +1,6 @@
 """Physical sampling context, independent of digital frequency in rad/sample."""
 from copy import deepcopy
+from numbers import Real
 import math
 
 UNSET=object()
@@ -42,9 +43,22 @@ def common_period(*systems):
     if any(not math.isclose(period,periods[0],rel_tol=1e-12,abs_tol=0) for period in periods):raise ValueError('Los sistemas registran distintos períodos de muestreo. Igualá su reloj antes de conectarlos; no se cambia la tasa automáticamente.')
     return periods[0]
 
+def _clock_number(value, label, *, positive=False):
+    """Accept scalar numbers and legacy JSON decimal strings, including exponents."""
+    message = f'{label} debe ser real, finito' + (' y positivo.' if positive else '.')
+    if isinstance(value, bool) or not isinstance(value, (str, Real)):
+        raise ValueError(message)
+    try:
+        value = float(value)
+    except (ValueError, OverflowError) as exc:
+        raise ValueError(message) from exc
+    if not math.isfinite(value) or (positive and value <= 0):
+        raise ValueError(message)
+    return value
+
+
 def common_rate(*sources):
-    from .sampling import positive_finite
-    rates=[positive_finite(rate,'Fs registrada') for source in sources
+    rates=[_clock_number(rate,'Fs registrada',positive=True) for source in sources
            if (rate:=source.metadata.get('sample_rate_hz')) is not None]
     if not rates:return None
     if any(not math.isclose(rate,rates[0],rel_tol=1e-12,abs_tol=0) for rate in rates[1:]):
@@ -54,9 +68,7 @@ def common_rate(*sources):
 def _start(source):
     value = source.metadata.get('time_start_s')
     if value is not None:
-        value = float(value)
-        if not math.isfinite(value):
-            raise ValueError('El inicio del reloj debe ser finito.')
+        value = _clock_number(value, 'El inicio del reloj')
     return value
 
 
@@ -123,32 +135,48 @@ def lag_clock(rate, origin, count):
 
 def reindex_clock(metadata, offset, count, *, stride=1):
     """Carry the rate and shift a known first instant by an input sample offset."""
-    from .sampling import positive_finite
     rate = metadata.get('sample_rate_hz')
     start = metadata.get('time_start_s')
     clock = {}
     if start is not None:
-        start = float(start)
-        if not math.isfinite(start):
-            raise ValueError('El inicio del reloj debe ser finito.')
+        start = _clock_number(start, 'El inicio del reloj')
     if rate is None:
         if start is not None and offset == 0:
             clock['time_start_s'] = start
         return clock
-    rate = positive_finite(rate,'Fs registrada')
-    output_rate = positive_finite(rate/stride,'Fs de salida')
+    rate = _clock_number(rate,'Fs registrada',positive=True)
+    stride = _clock_number(stride, 'El paso del reloj', positive=True)
+    output_rate = _clock_number(rate/stride,'Fs de salida',positive=True)
     clock['sample_rate_hz'] = output_rate
     if start is not None:
         shifted = start + offset/rate
         validate_clock_resolution(shifted, output_rate, count)
         clock.update(time_start_s=shifted, time_mapping=CLOCK_MAPPING)
+    else:
+        validate_clock_resolution(0., output_rate, count)
     return clock
+
+
+def update_segment_clock(metadata, source, offset, count):
+    """Replace the original clock, including keys invalidated by cropping."""
+    if 'experimental' in source.metadata:
+        from .experimental_signal import SampleBlock
+        first = SampleBlock.from_signal(source, start=offset, stop=offset+1)
+        origin = int(source.origin) + offset
+        first.context.clock.validate(origin, count)
+        clock = first.context.signal_metadata(origin, first.discontinuity, first.lost_before)
+    else:
+        clock = reindex_clock(source.metadata, offset, count)
+    for key in ('sample_rate_hz', 'time_start_s', 'time_mapping'):
+        metadata.pop(key, None)
+    metadata.update(clock)
 
 
 def spectrum_clock(source,metadata=None):
     metadata=source.metadata if metadata is None else metadata
-    return {'input_origin':int(source.origin),'input_clock':{
-        key:metadata[key] for key in ('sample_rate_hz','time_start_s') if key in metadata}}
+    clock = reindex_clock(metadata, 0, source.values.size)
+    clock.pop('time_mapping', None)
+    return {'input_origin':int(source.origin), 'input_clock':clock}
 
 
 def complex_baseband_clock(metadata,sample_rate):
