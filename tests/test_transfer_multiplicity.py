@@ -1,5 +1,5 @@
 """Repeated roots must not manufacture stability changes or new ROCs."""
-from math import comb
+from math import comb, exp, factorial
 from threading import Event
 from unittest import TestCase
 
@@ -49,7 +49,8 @@ class TransferMultiplicity(TestCase):
     def test_real_strip_and_locus_start_at_the_repeated_pole(self):
         h = Transfer([1], repeated(-1., 12), 'analog', roc={'mode':'right'})
         self.assertEqual(convergence(h)['inner'], -1)
-        self.assertAlmostEqual(suggest_window(h)['duration'], np.log(1000))
+        t = suggest_window(h)['duration']
+        self.assertAlmostEqual(exp(-t)*sum(t**k/factorial(k) for k in range(12)), .001, places=14)
         h.roc = {'mode':'line', 'sigma':-1}
         with self.assertRaisesRegex(ValueError, 'polo'):
             convergence(h)

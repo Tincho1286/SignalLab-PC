@@ -64,12 +64,27 @@ def suggest_window(system,*,include_memory=False):
     if include_memory:notes.append('Se incluyen los modos de la ecuación original asociados al historial; una cancelación de H no elimina una condición inicial no nula.')
     if np.any(near):
         notes.append('Los modos sobre la frontera de Fourier o indistinguibles de ella se tratan como persistentes al estimar la ventana.')
+    repeated_horizon=0.
+    if stable and len(poles)>1:
+        # A repeated decay is a gamma tail. For a real discrete pole r,
+        # a geometric waiting time is floor(Exp(-log(r))). The sum of the
+        # continuous waiting times therefore bounds the discrete tail.
+        from scipy.special import gammainccinv
+        modes,multiplicities=np.unique(poles,return_counts=True)
+        for pole,order in zip(modes,multiplicities):
+            if order<2 or (digital and pole==0):
+                continue
+            rate=-math.log(abs(pole)) if digital else -float(pole.real)
+            repeated_horizon=max(repeated_horizon,float(gammainccinv(order,.001))/rate)
+        if repeated_horizon:
+            notes.append('Se amplía la ventana para incluir la caída de los modos repetidos. La referencia es el 0,1 % restante de una cascada de polos reales iguales.')
     if digital:
         radii=np.where(near,1.,abs(poles));rates=np.abs(np.log(radii[radii>0]));rates=rates[rates>0]
         growing=np.log(radii[radii>1])
         horizon=level/float(max(growing)) if len(growing) else level/float(min(rates)) if len(rates) else 0.
         angles=abs(np.angle(poles));oscillations=angles[angles>0]
         if not len(rates) and len(oscillations):horizon=3*2*np.pi/float(min(oscillations))
+        horizon=max(horizon,repeated_horizon)
         if not math.isfinite(horizon):raise ValueError('La escala temporal excede el rango disponible. Elegí el intervalo manualmente.')
         count=max(1,int(math.floor(horizon))+1) if len(growing) else max(16,memory+2,int(math.ceil(horizon))+memory+1)
         ensure_working_set(count,live_arrays=18)
@@ -77,6 +92,7 @@ def suggest_window(system,*,include_memory=False):
     rates=abs(poles.real);nonzero=rates[~near];frequencies=abs(poles.imag);oscillations=frequencies[frequencies>0]
     growing=poles.real[distance>tolerance]
     duration=level/float(max(growing)) if len(growing) else level/float(min(nonzero)) if len(nonzero) else 3*2*np.pi/float(min(oscillations)) if len(oscillations) else 1.
+    duration=max(duration,repeated_horizon)
     if not math.isfinite(duration) or duration<=0:raise ValueError('La escala temporal excede el rango disponible. Elegí el intervalo manualmente.')
     step=duration/500
     if len(rates) and max(rates)>0:step=min(step,1/(32*float(max(rates))))
@@ -248,5 +264,7 @@ def context_sections(snapshot):
     if extension:
         rows.extend([('Puntos cargados',str(extension['original_count'])),('Ceros agregados',str(extension['extra_count'])),('Última coordenada cargada',str(extension['last_loaded_coordinate']))]);paragraphs.append(extension['scope'])
     if len(outputs)>1:paragraphs.append('La salida total suma la respuesta a la entrada y la respuesta a la memoria inicial.')
+    if outputs[0].metadata.get('realization')=='repeated_factors':
+        paragraphs.append('Para reducir el error de redondeo, los factores repetidos del denominador se aplican en cascada. El inspector muestra la ecuación original equivalente.')
     if snapshot['system'].sos is not None and outputs[0].metadata.get('realization')=='polynomial':paragraphs.append('El historial global de entradas y salidas se ejecuta con la ecuación polinómica, no como estados internos SOS. En órdenes altos puede perder precisión; las tres componentes usan esa misma realización.')
     return [Section('Intervalo calculado',rows=rows,paragraphs=paragraphs)]

@@ -33,7 +33,7 @@ def _square_free_modulo(coefficients, p=65537, imaginary=256):
 
 
 @lru_cache(maxsize=64)
-def _factors(coefficients):
+def _factors(coefficients, *, require_exact=False):
     if (len(coefficients) <= 2 or _square_free_modulo(coefficients)
             or _square_free_modulo(coefficients, 257, 16)):
         return ((coefficients, 1),)
@@ -50,10 +50,24 @@ def _factors(coefficients):
         checkpoint()
         values = factor.all_coeffs()
         converted = tuple(complex(v) for v in values)
+        if require_exact and any(sp.Rational(v.real) + sp.I*sp.Rational(v.imag) != original
+                                 for v, original in zip(converted, values)):
+            return ((coefficients, 1),)
         if not np.isfinite(converted).all() or any(v != 0 and c == 0 for v, c in zip(values, converted)):
             raise ValueError('Los factores del polinomio exceden el rango numérico.')
         groups.append((converted, multiplicity))
     return tuple(groups)
+
+
+def repeated_denominators(a):
+    """Split only monic factors with lossless binary coefficients."""
+    if len(a) < 3 or a[0] != 1:
+        return ()
+    active = np.trim_zeros(a, 'b')
+    groups = _factors(tuple(map(complex, active)), require_exact=True)
+    if not any(m > 1 for _, m in groups):
+        return ()
+    return tuple(factor for factor, m in groups for _ in range(m))
 
 
 def polynomial_roots(coefficients):

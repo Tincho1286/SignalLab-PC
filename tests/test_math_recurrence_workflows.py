@@ -84,7 +84,8 @@ class RecurrenceContracts(unittest.TestCase):
             ({'initial':[]}, 'Cargá 1 valores'),
             ({'initial':['n']}, 'requiere una constante'),
             ({'expression':'cos(t)'}, 'Usá n'),
-            ({'expression':'Piecewise((1,n<0))'}, 'sin definir'),
+            ({'expression':'Piecewise((1,n<0))'}, 'sin definir.*n=0'),
+            ({'expression':'Piecewise((1,n>=0))'}, 'sin definir.*n=-2'),
         ]:
             with self.subTest(change=change), self.assertRaisesRegex(ValueError, reason):
                 solve({**base, **change})

@@ -200,9 +200,16 @@ def _recurrence(coefficients, history, forcing, start, count):
             raise ValueError('f[n] no tiene valor finito en n='+str(start+i)+'.')
         inputs.append(complex(*sample_pair(sp.cancel(exact_input/coefficients[0]))))
     b=np.array([1.+0j])
-    zi=lfiltic(b,a,initial)
+    from .repeated_filter import RepeatedFilter
+    cascade=RepeatedFilter.build(b,a)
     with np.errstate(all='ignore'):
-        values=lfilter(b,a,np.asarray(inputs),zi=zi)[0]
+        if cascade is None:
+            values=lfilter(b,a,np.asarray(inputs),zi=lfiltic(b,a,initial))[0]
+        else:
+            try:
+                values,_=cascade.process(np.asarray(inputs),cascade.from_history(outputs=initial))
+            except FloatingPointError as exc:
+                raise NumericSamplingError(str(exc)) from exc
     if not np.isfinite(values).all():
         raise NumericSamplingError('La recurrencia excede el rango numérico en el intervalo elegido.')
     numeric=[sample_pair(v) for v in values]

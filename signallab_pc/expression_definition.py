@@ -95,7 +95,10 @@ def _active_branches(expression,lower,upper):
             cursor=stop+1
             if stop==upper:
                 return active
-        raise ValueError('La definición por tramos deja índices sin valor dentro del soporte. Agregá un tramo para esos índices o acotá el soporte.')
+        missing = (f'El primer índice sin valor es n={cursor}.' if cursor != -sp.oo else
+                   'Hay índices sin valor hacia −∞.')
+        raise ValueError(f'La señal por tramos quedó sin definir en parte del soporte. {missing} '
+                         'Agregá el tramo que falta o acotá el soporte.')
     return active
 
 

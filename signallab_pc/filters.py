@@ -317,8 +317,12 @@ class Transfer:
         from .transfer_plane import causal_sections, effective_system
         sections = causal_sections(self) if self.sos is not None and not has_history else None
         model = effective_system(self) if sections is None and not has_history else self
+        from .repeated_filter import RepeatedFilter
+        cascade = RepeatedFilter.build(model.b, model.a) if sections is None else None
         if sections is not None:
             result = sp.sosfilt(sections, x.values)
+        elif cascade is not None:
+            result, _ = cascade.process(x.values, cascade.from_history(previous_inputs, previous_outputs))
         elif has_history:
             initial = sp.lfiltic(model.b, model.a, previous_outputs, previous_inputs)
             result = sp.lfilter(model.b, model.a, x.values, zi=initial)
@@ -334,7 +338,7 @@ class Transfer:
                       "initial_rest": not has_history, "input_name": x.name,
                       "previous_inputs": [[float(complex(v).real),float(complex(v).imag)] for v in previous_inputs],
                       "previous_outputs": [[float(complex(v).real),float(complex(v).imag)] for v in previous_outputs],
-                      "realization": "second_order_sections" if sections is not None else "polynomial",
+                      "realization": "second_order_sections" if sections is not None else "repeated_factors" if cascade else "polynomial",
                       "sos": sections.tolist() if sections is not None else None})
 
     def excitation_response(self, count, kind="impulse"):

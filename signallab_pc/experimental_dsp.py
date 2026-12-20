@@ -14,6 +14,7 @@ from .experimental_signal import (
     ExperimentalContext, MAX_BLOCK_SAMPLES, SampleBlock, _finite, _index, _json_document, concatenate_blocks,
 )
 from .filters import Transfer
+from .repeated_filter import RepeatedFilter
 from .multirate_stream import MAX_BLOCK, MAX_OUTPUT, MAX_PRODUCTS, PolyphasePlan, PolyphaseState, filter_block
 from .operation_provenance import settings_digest
 from .resources import ResourceLimitError
@@ -112,8 +113,19 @@ class StreamingFilter:
             self.sos.setflags(write=False)
         self.period = transfer.sample_period_s
         self.state_shape = (len(self.sos), 2) if self.sos is not None else (max(len(self.b), len(self.a))-1,)
-        self.digest = settings_digest({'b': _pairs(self.b), 'a': _pairs(self.a), 'sample_period_s': self.period,
-                                       'sos': None if self.sos is None else self.sos.tolist()})
+        self.cascade = RepeatedFilter.build(self.b, self.a) if self.sos is None else None
+        settings = {'b': _pairs(self.b), 'a': _pairs(self.a), 'sample_period_s': self.period,
+                    'sos': None if self.sos is None else self.sos.tolist()}
+        if self.cascade:
+            self.state_shape = (self.cascade.size,)
+            settings['repeated_factors'] = [_pairs(row) for row in self.cascade.factors]
+            if self.cascade.forced:
+                settings['reduced_forcing'] = {
+                    'offset': self.cascade.original_size,
+                    'b': _pairs(self.cascade.forced.b),
+                    'denominators': [_pairs(row) for row in self.cascade.forced.factors],
+                }
+        self.digest = settings_digest(settings)
 
     def start(self, block: SampleBlock, initial_state=None):
         context = block.context
@@ -124,6 +136,8 @@ class StreamingFilter:
             memory = np.zeros(self.state_shape, dtype=np.complex128)
         else:
             memory = np.asarray(initial_state, dtype=np.complex128)
+            if self.cascade and memory.shape == (self.cascade.order,):
+                memory = self.cascade.start(memory)
             if memory.shape != self.state_shape or not np.isfinite(memory).all():
                 raise ValueError('El estado inicial no coincide con la realización del filtro.')
         representation = 'iq' if np.any(self.b.imag) or np.any(self.a.imag) or np.any(memory.imag) else context.representation
@@ -141,7 +155,8 @@ class StreamingFilter:
             _check_contiguous(block, state.next_index, state.input_context)
         ctx = execution or ExecutionContext()
         count = len(block.values)
-        with ctx.reserve(count * 80 + math.prod(self.state_shape) * 64):
+        extra = 64*min(count, 4096) if self.cascade else 0
+        with ctx.reserve(count * 80 + math.prod(self.state_shape) * 64 + extra):
             values = np.empty(count, dtype=np.complex128)
             memory = np.array(state.memory, dtype=np.complex128).reshape(self.state_shape)
             sections = None if self.sos is None else self.sos.copy()
@@ -149,7 +164,9 @@ class StreamingFilter:
                 ctx.checkpoint()
                 end = min(count, begin+4096)
                 piece = block.values[begin:end]
-                if sections is None:
+                if self.cascade:
+                    values[begin:end], memory = self.cascade.process(piece, memory, ctx.checkpoint)
+                elif sections is None:
                     values[begin:end], memory = scipy_signal.lfilter(self.b, self.a, piece, zi=memory)
                 else:
                     values[begin:end], memory = scipy_signal.sosfilt(sections, piece, zi=memory)
@@ -199,6 +216,10 @@ def filter_record(source, transfer, *, block_size=8192, execution=None):
         'filter_sha256':plan.digest,'block_size':block_size,'initial_state':'zero',
         'state_shape':list(plan.state_shape),'final_state':_pairs(state.memory),
         'boundary':'causal, output length equal to input length'})
+    if plan.cascade:
+        result.metadata['experimental_filter']['repeated_factors'] = [_pairs(row) for row in plan.cascade.factors]
+        if plan.cascade.forced:
+            result.metadata['experimental_filter']['reduced_forcing_offset'] = plan.cascade.original_size
     return result
 
 

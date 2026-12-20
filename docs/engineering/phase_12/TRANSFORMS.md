@@ -122,3 +122,30 @@ La multiplicidad corresponde al polinomio efectivamente almacenado. Si una expan
 Regresión en Windows con Qt fuera de pantalla y la carpeta tests en PYTHONPATH. Pasaron 254 pruebas en 69,626 s.
 
 `python -m unittest test_transfer_multiplicity test_temporal_tools test_filters test_loop_studies test_transform_numeric test_fixed_filter test_precision test_filter_profiles test_phase_compensation test_math_lti_workflows test_transfer_contracts test_time_series_identification test_ar_estimation test_math_reliability test_math_preventive test_noncausal_design`
+
+## Respuesta temporal de polos múltiples
+
+Una recurrencia expandida puede acumular errores importantes aunque cada coeficiente esté representado exactamente. Para estudiar este efecto se usó H(z) = ((1 − r)/(1 − r z⁻¹))ᵐ. Desde reposo, el impulso tiene la forma h[n] = (1 − r)ᵐ C(n + m − 1, m − 1) rⁿ para n ≥ 0. La suma acumulada de esta expresión permite comprobar la respuesta al escalón sin ejecutar una recurrencia sobre salidas anteriores.
+
+| r | m | Muestras observadas | Máxima diferencia absoluta con la suma | Entrada en la banda del 2 % desde n = 0 | Muestras sugeridas |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 1023/1024 | 5 | 30720 | 7,33 × 10⁻¹⁵ | 10827 | 15148 |
+| 63/64 | 8 | 1920 | 1,78 × 10⁻¹⁵ | 937 | 1256 |
+| 7/8 | 12 | 240 | 6,66 × 10⁻¹⁶ | 145 | 205 |
+| 3/4 | 16 | 120 | 3,33 × 10⁻¹⁶ | 80 | 126 |
+
+Para m = 8, la última muestra pasó de 0,9304661065 a 0,9999995828 y el cálculo pudo identificar el establecimiento. El resultado anterior también se apartaba en 0,00261 de la unidad al iniciar la nueva cascada con el historial global como una sola excitación. Al recuperar la historia de cada etapa en orden inverso, una entrada constante con ocho salidas previas iguales a uno conserva exactamente la unidad durante las 2000 muestras ensayadas.
+
+### Realización y límites
+
+Las transferencias digitales en coeficientes y las ecuaciones en diferencias usan una cascada cuando el denominador tiene factores repetidos que se pueden almacenar sin alterar sus coeficientes. Una realización SOS explícita conserva su propio procesamiento por secciones. El cálculo de aritmética finita mantiene la estructura elegida para el experimento. Los resultados de tiempo conservan los coeficientes de la ecuación para reconstruir los aportes en el inspector.
+
+En Flujos, una cancelación exacta en la transferencia afecta la respuesta a la entrada. La respuesta a una memoria inicial arbitraria puede conservar el modo cancelado. Por eso se separan los estados de ambas componentes cuando hay cancelaciones. La prueba con numerador y denominador idénticos recuperó exactamente las 2500 muestras sintéticas de entrada. El procesamiento de la cascada conserva la posibilidad de inicializar con el vector anterior de forma directa II transpuesta. Al continuar desde una captura nueva se debe respetar la dimensión de estado exportada y la huella del filtro, que incluye la realización.
+
+La sugerencia de ventana tiene en cuenta la multiplicidad mediante la cola de una distribución gamma con probabilidad restante 0,001. Para un polo real estable positivo, el tiempo geométrico discreto equivale a la parte entera de un tiempo exponencial de tasa −log(r). Sumar esos tiempos continuos acota el horizonte de la cascada discreta. En continuo, la tasa es la magnitud de la parte real del polo. Para sistemas con varios modos, ceros o historial arbitrario la ventana sigue siendo orientativa. El establecimiento informado depende de las muestras efectivamente observadas.
+
+### Verificación en Windows
+
+Pasaron 197 pruebas con Qt fuera de pantalla y la carpeta tests en PYTHONPATH. En las entradas por tramos incompletas, el diagnóstico identifica también el primer índice sin valor si hay un límite inferior finito.
+
+`python -m unittest test_repeated_filter test_transfer_multiplicity test_transfer_contracts test_filters test_experimental_dsp test_live_workflow test_sdr_acquisition test_math_recurrence_workflows test_temporal_tools test_math_lti_workflows test_math_contracts test_calculation_methods test_discrete_singular_support`
