@@ -16,8 +16,10 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 
-def peak_rss():
+def peak_rss(*,current=False):
     if sys.platform == 'linux':
+        if current:
+            return int(Path('/proc/self/statm').read_text().split()[1])*os.sysconf('SC_PAGE_SIZE')
         from resource import getrusage, RUSAGE_SELF
         return getrusage(RUSAGE_SELF).ru_maxrss * 1024
     if sys.platform == 'win32':
@@ -37,7 +39,7 @@ def peak_rss():
         counters.cb = ctypes.sizeof(counters)
         if not function(handle(), ctypes.byref(counters), counters.cb):
             raise OSError('GetProcessMemoryInfo falló.')
-        return counters.peak
+        return counters.current if current else counters.peak
     raise ValueError('La medición tiene perfiles Windows y Linux.')
 
 

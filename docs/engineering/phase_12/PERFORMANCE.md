@@ -2,6 +2,16 @@
 
 [Fase 12](README.md) · [Compatibilidad de proyectos](PERSISTENCE.md)
 
+## Ensayo aislado de canales
+
+Con el entorno de desarrollo activo, ejecutá `python tools/profile_channel_stress.py --output medicion.jsonl` desde la raíz. Elegí un archivo nuevo. El controlador registra la revisión, las dependencias y el estado del árbol. Inicia un proceso por combinación de 1, 2, 4 y 8 canales con ocho longitudes entre mil y veinte millones de muestras. Cada proceso elimina sus datos temporales al finalizar.
+
+Cada caso utiliza los primeros canales de una colección determinista. Incluye dos tonos DTMF, una copia retrasada 17 muestras con ganancia 0,75, ruido real, una exponencial I/Q, un barrido de frecuencia, impulsos de amplitud extrema, un tono con componente continua y ruido complejo independiente. Se interrumpe una importación NPY, se vuelve a importar, se aplica una ganancia de −0,5 y se registra el lote. Se comparan todas las muestras originales y calculadas, incluso después de recuperar el proyecto SLPROJ. La exportación SLBIN de los originales se vuelve a leer y se verifica por separado.
+
+La admisión inicial reutiliza la estimación del lector. El ensayo combinado prevé ocho arreglos complejos por canal y reserva un margen de disco de 1 GiB. Un rechazo por este margen es una decisión preventiva del ensayo. No representa un límite rígido de la aplicación ni una operación completada.
+
+La duración de cada acción se mide en segundos. El tiempo transcurrido incluye la entrega a Qt. Durante las acciones en segundo plano se registra la pausa máxima entre eventos de un temporizador de 10 ms. En el registro y el dibujo síncrono se informa la duración completa de la llamada en el hilo de interfaz. Qt se ejecuta fuera de pantalla. La memoria residente inicial, máxima y final se mide en bytes e incluye bibliotecas del proceso. La diferencia entre pico y valor final no mide por sí sola fugas de memoria.
+
 ## Guardado y apertura de sesiones
 
 El escritor JSON de 2.9.10 convertía todas las muestras del proyecto en listas de pares complejos antes de escribir. La indentación agregaba bytes al archivo y trabajo al intérprete. El escritor actual serializa bloques de hasta 8.192 muestras y conserva los campos y las versiones de los formatos de proyecto y sesión. Al terminar el archivo temporal, sincroniza su contenido y sustituye el destino. Una cancelación antes del reemplazo descarta el temporal y conserva el archivo anterior.
