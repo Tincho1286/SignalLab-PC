@@ -2,6 +2,12 @@
 
 [Fase 12](README.md) · [Sesiones e intercambio](../../file-formats.md)
 
+## Condiciones de las celdas del CAS
+
+Durante la restauración, la hoja compara la condición de dominio, la condición de frecuencia, la coordenada y las unidades del resultado registrado con las de la celda correspondiente. Si falta un dato en una de las copias, la otra permite recuperarlo en memoria. Un origen numérico se conserva aunque el resultado simplificado tenga forma exacta. Las discrepancias explícitas detienen la apertura de la hoja.
+
+La comprobación trabaja con los datos serializados y no ejecuta cálculos al abrir la sesión. Si ambas copias carecen de una condición histórica, la restauración no puede inferirla. El archivo original se conserva.
+
 ## Matrices STFT
 
 El registro signallab-stft de esquema 1 enlaza la señal de entrada por ID y verifica su contenido al incorporarla al proyecto. Conserva los coeficientes complejos de doble precisión, el eje angular, los centros y las ponderaciones de la ventana. Cada arreglo se guarda en orden C con bytes little-endian y bloques de hasta 1 MiB. El catálogo comparte los bloques inmutables entre instantáneas. La reapertura crea arreglos editables independientes.

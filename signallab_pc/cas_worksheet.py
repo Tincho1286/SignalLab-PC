@@ -52,6 +52,7 @@ def prepare(sheet, project):
                    or not all(isinstance(text, str) for text in row) for row in bindings)
             or not isinstance(sheet['entries'], list)):
         raise ValueError('La hoja CAS contiene un historial o una configuración inválidos.')
+    hydrated=deepcopy(sheet)
     entries, linked = [], set()
     last_cell = 0
     for entry in sheet['entries']:
@@ -62,6 +63,7 @@ def prepare(sheet, project):
         row = dict(entry)
         if row.get('status') == 'done' and set(row) == {'cell', 'source', 'imported', 'status', 'result_id'}:
             row['answer'] = _answer(project, row, results.get(str(last_cell)))
+            _restore_context(hydrated['state'],str(last_cell),row['answer'])
             linked.add(str(last_cell))
         elif (row.get('status') != 'error' or set(row) != {'cell', 'source', 'imported', 'status', 'error'}
               or not isinstance(row['error'], str)):
@@ -72,7 +74,36 @@ def prepare(sheet, project):
     for index in (sheet['selected'], sheet['state']['ans']):
         if index is not None and (type(index) is not int or str(index) not in linked):
             raise ValueError('La hoja CAS hace referencia a una celda sin resultado.')
-    return {**deepcopy(sheet), 'entries': entries}
+    return {**hydrated, 'entries': entries}
+
+
+def _restore_context(state,cell,answer):
+    """Reconcile two stored copies of scientific context without evaluating the CAS."""
+    fields=('domain_condition','frequency_condition','coordinate_variable','frequency_units')
+    published={key:answer[key] for key in fields if key in answer}
+    if (answer.get('result_status')=='approximate' or
+            'approximate' in answer.get('result_qualifiers',())):
+        published['numeric_origin']=True
+    stored=state.get('result_contexts',{}).get(cell,{})
+    for key in fields:
+        for record in (published,stored):
+            if key in record and not isinstance(record[key],str):
+                raise ValueError('Condición o coordenada inválida en la celda CAS '+cell+'.')
+    if 'numeric_origin' in stored and type(stored['numeric_origin']) is not bool:
+        raise ValueError('Origen numérico inválido en la celda CAS '+cell+'.')
+    if any(stored[key]!=value for key,value in published.items() if key in stored):
+        raise ValueError('Las condiciones de la celda CAS '+cell+' no coinciden con su resultado publicado.')
+    if published:
+        state.setdefault('result_contexts',{}).setdefault(cell,{}).update(published)
+    # Earlier sheets may store a restriction only alongside the expression.
+    for key in fields:
+        if key in stored:
+            answer.setdefault(key,stored[key])
+    if stored.get('numeric_origin') and 'approximate' not in answer.get('result_qualifiers',()):
+        if answer.get('result_status','exact')=='exact':
+            answer['result_status']='approximate'
+        elif answer['result_status']!='approximate':
+            answer['result_qualifiers']=[*answer.get('result_qualifiers',[]),'approximate']
 
 
 def _answer(project, row, encoded):

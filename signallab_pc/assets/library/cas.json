@@ -31,7 +31,7 @@
     ],
     [
       "Cómo leer la clasificación",
-      "Cada salida indica si es exacta, aproximada o si depende de condiciones. Una forma algebraica reconstruida a partir de una aproximación conserva su origen numérico. Una expresión sin evaluar por solicitud, como integral(sin(x),x), es distinta de una operación pedida que el motor dejó pendiente. Un infinito en un límite pertenece al dominio extendido. Un valor indefinido aparece identificado incluso dentro de una matriz o lista."
+      "Cada salida indica si es exacta, aproximada o si depende de condiciones.\n\nUna simplificación conserva las restricciones del cálculo original. Por ejemplo, escribí q:=x/x y después x:=y/y. El valor de q es 1 siempre que y sea distinto de cero. Al evaluar subst(q,y,0) la hoja rechaza la sustitución porque la definición de x incluiría una división por cero. Con subst(q,y,2) obtenés 1.\n\nUna forma algebraica reconstruida a partir de una aproximación conserva su origen numérico. Una expresión sin evaluar por solicitud, como integral(sin(x),x), es distinta de una operación pedida que el motor dejó pendiente. Un infinito en un límite pertenece al dominio extendido. Un valor indefinido aparece identificado incluso dentro de una matriz o lista."
     ],
     [
       "Cómo guardar variables y funciones",

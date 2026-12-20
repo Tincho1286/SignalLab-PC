@@ -146,6 +146,7 @@ class Calculator:
         self.frequency_axis_removed=False;self.removed_coordinates=set()
         self.operation_notices=[]
         self.display_form=None
+        self._resolved={}
 
     def resolve(self,value):
         if isinstance(value,list):return [self.resolve(v) for v in value]
@@ -156,6 +157,38 @@ class Calculator:
             if any(old!=new for old,new in replacements.items()):value=substitute(value,list(replacements.items()))
         return value
 
+    def resolve_condition(self,condition,parameters=None):
+        """Resolve hidden operands through the same path as visible symbols."""
+        parameters=parameters or {}
+        replacements=[]
+        for symbol in sorted(condition.free_symbols,key=sp.default_sort_key):
+            if symbol in parameters:
+                value=parameters[symbol]
+            elif symbol.name in self.variables and symbol.name not in self.locals:
+                value=self.name(symbol.name)
+            else:
+                continue
+            if not isinstance(value,sp.Expr):
+                raise ValueError('La condición de dominio requiere un valor escalar para '+symbol.name+'.')
+            replacements.append((symbol,bare(value)))
+        # A global value introduced here can contain a symbol with the
+        # same name as a formal parameter. Substitute both simultaneously.
+        resolved=bare(substitute(condition,replacements))
+        # Simplification can remove an operand from the value entirely.
+        # Its current assumptions still constrain reuse of the old formula.
+        assumed={s:self.name(s.name) for s in resolved.free_symbols
+                 if s.name in self.assumptions and s.name not in self.variables and s.name not in self.locals}
+        if assumed:
+            if resolved.xreplace(assumed) is sp.false:
+                return sp.false
+            from .cas_assumptions import solution_domain
+            for term in sp.And.make_args(resolved):
+                if isinstance(term,sp.Contains) and term.args[0] in assumed:
+                    current=solution_domain(assumed[term.args[0]],self.assumptions)
+                    if current.intersect(term.args[1]) is sp.EmptySet:
+                        return sp.false
+        return resolved
+
     def recall_domain(self,context):
         self.contexts.append(context)
         from .cas_context import coordinate_domain
@@ -163,7 +196,7 @@ class Calculator:
         domain=coordinate_domain(coordinate)
         if domain is not None:
             symbol=sp.Symbol(coordinate)
-            value=self.resolve(self.variables[coordinate]) if coordinate in self.variables and coordinate not in self.locals else symbol
+            value=self.name(coordinate) if coordinate in self.variables and coordinate not in self.locals else symbol
             if not isinstance(value,sp.Expr):
                 raise ValueError('La coordenada '+coordinate+' requiere un valor escalar.')
             self.domain_restrictions.append(sp.Contains(bare(value),domain))
@@ -173,9 +206,7 @@ class Calculator:
             from .symbolic import parse
             condition=bare(parse(context['frequency_condition']))
         else:return
-        replacements={s:self.resolve(self.variables[s.name]) for s in condition.free_symbols
-                      if s.name in self.variables and s.name not in self.locals}
-        self.domain_restrictions.append(bare(condition.xreplace(replacements)))
+        self.domain_restrictions.append(self.resolve_condition(condition))
 
     def name(self,name):
         if name=='w':self.referenced_axes.add(name)
@@ -192,10 +223,22 @@ class Calculator:
         if not NAME.fullmatch(name):raise ValueError('Usá nombres de letras, números y guion bajo, comenzando con una letra.')
         if name in self.variables:
             if name in self._resolving:raise ValueError('Hay una definición circular en '+name+'. Purgá ese nombre antes de usarlo.')
+            # Dependencies may appear both in a formula and in its domain.
+            # Replay the condition inside each argument's own logical scope.
+            key=(name,tuple(self.locals.items()))
+            if key in self._resolved:
+                value,condition=self._resolved[key]
+                self.domain_restrictions.append(condition)
+                return value
             self._resolving.add(name)
             try:
+                first=len(self.domain_restrictions)
                 self.recall_domain(self.state.get('name_contexts',{}).get(name,{}))
-                return self.resolve(self.variables[name])
+                value=self.resolve(self.variables[name])
+                condition=sp.And(*self.domain_restrictions[first:])
+                self.domain_restrictions[first:]=[condition]
+                self._resolved[key]=(value,condition)
+                return value
             finally:self._resolving.remove(name)
         from .cas_assumptions import symbol,solution_domain
         value=self.coordinate_symbols.get(name) if name not in self.assumptions else None
@@ -205,6 +248,7 @@ class Calculator:
         return value
 
     def parse(self,source):
+        self._resolved.clear()
         source=normalize(source,self.functions,self.variables)
         try:tree=ast.parse(source,mode='eval')
         except SyntaxError as exc:raise ValueError('Revisá paréntesis y operadores. Usá una expresión por cálculo y := para asignar.') from exc
@@ -405,9 +449,7 @@ class Calculator:
                     replacements={sp.Symbol(param):arg for param,arg in zip(parameters,args)}
                     if context.get('domain_condition'):
                         domain=restore(context['domain_condition'])
-                        domain=domain.xreplace({s:bare(self.resolve(self.variables[s.name])) for s in domain.free_symbols if s.name in self.variables and s.name not in parameters})
-                        domain=domain.subs({p:bare(a) for p,a in replacements.items()},simultaneous=True)
-                        self.domain_restrictions.append(domain)
+                        self.domain_restrictions.append(self.resolve_condition(domain,replacements))
                     self.domain_restrictions.extend(domains)
                     return self.resolve(substitute(body,list(replacements.items())))
                 if key in SPECIAL or name=='N':
@@ -673,6 +715,8 @@ def calculate(request):
     notice.extend(calculator.operation_notices)
     domain=sp.And(*calculator.domain_restrictions)
     if domain is sp.false:raise ValueError('El valor está fuera del dominio de la expresión o de los supuestos con los que se obtuvo.')
+    if assignment and parameters is None and any(s.name==name for s in domain.free_symbols):
+        raise ValueError('El dominio de la asignación depende de la propia variable. Usá otro nombre para guardar el resultado.')
     encoded=encode(value);restore(encoded)
     state.update(variables={name:encode(v) for name,v in calculator.variables.items()},functions={name:{'parameters':params,'body':encode(body)} for name,(params,body) in calculator.functions.items()})
     state['results'][str(cell)]=encoded;state['ans']=cell

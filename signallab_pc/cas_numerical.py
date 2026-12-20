@@ -103,6 +103,23 @@ def _domain(condition, symbol):
         if isinstance(term,sp.core.relational.Relational) and (
                 term.lhs==symbol and not term.rhs.free_symbols or term.rhs==symbol and not term.lhs.free_symbols):
             return term.as_set()
+        if isinstance(term,(sp.Equality,sp.Unequality)) and term.free_symbols=={symbol}:
+            # A nonzero quotient excludes zeros of both numerator and
+            # denominator. Keep poles even if a later reduction cancels them.
+            from .cas_algebra import _degree_bound
+            numerator,denominator=(term.lhs-term.rhs).as_numer_denom()
+            try:
+                degree=max(_degree_bound(p,symbol) for p in (numerator,denominator))
+            except ValueError:
+                degree=None
+            if degree is not None and degree<=8:
+                zeros=sp.solveset(numerator,symbol,domain=sp.S.Reals)
+                poles=sp.solveset(denominator,symbol,domain=sp.S.Reals)
+                if all(s is sp.S.Reals or s is sp.EmptySet or isinstance(s,sp.FiniteSet)
+                       for s in (zeros,poles)):
+                    if isinstance(term,sp.Equality):
+                        return zeros-poles
+                    return sp.S.Reals-sp.Union(zeros,poles)
         raise ValueError('La condición del CAS debe reducirse a intervalos reales de la variable antes de enviarla.')
 
     return _bounds(sp.S.Reals.intersect(permitted(condition)))

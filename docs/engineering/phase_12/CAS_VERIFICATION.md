@@ -18,12 +18,18 @@ En `tests/test_cas_solve_contracts.py` se sustituyen 25 pares de enteros en cada
 
 Si la matriz tiene más de 512 coeficientes, más de 24 incógnitas o la eliminación necesita más de 16 bifurcaciones, se conservan las ecuaciones originales como conjunto pendiente. Estos límites afectan al desarrollo explícito de casos con parámetros. No modifican los sistemas numéricos ni certifican la clasificación de sistemas no lineales.
 
+## Reutilización de resultados simplificados
+
+Si se define `q:=x/x` y luego `x:=y/y`, el valor almacenado de ambas expresiones es 1. La segunda asignación introduce la restricción y ≠ 0. Tanto `q` como la referencia a la primera celda deben conservarla. Las asignaciones sucesivas se resuelven en el ámbito de la celda actual. Los argumentos de una función se sustituyen simultáneamente para evitar que un parámetro capture un símbolo externo.
+
+La prueba `tests/test_cas_domain_reuse.py` incluye la reapertura JSON y SLPROJ, cambios de supuestos, intentos de asignación circular y funciones por partes. La transferencia a Métodos numéricos comprueba los ceros y polos de restricciones racionales con numerador y denominador de grado acotado a ocho. Se conservan hasta ocho intervalos reales representables. Si la condición no puede expresarse en esos intervalos, la herramienta rechaza la transferencia.
+
 ## Reproducción
 
 Para comprobar un cambio de grado, ingresá `solve(a*x^2+b*x+1=0,x)` en la primera celda. Con `subst(r1,{a:0,b:2})` la ecuación es lineal y la raíz es −1/2. Si ambos parámetros son cero queda 1 = 0 y el conjunto es vacío. La sustitución descarta las ramas incompatibles antes de evaluar sus cocientes. Tras dieciséis casos explícitos, cualquier grado restante se conserva con su condición.
 
 ```text
-python -B -X utf8 -m unittest tests/test_cas_fresnel.py tests/test_cas_solve_contracts.py
+python -B -X utf8 -m unittest tests/test_cas_fresnel.py tests/test_cas_solve_contracts.py tests/test_cas_domain_reuse.py
 python -B -X utf8 tools/audit_cas_commands.py --output work/cas-commands.json
 ```
 
