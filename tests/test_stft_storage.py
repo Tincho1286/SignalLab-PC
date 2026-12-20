@@ -1,4 +1,5 @@
 import json
+from copy import deepcopy
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
@@ -12,6 +13,22 @@ from signallab_pc.model import Signal
 from signallab_pc.project import Project
 from signallab_pc.workspaces import ROUTES
 from test_desktop_session import DesktopSessionFixture
+
+
+class LocalSynthesisScale(unittest.TestCase):
+    def test_complex_windows_after_batch_boundary_keep_independent_levels(self):
+        levels = np.r_[np.ones(512), 1e250, 1e-250j, 1e-100, 1+2j, -1e250j]
+        x = Signal(np.repeat(levels, 16), -3)
+        result = stft_tools.analyze(x, 16, 0, 16, 'boxcar')
+        np.testing.assert_array_equal(result['values'][8], levels)
+        np.testing.assert_allclose(stft_tools.synthesize(result).values, x.values, atol=0, rtol=1e-14)
+
+    def test_overlap_normalizes_before_restoring_large_amplitudes(self):
+        x = Signal(np.full(128, 1e308))
+        result = stft_tools.analyze(x, 16, 12, 16, 'boxcar')
+        with np.errstate(over='raise'):
+            inverse = stft_tools.synthesize(result)
+        np.testing.assert_allclose(inverse.values/1e308, 1., atol=1e-14)
 
 
 class MatrixPersistence(unittest.TestCase):
@@ -46,6 +63,37 @@ class MatrixPersistence(unittest.TestCase):
             self.assertEqual(inverse.metadata['sample_rate_hz'], 48000)
             recovered['values'][:] = 0
             np.testing.assert_array_equal(stft_storage.restore(copied, ids[self.key])['values'], self.result['values'])
+
+    def test_resealed_calibration_must_still_match_the_source_and_window(self):
+        for key, value in (('input_clock', {'sample_rate_hz':96000}),
+                           ('window_gain', 32.), ('window_energy', 1.),
+                           ('phase_reference', 'global'), ('normalization', 'raw'),
+                           ('frequency_units', 'Hz'), ('last_frame_zeros', -1),
+                           ('weights', None), ('frequency', None), ('centers', None)):
+            with self.subTest(key=key):
+                changed = deepcopy(self.result)
+                if value is None:
+                    changed[key][-1] += .125
+                else:
+                    changed['metadata'][key] = value
+                data = stft_storage.attach(stft_storage.pack(changed), self.source, 'Informe')
+                with self.assertRaisesRegex(ValueError, 'STFT'):
+                    self.project.add(data, parents=[self.source])
+                document = self.project.document()
+                self.assertEqual(len(document['records']), 2)
+                document['records'][-1]['data'] = stft_storage.json_data(data)
+                with self.assertRaisesRegex(ValueError, 'STFT'):
+                    Project.from_document(document)
+
+    def test_odd_continuous_fft_keeps_clock_and_kaiser_calibration(self):
+        x = Signal(np.ones(100), -.003, 1/44100, 's', 'x', 'continuous')
+        source = self.project.add(x)
+        result = stft_tools.analyze(x, 15, 8, 17, 'kaiser', beta=7)
+        data = stft_storage.attach(stft_storage.pack(result), source, 'Informe')
+        key = self.project.add(data, parents=[source])
+        recovered = stft_storage.restore(Project.from_document(self.project.document()), key)
+        np.testing.assert_allclose(recovered['frequency'], np.arange(-8,9)*2*np.pi*44100/17)
+        np.testing.assert_allclose(stft_tools.synthesize(recovered).values, 1., atol=1e-12)
 
     def test_corruption_and_cancellation_preserve_the_previous_file(self):
         changed = self.project.document()

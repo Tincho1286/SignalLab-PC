@@ -30,15 +30,7 @@ def _frame_batch(samples, first, rows, hop, weights, nfft, gain):
     if first<0 or end>len(samples):
         segment=np.pad(segment,(max(0,-first),max(0,end-max(first,len(samples)))))
     chunks=np.lib.stride_tricks.sliding_window_view(segment,length)[::hop]
-    # Keep the same independent binary scaling as window_transform, including
-    # adjacent windows with peaks at opposite ends of the float64 range.
-    peaks=np.maximum(abs(chunks.real).max(axis=1),abs(chunks.imag).max(axis=1))
-    shifts=np.frexp(peaks)[1]
-    extreme=np.flatnonzero(abs(shifts)>450)
-    if extreme.size:
-        chunks=chunks.copy()
-        for i in extreme:
-            chunks[i],_=bounded(chunks[i])
+    chunks,shifts,extreme=_bounded_rows(chunks)
     transformed=fftshift(fft(chunks*weights,nfft,axis=1),axes=1)
     transformed/=gain
     for i in extreme:
@@ -48,6 +40,37 @@ def _frame_batch(samples, first, rows, hop, weights, nfft, gain):
     return transformed.T
 
 
+def _bounded_rows(chunks):
+    """Scale each window independently in both transform directions."""
+    peaks=np.maximum(abs(chunks.real).max(axis=1),abs(chunks.imag).max(axis=1))
+    shifts=np.frexp(peaks)[1]
+    shifts[abs(shifts)<=450]=0
+    extreme=np.flatnonzero(shifts)
+    if extreme.size:
+        chunks=chunks.copy()
+        for i in extreme:
+            chunks[i],_=bounded(chunks[i])
+    return chunks,shifts,extreme
+
+
+NORMALIZATION='FFT(x_segment * window) / sum(window)'
+PHASE_REFERENCE='local segment index starts at zero'
+
+
+def analysis_clock(metadata,count):
+    from .system_clock import reindex_clock
+    clock=reindex_clock(metadata,0,count)
+    clock.pop('time_mapping',None)
+    return clock
+
+
+def analysis_window(window,beta,length):
+    weights=sp.get_window(('kaiser',beta) if window=='kaiser' else window,length,fftbins=True)
+    gain=float(weights.sum());energy=float(np.sum(weights**2))
+    if not math.isfinite(gain) or gain<=0 or not energy>0:raise ValueError('La ventana no tiene ganancia y energía positivas.')
+    return weights,gain,energy
+
+
 def analyze(source,length,overlap,nfft,window,beta=5,*,boundary='tail'):
     from .distributions import regular_only
     from .signal_semantics import require_temporal
@@ -55,9 +78,7 @@ def analyze(source,length,overlap,nfft,window,beta=5,*,boundary='tail'):
     if source.domain not in ('continuous','discrete') or source.step<=0:raise ValueError('Se necesita una señal temporal con paso positivo.')
     length=integer(length,'La longitud de ventana',2);overlap=integer(overlap,'El solapamiento');nfft=integer(nfft,'Los puntos FFT',2)
     n=len(source.values)
-    from .system_clock import reindex_clock
-    clock = reindex_clock(source.metadata, 0, n)
-    clock.pop('time_mapping', None)
+    clock=analysis_clock(source.metadata,n)
     if length>n:raise ValueError('La ventana no puede superar la longitud de la entrada.')
     if overlap>=length:raise ValueError('El solapamiento debe ser menor que la longitud de ventana.')
     if nfft<length:raise ValueError('Los puntos FFT deben ser al menos la longitud de ventana.')
@@ -68,9 +89,7 @@ def analyze(source,length,overlap,nfft,window,beta=5,*,boundary='tail'):
     right=length//2 if boundary=='centered' else 0
     frames=1+math.ceil((n+left+right-length)/hop)
     ensure_working_set(int(nfft*frames+n+nfft),live_arrays=9)
-    weights=sp.get_window(('kaiser',beta) if window=='kaiser' else window,length,fftbins=True)
-    gain=float(weights.sum());energy=float(np.sum(weights**2))
-    if not math.isfinite(gain) or gain<=0 or not energy>0:raise ValueError('La ventana no tiene ganancia y energía positivas.')
+    weights,gain,energy=analysis_window(window,beta,length)
     values=np.empty((nfft,frames),complex)
     batch=max(1,min(512,65536//nfft))
     for column in range(0,frames,batch):
@@ -89,7 +108,7 @@ def analyze(source,length,overlap,nfft,window,beta=5,*,boundary='tail'):
         input_length=n,input_origin=source.origin,input_step=source.step,input_domain=source.domain,input_units=source.units,
         input_name=source.name,input_clock=clock,
         boundary=boundary,left_padding=left,last_frame_zeros=max(0,(frames-1)*hop-left+length-n),
-        normalization='FFT(x_segment * window) / sum(window)',phase_reference='local segment index starts at zero',
+        normalization=NORMALIZATION,phase_reference=PHASE_REFERENCE,
         frequency_units='rad/s' if source.domain=='continuous' else 'rad/muestra',time_units=source.units)
     return dict(values=values,frequency=frequency,centers=centers,metadata=metadata,weights=weights,source=source.copy_with(metadata=deepcopy(source.metadata)))
 
@@ -203,23 +222,55 @@ def spectrum(result,index,*,physical=False,phase='local'):
     return Signal(values,float(frequency[0]),float(frequency[1]-frequency[0]),unit,f'Espectro de ventana {index+1}','frequency',metadata=meta)
 
 
+def _accumulate_scaled(target,exponents,part,shift):
+    """Add one window without letting unrelated peaks set the entire scale."""
+    # Zero contributions (including the window ends) must not rescale a
+    # nonzero neighbour. An empty accumulator takes the first nonzero scale.
+    common=np.where(part==0,exponents,np.where(target==0,shift,np.maximum(exponents,shift)))
+    with np.errstate(under='ignore'):
+        for old,new in ((target.real,part.real),(target.imag,part.imag)):
+            np.ldexp(old,exponents-common,out=old)
+            old+=np.ldexp(new,shift-common)
+    exponents[:]=common
+
+
 def synthesize(result):
     m=result['metadata'];n=m['input_length'];length=m['window_length'];nfft=m['nfft'];weights=np.asarray(result['weights'])
     values=np.asarray(result['values'])
     if values.shape!=(nfft,m['frames']) or not np.all(np.isfinite(values)):raise ValueError('La matriz STFT no coincide con sus parámetros o contiene valores no finitos.')
     ensure_working_set(n+nfft,live_arrays=12);coverage=np.zeros(n);accumulated=np.zeros(n,complex)
-    bounded_values,exponent=bounded(values)
-    for column in range(m['frames']):
-        checkpoint(column/m['frames']);offset=column*m['hop']-m['left_padding'];lo=max(0,offset);hi=min(n,offset+length)
-        if hi<=lo:continue
-        part=ifft(ifftshift(bounded_values[:,column]))[:length]*m['window_gain'];win=weights[lo-offset:hi-offset]
-        accumulated[lo:hi]+=part[lo-offset:hi-offset]*win;coverage[lo:hi]+=win**2
+    # Use a shared fast path at ordinary amplitudes and one exponent per
+    # output sample only when the inverse needs binary range protection.
+    scales=None
+    batch=max(1,min(512,65536//nfft))
+    for column in range(0,m['frames'],batch):
+        checkpoint(column/m['frames'])
+        chunks,shifts,extreme=_bounded_rows(values[:,column:column+batch].T)
+        if scales is None and extreme.size:
+            scales=np.zeros(n,dtype=np.int32)
+        parts=ifft(ifftshift(chunks,axes=1),axis=1)[:,:length]*m['window_gain']
+        for i,part in enumerate(parts):
+            offset=(column+i)*m['hop']-m['left_padding']
+            lo=max(0,offset);hi=min(n,offset+length)
+            if hi<=lo:continue
+            win=weights[lo-offset:hi-offset]
+            contribution=part[lo-offset:hi-offset]*win
+            if scales is None:
+                accumulated[lo:hi]+=contribution
+            else:
+                _accumulate_scaled(accumulated[lo:hi],scales[lo:hi],contribution,int(shifts[i]))
+            coverage[lo:hi]+=win**2
+    checkpoint(1.)
     threshold=np.finfo(float).eps*max(float(coverage.max()),np.finfo(float).tiny)*32
     missing=np.flatnonzero(coverage<=threshold)
     if missing.size:
         positions=', '.join(str(m['input_origin']+int(k) if m['input_domain']=='discrete' else m['input_origin']+int(k)*m['input_step']) for k in missing[:6])
         raise ValueError('La STFT no conserva información suficiente en '+str(len(missing))+' muestras ('+positions+'). Activá completar ambos extremos o aumentá el solapamiento. No se inventan esos valores.')
-    reconstructed=restore_scale(accumulated/coverage,exponent)
+    reconstructed=accumulated/coverage
+    if scales is not None:
+        with np.errstate(over='ignore',under='ignore'):
+            for component in (reconstructed.real,reconstructed.imag):
+                np.ldexp(component,scales,out=component)
     if not np.all(np.isfinite(reconstructed)):raise ValueError('La reconstrucción excede el rango numérico.')
     metadata=deepcopy(m['input_clock']);metadata.update(operation='inverse_stft',window=m['window'],hop=m['hop'],nfft=nfft,coverage_min=float(coverage.min()),coverage_max=float(coverage.max()),method='IFFT, weighted overlap-add and division by sum of squared windows')
     return Signal(reconstructed,m['input_origin'],m['input_step'],m['input_units'],'Reconstrucción STFT','discrete' if m['input_domain']=='discrete' else 'continuous',metadata=metadata)

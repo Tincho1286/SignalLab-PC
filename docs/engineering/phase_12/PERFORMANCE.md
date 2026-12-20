@@ -127,3 +127,14 @@ python -B -X utf8 tools/measure_workbench_navigation.py --trial temporal
 ```
 
 Queda pendiente repetir los perfiles en Linux y completar las mediciones acumulativas del candidato para cálculo, figuras, Flujos y SDR.
+
+### Síntesis por lotes de la STFT
+
+Prueba local en Windows con Ryzen 5 4500U, un hilo para OpenBLAS y OpenMP y una señal sintética exp(0,1 j n) de 543743 muestras. Se usó Hann periódica, relleno en ambos extremos y longitud FFT igual a la ventana. Se midió exclusivamente la síntesis con perf_counter tras calcular la matriz.
+
+| Ventana | Salto | Ventanas | Base 54e5832 | Por lotes | Error absoluto máximo |
+|---|---|---|---|---|---|
+| 128 | 16 | 33985 | 1,214 s | 0,297 s | 6,48 × 10⁻¹⁶ |
+| 2048 | 1024 | 532 | 0,059 s | 0,053 s | 1,02 × 10⁻¹⁵ |
+
+Son mediciones individuales. La mejora se concentra en los registros con muchas ventanas cortas. Cada lote reúne hasta 512 ventanas y 65536 coeficientes, salvo que una única FFT supere ese tamaño. Para niveles extremos se alinea la escala de las contribuciones superpuestas antes de normalizar. La prueba con amplitudes de 10⁻²⁵⁰ y 10²⁵⁰ corresponde a ventanas independientes. Dentro de una misma FFT sigue rigiendo la precisión de los coeficientes complejos.

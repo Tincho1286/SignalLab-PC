@@ -3,6 +3,7 @@ import base64
 from copy import deepcopy
 from hashlib import sha256
 import json
+import math
 
 import numpy as np
 
@@ -73,6 +74,50 @@ def attach(data, source_id, report):
     return dict(data, report=report, calculated_data=calculated)
 
 
+def _calibration(meta, signal):
+    from .stft_tools import analysis_clock, analysis_window, NORMALIZATION, PHASE_REFERENCE
+    n, length = meta['input_length'], meta['window_length']
+    end = (meta['frames']-1)*meta['hop'] - meta['left_padding'] + length
+    clock = analysis_clock(signal.get('metadata', {}), n)
+    if (meta.get('input_clock') != clock or
+            any(type(v) not in (int, float) for v in meta['input_clock'].values()) or
+            meta.get('operation') != 'stft' or meta.get('normalization') != NORMALIZATION or
+            meta.get('phase_reference') != PHASE_REFERENCE or
+            meta.get('time_units') != signal['units'] or
+            meta.get('frequency_units') != ('rad/s' if signal['domain']=='continuous' else 'rad/muestra') or
+            type(meta.get('last_frame_zeros')) is not int or meta['last_frame_zeros'] != max(0, end-n)):
+        raise ValueError('El reloj, los extremos o las convenciones de la STFT son incompatibles.')
+    beta = meta.get('beta')
+    if meta['window'] == 'kaiser':
+        if type(beta) not in (int, float) or not 0 <= beta < math.inf:
+            raise ValueError('Parámetro β de la STFT inválido.')
+    elif beta is not None:
+        raise ValueError('La ventana de la STFT no utiliza β.')
+    weights, gain, energy = analysis_window(meta['window'], beta, length)
+    for key, expected in (('window_gain', gain), ('window_energy', energy)):
+        if type(meta.get(key)) not in (float, int) or not math.isclose(meta[key], expected, rel_tol=1e-13):
+            raise ValueError('La ganancia o la energía no corresponde a la ventana de la STFT.')
+    return weights
+
+
+def _check_vector(name, values, start, meta, weights):
+    if name == 'weights':
+        expected = weights[start:start+len(values)]
+        matches = np.allclose(values, expected, rtol=1e-13, atol=2e-15)
+    else:
+        indices = np.arange(start, start+len(values))
+        if name == 'frequency':
+            dt = meta['input_step'] if meta['input_domain']=='continuous' else 1.
+            size = meta['nfft']
+            expected = (indices-size//2)*(1./(size*dt))*math.tau
+        else:
+            offsets = indices*meta['hop']-meta['left_padding']+(meta['window_length']-1)/2
+            expected = meta['input_origin']+offsets*meta['input_step']
+        matches = np.array_equal(values, expected)
+    if not matches:
+        raise ValueError('Los ejes o los pesos de la STFT no coinciden con sus parámetros.')
+
+
 def validate(data, parents, records, check=checkpoint):
     """Normalize JSON blocks on import. Binary blocks are immutable and shared."""
     geometry = layout(data)
@@ -97,7 +142,8 @@ def validate(data, parents, records, check=checkpoint):
         raise ValueError('Faltan los bloques de la STFT.')
     digest = _digest(data)
     index = 0
-    for _, dtype, shape in geometry:
+    weights = _calibration(meta, signal)
+    for name, dtype, shape in geometry:
         size = int(np.prod(shape)) * np.dtype(dtype).itemsize
         for start in range(0, size, BLOCK):
             check()
@@ -109,8 +155,11 @@ def validate(data, parents, records, check=checkpoint):
                 block = blocks[index] = decode_base64_exact(block, length)
             if type(block) is not bytes or len(block) != length:
                 raise ValueError('Tamaño de bloque STFT incorrecto.')
-            if not np.isfinite(np.frombuffer(block, dtype=dtype)).all():
+            values = np.frombuffer(block, dtype=dtype)
+            if not np.isfinite(values).all():
                 raise ValueError('La STFT contiene datos no finitos.')
+            if name != 'values':
+                _check_vector(name, values, start//values.itemsize, meta, weights)
             digest.update(block)
             index += 1
     if len(blocks) != index or digest.hexdigest() != data.get('checksum'):
