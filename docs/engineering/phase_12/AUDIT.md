@@ -1,5 +1,19 @@
 # Auditoría complementaria de la Fase 12
 
+## Canales y análisis de sistemas
+
+En Windows, el lote local de 1f793b4 aprobó 47 pruebas en 26,240 s con Qt fuera de pantalla. Se ejecutó `python -B -X utf8 -m unittest test_channel_analysis test_channels test_workbench_results test_matlab_channels test_stft_profiles test_stft_storage` con `PYTHONPATH=tools;tests;.`. Es evidencia focalizada. Falta validar el conjunto integral en ambas plataformas.
+
+| Cambio | Alcance comprobado |
+|---|---|
+| 6fb9f67 | Selección y visibilidad independientes, estilos persistentes, reapertura del administrador y del proyecto, historial, figuras vinculadas, XY, procesamiento en lote y procedencia. |
+| 241572a | Referencia explícita y múltiples salidas, retardo de impulsos, empates, silencio, comparación con la covarianza de NumPy, ganancia compleja conocida para H1 y H2, rechazo de relojes y unidades incompatibles, cancelación y recuperación JSON. |
+| 1f793b4 | Plan común de STFT y perfil personalizado, nombres actuales, cancelación durante la preparación de mapas antes de publicar resultados, comprobación de la diferencia de potencia esperada sin repetir la FFT. |
+
+La [guía de canales](CHANNELS.md) describe las convenciones. La comparación de sistemas requiere registros discretos alineados. La verificación de metadatos no comprueba la sincronía del instrumental. Quedan pendientes la evaluación de registros de gran tamaño en más formatos y la integración transversal en el resto de las herramientas.
+
+## Referencia anterior
+
 La referencia externa es 70888ab, con 2480 de 2481 pruebas aprobadas en Linux. Las mediciones siguientes son locales en Windows con Qt fuera de pantalla. El cierre requiere contrastar ambos entornos y cumplir también los criterios originales de los paquetes WP00 a WP23.
 
 ## Integridad de datos y precisión

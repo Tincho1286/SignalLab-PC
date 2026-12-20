@@ -1,5 +1,7 @@
 # Fase 12 · Final Engineering Consolidation & Qualification
 
+[Guía de canales, comparación de sistemas y espectrogramas](CHANNELS.md) · [Evidencias de la auditoría complementaria](AUDIT.md)
+
 **Versión objetivo 3.0.0 Stable. Fase en ejecución en `main`.** La línea base incorpora la Fase 11, cerrada con 2.9.10 Preview. La calificación comprende la plataforma científica, la documentación pública y la distribución. [Línea base y matriz de consolidación](BASELINE.md) · [Compatibilidad y persistencia](PERSISTENCE.md) · [Rendimiento y recursos](PERFORMANCE.md) · [Revisión de muestreo](SAMPLING.md) · [Auditoría de la Biblioteca](LIBRARY.md) · [Interoperabilidad](INTEROPERABILITY.md) · [Recepción y Flujos en vivo](STREAMING.md) · [Roadmap](../ROADMAP.md#fase-12--consolidación-y-calificación-definitiva) · [Fase 11](../phase_11/README.md)
 
 Cada fase resuelve sus defectos y deuda o eleva una excepción explícita. La revisión definitiva reevaluará la deuda y los riesgos residuales con evidencia vigente. Su alcance se centra en arquitectura, calidad científica, recursos, seguridad, datos, distribución y mantenimiento del producto resultante.
