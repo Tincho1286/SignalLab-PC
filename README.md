@@ -1,66 +1,98 @@
 # SignalLab Engineering
 
-[English](README.en.md) · [Descargas](#descargas) · [Herramientas](#herramientas) · [Documentación](docs/README.md)
+[English](README.en.md) · [Descargas](#descargas) · [Laboratorios](#herramientas) · [Primer cálculo](#primer-cálculo) · [Manuales](docs/README.md)
 
-<p align="center"><img src="docs/assets/signallab-banner.svg" alt="Una señal continua y sus muestras discretas sobre el mismo eje" width="1200"></p>
+<p align="center"><img src="docs/assets/signallab-banner.svg" alt="SignalLab · Una señal continua y sus muestras discretas sobre el mismo eje" width="1200"></p>
 
-SignalLab Engineering es un laboratorio de escritorio para estudiar y aplicar el procesamiento de señales. Reúne cálculo simbólico, simulación numérica y mediciones para estudiantes, docentes y profesionales. Podés calcular una transformada, diseñar un filtro, analizar sus resultados y reutilizarlos en un proyecto o en el Constructor de Flujos.
+**Un laboratorio de señales, sistemas y comunicaciones para Windows y Linux.** SignalLab reúne cálculo matemático, diseño, simulación y medición en una aplicación de escritorio para estudiantes, docentes y profesionales de ingeniería.
+
+Podés estudiar una señal desde su fórmula, importar una grabación o trabajar con muestras en vivo. Los resultados se pueden reutilizar entre herramientas para comparar un modelo con una medición, probar un diseño o repetir un experimento con otros parámetros.
 
 ## Descargas
 
-| Canal | Qué incluye | Descarga |
-| --- | --- | --- |
-| **Stable/LTS · 2.0.0** | La edición estable de SignalLab PC para señales, sistemas y filtros. | [Instaladores y portables](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.0.0) |
-| **Preview · 2.9.10** | La edición acumulativa de Engineering, con laboratorios avanzados y más opciones de representación en las figuras. | [Instaladores y portables](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.9.10) |
+Elegí **Engineering Preview** para usar Flujos, SDR, comunicaciones digitales y RF. Si buscás la edición estable de señales, sistemas y filtros, descargá **SignalLab PC 2.0 LTS**.
 
-Ambos canales ofrecen **Windows x64** y **Linux x86_64** e incluyen Python. El instalador registra la aplicación y admite actualizaciones desde **Ayuda → Buscar actualizaciones**. El portable permite ejecutar SignalLab desde una carpeta. Consultá los requisitos, las sumas SHA-256 y el procedimiento de actualización de tu sistema. [Instalación](docs/installation.md) · [Actualizaciones](docs/installed-updates.md)
+| Edición | Windows x64 | Linux x86_64 | Integridad |
+| --- | --- | --- | --- |
+| **[Preview 2.9.10](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.9.10)** | [Instalar](https://github.com/Tincho1286/SignalLab-PC/releases/download/v2.9.10/SignalLab-PC-2.9.10-setup.exe) · [Portable](https://github.com/Tincho1286/SignalLab-PC/releases/download/v2.9.10/SignalLab-PC-2.9.10.exe) | [Instalar](https://github.com/Tincho1286/SignalLab-PC/releases/download/v2.9.10/SignalLab-PC-2.9.10-linux-x86_64.run) · [Portable](https://github.com/Tincho1286/SignalLab-PC/releases/download/v2.9.10/SignalLab-PC-2.9.10-linux-x86_64.tar.gz) | [SHA-256](https://github.com/Tincho1286/SignalLab-PC/releases/download/v2.9.10/SHA256SUMS-2.9.10.txt) |
+| **[Stable/LTS 2.0.0](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.0.0)** | [Instalar](https://github.com/Tincho1286/SignalLab-PC/releases/download/v2.0.0/SignalLab-PC-2.0.0-setup.exe) · [Portable](https://github.com/Tincho1286/SignalLab-PC/releases/download/v2.0.0/SignalLab-PC-2.0.0.exe) | [Instalar](https://github.com/Tincho1286/SignalLab-PC/releases/download/v2.0.0/SignalLab-PC-2.0.0-linux-x86_64.run) · [Portable](https://github.com/Tincho1286/SignalLab-PC/releases/download/v2.0.0/SignalLab-PC-2.0.0-linux-x86_64.tar.gz) | [SHA-256](https://github.com/Tincho1286/SignalLab-PC/releases/download/v2.0.0/SHA256SUMS-2.0.0.txt) |
+
+Ambas ediciones incluyen Python. En Windows abrí el instalador o ejecutá el portable. En Linux ejecutá el instalador con `sh` o extraé el portable y abrí `SignalLab-PC`. La edición instalada se actualiza desde **Ayuda → Buscar actualizaciones**.
+
+[Requisitos, instalación y verificación de la descarga](docs/installation.md) · [Actualizaciones](docs/installed-updates.md) · [Novedades](docs/releases/README.md)
+
+## Galería
+
+| Escritorio | Gráficos y cursores |
+| :---: | :---: |
+| [![Escritorio](docs/assets/engineering-workbench.png)](docs/assets/engineering-workbench.png) | [![Gráficos y cursores](docs/assets/engineering-figure.png)](docs/assets/engineering-figure.png) |
+| **Álgebra y ecuaciones** | **Flujos en vivo** |
+| [![Álgebra y ecuaciones](docs/assets/engineering-cas.png)](docs/assets/engineering-cas.png) | [![Flujos en vivo](docs/assets/engineering-workflow.png)](docs/assets/engineering-workflow.png) |
+
+<sub>Seleccioná una captura para ampliarla. Las imágenes corresponden a la edición en desarrollo.</sub>
 
 ## Herramientas
 
-| Área | Qué podés resolver |
+| Laboratorio | Qué podés hacer |
 | --- | --- |
-| Señales y sistemas | Generar y comparar señales. Medir energía y potencia. Analizar convolución, correlación, transferencias y diagramas de bloques. [Catálogo](docs/tools.md) |
-| Fourier y espectros | Calcular series, DFT, DTFT y Fourier continua. Examinar ventanas, densidades de potencia y espectrogramas. [Manual de Fourier](docs/fourier.md) |
-| Filtros y muestreo | Diseñar FIR e IIR, estudiar fase y retardo, cambiar la tasa de muestreo y evaluar aliasing y reconstrucción. [Medidas en frecuencia](docs/frequency-measurements.md) · [Reconstrucción](docs/reconstruction-studies.md) |
-| Transformadas, CAS y métodos numéricos | Resolver problemas de Laplace y Z. Trabajar con ecuaciones, matrices y expresiones exactas o aproximadas. [Manual del CAS](docs/cas.md) · [Convenciones](docs/conventions.md) |
-| Probabilidad y comunicaciones · Preview | Generar procesos aleatorios, estimar parámetros y simular enlaces, canales y recuperación de símbolos. [Estadística](docs/engineering/phase_05/README.md) · [Comunicaciones](docs/engineering/phase_03/README.md) |
-| RF, DSP embebido y simulación · Preview | Analizar redes multipuerto y adaptación, cuantizar filtros e investigar modelos de estado y ecuaciones. [RF](docs/engineering/phase_06/README.md) · [DSP embebido](docs/engineering/phase_07/README.md) · [Simulación](docs/engineering/phase_08/README.md) |
-| Flujos e instrumentación · Preview | Encadenar cálculos, reproducir grabaciones y configurar fuentes SDR o instrumentos compatibles. Los recorridos virtuales se pueden ejecutar con la computadora sola. [Manual de Flujos](docs/flujos.md) · [Compatibilidad física](docs/engineering/phase_10/DEVICE_QUALIFICATION.md) |
+| [Señales](docs/tools.md#señales) | Generá pulsos, secuencias y señales por tramos. Usá correlación para medir el retardo entre dos registros. |
+| [Fourier y espectros](docs/fourier.md) | Descomponé una señal periódica en armónicos. Compará la DFT con la DTFT y seguí los cambios de frecuencia en un espectrograma. |
+| [Muestreo](docs/reconstruction-studies.md) | Cambiá la tasa de muestreo para observar aliasing y compará la señal reconstruida con la original. |
+| [Señales aleatorias](docs/tools.md#señales-aleatorias) | Caracterizá el ruido de una medición mediante su autocorrelación y su densidad espectral de potencia. |
+| [Sistemas LTI](docs/tools.md#sistemas-lti) | Dibujá un diagrama de bloques, obtené la función de transferencia y observá cómo responde el sistema a un escalón. |
+| [Filtros FIR e IIR](docs/tools.md#diseño-y-análisis-de-filtros) | Diseñá por bandas y tolerancias o ubicá polos y ceros. Compará atenuación, fase y retardo de grupo. |
+| [Laplace y Z](docs/tools.md#laplace-z-y-ecuaciones) | Calculá transformadas directas e inversas. Explorá cómo cambia la respuesta temporal al elegir otra región de convergencia. |
+| [Espacio de estados](docs/state-studies.md) | Simulá un modelo en espacio de estados y examiná la evolución de sus variables para distintas condiciones iniciales. |
+| [Calculadora CAS](docs/cas.md) | Resolvé ecuaciones, encontrá raíces de polinomios y trabajá con matrices, derivadas, integrales y series. |
+| [Métodos numéricos](docs/engineering/phase_08/README.md) | Interpolá mediciones, ajustá curvas y resolvé ecuaciones diferenciales a partir de condiciones iniciales. |
+| [Estadística](docs/engineering/phase_05/README.md) | Simulá experimentos de Monte Carlo y estimá la incertidumbre de tus mediciones mediante bootstrap. |
+| [DSP en punto fijo](docs/engineering/phase_07/README.md) | Elegí cuántos bits dedicar a la parte fraccionaria y medí cómo afecta la cuantización a la respuesta de un filtro. |
+| [Comunicaciones digitales](docs/engineering/phase_03/README.md) | Modulá símbolos, observá la constelación I/Q y medí la tasa de error de bit al variar el ruido. |
+| [Canales de propagación](docs/engineering/phase_04/README.md) | Simulá trayectos múltiples y estudiá cómo el desvanecimiento afecta la recepción de una señal. |
+| [RF y microondas](docs/engineering/phase_06/README.md) | Analizá redes multipuerto, explorá la adaptación de impedancias en la carta de Smith y calculá la reflexión de entrada. |
+| [SDR e instrumentación](docs/engineering/phase_10/DEVICE_QUALIFICATION.md) | Sintonizá una banda con un receptor compatible y seguí las transmisiones en el espectro y el diagrama de cascada. |
+| [Constructor de Flujos](docs/flujos.md) | Conectá generadores, filtros y visores. Procesá una grabación o compará en vivo la señal original con la filtrada. |
+
+[Catálogo de herramientas](docs/tools.md) · [Formatos de datos](docs/file-formats.md) · [Manuales](docs/README.md)
 
 ## Primer cálculo
 
-1. Abrí **Acceso rápido** con **Ctrl+K** y buscá **Generar ventanas**.
-2. Elegí **Hann**, una longitud de **17** muestras y el centrado alrededor de cero. Presioná **Calcular**.
-3. En el informe, verificá el intervalo de **−8 a 8**. Abrí el gráfico para inspeccionar sus muestras. Después podés enviar la ventana a Fourier y comparar su respuesta con la de otras ventanas.
+Para ver cómo una ventana modifica el espectro de una señal, empezá por examinar sus muestras.
 
-**F1** abre la ayuda de la operación activa. **Archivo → Sesiones** permite guardar el estudio y sus resultados. [Guía de primeros pasos](docs/getting-started.md) · [Sesiones y formatos](docs/file-formats.md)
+1. Presioná **Ctrl+K**, buscá **Generar ventanas** y elegí **Hann**.
+2. Ingresá **17 muestras**, centrá la ventana en cero y pulsá **Calcular**. El informe muestra los índices de **−8 a 8**.
+3. Abrí el gráfico. La ventana alcanza su máximo en el centro y cae a cero en los extremos. Enviá el resultado a Fourier para comparar su espectro con el de una ventana rectangular de la misma longitud.
 
-![Escritorio de SignalLab Engineering con accesos a señales, sistemas, Fourier y mediciones](docs/assets/engineering-workbench.png)
-
-<sub>Captura de la Fase 12 en desarrollo.</sub>
-
-## Arquitectura y verificación
-
-El escritorio combina datos de entrada, cálculos, informes y figuras. Los servicios de cálculo exponen operaciones mediante Python y CLI. El CAS conserva expresiones simbólicas y sus condiciones, y los proyectos relacionan entradas, resultados y procedencia para retomar un estudio.
-
-```mermaid
-flowchart LR
-    Desktop["Escritorio y Biblioteca"] --> Services["Servicios de cálculo"]
-    API["Python y CLI"] --> Services
-    Flows["Constructor de Flujos"] --> Services
-    Desktop --> CAS["Cálculo simbólico · CAS"]
-    Services --> Core["Motores científicos"]
-    Flows --> Instruments["SDR e instrumentación"]
-    Services --> Projects["Proyectos, resultados y procedencia"]
-    CAS --> Projects
-```
-
-La matriz de 2.9.10 Preview aprobó **2.481 pruebas tanto en Windows como en Linux**, además de controles de instaladores y actualización. El expediente distingue los cálculos contrastados con referencias independientes de las pruebas de hardware físico. [Evidencia de 2.9.10](docs/engineering/phase_11/QUALIFICATION_2.9.10.md) · [Arquitectura](docs/development/architecture.md) · [Ejemplos de Python y CLI](docs/engineering/phase_02b/ENGINEERING_CORE_EXAMPLES.md)
-
-La Fase 12 consolida la plataforma para 3.0.0. Los cambios publicados se mantienen en el historial y las condiciones de calificación se detallan en el plan de fase. [Plan de Fase 12](docs/engineering/phase_12/README.md) · [Historial de versiones](docs/releases/README.md)
+**F1** abre la guía de la operación activa. Para retomar el ejercicio, guardalo desde **Archivo → Sesiones**. [Guía de primeros pasos](docs/getting-started.md)
 
 ## Proyecto
 
-[Documentación](docs/README.md) · [Informar un problema](https://github.com/Tincho1286/SignalLab-PC/issues/new/choose) · [Contribuir](CONTRIBUTING.md) · [Privacidad](docs/privacy.md)
+[Análisis con cursores](docs/cursors.md) · [Personalizar la interfaz](docs/appearance.md) · [Ayuda para Windows](docs/windows-downloads.md) · [Ayuda para Linux](docs/linux.md)
 
-SignalLab se distribuye bajo **GPL-3.0-or-later**. [Licencia](LICENSE) · [Avisos de terceros](THIRD_PARTY_NOTICES.md)
+<details>
+<summary>Arquitectura, pruebas y compatibilidad</summary>
+
+```mermaid
+flowchart LR
+    UI["Escritorio"] --> CAS["CAS"]
+    UI --> F["Constructor de Flujos"]
+    UI --> S["Servicios de cálculo"]
+    API["Python · CLI"] --> S
+    F --> S
+    D["SDR · Instrumentos"] --> F
+    S --> M["Motores científicos"]
+    S --> P["Resultados del proyecto"]
+    CAS --> P
+    P --> F
+    P --> A["Sesiones guardadas"]
+```
+
+La versión 2.9.10 Preview superó 2.481 pruebas en Windows y otras tantas en Linux. El [informe de validación](docs/engineering/phase_11/QUALIFICATION_2.9.10.md) detalla los resultados de cada plataforma.
+
+El rendimiento de un receptor físico depende del equipo, el controlador y la conexión. Consultá la [compatibilidad de dispositivos](docs/engineering/phase_10/DEVICE_QUALIFICATION.md) antes de elegir una configuración.
+
+[Arquitectura](docs/development/architecture.md) · [Python y CLI](docs/engineering/phase_02b/ENGINEERING_CORE_EXAMPLES.md) · [Convenciones matemáticas](docs/conventions.md)
+
+</details>
+
+[Informar un problema](https://github.com/Tincho1286/SignalLab-PC/issues/new/choose) · [Contribuir](CONTRIBUTING.md) · [Roadmap](docs/engineering/ROADMAP.md) · [Privacidad](docs/privacy.md) · [GPL-3.0-or-later](LICENSE) · [Avisos de terceros](THIRD_PARTY_NOTICES.md)

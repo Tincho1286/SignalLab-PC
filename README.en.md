@@ -1,52 +1,98 @@
 # SignalLab Engineering
 
-[Español](README.md) · [Downloads](#downloads) · [Capabilities](#capabilities) · [Documentation](docs/README.md)
+[Español](README.md) · [Downloads](#downloads) · [Labs](#capabilities) · [Getting started](#first-calculation) · [Manuals](docs/README.md)
 
-<p align="center"><img src="docs/assets/signallab-banner.svg" alt="A continuous signal and its discrete samples on the same axis" width="1200"></p>
+<p align="center"><img src="docs/assets/signallab-banner.svg" alt="SignalLab · A continuous signal and its discrete samples on the same axis" width="1200"></p>
 
-SignalLab Engineering is a desktop laboratory for learning and applying signal processing. It brings symbolic calculation, numerical simulation, and measurement tools together for students, educators, and engineers. You can calculate a transform, design a filter, inspect the results, and reuse them in a project or the workflow builder.
+**A desktop lab for signals, systems and communications on Windows and Linux.** SignalLab brings mathematics, design, simulation and measurement together for engineering students, educators and practitioners.
+
+Start with a formula, import a recording or work with live samples. Reuse results across tools to compare a model with a measurement, test a design or repeat an experiment with different parameters. The interface and most guides are in Spanish.
 
 ## Downloads
 
-| Channel | What it offers | Download |
-| --- | --- | --- |
-| **Stable/LTS · 2.0.0** | The stable SignalLab PC edition for signals, systems, and filters. | [Installers and portable builds](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.0.0) |
-| **Preview · 2.9.10** | The cumulative Engineering edition with advanced labs and more figure display options. | [Installers and portable builds](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.9.10) |
+Choose **Engineering Preview** for live workflows, SDR, digital communications and RF. For the stable edition focused on signals, systems and filters, download **SignalLab PC 2.0 LTS**.
 
-Both channels support **Windows x64** and **Linux x86_64** and include Python. The installer registers the application and enables updates through **Ayuda → Buscar actualizaciones**. The portable build runs from a folder. The application and linked guides use Spanish. [Installation](docs/installation.md) · [Updates](docs/installed-updates.md)
+| Edition | Windows x64 | Linux x86_64 | Integrity |
+| --- | --- | --- | --- |
+| **[Preview 2.9.10](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.9.10)** | [Install](https://github.com/Tincho1286/SignalLab-PC/releases/download/v2.9.10/SignalLab-PC-2.9.10-setup.exe) · [Portable](https://github.com/Tincho1286/SignalLab-PC/releases/download/v2.9.10/SignalLab-PC-2.9.10.exe) | [Install](https://github.com/Tincho1286/SignalLab-PC/releases/download/v2.9.10/SignalLab-PC-2.9.10-linux-x86_64.run) · [Portable](https://github.com/Tincho1286/SignalLab-PC/releases/download/v2.9.10/SignalLab-PC-2.9.10-linux-x86_64.tar.gz) | [SHA-256](https://github.com/Tincho1286/SignalLab-PC/releases/download/v2.9.10/SHA256SUMS-2.9.10.txt) |
+| **[Stable/LTS 2.0.0](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.0.0)** | [Install](https://github.com/Tincho1286/SignalLab-PC/releases/download/v2.0.0/SignalLab-PC-2.0.0-setup.exe) · [Portable](https://github.com/Tincho1286/SignalLab-PC/releases/download/v2.0.0/SignalLab-PC-2.0.0.exe) | [Install](https://github.com/Tincho1286/SignalLab-PC/releases/download/v2.0.0/SignalLab-PC-2.0.0-linux-x86_64.run) · [Portable](https://github.com/Tincho1286/SignalLab-PC/releases/download/v2.0.0/SignalLab-PC-2.0.0-linux-x86_64.tar.gz) | [SHA-256](https://github.com/Tincho1286/SignalLab-PC/releases/download/v2.0.0/SHA256SUMS-2.0.0.txt) |
+
+Both editions include Python. On Windows, run the installer or open the portable executable. On Linux, run the installer with `sh` or extract the portable archive and launch `SignalLab-PC`. Installed builds can check for updates under **Ayuda → Buscar actualizaciones**.
+
+[Requirements, installation and verification](docs/installation.md) · [Updates](docs/installed-updates.md) · [Release notes](docs/releases/README.md)
+
+## Gallery
+
+| Workspace | Plots and cursors |
+| :---: | :---: |
+| [![Workspace](docs/assets/engineering-workbench.png)](docs/assets/engineering-workbench.png) | [![Plots and cursors](docs/assets/engineering-figure.png)](docs/assets/engineering-figure.png) |
+| **Algebra and equations** | **Live workflows** |
+| [![Algebra and equations](docs/assets/engineering-cas.png)](docs/assets/engineering-cas.png) | [![Live workflows](docs/assets/engineering-workflow.png)](docs/assets/engineering-workflow.png) |
+
+<sub>Select a screenshot to enlarge it. Images show the development build.</sub>
 
 ## Capabilities
 
-| Area | What you can do |
+| Lab | What you can do |
 | --- | --- |
-| Signals and systems | Generate and compare signals. Measure energy and power. Analyze convolution, correlation, transfer functions, and block diagrams. [Tool catalog](docs/tools.md) |
-| Fourier and spectral analysis | Calculate Fourier series, DFT, DTFT, and continuous Fourier transforms. Examine windows, power densities, and spectrograms. [Fourier manual](docs/fourier.md) |
-| Filters and sampling | Design FIR and IIR filters, study phase and delay, convert sampling rates, and assess aliasing and reconstruction. [Frequency measurements](docs/frequency-measurements.md) · [Reconstruction](docs/reconstruction-studies.md) |
-| Transforms, CAS, and numerical methods | Solve Laplace and Z-transform problems. Work with equations, matrices, and exact or approximate expressions. [CAS manual](docs/cas.md) · [Scientific conventions](docs/conventions.md) |
-| Probability and communications · Preview | Generate random processes, estimate parameters, and simulate digital links, channels, and symbol recovery. [Statistics](docs/engineering/phase_05/README.md) · [Communications](docs/engineering/phase_03/README.md) |
-| RF, embedded DSP, and simulation · Preview | Analyze multiport networks and impedance matching, quantize filters, and investigate state models and equations. [RF](docs/engineering/phase_06/README.md) · [Embedded DSP](docs/engineering/phase_07/README.md) · [Simulation](docs/engineering/phase_08/README.md) |
-| Workflows and instrumentation · Preview | Chain calculations, replay recordings, and configure compatible SDR sources or instruments. Virtual workflows run on the computer alone. [Workflow manual](docs/flujos.md) · [Hardware compatibility](docs/engineering/phase_10/DEVICE_QUALIFICATION.md) |
+| [Signals](docs/tools.md#señales) | Generate pulses, sequences and piecewise signals. Measure the delay between two recordings using cross-correlation. |
+| [Fourier and spectra](docs/fourier.md) | Break a periodic signal into harmonics. Compare the DFT and DTFT, then track frequency changes on a spectrogram. |
+| [Sampling](docs/reconstruction-studies.md) | Change the sampling rate to explore aliasing and compare the reconstructed waveform with the original. |
+| [Random signals](docs/tools.md#señales-aleatorias) | Characterize measurement noise using autocorrelation and power spectral density. |
+| [LTI systems](docs/tools.md#sistemas-lti) | Draw a block diagram, derive the transfer function and inspect the step response. |
+| [FIR and IIR filters](docs/tools.md#diseño-y-análisis-de-filtros) | Specify bands and tolerances or place poles and zeros. Compare attenuation, phase and group delay. |
+| [Laplace and Z transforms](docs/tools.md#laplace-z-y-ecuaciones) | Compute forward and inverse transforms. Explore how the region of convergence changes the time-domain response. |
+| [State-space models](docs/state-studies.md) | Simulate a state-space model and compare trajectories under different initial conditions. |
+| [Computer algebra (CAS)](docs/cas.md) | Solve equations, find polynomial roots and work with matrices, derivatives, integrals and series. |
+| [Numerical methods](docs/engineering/phase_08/README.md) | Interpolate measurements, fit curves and solve initial-value problems. |
+| [Statistics](docs/engineering/phase_05/README.md) | Run Monte Carlo experiments and use bootstrap resampling to estimate measurement uncertainty. |
+| [Fixed-point DSP](docs/engineering/phase_07/README.md) | Choose the number of fractional bits and measure how quantization affects a filter’s response. |
+| [Digital communications](docs/engineering/phase_03/README.md) | Modulate symbols, inspect the I/Q constellation and measure bit error rates at different noise levels. |
+| [Propagation channels](docs/engineering/phase_04/README.md) | Simulate multipath propagation and investigate the effect of fading on reception. |
+| [RF and microwaves](docs/engineering/phase_06/README.md) | Analyze multiport networks, explore impedance matching on a Smith chart and calculate input reflection. |
+| [SDR and instrumentation](docs/engineering/phase_10/DEVICE_QUALIFICATION.md) | Tune a compatible receiver and track transmissions on a live spectrum and waterfall. |
+| [Workflow builder](docs/flujos.md) | Connect generators, filters and displays. Process a recording or compare the input and filtered output live. |
+
+[Tool catalog](docs/tools.md) · [Data formats](docs/file-formats.md) · [Manuals](docs/README.md)
 
 ## First calculation
 
-1. Press **Ctrl+K** to open quick access and search for **Generar ventanas**.
-2. Choose a **Hann** window, set its length to **17**, center it at zero, and select **Calcular**.
-3. Confirm that the report spans **−8 to 8**. Open the figure to inspect the samples, then send the window to Fourier to compare its spectral response with other windows.
+Explore how windowing affects a spectrum by looking at the samples first.
 
-Press **F1** for help on the current operation. Use **Archivo → Sesiones** to save the study with its results. [Getting started](docs/getting-started.md) · [Sessions and file formats](docs/file-formats.md)
+1. Press **Ctrl+K**, search for **Generar ventanas** and select **Hann**.
+2. Set the length to **17 samples**, center the window at zero and press **Calcular**. The report shows indices **−8 through 8**.
+3. Open the plot. The window peaks at the center and falls to zero at both ends. Send the result to Fourier and compare its spectrum with a rectangular window of the same length.
 
-![The SignalLab Engineering desktop with signal tools, systems, Fourier, and measurement categories](docs/assets/engineering-workbench.png)
-
-<sub>Screenshot from Phase 12 development.</sub>
-
-## Architecture and verification
-
-The desktop combines inputs, computations, reports, and figures. Scientific services expose operations through Python and the CLI. The CAS preserves symbolic expressions and their conditions. Projects record the relationships between inputs and results so a study can be resumed and reproduced. [Architecture](docs/development/architecture.md) · [Python and CLI examples](docs/engineering/phase_02b/ENGINEERING_CORE_EXAMPLES.md)
-
-The 2.9.10 Preview matrix passed **2,481 tests on each of Windows and Linux**, alongside installer and upgrade checks. The qualification report distinguishes independent mathematical references from physical hardware tests. Phase 12 is consolidating the platform for 3.0.0. [2.9.10 qualification](docs/engineering/phase_11/QUALIFICATION_2.9.10.md) · [Phase 12 plan](docs/engineering/phase_12/README.md) · [Release history](docs/releases/README.md)
+Press **F1** for help with the active operation. Save your work under **Archivo → Sesiones**. [Getting started](docs/getting-started.md)
 
 ## Project
 
-[Documentation](docs/README.md) · [Report an issue](https://github.com/Tincho1286/SignalLab-PC/issues/new/choose) · [Contributing](CONTRIBUTING.md) · [Privacy](docs/privacy.md)
+[Plot cursors](docs/cursors.md) · [Appearance](docs/appearance.md) · [Windows help](docs/windows-downloads.md) · [Linux help](docs/linux.md)
 
-SignalLab is distributed under **GPL-3.0-or-later**. [License](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)
+<details>
+<summary>Architecture, testing and compatibility</summary>
+
+```mermaid
+flowchart LR
+    UI["Desktop"] --> CAS["CAS"]
+    UI --> F["Workflow builder"]
+    UI --> S["Calculation services"]
+    API["Python · CLI"] --> S
+    F --> S
+    D["SDR · Instruments"] --> F
+    S --> M["Scientific engines"]
+    S --> P["Project results"]
+    CAS --> P
+    P --> F
+    P --> A["Saved sessions"]
+```
+
+Version 2.9.10 Preview passed 2,481 tests on each platform. The [validation report](docs/engineering/phase_11/QUALIFICATION_2.9.10.md) lists the Windows and Linux results separately.
+
+Physical receiver performance depends on the hardware, driver and connection. Check [device compatibility](docs/engineering/phase_10/DEVICE_QUALIFICATION.md) before choosing a configuration.
+
+[Architecture](docs/development/architecture.md) · [Python and CLI](docs/engineering/phase_02b/ENGINEERING_CORE_EXAMPLES.md) · [Mathematical conventions](docs/conventions.md)
+
+</details>
+
+[Report an issue](https://github.com/Tincho1286/SignalLab-PC/issues/new/choose) · [Contribute](CONTRIBUTING.md) · [Roadmap](docs/engineering/ROADMAP.md) · [Privacy](docs/privacy.md) · [GPL-3.0-or-later](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)
