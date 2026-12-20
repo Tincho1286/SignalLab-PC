@@ -43,9 +43,12 @@ def _operate(args, execution):
         result = normalize_record(source, args.mode, target=args.target, execution=execution)
         label = 'Normalizar registro experimental'
     elif args.operation in ('stft-reconstruct', 'stft-frame'):
-        from .experimental_time_frequency import analyze_stft, stft_layout, stft_frame_signal, synthesize_stft
-        length, overlap, nfft, frames = stft_layout(len(source.values), length=args.length,
-            overlap=args.overlap, nfft=args.nfft, boundary=args.boundary)
+        from .experimental_time_frequency import analyze_stft, stft_frame_signal, synthesize_stft
+        from .stft_profiles import plan_stft, sample_rate
+        plan = plan_stft(len(source.values),rate=sample_rate(source),profile=args.profile,
+            length=args.length,overlap=args.overlap,nfft=args.nfft,boundary=args.boundary,
+            window=args.window,beta=args.beta)
+        length, overlap, nfft, frames = plan.length, plan.overlap, plan.nfft, plan.frames
         if args.operation == 'stft-frame' and not 1 <= args.frame <= frames:
             raise ValueError(f'Elegí una ventana entre 1 y {frames}.')
         if (args.operation == 'stft-frame' and args.frequency_unit=='hz' and source.domain=='discrete'
@@ -348,6 +351,8 @@ def main(argv=None):
     for name, description in (('stft-reconstruct','Comprobá síntesis por STFT y solapamiento de ventanas.'),
                               ('stft-frame','Extraé un espectro o densidad bilateral de una ventana.')):
         stft = commands.add_parser(name, help=description)
+        from .stft_profiles import PROFILES
+        stft.add_argument('--profile',choices=tuple(PROFILES),default='auto',help='Perfil para parámetros no especificados.')
         stft.add_argument('--length', type=int, help='Longitud de ventana (automática si se omite).')
         stft.add_argument('--overlap', type=int, help='Solapamiento (automático si se omite).')
         stft.add_argument('--nfft', type=int, help='Puntos de FFT (automático si se omite).')

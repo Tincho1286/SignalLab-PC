@@ -13,15 +13,17 @@
       "diagram": "Ventanas y reconstrucción",
       "fields": {
         "domain": "Elegí secuencia discreta o registro continuo con paso uniforme.",
-        "length": "Entero entre 2 y N. Vacío usa min(32,N). Una ventana larga reduce la anchura del lóbulo y aumenta el intervalo observado.",
-        "overlap": "Entero entre 0 y L−1. Vacío usa el piso de L/2. El salto es L menos ese número.",
-        "nfft": "Entero mayor o igual a L. Vacío usa max(128,L). Aumentarlo densifica la rejilla de cada espectro.",
+        "profile": "El perfil propone valores para los campos vacíos. Elegí Personalizado para editar las opciones avanzadas. Si borrás un valor, volvés a la sugerencia.",
+        "length": "L es la cantidad de muestras de cada tramo. Elegí entre 2 y la longitud del registro. Una ventana más larga ayuda a separar tonos cercanos y abarca más tiempo.",
+        "overlap": "Indicá cuántas muestras comparte un tramo con el siguiente, desde 0 hasta L−1. El salto es L menos ese número. Un solape mayor produce más columnas y requiere más memoria.",
+        "nfft": "Indicá al menos L puntos. Si usás más, se agregan ceros a cada tramo. Así obtenés más puntos sobre la misma curva espectral, sin ganar capacidad para separar dos tonos.",
         "taper": "Seleccioná el peso de los tramos. Hann suaviza los extremos y reduce la fuga con respecto a una rectangular.",
         "beta": "Número no negativo. Vacío usa β=5. Solo se aplica si elegís Kaiser.",
         "padding": "Completa ambos extremos con ceros para ayudar a cubrir las muestras al reconstruir."
       },
       "field_labels": {
         "domain": "Dominio",
+        "profile": "Perfil de análisis",
         "length": "Muestras de cada ventana",
         "overlap": "Muestras compartidas entre ventanas",
         "nfft": "Puntos de FFT por ventana",
@@ -39,6 +41,18 @@
           "m numera las ventanas de longitud L con salto R=L−solape. b es el índice inicial del primer tramo, que puede empezar antes del registro si se completa con ceros. N fija los bins de la FFT."
         ],
         [
+          "Elegir un perfil",
+          "Automático adapta la ventana al reloj y al tamaño del registro. Audio y Voz siguen variaciones de sonido. Comunicaciones digitales y SDR e I/Q proponen tramos cortos para cambios rápidos. Para tonos lentos elegí Señales de baja frecuencia. Alta resolución temporal acorta la ventana. Alta resolución frecuencial la alarga."
+        ],
+        [
+          "Leer la estimación",
+          "La matriz guarda todas las frecuencias de cada ventana aunque el gráfico muestre solo las positivas. En Hz, los bins están separados por Fs/N. El ancho de ruido equivalente indica cuánto ruido deja pasar la ventana alrededor de cada bin. Para distinguir dos tonos también importan la forma del lóbulo principal y sus amplitudes."
+        ],
+        [
+          "Identificar tonos DTMF",
+          "A 48 kHz probá el perfil DTMF con Hann. Una ventana de 2048 muestras abarca 42,67 ms y avanza 1024 muestras. La FFT de 2048 puntos separa los bins por 23,44 Hz. Para un registro real, el mapa muestra las frecuencias positivas y un rango de 80 dB respecto del máximo."
+        ],
+        [
           "Elegir qué mide el color",
           "Amplitud sirve para comparar tonos. Potencia por bin indica el aporte de cada intervalo del espectro. Densidad divide esa potencia por la separación entre bins. La vista unilateral combina las frecuencias positiva y negativa de una señal real."
         ],
@@ -47,9 +61,9 @@
           "En el informe, NOLA indica si la suma de ventanas al cuadrado es distinta de cero en el solapamiento. COLA indica si la suma sin elevar al cuadrado es constante. La inversa ponderada comprueba también la cobertura de la primera y última muestra."
         ]
       ],
-      "procedure": "Cargá un registro uniforme. Elegí ventana y mantené o ajustá longitud, solape y puntos FFT. Calculá y seleccioná un tramo en Ventana temporal o pulsando sobre el mapa.",
+      "procedure": "Cargá un registro uniforme y elegí el perfil. Revisá las dimensiones y la memoria estimada antes de calcular. Para inspeccionar un tramo, elegí Ventana temporal o pulsá sobre el mapa.",
       "reading": "Ventana seleccionada permite inspeccionar las muestras, su ponderación y su espectro. Con Fs registrada se puede usar segundos para el tiempo, y Hz o rad/s para la frecuencia. Para un registro sin reloj, usá índices de muestra y rad/muestra.",
-      "limits": "La reconstrucción necesita cobertura de todas las muestras y suma de ventanas al cuadrado positiva en cada una. La vista unilateral sólo se aplica a registros reales.",
+      "limits": "La reconstrucción requiere cobertura en cada muestra. La vista unilateral solo se aplica a registros reales. Si varias celdas ocupan un píxel, se dibuja el máximo del grupo. El cursor mide la celda original bajo el puntero. Ampliá la zona para distinguirlas.",
       "example": "Cargá ocho unos. Elegí ventana rectangular, L=4, solape=0, FFT de 4 puntos y desactivá la extensión por ambos extremos. Los dos tramos completos tienen amplitud 1 en el bin de frecuencia cero y 0 en los otros. La inversa recupera los ocho unos.",
       "references": [
         [

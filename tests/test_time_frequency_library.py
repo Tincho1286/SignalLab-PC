@@ -138,6 +138,31 @@ class RealPanels(unittest.TestCase):
         self.assertIsNone(view.axis);self.assertIsNone(view.inverse_view.result);self.assertIsNone(view.frame_view.result);self.assertTrue(self.warnings)
         view.range.setText('100');view.scale.setCurrentIndex(0);view.part.setCurrentIndex(0);self.assertIsNotNone(view.axis);self.assertIsNotNone(view.frame_view.result)
 
+    def test_dtmf_preview_is_passive_and_applies_clock_and_real_sides_once(self):
+        from signallab_pc.dsp_extensions_panel import DspExtensionsPanel
+        from signallab_pc.stft_view import stft_view_data
+        panel=DspExtensionsPanel(self.host(),'stft');self.widgets.append(panel)
+        t=np.arange(8192)/48000
+        tone=Signal(np.cos(2*np.pi*697*t),metadata={'sample_rate_hz':48000.})
+        panel.receive(tone)
+        panel.profile.setCurrentIndex(panel.profile.findData('dtmf'))
+        with patch.object(panel.sources[0],'read',side_effect=AssertionError('preview evaluated samples')):
+            panel.refresh_stft_plan()
+        self.assertIn('2048 × 9',panel.preview.text())
+        self.assertIsNone(panel.result)
+        with patch('signallab_pc.stft_view.stft_view_data',wraps=stft_view_data) as display:
+            panel.calculate()
+            self.assertEqual(display.call_count,1)
+        view=panel.explorer
+        self.assertTrue(view.hz)
+        self.assertEqual(view.range.text(),'80')
+        self.assertEqual(view.sides.currentData(),'one-sided')
+        self.assertEqual(view.axis.images[0]._signallab_scientific_grid.shape,(1025,9))
+        panel.receive(Signal(np.exp(2j*np.pi*697*t),metadata=tone.metadata))
+        panel.calculate()
+        self.assertEqual(view.sides.currentData(),'centered')
+        self.assertFalse(self.warnings)
+
     def test_stft_panel_uses_the_record_and_explicit_advanced_overrides(self):
         from signallab_pc.dsp_extensions_panel import DspExtensionsPanel
 

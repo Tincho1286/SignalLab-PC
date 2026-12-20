@@ -32,15 +32,28 @@ class DspExtensionsPanel(QWidget):
             field('length','Muestras nuevas por bloque L','se usan hasta 32 muestras del registro por bloque.',automatic=True)
             AdvancedOptions(form,(self.fields['length'],))
         elif action=='stft':
-            field('length','Muestras de cada ventana','se usan 32 muestras o el registro completo si es más corto.',automatic=True)
+            from .stft_profiles import PROFILES
+            self.profile=QComboBox()
+            for key,label in PROFILES.items():self.profile.addItem(label,key)
+            form.addRow('Perfil de análisis',self.profile)
+            self.profile.setToolTip('El perfil propone valores para los campos vacíos. Borrá un valor escrito para volver a la sugerencia.')
+            field('length','Muestras de cada ventana','el perfil adapta la ventana a la duración del registro y su reloj.',automatic=True)
             field('overlap','Muestras compartidas entre ventanas','se usa la mitad de la longitud de la ventana.',automatic=True)
-            field('nfft','Puntos de FFT por ventana','se usan 128 puntos o la longitud de la ventana si es mayor.',automatic=True)
+            field('nfft','Puntos de FFT por ventana','se usa la longitud de ventana. En registros de hasta 32 muestras el modo automático usa 128 puntos.',automatic=True)
             self.taper=QComboBox()
             for label,value in [('Rectangular','boxcar'),('Hann','hann'),('Hamming','hamming'),('Blackman','blackman'),('Bartlett','bartlett'),('Kaiser','kaiser')]:self.taper.addItem(label,value)
             self.taper.setCurrentIndex(1);form.addRow('Ventana',self.taper)
             field('beta','β de Kaiser','se usa β = 5.',automatic=True)
             self.padding=QCheckBox('Completar ambos extremos con ceros');self.padding.setChecked(True);form.addRow(self.padding)
             settings=AdvancedOptions(form,self.fields.values())
+            self.preview=QLabel()
+            self.preview.setWordWrap(True)
+            self.preview.setAccessibleName('Estimación de la STFT antes de calcular')
+            form.addRow(self.preview)
+            def select_profile():
+                if self.profile.currentData()=='custom':
+                    settings.button.setChecked(True)
+            self.profile.currentIndexChanged.connect(select_profile)
             def update_window(*_):
                 settings.set_relevant(self.fields['beta'],self.taper.currentData()=='kaiser')
             self.taper.currentIndexChanged.connect(update_window);update_window()
@@ -54,13 +67,28 @@ class DspExtensionsPanel(QWidget):
         self.button=QPushButton('Calcular');self.button.setObjectName('primary');self.button.clicked.connect(self.calculate);column.addWidget(self.button)
         scroll=QScrollArea();scroll.setWidgetResizable(True);scroll.setWidget(controls);column.addWidget(scroll,1);root.addWidget(left,1)
         right=QWidget();out=QVBoxLayout(right);root.addWidget(right,2)
-        watched=list(self.fields.values())+[self.domain]+([self.method] if action=='blocks' else [self.taper,self.padding] if action=='stft' else [])
+        watched=list(self.fields.values())+[self.domain]+([self.method] if action=='blocks' else [self.taper,self.padding,self.profile] if action=='stft' else [])
         if action=='stft':bind_operation_help(('dsp_extensions','stft'),self)
         self.state=ResultState(watched,self.button,self.sources+([self.kernel] if self.kernel else []));out.addWidget(self.state)
         if action=='stft':
             from .stft_view import StftExplorer
             self.explorer=StftExplorer(window);out.addWidget(self.explorer,1);self.explorer.hide();self.empty_output=QLabel('El espectrograma aparecerá después de calcular.');out.addWidget(self.empty_output)
             self.view=self.explorer.frame_view;self.report=self.explorer.report;self.tabs=self.explorer.tabs;self.frame=self.explorer.frame;self.figure=self.explorer.figure;self.canvas=self.explorer.canvas
+            from PySide6.QtCore import QTimer
+            self._plan_timer=QTimer(self)
+            self._plan_timer.setSingleShot(True)
+            self._plan_timer.setInterval(180)
+            self._plan_timer.timeout.connect(self.refresh_stft_plan)
+            for widget in self.state.widgets:
+                if isinstance(widget,QComboBox):signal=widget.currentIndexChanged
+                elif isinstance(widget,QCheckBox):signal=widget.toggled
+                elif hasattr(widget,'textChanged'):signal=widget.textChanged
+                else:continue
+                signal.connect(self.schedule_stft_plan)
+            for source in self.sources:
+                source.sourceChanged.connect(self.schedule_stft_plan)
+                if hasattr(source,'repeat_period'):source.repeat_period.toggled.connect(self.schedule_stft_plan)
+            self.schedule_stft_plan()
         else:
             self.selector=QComboBox();self.selector.setProperty('sessionTransient',True);self.selector.currentIndexChanged.connect(self.display);out.addWidget(self.selector);self.selector.hide()
             self.view=ResultView();self.report=self.view.text;out.addWidget(self.view,1)
@@ -70,6 +98,43 @@ class DspExtensionsPanel(QWidget):
                 from .block_inspection_view import BlockInspector
                 self.inspector=BlockInspector(window);self.inspector_index=self.view.views.addTab(self.inspector,'Inspeccionar bloques');self.view.views.setTabVisible(self.inspector_index,False)
 
+    def schedule_stft_plan(self,*_):
+        self._plan_timer.start()
+
+    def stft_plan(self,count,rate):
+        from .stft_profiles import plan_stft
+        def optional(name,minimum):
+            field=self.fields[name]
+            return integer_field(field,minimum=minimum) if field.text().strip() else None
+        taper=self.taper.currentData()
+        beta=real_field(self.fields['beta'],minimum=0,default=5) if taper=='kaiser' else 5
+        boundary='centered' if self.padding.isChecked() else 'tail'
+        plan=plan_stft(count,rate=rate,profile=self.profile.currentData(),length=optional('length',2),
+                       overlap=optional('overlap',0),nfft=optional('nfft',2),window=taper,beta=beta,boundary=boundary)
+        self.preview.setText(plan.describe())
+        return plan,taper,beta,boundary
+
+    def refresh_stft_plan(self):
+        from .engine import sequence_parts
+        from .stft_profiles import sample_rate
+        from .validation import passive_fields
+        local=self.sources[self.domain.currentIndex()]
+        try:
+            with passive_fields():
+                if local.mode.currentIndex()==2:
+                    if local.loaded is None:
+                        self.preview.setText('Elegí un registro para estimar la STFT.')
+                        return
+                    count,rate=len(local.loaded.values),sample_rate(local.loaded)
+                else:
+                    listed=local.mode.currentIndex()==1 and not (
+                        hasattr(local,'repeat_period') and local.repeat_period.isChecked())
+                    count=len(sequence_parts(local.samples.text())) if listed else integer_field(local.count,minimum=2)
+                    rate=1/real_field(local.step,minimum=0,strict=True) if local.kind=='continuous' else None
+                self.stft_plan(count,rate)
+        except (ValueError,MemoryError,ArithmeticError,OSError) as exc:
+            self.preview.setText(str(exc))
+
     def receive(self,source,key=None):
         index={'discrete':0,'continuous':1}[source.domain];self.domain.setCurrentIndex(index);self.sources[index].set_source(source,key)
         return self.sources[index]
@@ -77,6 +142,7 @@ class DspExtensionsPanel(QWidget):
     def restore_stft(self, result, source_id, report_id):
         """Restore the saved coefficients and the exact analysis settings."""
         metadata = result['metadata']
+        self.profile.setCurrentIndex(self.profile.findData('custom'))
         self.receive(result['source'], source_id)
         for field, key in (('length', 'window_length'), ('overlap', 'overlap'), ('nfft', 'nfft')):
             self.fields[field].setText(str(metadata[key]))
@@ -102,13 +168,9 @@ class DspExtensionsPanel(QWidget):
                     from .block_inspection import capture
                     result=calc.block_convolution(source,kernel,length,method);return result,capture(source,kernel,result)
             else:
-                length=integer_field(self.fields['length'],minimum=2,maximum=len(source.values),default=min(32,len(source.values)))
-                overlap=integer_field(self.fields['overlap'],minimum=0,maximum=length-1,default=length//2)
-                nfft=integer_field(self.fields['nfft'],minimum=length,default=max(128,length))
-                taper=self.taper.currentData()
-                beta=real_field(self.fields['beta'],minimum=0,default=5) if taper=='kaiser' else 5
-                args=(source,length,overlap,nfft,taper,beta)
-                boundary = 'centered' if self.padding.isChecked() else 'tail'
+                from .stft_profiles import sample_rate
+                plan,taper,beta,boundary=self.stft_plan(len(source.values),sample_rate(source))
+                args=(source,plan.length,plan.overlap,plan.nfft,taper,beta)
                 from .stft_storage import pack, attach
                 def job():
                     result = calc.time_frequency(*args, boundary=boundary)
@@ -125,7 +187,8 @@ class DspExtensionsPanel(QWidget):
                     if not parents:
                         parents.append(self.window.publish(source, operation='Entrada STFT'))
                     calculated = result
-                    self.result=calculated;self.explorer.show();self.empty_output.hide();self.explorer.set_data(calculated,parents)
+                    self.result=calculated;self.explorer.show();self.empty_output.hide()
+                    self.explorer.set_data(calculated,parents,profile=plan.profile)
                     report = attach(packed, parents[0], self.report.toPlainText())
                     report_key=self.window.publish(report, operation='STFT', parents=parents)
                     self.explorer.parents=parents+[report_key]

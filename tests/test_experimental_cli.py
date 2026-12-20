@@ -107,6 +107,14 @@ class ExperimentalCommandTests(TestCase):
         receipt=self.command('gain',*self.input,'--amplitude','2','--phase-rad','0.5',*self.output)
         np.testing.assert_allclose(self.record(receipt).values,2*np.exp(.5j)*self.values,atol=1e-15)
 
+    def test_cli_profile_honors_explicit_transform_size(self):
+        args=('stft-frame',*self.input,'--profile','dtmf','--frame','2','--phase','local',*self.output)
+        spectrum=self.record(self.command(*args,'--nfft','64'))
+        self.assertEqual(len(spectrum.values),64)
+        window=.5-.5*np.cos(2*np.pi*np.arange(8)/8)
+        expected=np.fft.fftshift(np.fft.fft(self.values[:8]*window,64))/window.sum()
+        np.testing.assert_allclose(spectrum.values,expected,atol=2e-15)
+
     def test_cli_spectrum_wavelet_and_multirate_errors_keep_existing_outputs(self):
         result=self.command('stft-reconstruct',*self.input,'--length','8','--overlap','4',*self.output)
         np.testing.assert_allclose(self.record(result).values,self.values,atol=2e-15)

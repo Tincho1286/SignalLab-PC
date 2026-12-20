@@ -63,7 +63,7 @@ class StftExplorer(QWidget):
         for combo in (self.scale,self.clock,self.sides):combo.currentIndexChanged.connect(self.redraw)
         self.phase.currentIndexChanged.connect(self.show_frame);self.frame.valueChanged.connect(self.show_frame);self.part.currentIndexChanged.connect(self.show_frame);self.range.editingFinished.connect(self.redraw)
 
-    def set_data(self,data,parents,*,restoring=False):
+    def set_data(self,data,parents,*,restoring=False,profile=None):
         self._map_key=None
         self.data=data;self.parents=list(parents);self.saved={};m=data['metadata']
         self.band_power.set_data(data,parents)
@@ -76,6 +76,15 @@ class StftExplorer(QWidget):
         self.clock.setToolTip('El reloj registrado permite convertir los ejes.' if self.clock.isEnabled() else 'Sin Fs registrada, se utilizan índices y rad/muestra.')
         real = not np.any(data['source'].values.imag != 0)
         self.sides.blockSignals(True)
+        if profile=='dtmf':
+            self.clock.blockSignals(True)
+            if self.clock.isEnabled():self.clock.setCurrentIndex(2)
+            self.clock.blockSignals(False)
+            self.sides.setCurrentIndex(1 if real else 0)
+            self.scale.blockSignals(True)
+            self.scale.setCurrentIndex(self.scale.findData('relative_db'))
+            self.scale.blockSignals(False)
+            self.range.setText('80')
         if not real:self.sides.setCurrentIndex(0)
         self.sides.setEnabled(real);self.sides.blockSignals(False)
         self.sides.setToolTip('La vista unilateral combina los pares conjugados.' if real else 'Las señales complejas requieren el eje bilateral.')
