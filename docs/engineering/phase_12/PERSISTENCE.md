@@ -2,6 +2,14 @@
 
 [Fase 12](README.md) · [Sesiones e intercambio](../../file-formats.md)
 
+## Matrices STFT
+
+El registro signallab-stft de esquema 1 enlaza la señal de entrada por ID y verifica su contenido al incorporarla al proyecto. Conserva los coeficientes complejos de doble precisión, el eje angular, los centros y las ponderaciones de la ventana. Cada arreglo se guarda en orden C con bytes little-endian y bloques de hasta 1 MiB. El catálogo comparte los bloques inmutables entre instantáneas. La reapertura crea arreglos editables independientes.
+
+SLPROJ usa la cabecera 3 cuando incluye estos registros, con los bloques fuera del manifiesto y control de integridad del archivo completo. Las versiones 1 y 2 siguen disponibles para proyectos de señales y redes RF. El escritor JSON transmite los bloques en Base64. Los informes anteriores conservan su representación histórica. La reapertura directa de coeficientes requiere un registro del nuevo esquema.
+
+Para inspeccionar una matriz en Python, usá `signallab_pc.stft_storage.restore(project, key)`. En el escritorio, seleccioná el informe en Resultados y elegí **Abrir en STFT y espectrograma** en el menú de reutilización. [Ensayo de conservación y rendimiento](AUDIT.md#stft-01--alta--registro-de-matrices-y-recuperación)
+
 ## Archivos de versiones publicadas
 
 El corpus se generó con el escritor de cada versión a partir de su commit publicado. Usa señales y redes de prueba, sin datos personales. El [manifiesto de productores](../../../tests/fixtures/phase12-persistence/producer-manifest.json) identifica la versión, el SHA y la huella SHA-256 de cada archivo. Git conserva los bytes originales, incluidos los saltos de línea del JSON de la LTS.

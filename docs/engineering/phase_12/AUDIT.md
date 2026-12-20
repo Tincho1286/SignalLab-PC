@@ -38,6 +38,22 @@ En Windows con Qt fuera de pantalla pasaron 81 pruebas de `python -m unittest te
 
 **AUD-07 · Media · a8e581f · Verificación local parcial.** monte_carlo_bootstrap centraba la media en la primera observación y perdía el residuo. Para [1e16, 1, −1e16] y [1, 1e16, −1e16] se obtuvieron 0 y 1. Ahora ambas medias son 1/3. La primera corrección con suma compensada dejó una diferencia de una unidad de precisión en una réplica. La acumulación binaria exacta permite redondear después de dividir. La varianza y el error estándar se escalan por separado. Se compararon 432 réplicas con aritmética racional en seis permutaciones y tres escalas. Pasaron 25 pruebas de `python -m unittest test_monte_carlo test_project_catalog` en 7,801 s. Falta cuantificar el coste de la acumulación exacta en registros extensos y revisar los demás estimadores.
 
+## STFT-01 · Alta · Registro de matrices y recuperación
+
+En e949389, ResultJournal.snapshot convertía cada celda compleja en un par de objetos Python. La copia de la entrada en el resultado carecía de identidad compartida con la señal original. Al publicar, Project.add copiaba y serializaba el diccionario completo. En ded8425 el panel prepara bloques inmutables en el trabajador, publica un informe con referencia a la entrada y marca la entrega completa en el historial. La biblioteca permite volver a abrir la STFT desde el menú de reutilización. El explorador recupera los ajustes y coeficientes sin repetir la FFT.
+
+Ensayo de un canal sintético de 543 743 muestras, 48 kHz, suma de tonos de 697 y 1209 Hz. Hann periódica de 32 muestras, salto 16, FFT de 128 puntos y extensión centrada. Los dos procesos calcularon 128 × 33 985 coeficientes complejos. Windows 11 10.0.26300, Ryzen 5 4500U, Python 3.14.10, NumPy 2.5.0 y SciPy 1.18.0. OPENBLAS_NUM_THREADS y OMP_NUM_THREADS en 1.
+
+| Medida en proceso nuevo | Antes | ded8425 |
+| --- | ---: | ---: |
+| Transformada | 1,895 s | 1,967 s |
+| Registro de entrada, matriz e informe | 29,436 s | 0,107 s |
+| Incremento del máximo residente hasta el registro | 1759,55 MiB | 142,59 MiB |
+
+La medición anterior ejecutó snapshot del resultado con la copia de entrada sin ID, seguido por Project.add. El perfil actual se reproduce con `python tools/profile_stft_storage.py`. Incluye empaquetado y verificación. SLPROJ ocupó 78 575 861 bytes, tardó 0,679 s en guardarse y 0,150 s en abrirse y materializar las matrices. Igualdad exacta de coeficientes y error absoluto máximo de síntesis de 1,12 × 10⁻¹⁵. Son mediciones individuales. Quedan fuera del cronómetro la lectura MAT, el dibujo, la latencia Qt y el segundo canal.
+
+En Windows pasaron 61 pruebas de `python -m unittest test_stft_storage test_time_frequency_library test_math_project_archive test_math_scientific_storage test_experimental_time_frequency test_touchstone_rf_storage test_workbench_session_documents`. La primera ejecución detectó que una prueba histórica usaba el identificador 3 como versión desconocida. Se conserva el rechazo de la cabecera 3 truncada y se prueba 4 como versión desconocida. La prueba de escritorio bloquea explícitamente la FFT directa durante la reapertura. Se verificaron sesiones, proyectos, cancelación antes del reemplazo, alteración del origen, corrupción de bloques, independencia de copias y reasignación de identificadores. Pendientes la medición integral de interfaz, los distintos perfiles de memoria y la validación Linux.
+
 ## Orden de ejecución y evidencia pendiente
 
 1. Completar protección de archivos y relojes físicos, conservar fórmulas en intercambios y verificar las mediciones y estadísticas.
