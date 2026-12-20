@@ -6,6 +6,7 @@ from scipy import signal as sp
 
 from .model import Signal
 from .resources import ensure_working_set
+from .rational_frequency import unit_delay
 
 
 def validate_roc(specification,domain='digital'):
@@ -232,8 +233,7 @@ class Transfer:
         if not np.isfinite(omega).all():raise ValueError('La frecuencia debe ser finita.')
         ensure_working_set(int(omega.size),live_arrays=10)
         digital=self.domain=='digital'
-        point=np.exp(-1j*omega) if digital else 1j*omega
-        if digital:point=np.where(omega==0,1+0j,point);point=np.where(abs(omega)==np.pi,-1+0j,point)
+        point,cardinal=unit_delay(omega) if digital else (1j*omega,False)
         if self.sos is not None:
             if any(not np.any(row[:3]) for row in self.sos):return np.zeros(omega.shape,dtype=complex)
             result=np.ones(omega.shape,dtype=complex)
@@ -248,10 +248,16 @@ class Transfer:
                 bound=np.polyval(abs(a),abs(point));result=numerator/denominator
                 uncertain=abs(denominator)<=(32+8*len(a))*np.finfo(float).eps*bound
             mask=~np.isfinite(result)|(result==0)|uncertain|~np.isfinite(bound)
+            if digital and np.any(cardinal):
+                with np.errstate(over='ignore',under='ignore'):
+                    threshold=(32+8*len(b))*np.finfo(float).eps*np.sum(abs(b))
+                mask=mask | (cardinal & (abs(numerator)<=threshold))
         from .rational_frequency import repair
         result=repair(self,point,result,mask)
         with np.errstate(all='ignore'):
-            if self.advance:result=result*np.exp(1j*omega*self.advance)
+            if self.advance:
+                phase=np.where(cardinal,point.conj()**(self.advance%4),np.exp(1j*omega*self.advance))
+                result=result*phase
         return np.where(np.isfinite(result),result,complex(np.nan,np.nan))
 
     def group_delay(self, omega):
@@ -259,8 +265,8 @@ class Transfer:
         omega=np.asarray(omega,dtype=float)
         if not np.isfinite(omega).all():raise ValueError('La frecuencia debe ser finita.')
         ensure_working_set(int(omega.size+len(self.b)+len(self.a)),live_arrays=10)
-        digital=self.domain=='digital';point=np.exp(-1j*omega) if digital else 1j*omega
-        if digital:point=np.where(omega==0,1+0j,point);point=np.where(abs(omega)==np.pi,-1+0j,point)
+        digital=self.domain=='digital'
+        point=unit_delay(omega)[0] if digital else 1j*omega
         if self.sos is not None:
             if any(not np.any(row[:3]) for row in self.sos):return np.full(omega.shape,np.nan)
             result=np.zeros(omega.shape,dtype=float);roundoff=np.zeros(omega.shape,dtype=float)

@@ -65,7 +65,9 @@ class PreventiveContracts(unittest.TestCase):
             self.assertTrue(np.isnan(evaluate_plane(h,np.array([1.+0j]))).all())
         h=Transfer([1],[1,-1,1]);w=np.array([np.pi/3,2*np.pi+np.pi/3,-np.pi/3]);self.assertTrue(np.isnan(h.response(w)).all())
         cancelled=Transfer([1,-1],[1,-1.5,.5]);assert_allclose(cancelled.response(omega),2,atol=5e-14);assert_allclose(cancelled.group_delay(omega),1,atol=5e-14)
-        almost=Transfer([1,-1],[1,-(1-1e-15)]);self.assertEqual(almost.response(np.array([0.]))[0],0);self.assertTrue(np.isnan(almost.response(np.array([2*np.pi]))[0]))
+        almost=Transfer([1,-1],[1,-(1-1e-15)])
+        np.testing.assert_array_equal(almost.response(omega),0)
+        self.assertTrue(np.isnan(almost.group_delay(omega)).all())
         r=1-1e-15;near=Transfer([1],[1,-r]);assert_allclose(near.response(np.array([0.])),[1/(1-r)],rtol=2e-14);assert_allclose(near.group_delay(np.array([0.])),[r/(1-r)],rtol=2e-14)
         self.assertTrue(np.isfinite(evaluate_plane(Transfer([1],[1,-1]),np.array([1+1e-20j]))[0]))
 

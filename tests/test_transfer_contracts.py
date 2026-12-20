@@ -9,6 +9,67 @@ from signallab_pc.model import Signal
 
 
 class TransferContracts(TestCase):
+    def test_complex_quarter_turns_against_explicit_tap_sums(self):
+        rng = np.random.default_rng(30012)
+        w = np.arange(-8, 9)*np.pi/2
+        z = np.tile(np.array([1, 1j, -1, -1j]), 5)[:len(w)]
+
+        def taps(size):
+            c = rng.integers(-5, 6, size) + 1j*rng.integers(-5, 6, size)
+            c[0] = 1
+            return c
+
+        def moments(c):
+            terms = [v*z**(-i) for i, v in enumerate(c)]
+            return sum(terms), sum(i*v for i, v in enumerate(terms))
+
+        for k in range(160):
+            b, a = taps(11), taps(6)
+            advance = k % 6
+            h = Transfer(b, a, advance=advance)
+            v, d = moments(b)
+            u, e = moments(a)
+            self.assertTrue(np.all((v != 0) & (u != 0)))
+            assert_allclose(h.response(w), z**advance*v/u, rtol=1e-13, atol=1e-13)
+            assert_allclose(h.group_delay(w), (d/v-e/u).real-advance, rtol=1e-13, atol=1e-13)
+
+    def test_quarter_turns_keep_resonances_distinct_from_actual_poles(self):
+        r = np.nextafter(1., 0.)
+        w = np.array([[-5, -3, -1], [1, 3, 5]]) * (np.pi / 2)
+        for h in (Transfer([1], [1, 0, r]), Transfer.from_sos([[1, 0, 0, 1, 0, r]])):
+            # At odd quarter turns z^-2 = -1, hence the logarithmic
+            # derivative of the denominator contributes 2r/(1-r).
+            assert_array_equal(h.response(w), 1/(1-r))
+            assert_array_equal(h.group_delay(w), 2*r/(1-r))
+        pole = Transfer([1], [1, 0, 1])
+        self.assertTrue(np.isnan(pole.response(w)).all())
+        self.assertTrue(np.isnan(pole.group_delay(w)).all())
+        cancelled = Transfer([1, 0, 1], [1, -.5, 1, -.5])
+        assert_allclose(cancelled.response(w), 1/(1-.5*np.exp(-1j*w)), atol=1e-15)
+        assert_allclose(cancelled.group_delay(w), -.2, atol=1e-15)
+
+    def test_centered_fir_nulls_do_not_swallow_neighbouring_frequencies(self):
+        notch = Transfer([1, 0, 1], [1], advance=1)
+        for w in (np.pi/2, -np.pi/2, 3*np.pi/2):
+            self.assertEqual(notch.response(w), 0)
+            self.assertTrue(np.isnan(notch.group_delay(w)))
+            adjacent = np.nextafter(w, [-np.inf, np.inf])
+            assert_allclose(notch.response(adjacent), 2*np.cos(adjacent), rtol=1e-14, atol=0)
+        phase = Transfer([1], [1], advance=7)
+        assert_array_equal(phase.response(np.arange(5)*np.pi/2), [1, -1j, -1, 1j, 1])
+        assert_array_equal(phase.group_delay(np.arange(5)*np.pi/2), -7)
+
+    def test_cardinal_fir_moments_recover_small_terms_and_long_delays(self):
+        h = Transfer([2.**60, 1, -2.**60], [1])
+        assert_array_equal(h.response([0, 2*np.pi]), 1)
+        assert_array_equal(h.group_delay([0, 2*np.pi]), 1 - 2.**61)
+        b = np.zeros(8193)
+        b[[0, -1]] = [1, -1]
+        delayed = Transfer(b, [1])
+        w = np.arange(-4, 5)*np.pi/2
+        assert_array_equal(delayed.response(w), 0)
+        self.assertTrue(np.isnan(delayed.group_delay(w)).all())
+
     def test_section_delays_survive_polynomial_export_history_and_advance(self):
         rows=[[0,2,0,2,0,0],[0,0,1,1,0,0]]
         h=Transfer.from_sos(rows)

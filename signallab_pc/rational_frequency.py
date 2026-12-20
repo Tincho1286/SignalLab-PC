@@ -6,6 +6,22 @@ from .jobs import checkpoint
 from .resources import ensure_working_set
 
 ZERO=(F(0),F(0));ONE=(F(1),F(0))
+
+
+def unit_delay(omega):
+    """Evaluate z⁻¹ and identify exactly represented integer quarter turns."""
+    point = np.asarray(np.exp(-1j * omega))
+    with np.errstate(under='ignore'):
+        turns = np.rint(omega / (np.pi / 2))
+    # Beyond this range adjacent floats can no longer resolve quadrants.
+    # Never snap a neighbour of a root to that root by tolerance.
+    cardinal = (abs(turns) < 2**51) & (omega == turns * (np.pi / 2))
+    if np.any(cardinal):
+        indices = turns[cardinal].astype(np.int64) % 4
+        point[cardinal] = np.array([1, -1j, -1, 1j])[indices]
+    return point, cardinal
+
+
 def add(a,b):return a[0]+b[0],a[1]+b[1]
 def sub(a,b):return a[0]-b[0],a[1]-b[1]
 def mul(a,b):return a[0]*b[0]-a[1]*b[1],a[0]*b[1]+a[1]*b[0]
@@ -114,16 +130,46 @@ class RationalModel:
         return response,real_float(delay)
 
 
+def fir_cardinal(coeff, point, advance):
+    """Sum taps and their first moment without building a polynomial GCD."""
+    powers = (1, point, point*point, point*point*point)
+    value = moment = ZERO
+    for index, tap in enumerate(coeff):
+        if index % 64 == 0:
+            checkpoint()
+        if tap:
+            term = exact(tap * powers[index % 4])
+            value = add(value, term)
+            moment = add(moment, scale(term, index))
+    if value == ZERO:
+        return 0j, float('nan')
+    return complex_float(value), real_float(div(moment, value)[0] - advance)
+
+
 def repair(system,points,values,mask,*,delay=False):
     indices=np.flatnonzero(mask)
     if not len(indices):return values
-    model=RationalModel.system(system);result=np.array(values,copy=True)
-    if model.constant is not None:
-        response,group_delay=model.pair(0j);result[mask]=group_delay if delay else response;return result
+    model=None;result=np.array(values,copy=True)
+    fir=system.domain=='digital' and system.sos is None and not np.any(system.a[1:])
+    cached={}
     for index in indices:
         point=points.flat[index]
-        coordinate_known=system.domain=='analog' or (point.imag==0 and point.real in (-1,1))
-        response,group_delay=model.pair(point,exact_coordinate=coordinate_known);result.flat[index]=group_delay if delay else response
+        cardinal=point in (1,-1,1j,-1j)
+        if cardinal and point in cached:
+            response,group_delay=cached[point]
+        elif cardinal and fir:
+            response,group_delay=fir_cardinal(system.b,point,system.advance)
+        else:
+            if model is None:
+                model=RationalModel.system(system)
+                if model.constant is not None:
+                    response,group_delay=model.pair(0j)
+                    result[mask]=group_delay if delay else response
+                    return result
+            response,group_delay=model.pair(point,exact_coordinate=system.domain=='analog' or cardinal)
+        if cardinal:
+            cached[point]=response,group_delay
+        result.flat[index]=group_delay if delay else response
     return result
 
 

@@ -89,3 +89,15 @@ En la expansión racional en infinito, el primer índice se calcula restando el 
 Cuando una componente exacta supera el rango de precisión doble o se convertiría en cero por redondeo, la expansión conserva sus términos exactos y explica por qué no entrega muestras numéricas. En los sistemas con adelanto, el procedimiento incluye el factor de z que desplaza la secuencia. Por ejemplo, para `z^2+z` se obtiene `z^2*(1+1/z)`.
 
 Las pruebas de `test_z_expansion_contracts` comparan la recurrencia y la inversión por propiedades con la integral de contorno sobre un círculo de radio 1,6, exterior a los polos de los ejemplos. También contrastan el resultado recuperado del CAS y la respuesta numérica con la fórmula evaluada en el círculo unitario.
+
+## Filtros digitales en múltiplos de π/2
+
+Un filtro digital evaluado en 0 y en 2π debe dar la misma respuesta. La evaluación anterior usaba coordenadas exactas en 0 y ±π, pero el seno calculado en 2π introducía una parte imaginaria residual. En H(z) = 1/(1 − r z⁻¹), con r = 1 − 10⁻¹⁵, la respuesta pasaba de aproximadamente 10¹⁵ en 0 a indeterminada en 2π. También quedaba un residuo de magnitud 1,22 × 10⁻¹⁶ en el cero de 1 + z⁻² en π/2.
+
+La respuesta y el retardo de grupo comparten ahora la evaluación de z⁻¹. Si la frecuencia coincide exactamente en doble precisión con kπ/2 y |k| < 2⁵¹, se usa la coordenada correspondiente entre 1, −j, −1 y j. La comparación no admite una tolerancia que incluya frecuencias adyacentes. Para valores mayores se mantiene la exponencial numérica. El factor de adelanto también respeta estos cuatro puntos.
+
+En un cero sin cancelar, la respuesta vale cero y el retardo queda indefinido. En un polo sin cancelar, ambos quedan indefinidos. En un FIR que requiere reevaluación en estos puntos, se suman exactamente los coeficientes almacenados y su primer momento ponderado. El cálculo recorre los coeficientes una sola vez por coordenada excepcional y conserva la cancelación cooperativa. Esto evita reservar el presupuesto cuadrático de la reducción racional para resolver un cero de un FIR largo.
+
+Las pruebas de test_transfer_contracts contrastan 160 transferencias complejas en 17 frecuencias con sumas directas independientes de la evaluación polinómica. También incluyen un polo a un paso de precisión de la frontera, secciones de segundo orden, cancelaciones exactas, los valores representables inmediatamente vecinos de un cero y un FIR de 8193 coeficientes. La prueba preventiva que antes esperaba una respuesta indeterminada en 2π para (1 − z⁻¹)/(1 − r z⁻¹) exige ahora cero en cada réplica de continua y retardo indefinido en todas ellas.
+
+En Windows pasaron las 78 pruebas de test_transfer_contracts, test_math_preventive, test_filters, test_noncausal_design, test_filter_profiles, test_workbench_filter_studies y test_rf_link_bessel con Qt fuera de pantalla.
