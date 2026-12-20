@@ -3,6 +3,7 @@
 from collections import deque
 from contextlib import ExitStack, nullcontext
 from dataclasses import dataclass, replace
+from fractions import Fraction
 import math
 import os
 from threading import Event, Lock, Thread
@@ -29,6 +30,18 @@ MAX_WATERFALL_CELLS = 2_097_152
 WIDEBAND_MONITOR_RATE = 10_000_000
 AUTO_FFT_MAX_POINTS = 32_768
 RECENT_SPECTRUM_WINDOWS = 16
+
+
+def _capture_count(seconds, rate, limit_message):
+    """Ceil the decimal input product once, retaining even sub-ULP remainders."""
+    if not math.isfinite(rate):
+        raise ResourceLimitError(limit_message)
+    if rate <= 0:
+        raise ValueError('La frecuencia de muestreo debe ser positiva.')
+    count = math.ceil(Fraction(str(seconds)) * Fraction(str(rate)))
+    if count > 2**40:
+        raise ResourceLimitError(limit_message)
+    return count
 
 
 @dataclass(frozen=True, slots=True)
@@ -66,10 +79,7 @@ class AcquisitionOptions:
     def sample_target(self, rate):
         if self.duration_s is None:
             return self.samples
-        count = self.duration_s*rate
-        if not math.isfinite(count) or count > 2**40:
-            raise ResourceLimitError('La duración solicitada supera la cantidad máxima de muestras.')
-        count = max(1, math.ceil(count))
+        count = _capture_count(self.duration_s, rate, 'La duración solicitada supera la cantidad máxima de muestras.')
         return min(self.samples, count) if self.samples is not None else count
 
 
@@ -92,10 +102,7 @@ def virtual_tone_source(request, options, *, playback='accelerated'):
     if count is None:
         if options.maximum_wall_s is None:
             return VirtualSdr(playback=playback, continuous_tone=True)
-        count = options.maximum_wall_s*rate
-        if not math.isfinite(count) or count > 2**40:
-            raise ResourceLimitError('El período solicitado excede los límites de generación virtual.')
-        count = max(1, math.ceil(count))
+        count = _capture_count(options.maximum_wall_s, rate, 'El período solicitado excede los límites de generación virtual.')
     return VirtualSdr(GeneratorPlan('tone', rate, count, amplitude=.5, frequency_hz=rate/8,
                                     center_hz=request.center_hz), playback=playback)
 

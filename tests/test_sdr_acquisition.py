@@ -543,6 +543,25 @@ class AcquisitionTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'no produjo muestras'):
             acquire(VirtualSdr(self.plan), self.config, AcquisitionOptions(samples=30), stop=stop)
 
+    def test_duration_uses_decimal_boundaries_including_virtual_generation(self):
+        for rate, seconds, expected in [(48000,.017,816),(40e6,.035,1400000),(44100,.01,441),(2.5e6,.00004,100)]:
+            config = SdrConfiguration(433e6,rate)
+            with self.subTest(rate=rate):
+                options = AcquisitionOptions(duration_s=seconds)
+                self.assertEqual(options.sample_target(rate), expected)
+                self.assertEqual(virtual_tone_source(config, options).source.samples, expected)
+                wall = AcquisitionOptions(maximum_wall_s=seconds)
+                self.assertEqual(virtual_tone_source(config, wall).source.samples, expected)
+                for direction, extra in [(0,0),(np.inf,1)]:
+                    adjacent = replace(options,duration_s=np.nextafter(seconds,direction))
+                    self.assertEqual(adjacent.sample_target(rate), expected+extra)
+        self.assertEqual(AcquisitionOptions(duration_s=.01).sample_target(44100.1),442)
+        self.assertEqual(AcquisitionOptions(duration_s=1e-200).sample_target(1e-200),1)
+        with self.assertRaises(ValueError):
+            AcquisitionOptions(duration_s=1.).sample_target(0)
+        with self.assertRaises(ResourceLimitError):
+            AcquisitionOptions(duration_s=1.).sample_target(np.inf)
+
     def test_capture_limits_are_resolved_from_the_effective_clock(self):
         options = AcquisitionOptions(samples=17, duration_s=.1)
         self.assertEqual(options.sample_target(100), 10)
