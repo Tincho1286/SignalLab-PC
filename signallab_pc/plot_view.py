@@ -7,6 +7,7 @@ from .theme_tokens import COLORS as C
 from .window_fit import WatchWorkArea, fit_window
 from matplotlib.backends.backend_qtagg import NavigationToolbar2QT
 from .figure_representation import RepresentationButton
+from .figure_header import FigureHeader, FigureTitle
 
 class FigureWindow(QDialog):
     """Persistent non-modal figure; closing hides it without discarding the data."""
@@ -28,20 +29,17 @@ class FigureWindow(QDialog):
         root.setSizeConstraint(QLayout.SizeConstraint.SetNoConstraint)
         root.setContentsMargins(7, 5, 7, 5)
         root.setSpacing(4)
-        header = QWidget()
-        header.setObjectName('figureHeader')
+        header = FigureHeader()
         row = QHBoxLayout(header)
         row.setContentsMargins(3, 0, 0, 0)
         titles = QVBoxLayout()
         titles.setContentsMargins(0, 0, 0, 0)
         titles.setSpacing(1)
-        self.heading = QLabel()
+        self.heading = FigureTitle()
         self.heading.setObjectName('figureHeading')
-        self.heading.setWordWrap(True)
         titles.addWidget(self.heading)
-        self.origin = QLabel()
+        self.origin = FigureTitle()
         self.origin.setObjectName('figureOrigin')
-        self.origin.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
         titles.addWidget(self.origin)
         row.addLayout(titles, 1)
 
@@ -78,6 +76,7 @@ class FigureWindow(QDialog):
         self.focus_action.setCheckable(True)
         self.focus_action.toggled.connect(self.set_focus_mode)
         row.addWidget(self.focus_action)
+        header.prioritize(self.representation,self.alternatives,self.controls_action,self.focus_action)
         root.addWidget(header)
 
         # Keep the heading and the toggle reachable when the controls and
@@ -137,7 +136,6 @@ class FigureWindow(QDialog):
         figure = self._figure_label if self._figure_label not in ('', 'Resultado') else source
         self.heading.setText(figure)
         self.origin.setText(source)
-        self.origin.setToolTip(source)
         self.origin.setVisible(source != figure)
 
     def set_figure_choices(self, choices, select):
@@ -218,12 +216,6 @@ class FigureWindow(QDialog):
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
-        style = (Qt.ToolButtonStyle.ToolButtonIconOnly if self.width() < 550
-                 else Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
-        self.alternatives.setToolButtonStyle(style)
-        self.representation.setToolButtonStyle(style)
-        self.focus_action.setToolButtonStyle(style)
-        self.controls_action.setToolButtonStyle(style)
         self.update_inspector()
 
     def _fit_to_screen(self):

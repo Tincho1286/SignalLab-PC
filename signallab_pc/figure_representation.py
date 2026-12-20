@@ -1,6 +1,7 @@
 """Expose a figure's existing result selectors without duplicating their state."""
 from PySide6.QtCore import QEvent, QPersistentModelIndex, QSize, Qt, QTimer
 from PySide6.QtWidgets import QMenu, QToolButton
+from shiboken6 import isValid
 
 from .design import icon
 
@@ -14,9 +15,10 @@ def register_choices(canvas, *choices, menu_only=False):
             combo.hide()
     choices = tuple((label, combo, menu_only) for label, combo in choices)
     canvas._signallab_representation_choices = (
-        *getattr(canvas, '_signallab_representation_choices', ()), *choices)
+        *(choice for choice in getattr(canvas, '_signallab_representation_choices', ())
+          if isValid(choice[1])), *choices)
     window = getattr(canvas, '_signallab_window', None)
-    if window is not None:
+    if window is not None and isValid(window):
         window.representation.bind(choices)
 
 
@@ -39,8 +41,11 @@ class RepresentationButton(QToolButton):
 
     def bind(self, choices):
         for label, combo, menu_only in choices:
+            if not isValid(combo):
+                continue
             self.choices.append((label, combo, menu_only))
             combo.installEventFilter(self)
+            combo.destroyed.connect(self.schedule_refresh)
             combo.currentIndexChanged.connect(self.schedule_refresh)
             combo.currentTextChanged.connect(self.schedule_refresh)
             model = combo.model()
@@ -55,7 +60,7 @@ class RepresentationButton(QToolButton):
         return super().eventFilter(watched, event)
 
     def schedule_refresh(self, *_):
-        if not self.refresh_timer.isActive():
+        if isValid(self.refresh_timer) and not self.refresh_timer.isActive():
             self.refresh_timer.start(0)
 
     def available(self):
@@ -64,9 +69,10 @@ class RepresentationButton(QToolButton):
 
     @staticmethod
     def is_applicable(combo, menu_only):
-        return combo.isEnabled() and (menu_only or not combo.isHidden())
+        return isValid(combo) and combo.isEnabled() and (menu_only or not combo.isHidden())
 
     def refresh(self):
+        self.choices = [choice for choice in self.choices if isValid(choice[1])]
         choices = self.available()
         self.setVisible(bool(choices))
         self.setToolTip('\n'.join(f'{label} · {combo.currentText()}' for label, combo, _ in choices))

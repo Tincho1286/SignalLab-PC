@@ -138,3 +138,13 @@ Prueba local en Windows con Ryzen 5 4500U, un hilo para OpenBLAS y OpenMP y una 
 | 2048 | 1024 | 532 | 0,059 s | 0,053 s | 1,02 × 10⁻¹⁵ |
 
 Son mediciones individuales. La mejora se concentra en los registros con muchas ventanas cortas. Cada lote reúne hasta 512 ventanas y 65536 coeficientes, salvo que una única FFT supere ese tamaño. Para niveles extremos se alinea la escala de las contribuciones superpuestas antes de normalizar. La prueba con amplitudes de 10⁻²⁵⁰ y 10²⁵⁰ corresponde a ventanas independientes. Dentro de una misma FFT sigue rigiendo la precisión de los coeficientes complejos.
+
+### Tamaño útil de las figuras independientes
+
+Al pasar de 549 a 550 píxeles lógicos de ancho, los cuatro botones del encabezado recuperaban simultáneamente sus textos. En una figura de 360 píxeles de alto con el título «Respuesta en frecuencia del sistema en lazo cerrado», el área disponible para el contenido bajaba de 284 a 169 píxeles. El encabezado ahora mide cada botón con el tema activo y da prioridad al texto de «Representación». El título ocupa una línea y puede leerse completo en la ayuda emergente y mediante el nombre accesible. En el mismo escenario se midieron 307 píxeles de alto a los anchos de 549, 550 y 683.
+
+El ensayo de geometría en Windows con Qt fuera de pantalla cubrió los diez temas, ocho anchos de ventana (360, 390, 549, 550, 600, 683, 780 y 1200) y cinco escalas simuladas (85, 100, 125, 150 y 200 %). Las 400 combinaciones conservaron los botones dentro del encabezado, con espacio para su contenido. La comprobación en escritorios físicos sigue pendiente.
+
+En el análisis de polos y ceros, la fila de coordenadas exigía 349 píxeles en el ensayo con Segoe UI. A 390 píxeles el rótulo y el selector siguen juntos. A 320 y 275 píxeles el rótulo se mantiene entero y el selector pasa debajo. Al reemplazar un selector, las acciones anteriores quedan inactivas aunque su menú siga abierto.
+
+Pasaron 28 pruebas en Windows con la carpeta tests en PYTHONPATH y QT_QPA_PLATFORM=offscreen mediante `python -m unittest test_figure_representations test_channel_figures test_workbench_appearance test_workbench_result_presentation`. La prueba integrada detectó que la configuración general de formularios volvía a dividir el rótulo al abrir la herramienta. Ahora respeta los rótulos declarados de una sola línea.

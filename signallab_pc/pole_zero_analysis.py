@@ -1,7 +1,8 @@
 """Read-only root inspection, independent of the pole/zero design editor."""
 import numpy as np
+from PySide6.QtCore import Qt
 from .pole_zero_marks import draw_root_markers,origin_description
-from PySide6.QtWidgets import QWidget,QVBoxLayout,QHBoxLayout,QComboBox,QLabel,QSizePolicy
+from PySide6.QtWidgets import QWidget,QVBoxLayout,QFormLayout,QComboBox,QLabel,QSizePolicy
 from matplotlib.figure import Figure
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg,NavigationToolbar2QT
 from .report_view import ReportView,report_panel
@@ -19,15 +20,21 @@ def analyze_roots(system,advance=0):
 class PoleZeroAnalysis(QWidget):
     def __init__(self):
         super().__init__();self.result=None;root=QVBoxLayout(self)
-        controls=QWidget();row=QHBoxLayout(controls);row.setContentsMargins(0,0,0,0)
+        controls=QWidget();row=QFormLayout(controls);row.setContentsMargins(0,0,0,0)
+        row.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapLongRows)
+        row.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
         label=QLabel('Coordenadas del plano')
         label.setProperty('parameterLabel',True)
+        label.setProperty('singleLineParameter',True)
         label.setSizePolicy(QSizePolicy.Policy.Fixed,QSizePolicy.Policy.Fixed)
         self.coordinates=QComboBox()
+        self.coordinates.setProperty('fitComboText',True)
         self.coordinates.setAccessibleName(label.text())
         self.coordinates.addItems(['Binómicas · real e imaginaria','Polares · ángulo y módulo'])
         label.setBuddy(self.coordinates)
-        row.addWidget(label);row.addWidget(self.coordinates,1);root.addWidget(controls)
+        row.addRow(label,self.coordinates)
+        row.setAlignment(label,Qt.AlignmentFlag.AlignVCenter)
+        root.addWidget(controls)
         self.figure=Figure(figsize=(6,5));self.canvas=FigureCanvasQTAgg(self.figure)
         register_choices(self.canvas, (label.text(),self.coordinates))
         root.addWidget(NavigationToolbar2QT(self.canvas,self));root.addWidget(self.canvas,1)

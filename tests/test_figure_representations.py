@@ -1,16 +1,75 @@
 """Change plot representations from actual detached figures."""
-from PySide6.QtCore import QSignalBlocker
+from PySide6.QtCore import QCoreApplication, QEvent, QSignalBlocker
 from PySide6.QtWidgets import QComboBox, QLabel, QWidget
 
 from signallab_pc.figure_representation import RepresentationButton, register_choices
 from signallab_pc.filters import Transfer
 from signallab_pc.model import Signal
-from signallab_pc.plot_view import enlarge_plot
+from signallab_pc.plot_view import FigureWindow, enlarge_plot
 from signallab_pc.workspaces import ROUTES
 from test_desktop_session import DesktopSessionFixture
 
 
 class FigureRepresentationContracts(DesktopSessionFixture):
+    def test_retired_selector_cannot_change_a_replacement_or_break_the_menu(self):
+        parent = QWidget()
+        self.addCleanup(parent.deleteLater)
+        canvas = QWidget(parent)
+        combo = QComboBox(parent)
+        combo.addItems(['Real', 'Imaginaria'])
+        register_choices(canvas, ('Componentes', combo), menu_only=True)
+        button = RepresentationButton(canvas, parent)
+        button.rebuild()
+        old = button.menu().actions()[1]
+        combo.deleteLater()
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        self.app.processEvents()
+        self.assertTrue(button.isHidden())
+        replacement = QComboBox(parent)
+        replacement.addItems(['Módulo', 'Fase'])
+        button.bind([('Componentes', replacement, True)])
+        old.trigger()
+        self.assertEqual(replacement.currentIndex(), 0)
+        button.rebuild()
+        self.assertEqual([a.text() for a in button.menu().actions()], ['Módulo', 'Fase'])
+        button.menu().actions()[1].trigger()
+        self.assertEqual(replacement.currentText(), 'Fase')
+
+    def test_compact_header_keeps_plot_height_and_full_accessible_title(self):
+        from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
+        from matplotlib.figure import Figure
+        parent = QWidget()
+        self.addCleanup(parent.deleteLater)
+        canvas = FigureCanvasQTAgg(Figure())
+        combo = QComboBox(parent)
+        combo.addItems(['Módulo y fase', 'Parte real e imaginaria'])
+        register_choices(canvas, ('Componentes', combo), menu_only=True)
+        figure = FigureWindow(parent, canvas, 'Analizar un sistema · Respuesta al impulso · SignalLab')
+        self.addCleanup(figure.hide)
+        title = 'Respuesta en frecuencia del sistema en lazo cerrado'
+        figure.set_figure_choices([(('one',), title, True), (('two',), 'Otra figura', False)], lambda *_: None)
+        figure.show()
+        for style in ('', 'QToolButton { padding: 5px 9px; font-size: 16px; }'):
+            figure.setStyleSheet(style)
+            heights = []
+            for width in (683, 549, 550, 390, 960):
+                figure.resize(width, 360)
+                for _ in range(4):
+                    self.app.processEvents()
+                heights.append(figure.viewport_area.height())
+                self.assertEqual(figure.heading.accessibleName(), title)
+                self.assertEqual(figure.heading.toolTip(), title)
+                self.assertGreater(figure.heading.width(), 0)
+                self.assertTrue(figure.representation.isVisible())
+                previous = figure.heading.geometry()
+                for button in (figure.alternatives, figure.representation, figure.controls_action, figure.focus_action):
+                    if button.isVisible():
+                        self.assertGreater(button.x(), previous.right())
+                        self.assertGreaterEqual(button.width(), button.sizeHint().width())
+                        self.assertTrue(button.parentWidget().rect().contains(button.geometry()))
+                        previous = button.geometry()
+            self.assertLess(max(heights) - min(heights), 10)
+
     def figure(self, canvas, owner):
         figure = enlarge_plot(canvas, owner)
         self.app.processEvents()
@@ -195,6 +254,10 @@ class FigureRepresentationContracts(DesktopSessionFixture):
         label=next(label for label in view.findChildren(QLabel) if label.buddy() is view.coordinates)
         self.assertFalse(label.wordWrap())
         self.assertGreaterEqual(label.width(),label.fontMetrics().horizontalAdvance(label.text()))
+        controls=view.coordinates.parentWidget()
+        compact=max(label.sizeHint().width(),view.coordinates.sizeHint().width())+12
+        self.assertLessEqual(controls.minimumSizeHint().width(),compact)
+        self.assertGreater(controls.heightForWidth(compact),controls.heightForWidth(compact*2))
         figure=self.figure(view.canvas,page)
         self.assertFalse(figure.isAncestorOf(view.coordinates))
         choices=self.choices(figure)

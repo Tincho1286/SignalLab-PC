@@ -35,8 +35,10 @@ def configure_parameter_form(form):
         field = editor.widget() if editor is not None else None
         if isinstance(label, QLabel):
             label.setProperty('parameterLabel', True)
-            label.setWordWrap(True)
-            label.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Preferred)
+            single_line = bool(label.property('singleLineParameter'))
+            label.setWordWrap(not single_line)
+            policy = QSizePolicy.Policy.Fixed if single_line else QSizePolicy.Policy.Preferred
+            label.setSizePolicy(policy, policy)
             # A composite editor contains controls, not a single scalar. In
             # a narrow input surface a label column takes space from every
             # child, even if Qt thinks the outer widget can be compressed.
