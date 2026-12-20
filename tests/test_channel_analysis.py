@@ -30,11 +30,16 @@ class ChannelComparison(TestCase):
         self.assertEqual(len(keys),7)
         restored = Project.from_document(json.loads(json.dumps(self.p.document(),allow_nan=False)))
         data = restored.get(keys[-1])['calculated_data']
-        self.assertEqual(data['reference'],x)
-        self.assertEqual(data['outputs'][z]['delay_samples'],0)
+        self.assertEqual(data['reference']['result_id'],x)
+        self.assertEqual(data['outputs'][1]['delay_samples'],0)
+        destination=Project()
+        mapping=destination.incorporate(restored,root=keys[-1])
+        transferred=destination.get(mapping[keys[-1]])['calculated_data']
+        self.assertEqual(transferred['reference']['result_id'],mapping[x])
+        self.assertEqual([o['source']['result_id'] for o in transferred['outputs']],[mapping[y],mapping[z]])
         covariance = data['matrices']['covariance']
         assert_allclose(np.array(covariance['real'])+1j*np.array(covariance['imag']),np.cov([v,v*gain,-v]))
-        output = data['outputs'][y]
+        output = data['outputs'][0]
         self.assertAlmostEqual(output['differences']['energy'], -.75*np.vdot(v,v).real)
         self.assertEqual(output['welch']['unused_tail'],1)
         self.assertEqual(len(output['bins']),256)
@@ -50,9 +55,9 @@ class ChannelComparison(TestCase):
         x,y,z = map(self.add,(a, np.roll(a,5), a+np.roll(a,8)))
         keys = self.compare(x,y,z).commit(self.p)
         outputs = self.p.get(keys[-1])['calculated_data']['outputs']
-        self.assertEqual(outputs[y]['delay_samples'],5)
-        self.assertEqual(outputs[y]['delay_s'],5/1024)
-        self.assertIsNone(outputs[z]['delay_samples'])
+        self.assertEqual(outputs[0]['delay_samples'],5)
+        self.assertEqual(outputs[0]['delay_s'],5/1024)
+        self.assertIsNone(outputs[1]['delay_samples'])
         raw = self.p.get(keys[0])
         self.assertAlmostEqual(raw.values[5-raw.origin],4/32)
         self.assertAlmostEqual(self.p.get(keys[1]).values[5-raw.origin],1)
@@ -60,7 +65,7 @@ class ChannelComparison(TestCase):
     def test_silence_and_missing_clock(self):
         x,y = map(self.add,(np.arange(16),np.zeros(16)))
         keys = self.compare(x,y).commit(self.p)
-        output = self.p.get(keys[-1])['calculated_data']['outputs'][y]
+        output = self.p.get(keys[-1])['calculated_data']['outputs'][0]
         self.assertIsNone(output['delay_samples'])
         for row in output['bins']:
             for field in ('h2','phase_rad','coherence_squared'):

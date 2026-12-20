@@ -127,7 +127,7 @@ def compare(base, keys, reference):
             cells = zip(matrix['real'][i], matrix['imag'][i], strict=True)
             lines.append(name+' · '+' | '.join(_fmt(complex(a,b) if None not in (a,b) else None) for a,b in cells))
     baseline = statistics(x)
-    data = dict(schema=1, reference=reference, baseline=baseline, matrices=matrices, outputs={}, floor=FLOOR)
+    data = dict(schema=1, reference={'result_id':reference}, baseline=baseline, matrices=matrices, outputs=[], floor=FLOOR)
     prepared = base.snapshot()
     results = []
     for i, y in enumerate(signals[1:], 1):
@@ -136,7 +136,7 @@ def compare(base, keys, reference):
         def save(signal, label):
             results.append(prepared.add(signal, title=f'{label} · {names[i]} frente a {names[0]}',
                                         operation='channel_comparison', parents=[ids[i], reference]))
-        data['outputs'][ids[i]] = _pair(x, y, baseline, lines, save)
+        data['outputs'].append(dict(source={'result_id':ids[i]},**_pair(x, y, baseline, lines, save)))
     results.append(prepared.add(dict(report='\n'.join(lines), calculated_data=data),
                                 title=f'Comparación con {names[0]}', operation='channel_comparison', parents=ids))
     checkpoint()
