@@ -49,6 +49,34 @@ def _envelope_indices(y,start,end,budget):
     return np.unique(np.concatenate(chosen))
 
 
+def _display_budget(axis, discrete):
+    return max(1000,min(24000,int(max(axis.bbox.width,300)*(3 if discrete else 5))))
+
+
+def _stem_vertices(x,y):
+    """Each vertical path ends with a gap. Never join neighboring samples."""
+    points=np.empty((3*len(x),2),dtype=float)
+    points[0::3,0]=points[1::3,0]=x
+    points[0::3,1]=0.
+    points[1::3,1]=y
+    points[2::3]=np.nan
+    return points
+
+
+def _dense_stems(axis,x,y,color,label):
+    from matplotlib.container import StemContainer
+    from matplotlib.collections import LineCollection
+    stems=LineCollection([_stem_vertices(x,y)],colors=[color],linewidths=.9,label='_nolegend_')
+    stems.get_paths()[0].should_simplify=False
+    # Only the markers and the zero baseline contribute to autoscaling.
+    axis.add_collection(stems,autolim=False)
+    marker,=axis.plot(x,y,linestyle='none',marker='o',color=color,markersize=3,label='_nolegend_')
+    baseline,=axis.plot([x[0],x[-1]],[0.,0.],linestyle='none',marker='none',label='_nolegend_')
+    container=StemContainer((marker,stems,baseline),label=label)
+    axis.add_container(container)
+    return container
+
+
 class AdaptiveSamples:
     """Visual-only envelope with exact scientific arrays behind the artist."""
     def __init__(self,axis,x,y,*,discrete=False,base=0):
@@ -56,8 +84,8 @@ class AdaptiveSamples:
         self._extent=None
         self.artist=None
 
-    def select(self, bounds=None):
-        budget=max(1000,min(24000,int(max(self.axis.bbox.width,300)*(3 if self.discrete else 5))))
+    def select(self, bounds=None, *, skip_unchanged=False):
+        budget=_display_budget(self.axis,self.discrete)
         if bounds is None:
             start,end=0,len(self.x)
         else:
@@ -66,9 +94,11 @@ class AdaptiveSamples:
             low,high=low+self.base,high+self.base
             start=max(0,int(np.searchsorted(self.x,low,side='left'))-1)
             end=min(len(self.x),int(np.searchsorted(self.x,high,side='right'))+1)
-            if end<=start:
-                self._extent=start,end,budget
+            if end<=start or high<self.x[0] or low>self.x[-1]:
+                self._extent=None
                 return np.empty(0,dtype=np.int64)
+        if skip_unchanged and self._extent==(start,end,budget):
+            return None
         self._extent=start,end,budget
         return _envelope_indices(self.y,start,end,budget)
 
@@ -91,15 +121,14 @@ class AdaptiveSamples:
         artist=self.artist
         marker=artist.markerline if isinstance(artist,StemContainer) else artist
         if marker.axes is not self.axis:return
-        before=self._extent
-        indices=self.select(self.axis.get_xlim())
-        if before==self._extent:return
+        indices=self.select(self.axis.get_xlim(),skip_unchanged=True)
+        if indices is None:return
         x,y=self.data(indices)
         marker.set_data(x,y)
         if isinstance(artist,StemContainer):
-            segments=np.empty((len(x),2,2),dtype=float)
-            segments[:,0,0]=segments[:,1,0]=x;segments[:,0,1]=0;segments[:,1,1]=y
-            artist.stemlines.set_segments(segments)
+            artist.stemlines.set_segments([_stem_vertices(x,y)] if len(x) else [])
+            if len(x):
+                artist.stemlines.get_paths()[0].should_simplify=False
 
 
 def _adaptive_data(axis,x,y,source,component,discrete,phase):
@@ -113,7 +142,7 @@ def _adaptive_data(axis,x,y,source,component,discrete,phase):
             ids=np.searchsorted(full_x,x)
             if np.all(ids<len(full_x)) and np.array_equal(full_x[ids],x) and np.array_equal(full_y[ids],y):
                 x,y=full_x,full_y
-    if (len(x)<12000 or len(x)!=len(y) or not np.isfinite(x).all() or not np.isfinite(y).all()
+    if (len(x)<=_display_budget(axis,discrete) or len(x)!=len(y) or not np.isfinite(x).all() or not np.isfinite(y).all()
             or not np.all(x[1:]>x[:-1])):return None
     # Leave very large integer-origin paths to the precise index renderer.
     if x.dtype.kind in 'iu' and max(abs(int(x[0])),abs(int(x[-1])))>=2**53:return None
@@ -162,7 +191,10 @@ def plot_samples(axis,x,y,*,discrete=False,label=None,color=None,phase=False,sou
             raise ValueError('El rango conjunto del gráfico no permite distinguir todos los índices.')
         x=np.asarray(indices,dtype=float)
     color=color or axis._get_lines.get_next_color()
-    result=axis.stem(x,y,linefmt=color,markerfmt='o',basefmt=' ',label=label)
+    if adaptive is not None or len(x)>=512:
+        result=_dense_stems(axis,x,y,color,label)
+    else:
+        result=axis.stem(x,y,linefmt=color,markerfmt='o',basefmt=' ',label=label)
     result.markerline.set_color(color);result.markerline.set_markersize(3)
     result.stemlines.set_color(color);result.stemlines.set_linewidth(.9)
     if adaptive is not None:adaptive.bind(result)
