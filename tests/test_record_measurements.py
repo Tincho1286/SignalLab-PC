@@ -10,6 +10,27 @@ from signallab_pc import record_measurements as calc
 
 
 class Numerical(unittest.TestCase):
+    def test_decimal_endpoints_preserve_ramp_energy_and_sample_count(self):
+        from signallab_pc.signal_segment import extract
+        from signallab_pc.uniform_axis import interval_slice
+        for origin, step, values in [(0, .1, range(5)), (.4, -.1, range(4, -1, -1))]:
+            source = Signal(values, origin, step, 's', domain='continuous')
+            data = calc.analyze(source, 0, .3)
+            self.assertEqual(data['samples'], 4)
+            self.assertAlmostEqual(data['measures']['energy']['value'], .9)
+            assert_allclose(data['selected'].values, [0, 1, 2, 3])
+            assert_allclose(extract(source, 0, .3).values, [0, 1, 2, 3] if step > 0 else [3, 2, 1, 0])
+            rows = interval_slice(source, 0, .3, include_low=False, include_high=False)
+            assert_allclose(source.values[rows], [1, 2] if step > 0 else [2, 1])
+            assert_allclose(calc.select(source, .001, .299).values, [1, 2])
+
+    def test_physical_boundaries_at_different_rates_and_offsets(self):
+        for rate, offset in [(48000, -1), (1e6, 1e4), (10, 1e10)]:
+            source = Signal(range(8), offset, 1/rate, 's', domain='continuous')
+            high = offset + 5/rate
+            assert_allclose(calc.select(source, offset, np.nextafter(high, -np.inf)).values, range(6))
+            assert_allclose(calc.select(source, offset, high - .2/rate).values, range(5))
+
     def test_discrete_energy_mean_ac_and_physical_clock_selection(self):
         x=Signal([9,1,2,3,9],-2,metadata={'sample_rate_hz':2,'time_start_s':7})
         d=calc.analyze(x,-1,1);assert_allclose(d['selected'].values,[1,2,3]);self.assertEqual(d['selected'].metadata['time_start_s'],7.5)

@@ -8,6 +8,7 @@ from .resources import ensure_working_set
 from .scalar_expression import integer_value, real_value
 from .signal_semantics import require_temporal
 from .spectral_measurements import quantity
+from .uniform_axis import interval_slice, sample_coordinate
 
 
 def select(source, low=None, high=None):
@@ -22,14 +23,17 @@ def select(source, low=None, high=None):
         if not first<=a<=b<=last:raise ValueError('Los índices deben estar ordenados y dentro del registro. Ambos extremos se incluyen.')
         begin=a-first;end=b-first+1;origin=a;step=1;values=source.values[begin:end]
     else:
-        axis=source.axis;reverse=source.step<0
+        reverse=source.step<0
         if reverse and source.metadata.get('input_interpolation')=='hold':raise ValueError('La retención ZOH requiere un eje temporal creciente para conservar el lado retenido.')
-        if reverse:axis=axis[::-1]
-        a=float(axis[0]) if low is None else real_value(low);b=float(axis[-1]) if high is None else real_value(high)
-        if not axis[0]<=a<b<=axis[-1]:raise ValueError('Los tiempos deben estar ordenados y dentro del intervalo. Se seleccionan los puntos guardados incluidos en esos límites.')
-        begin=int(np.searchsorted(axis,a,side='left'));end=int(np.searchsorted(axis,b,side='right'))
-        if end-begin<2:raise ValueError('La selección continua requiere al menos dos puntos guardados. Ampliá el intervalo.')
-        values=(source.values[::-1] if reverse else source.values)[begin:end];origin=float(axis[begin]);step=abs(source.step)
+        a = sample_coordinate(source, count - 1 if reverse else 0) if low is None else real_value(low)
+        b = sample_coordinate(source, 0 if reverse else count - 1) if high is None else real_value(high)
+        rows = interval_slice(source, a, b)
+        if rows.stop-rows.start<2:raise ValueError('La selección continua requiere al menos dos puntos guardados. Ampliá el intervalo.')
+        values = source.values[rows]
+        if reverse:
+            values = values[::-1]
+        origin = sample_coordinate(source, rows.stop - 1 if reverse else rows.start)
+        step = abs(source.step)
     metadata=deepcopy(source.metadata);metadata.update(operation='selected_record',input_expression=source.expression,requested_interval=[a,b],measurement_scope='Muestras guardadas incluidas; extremos incluidos, sin extrapolación.')
     metadata.pop('core_provenance',None)
     if source.domain=='discrete':

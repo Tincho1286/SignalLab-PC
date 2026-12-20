@@ -30,6 +30,37 @@ def sample_index(source, coordinate, *, base=0):
     return min(candidates, key=lambda index: abs(sample_coordinate(source, index) - base - coordinate))
 
 
+def interval_slice(source, low, high, *, include_low=True, include_high=True, aligned=False):
+    """Slice in storage order for a physical interval on a uniform real axis."""
+    count = len(source.values)
+    reverse = source.step < 0
+
+    def physical(row):
+        index = count - 1 - row if reverse else row
+        return sample_coordinate(source, index)
+
+    def boundary(value, after):
+        position = bisect_left(range(count), value, key=physical)
+        neighbors = range(max(0, position - 1), min(count, position + 1))
+        row = min(neighbors, key=lambda i: abs(physical(i) - value))
+        index = count - 1 - row if reverse else row
+        expected = physical(row)
+        error = max(math.ulp(x) for x in (value, expected, source.origin, index * source.step))
+        if abs(value - expected) <= min(abs(source.step) / 16, 8 * error):
+            return row + int(after)
+        if aligned:
+            raise ValueError('Los límites deben coincidir con puntos del registro; no se remuestrea el tramo.')
+        if position in (0, count):
+            raise ValueError('Los límites deben estar dentro del registro.')
+        return position
+
+    if not count or not math.isfinite(low) or not math.isfinite(high) or low > high:
+        raise ValueError('Se necesitan límites finitos y ordenados dentro del registro.')
+    start = boundary(low, not include_low)
+    stop = max(start, boundary(high, include_high))
+    return slice(count - stop, count - start) if reverse else slice(start, stop)
+
+
 def uniform_step(coordinates):
     values=np.asarray(coordinates,dtype=float)
     offsets=values-values[0]
