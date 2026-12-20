@@ -4,8 +4,10 @@ from collections import Counter
 import numpy as np
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg,NavigationToolbar2QT
 from matplotlib.figure import Figure
+from PySide6.QtCore import QSignalBlocker
 from PySide6.QtWidgets import QComboBox,QVBoxLayout,QWidget
 
+from .channel_map_layout import ChannelMapLayout,ChannelScroll,update_map_colors
 from .figure_representation import register_choices
 from .plot_view import enlarge_plot,install_enlarge,set_figure_title
 from .signal_plot import plot_samples
@@ -13,6 +15,9 @@ from .spectrogram_image import SpectrogramImage
 
 
 class ChannelPlot(QWidget):
+    # Bound the scrollable raster, not the number of channels in a project.
+    PAGE_SIZE=12
+
     def __init__(self,parent,*,maps=False):
         super().__init__(parent)
         self.hide()
@@ -32,18 +37,77 @@ class ChannelPlot(QWidget):
         else:
             self.component.addItems(['Parte real','Parte imaginaria','Módulo'])
             register_choices(self.canvas,('Componente',self.component),menu_only=True)
-        self.component.currentIndexChanged.connect(self.draw)
+        self.page=QComboBox()
+        register_choices(self.canvas,('Canales visibles',self.page),menu_only=True)
+        self.page.currentIndexChanged.connect(self.change_page)
+        self.component.currentIndexChanged.connect(self.change_component)
         install_enlarge(toolbar,standalone=True)
-        set_figure_title(self.canvas,'Espectrogramas por canal' if maps else 'Canales del proyecto')
+        self.base_title='Espectrogramas por canal' if maps else 'Canales del proyecto'
+        set_figure_title(self.canvas,self.base_title)
 
     def present(self,data,mode='linked',shared=False):
+        total=len(data)
+        if not total:
+            raise ValueError('Seleccioná al menos un canal para graficar.')
         self.data,self.mode,self.shared=data,mode,shared
+        with QSignalBlocker(self.page):
+            self.page.clear()
+            if (self.maps or mode not in ('overlay','xy')) and total>self.PAGE_SIZE:
+                for start in range(0,total,self.PAGE_SIZE):
+                    self.page.addItem(f'{start+1}–{min(start+self.PAGE_SIZE,total)} de {total}',start)
+        if self.maps:
+            self.peaks=[float(grid.max()) for _,_,_,grid,*_ in data]
+            self.highest=max(self.peaks)
         self.draw()
         enlarge_plot(self.canvas,self)
+        if not hasattr(self,'channel_scroll'):
+            self.channel_scroll=ChannelScroll(self.canvas,self.maps)
+        self.fit_page()
+
+    def fit_page(self):
+        self.channel_scroll.count=len(self.visible_data) if self.maps else len(self.figure.axes)
+        self.channel_scroll.fit()
+        self.channel_scroll.verticalScrollBar().setValue(0)
+
+    @property
+    def visible_data(self):
+        if not self.page.count():
+            return self.data
+        start=self.page.currentData()
+        return self.data[start:start+self.PAGE_SIZE]
+
+    def change_page(self,*_):
+        if not self.data or self.page.currentIndex()<0:
+            return
+        axes=self.figure.axes
+        linked=self.maps or self.mode=='linked'
+        limits=axes[0].get_xlim() if axes and linked else None
+        self.draw()
+        if limits is not None:
+            self.figure.axes[0].set_xlim(limits)
+        self.fit_page()
+
+    def change_component(self,*_):
+        if self.maps and self.data and isinstance(self.figure.get_layout_engine(),ChannelMapLayout):
+            update_map_colors(self)
+        elif self.data:
+            # Preserve explicit horizontal zoom, but allow the new component to autoscale.
+            limits=[a.get_xlim() if not a.get_autoscalex_on() else None for a in self.figure.axes]
+            self.draw()
+            for axis,limit in zip(self.figure.axes,limits):
+                if limit is None:
+                    continue
+                lo,hi=sorted(axis.get_xlim())
+                if self.mode!='xy' or max(limit)>lo and min(limit)<hi:
+                    axis.set_xlim(limit)
 
     def draw(self,*_):
         if not self.data:
             return
+        title=self.base_title
+        if self.page.count():
+            title+=f' · {self.page.currentText()}'
+        set_figure_title(self.canvas,title)
         self.figure.clear()
         if self.maps:
             self.draw_maps()
@@ -52,8 +116,9 @@ class ChannelPlot(QWidget):
         self.canvas.draw_idle()
 
     def draw_samples(self):
+        data=self.visible_data
         overlay=self.mode=='overlay'
-        axes=self.figure.subplots(1 if overlay or self.mode=='xy' else len(self.data),1,
+        axes=self.figure.subplots(1 if overlay or self.mode=='xy' else len(data),1,
                                   sharex=self.mode=='linked',sharey=self.shared,squeeze=False)[:,0]
         component=('real','imag','magnitude')[self.component.currentIndex()]
         def series(signal):
@@ -65,11 +130,11 @@ class ChannelPlot(QWidget):
             axes[0].set_ylabel(b['title'])
             return
         counts=Counter(entry['title'] for entry,_ in self.data)
-        for index,(row,signal) in enumerate(self.data):
+        for index,(row,signal) in enumerate(data):
             axis=axes[0 if overlay else index]
             title=row['title']
             if counts[title]>1:
-                title=f'{title} ({index+1})'
+                title=f'{title} ({(self.page.currentData() or 0)+index+1})'
             plot_samples(axis,signal.axis,series(signal),discrete=signal.domain=='discrete',
                          label=title,color=row['color'],source=signal,component=component)
             axis.set_ylabel(signal.metadata.get('amplitude_units','Amplitud'))
@@ -80,14 +145,20 @@ class ChannelPlot(QWidget):
             axes[0].legend()
 
     def draw_maps(self):
-        axes=self.figure.subplots(len(self.data),1,sharex=True,squeeze=False)[:,0]
-        peaks=[float(grid.max()) for _,_,_,grid,*_ in self.data]
-        for axis,peak,(title,x,y,grid,tunit,funit,hop) in zip(axes,peaks,self.data,strict=True):
-            top=peak if self.component.currentIndex() else max(peaks)
+        data=self.visible_data
+        start=self.page.currentData() or 0
+        axes=self.figure.subplots(len(data),1,sharex=True,squeeze=False)[:,0]
+        peaks=self.peaks[start:start+len(data)]
+        common=not self.component.currentIndex()
+        for index,(axis,peak,(title,x,y,grid,tunit,funit,hop)) in enumerate(zip(axes,peaks,data,strict=True),start+1):
+            top=self.highest if common else peak
             top=top if np.isfinite(top) else 0.
             half=(y[1]-y[0])/2
             image=SpectrogramImage(axis,grid,(x,y),(x[0]-hop/2,x[-1]+hop/2,y[0]-half,y[-1]+half),(top-80,top))
-            axis.set_title(title)
+            axis._channel_name=f'{index} · {title}'
+            axis._channel_unit=tunit
+            axis._channel_peak=peak
             axis.set_xlabel(tunit)
             axis.set_ylabel(funit)
             self.figure.colorbar(image,ax=axis,label='Potencia por bin (dB re 1)')
+        self.figure.set_layout_engine(ChannelMapLayout(len(axes),common))

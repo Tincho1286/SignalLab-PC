@@ -85,3 +85,9 @@ Por ejemplo, si X contiene un impulso en la muestra 4 e Y contiene el mismo impu
 Elegí **STFT y espectrogramas** y un perfil. Antes de calcular, revisá la cantidad de ventanas, la memoria estimada y las condiciones de reconstrucción. Con **Personalizado** podés ajustar longitud, solape y puntos FFT. Dejá en blanco los ajustes que quieras calcular automáticamente. Aumentar los puntos FFT con ceros acerca los bins. Para separar tonos próximos suele hacer falta observar más tiempo por ventana.
 
 Todos los canales seleccionados comparten una grilla. Si sus duraciones u orígenes difieren, prepará registros alineados antes del cálculo. Los mapas se generan desde los coeficientes almacenados. Cancelar durante su preparación descarta el lote completo.
+
+**Color común** usa el máximo de toda la selección como referencia. Si dos celdas tienen el mismo color, representan el mismo nivel incluso cuando están en páginas distintas. **Color por canal** muestra los 80 dB inferiores al máximo de cada mapa. Sirve para distinguir detalles en un canal débil. Para comparar niveles entre canales, volvé a la escala común. Cambiar de escala conserva el intervalo visible y los valores de las celdas.
+
+## Recorrer una selección grande
+
+Las vistas con paneles separados muestran hasta doce canales por página. Usá **Representación → Canales visibles** para cambiar de grupo y la barra vertical para recorrerlo. En los mapas y en las señales vinculadas, el intervalo horizontal se mantiene al cambiar de página. En las señales independientes, cada eje conserva su propio intervalo al cambiar de componente. El título indica qué canales se ven. Guardar la figura exporta la página visible completa, incluso los paneles que requieren desplazamiento. Para ver todas las señales en un único eje, elegí la vista superpuesta.
