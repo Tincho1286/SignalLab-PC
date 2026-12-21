@@ -1,5 +1,21 @@
 # Recepción, continuidad y visores en vivo
 
+## Conversión polifásica y continuidad de las muestras
+
+Para una tasa L/M, la salida de índice k se lee en el instante intermedio fase + kM. La verificación inserta L−1 ceros entre muestras, convoluciona y conserva cada M posiciones a partir de la fase indicada. Se incluyen 700 combinaciones reproducibles con semilla 105, coeficientes complejos, historial previo, fragmentos vacíos y descarga final del filtro. Una segunda convolución con unos cuenta los productos que corresponden a muestras reales del registro, incluidas las de valor cero.
+
+El cálculo verifica el reloj de entrada, los relojes intermedios y la salida. Una tasa de salida representable no compensa la pérdida de resolución de un reloj intermedio. Los registros irregulares requieren una reconstrucción uniforme previa. La asociación de la etapa a un filtro guardado comprueba que el FIR sea digital y causal, que los coeficientes coincidan y que el período, si figura en el proyecto, corresponda a la tasa intermedia.
+
+Se probaron cancelación y reintento con el historial original, reinicio desde JSON, límites del contador de muestras y cancelaciones numéricas entre productos complejos que exceden el rango de doble precisión. La [medición de rendimiento](PERFORMANCE.md) incluye la regresión observada en bloques cortos.
+
+En Windows aprobaron 66 pruebas dirigidas. La cobertura local del procesamiento por bloques fue de 176/176 líneas y 56/56 ramas. La frontera de aplicación alcanzó 232/233 líneas y 67/68 ramas. Quedó sin recorrer el retorno para una entrada de longitud cero en la estimación de tamaño. El contrato de Signal exige al menos una muestra y el procesamiento rechaza una etapa sin salida antes de iniciar la siguiente.
+
+```text
+python -B -X utf8 -m unittest test_polyphase_batches test_multirate_stream test_phase07_boundaries test_experimental_dsp test_sdr_acquisition test_rational_resampling
+```
+
+## Contadores de adquisición
+
 WP07 separa los contadores según la parte del recorrido que los produce. El informe de SDR y el registro de CLI corresponden a una adquisición. Si se vuelve a usar el adaptador, sus contadores acumulados sirven como línea base para la nueva recepción.
 
 | Parte del recorrido | Interpretación |

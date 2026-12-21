@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 from fractions import Fraction
 import math
+from sys import float_info
 
 import numpy as np
 
@@ -18,7 +19,7 @@ from .precision import Encoding
 from .resources import ResourceLimitError
 from .sampling import positive_finite
 from .signal_semantics import require_temporal
-from .system_clock import CLOCK_MAPPING
+from .system_clock import CLOCK_MAPPING, reindex_clock, validate_clock_resolution
 
 
 MAX_STAGES = 8
@@ -54,8 +55,10 @@ def _stage_document(stage):
 def _read_stage(document):
     if isinstance(document,dict) and document.get('kind')=='polyphase':
         if set(document)=={'kind','up','down','phase','taps'} and isinstance(document['taps'],list):
-            if 1<=len(document['taps'])<=MAX_TAPS and all(isinstance(value,list) and len(value)==2
-                                                         for value in document['taps']):
+            if 1<=len(document['taps'])<=MAX_TAPS and all(
+                    isinstance(value,list) and len(value)==2 and all(
+                        type(x) in (float,int) and abs(x)<=float_info.max for x in value)
+                    for value in document['taps']):
                 return PolyphasePlan(document['up'],document['down'],
                                      tuple(complex(*value) for value in document['taps']),document['phase'])
         if set(document)=={'kind','up','down','phase','half_width','beta'}:
@@ -63,7 +66,11 @@ def _read_stage(document):
                                           half_width=document['half_width'],beta=document['beta'])
     if (isinstance(document,dict) and document.get('kind')=='cic'
             and set(document)=={'kind','plan','encoding','normalize'} and isinstance(document['plan'],dict)):
-        return CICStage(CICPlan(**document['plan']),read_format(document['encoding']),document['normalize'])
+        try:
+            plan=CICPlan(**document['plan'])
+        except TypeError as exc:
+            raise ValueError('Revisá los parámetros del plan CIC.') from exc
+        return CICStage(plan,read_format(document['encoding']),document['normalize'])
     raise ValueError('Cada etapa debe especificar un plan polifásico o CIC válido.')
 
 
@@ -152,7 +159,7 @@ def _spectral_profile(up, down, high_rate, *, taps=None, cic=None):
         peak = float(np.max(response[image],initial=0))/dc
         return 20*math.log10(max(peak, np.finfo(float).tiny))
 
-    return {'grid_points':count,'reference_band_hz':edge*high_rate/math.tau,
+    return {'grid_points':count,'reference_band_hz':(edge/math.tau)*high_rate,
             'gain_at_dc':gain if math.isfinite(gain) else None,
             'passband_minimum_relative_to_dc':float(np.min(passing)/dc) if useful_dc else None,
             'passband_maximum_relative_to_dc':float(np.max(passing)/dc) if useful_dc else None,
@@ -178,7 +185,7 @@ def _polyphase(stage, values, request, clock, ctx):
     symmetric=bool(np.allclose(stage.taps,stage.taps[::-1],rtol=1e-13,atol=peak*8*np.finfo(float).eps))
     fir=Transfer(stage.taps,[1],name='FIR causal de cambio de tasa',sample_period_s=1/high_rate,roc={'mode':'right'})
     report={'kind':'polyphase','ratio':[stage.up,stage.down],'phase':stage.phase,'products':products,
-            'state_samples':stage.history_limit,'group_delay_seconds':(len(stage.taps)-1)/(2*high_rate) if symmetric else None,
+            'state_samples':stage.history_limit,'group_delay_seconds':((len(stage.taps)-1)/2)/high_rate if symmetric else None,
             'input_rate_hz':input_rate,'output_rate_hz':output_rate,'output_start_s':output_first,
             'final_state':state.document(),'input_samples':len(values),
             'spectral_profile':_spectral_profile(stage.up,stage.down,high_rate,taps=stage.taps)}
@@ -231,6 +238,8 @@ def process_rates(source: Signal,request: RatePipelineRequest,*,context=None):
     if not isinstance(source,Signal) or source.domain!='discrete':
         raise ValueError('La conversión por bloques necesita una señal discreta.')
     require_temporal(source)
+    if source.metadata.get('irregular_time_grid'):
+        raise ValueError('La cadena de cambio de tasa requiere muestras con reloj uniforme.')
     input_count=len(source.values)
     if input_count>MAX_STREAM_INPUT:
         raise ResourceLimitError(f'El registro de entrada admite hasta {MAX_STREAM_INPUT} muestras.')
@@ -244,10 +253,10 @@ def process_rates(source: Signal,request: RatePipelineRequest,*,context=None):
         counts.append(count)
     if sum(counts)>MAX_PIPELINE_SAMPLES or work>MAX_PIPELINE_PRODUCTS:
         raise ResourceLimitError('La suma de muestras o el trabajo de todas las etapas supera el presupuesto por cadena.')
-    first=source.metadata.get('time_start_s')
-    if first is not None and not math.isfinite(first):
-        raise ValueError('El origen físico debe ser finito.')
-    clock=(positive_finite(source.metadata.get('sample_rate_hz',0),'Fs de entrada'),first)
+    initial=reindex_clock(source.metadata,0,input_count)
+    if 'sample_rate_hz' not in initial:
+        raise ValueError('Indicá la frecuencia de muestreo de entrada para cambiar la tasa.')
+    clock=(initial['sample_rate_hz'],initial.get('time_start_s'))
     checksum=content_digest(source,ctx.checkpoint)
     report=[]
     filters=[]
@@ -256,17 +265,16 @@ def process_rates(source: Signal,request: RatePipelineRequest,*,context=None):
         for index,stage in enumerate(request.stages):
             processor=_polyphase if isinstance(stage,PolyphasePlan) else _cic
             values,clock,system,row=processor(stage,values,request,clock,ctx)
+            validate_clock_resolution(clock[1] if clock[1] is not None else 0.,clock[0],len(values))
             if system is not None:filters.append(system)
             row['output_samples']=len(values)
             row['operations_per_output']=(row['products'] if 'products' in row else
                                            row['integrator_additions']+row['comb_subtractions'])/len(values)
             report.append(row)
             ctx.checkpoint(min(99,(index+1)*100//len(request.stages)))
-        from .system_clock import validate_clock_resolution
         rate,first_s=clock
         metadata={'operation':'resample_stream','input_origin':source.origin,'sample_rate_hz':rate}
         if first_s is not None:
-            validate_clock_resolution(first_s,rate,len(values))
             metadata.update(time_start_s=first_s,time_mapping=CLOCK_MAPPING)
         if 'amplitude_units' in source.metadata:
             metadata['amplitude_units']=source.metadata['amplitude_units']
@@ -295,6 +303,9 @@ def store_rates(project,source,result,*,source_id=None,source_parents=(),filter_
         if filter_source_id is not None:
             original=staged.get(filter_source_id)
             if (not isinstance(original,Transfer) or len(result.filters)!=1
+                    or original.domain!='digital' or original.advance or len(original.a)!=1
+                    or (original.sample_period_s is not None and not math.isclose(
+                        original.sample_period_s,result.filters[0].sample_period_s,rel_tol=1e-12))
                     or not np.array_equal(result.filters[0].b,original.b)):
                 raise ValueError('El FIR registrado ya no coincide con el filtro de la etapa.')
             filter_parents=(filter_source_id,)

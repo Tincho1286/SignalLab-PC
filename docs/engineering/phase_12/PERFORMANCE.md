@@ -2,6 +2,43 @@
 
 [Fase 12](README.md) · [Compatibilidad de proyectos](PERSISTENCE.md)
 
+## Cambio de tasa por bloques
+
+Antes de esta revisión, cada muestra de salida requería una llamada a NumPy desde Python. El nuevo recorrido agrupa las salidas que comparten coeficientes y opera sobre vistas solapadas. Para ciclos de 12 fases distintas o más, procesa juntas varias fases con una zona de trabajo acotada. La elección depende de la relación entre tasas y se mantiene al cambiar el tamaño de bloque. La conversión de frecuencia digital en vivo y las cadenas de cambio de tasa usan el mismo cálculo.
+
+Medianas locales en Windows, en milisegundos por bloque complejo, con una ejecución de calentamiento y siete mediciones. La referencia es `a1859e3`. Se ejecutaba otra campaña de pruebas en la misma máquina. Son mediciones del núcleo de cálculo y no miden el rendimiento de un receptor físico, el transporte de datos ni el gráfico.
+
+| L/M | Entradas | Antes | Después |
+| --- | ---: | ---: | ---: |
+| 3/2 | 32.768 | 137,240 | 3,176 |
+| 1/4 | 32.768 | 24,988 | 1,581 |
+| 2/3 | 1.024 | 2,214 | 0,353 |
+| 160/147 | 1.024 | 3,596 | 0,677 |
+| 147/160 | 256 | 1,062 | 0,410 |
+| 3/2 | 16 | 0,243 | 0,295 |
+
+En bloques muy pequeños, preparar las vistas puede costar más que la reducción del tiempo de cálculo. La prueba de 16 entradas conserva esa regresión de 52 µs. Los resultados de redondeo pueden variar respecto al algoritmo anterior. La comprobación de particiones exige igualdad de muestras entre bloques del nuevo algoritmo.
+
+```python
+from statistics import median
+from time import perf_counter
+import numpy as np
+from signallab_pc.multirate_stream import PolyphasePlan, filter_block
+
+for up, down, n in [(3,2,32768),(1,4,32768),(2,3,1024),(160,147,1024),(147,160,256),(3,2,16)]:
+    plan = PolyphasePlan.antialias(up, down, phase=down-1)
+    x = np.random.default_rng(4).standard_normal(n) + 1j*np.arange(n)/n
+    output = filter_block(plan, x, final=True)
+    times = []
+    for _ in range(7):
+        start = perf_counter()
+        output = filter_block(plan, x, final=True)
+        times.append((perf_counter()-start)*1000)
+    print(up, down, n, len(output.values), output.products, median(times))
+```
+
+La [verificación del flujo](STREAMING.md) incluye el historial, la fase de salida, el costo matemático y la recuperación tras una cancelación.
+
 ## Cursores y cambios de componente
 
 Para reproducir el ensayo en Windows, configurá `PYTHONPATH` con la raíz del proyecto y `tools`, `QT_QPA_PLATFORM=offscreen` y un hilo para OpenBLAS y OpenMP. Ejecutá `python tools/profile_channel_interaction.py`. La prueba representa la misma exponencial compleja de un millón de muestras en cuatro ejes enlazados. Verifica las lecturas originales y el intervalo ampliado al cambiar entre parte imaginaria, módulo y parte real.
