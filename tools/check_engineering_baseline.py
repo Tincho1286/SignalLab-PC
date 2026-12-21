@@ -58,23 +58,51 @@ def run_stage(output, name, env, *arguments):
     return result.returncode
 
 
+def invalid_databases(parts):
+    import sqlite3
+    from contextlib import closing
+
+    invalid = {}
+    for path in parts:
+        try:
+            # Check before CoverageData can initialize a truncated SQLite file.
+            with closing(sqlite3.connect(path.resolve().as_uri()+'?mode=ro', uri=True)) as db:
+                if db.execute('PRAGMA quick_check').fetchall() != [('ok',)]:
+                    raise ValueError('SQLite integrity check failed')
+                if db.execute("SELECT value FROM meta WHERE key='has_arcs'").fetchone() != ('1',):
+                    raise ValueError('missing branch coverage metadata')
+        except (sqlite3.Error, ValueError, OSError) as error:
+            invalid[path.name] = str(error)
+    return invalid
+
+
 def coverage_parts(output):
+    parts = sorted(output.glob('.coverage.*'))
+    invalid = invalid_databases(parts)
+    if not parts or invalid:
+        return {'data_files_before_combine': len(parts), 'data_files_executing_symbolic_worker': None,
+                'invalid_files': invalid}
+
     from coverage import CoverageData
+    from coverage.exceptions import CoverageException
     from inspect import getsourcelines
     from signallab_pc.symbolic_process import worker
 
     source_lines, first_line = getsourcelines(worker)
     worker_lines = set(range(first_line+1, first_line+len(source_lines)))
-    parts = list(output.glob('.coverage.*'))
     instrumented = 0
     for path in parts:
-        part = CoverageData(basename=str(path))
-        part.read()
-        for name in part.measured_files():
-            if Path(name).name == 'symbolic_process.py' and worker_lines.intersection(part.lines(name) or []):
-                instrumented += 1
-                break
-    return {'data_files_before_combine': len(parts), 'data_files_executing_symbolic_worker': instrumented}
+        try:
+            part = CoverageData(basename=str(path))
+            part.read()
+            for name in part.measured_files():
+                if Path(name).name == 'symbolic_process.py' and worker_lines.intersection(part.lines(name) or []):
+                    instrumented += 1
+                    break
+        except (CoverageException, ValueError, OSError) as error:
+            invalid[path.name] = str(error)
+    return {'data_files_before_combine': len(parts), 'data_files_executing_symbolic_worker': instrumented,
+            'invalid_files': invalid}
 
 
 def run(output, *, keep_going=False, measure_functions=False):
@@ -108,8 +136,12 @@ def run(output, *, keep_going=False, measure_functions=False):
     if stages.get('integral') == 0 or keep_going and (output/'integral-checks.json').is_file():
         sys.path.insert(0, str(ROOT))
         parts = coverage_parts(output)
-        stages['coverage_combine'] = run_stage(output, 'coverage-combine', env, '-m', 'coverage', 'combine')
-        if stages['coverage_combine'] == 0:
+        if not parts['data_files_before_combine'] or parts['invalid_files']:
+            stages['coverage_validation'] = 1
+            print('Cobertura incompleta. Se conservan los archivos originales.', parts, flush=True)
+        else:
+            stages['coverage_combine'] = run_stage(output, 'coverage-combine', env, '-m', 'coverage', 'combine')
+        if stages.get('coverage_combine') == 0:
             stages['coverage_json'] = run_stage(output, 'coverage-json', env, '-m', 'coverage', 'json',
                                                '-o', str(output/'coverage.json'))
     line_and_branch_coverage = None
