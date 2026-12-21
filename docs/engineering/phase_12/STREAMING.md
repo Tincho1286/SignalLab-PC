@@ -96,3 +96,11 @@ En Windows pasaron 153 pruebas dirigidas con receptores simulados. Queda pendien
 ```text
 python -B -X utf8 -m unittest test_sdr_acquisition test_native_soapy test_native_pluto test_sdr_isolation_contracts test_sdr_adapters test_continuous_flow_monitors test_live_workflow test_sigmf_storage
 ```
+
+## Visores después de una interrupción
+
+Se reprodujo una reconexión con cambio de 8192 a 4096 muestras por segundo. Al recibir solo 8 de las 64 muestras necesarias para una DFT seguida de su inversa, finalizar el visor volvía a publicar el bloque anterior. Ahora se descarta la salida pendiente al reiniciar. El visor de entrada entrega las 8 muestras y la rama procesada espera las otras 56. La prueba verifica el índice inicial, el reloj y los 64 valores reconstruidos.
+
+Una reconexión con la misma tasa también inicia un nuevo historial de picos. En cambio, ante una pérdida breve dentro de la misma recepción se conserva la historia visual y se marca el salto con una fila vacía. El promedio de densidad espectral del nuevo tramo usa únicamente las ventanas posteriores al salto.
+
+En Windows se repitió el lote anterior agregando `test_plot_inspection`. Pasaron 193 pruebas dirigidas y el control estático de 702 archivos. Los ensayos usaron receptores simulados y Qt fuera de pantalla.

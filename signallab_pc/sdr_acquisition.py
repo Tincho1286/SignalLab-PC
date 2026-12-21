@@ -193,6 +193,13 @@ class DisplayMailbox:
             self._replaced = 0
             self._status = None
 
+    def discard_pending(self):
+        """Drop an obsolete display frame without resetting receiver telemetry."""
+        with self._lock:
+            if self._pending is not None:
+                self._pending = None
+                self._replaced += 1
+
     def publish(self, frame):
         with self._lock:
             self._replaced += int(self._pending is not None)
@@ -250,6 +257,7 @@ class _LiveAnalyzer:
         self.history = deque(maxlen=max(options.waterfall_rows,RECENT_SPECTRUM_WINDOWS))
         self.history_geometry = None
         self.pending_history = None
+        self.pending_gap = False
 
     def _flush_history(self):
         if self.pending_history is not None:
@@ -275,17 +283,29 @@ class _LiveAnalyzer:
                 if self.history[-1][3]:
                     self.history.append((block.first_index,blank,blank,0))
 
+    def start_segment(self, mark):
+        # A downstream frame processor may need several reads to emit again.
+        # Invalidate the old output immediately, even if this read is the last.
+        self.block = self.receiver_context = None
+        self.state = self.dsp_state = self.statistics = self.dft_frame = None
+        self.measurement_tail = np.empty(0,dtype=complex)
+        self.rows.clear()
+        self.frequency = np.empty(0)
+        self.fft = np.empty(0, dtype=complex)
+        self.snapshot_tail = np.empty(0,dtype=complex)
+        self.snapshot_index = None
+        self.pending_gap = True
+        if mark == 'restart':
+            # A brief gap keeps the last valid frame available to slow displays.
+            self.mailbox.discard_pending()
+            self.history.clear()
+            self.pending_history = None
+            self.last_published = -math.inf
+
     def analyze(self, block, *, receiver_context=None):
         receiver_context = receiver_context or block.context
-        discontinuity = block.discontinuity != 'continuous'
-        if discontinuity:
-            self.state = self.dsp_state = self.statistics = self.dft_frame = None
-            self.measurement_tail = np.empty(0,dtype=complex)
-            self.rows.clear()
-            self.frequency = np.empty(0)
-            self.fft = np.empty(0, dtype=complex)
-            self.snapshot_tail = np.empty(0,dtype=complex)
-            self.snapshot_index = None
+        if block.discontinuity != 'continuous':
+            self.start_segment(block.discontinuity)
         processor = self.options.processor
         if isinstance(processor, (StreamingFilter, LiveWorkflow)):
             block, self.dsp_state = processor.process(block, self.dsp_state, execution=self.ctx)
@@ -298,7 +318,8 @@ class _LiveAnalyzer:
             self.spectrum_rate = rate
             self.options = replace(self.options, spectrum=self.requested_display.spectrum_for_rate(rate))
         if self.paced_history:
-            self._history_context(block,discontinuity)
+            self._history_context(block,self.pending_gap)
+            self.pending_gap = False
         analysis = self.analysis
         if analysis is not None:
             analysis.validate_clock(block.context)
@@ -417,7 +438,8 @@ class _LiveAnalyzer:
         trace_average = trace_peak = None
         if self.paced_history:
             self._flush_history()
-            waterfall_rows = tuple((index,mean) for index,mean,_,_ in self.history)[-self.options.waterfall_rows:]
+            waterfall_rows = (tuple((index,mean) for index,mean,_,_ in self.history)[-self.options.waterfall_rows:]
+                              if self.fft.size else ())
             recent = [entry for entry in tuple(self.history)[-RECENT_SPECTRUM_WINDOWS:] if entry[3]]
             if recent and self.fft.size:
                 count = sum(entry[3] for entry in recent)
@@ -530,6 +552,9 @@ class _MonitorGroup:
     def analyze(self, block):
         values, self.state = self.flow.process_outputs(block, self.state, execution=self.context)
         for source, analyzer in self.displays:
+            if block.discontinuity != 'continuous' and (
+                    values[source] is None or values[source].discontinuity != block.discontinuity):
+                analyzer.start_segment(block.discontinuity)
             if values[source] is not None:
                 analyzer.analyze(values[source], receiver_context=block.context)
 

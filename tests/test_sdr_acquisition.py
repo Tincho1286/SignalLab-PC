@@ -406,6 +406,77 @@ class AcquisitionTests(unittest.TestCase):
                 self.assertGreaterEqual(result.measurements['average_windows'],4)
                 self.assertLessEqual(result.measurements['average_windows'],4*(1+18*65_536/(rate/15)))
 
+    def test_restart_waits_for_new_complete_frame_in_direct_and_shared_monitors(self):
+        from signallab_pc.live_workflow import LiveAnalysis, LiveMonitor, LiveWorkflow, StreamingDftRoundTrip
+        from signallab_pc.sdr_acquisition import _LiveAnalyzer, _MonitorGroup
+        plan = StreamingSpectrumPlan(64,0,64,'boxcar')
+        stage = StreamingDftRoundTrip(LiveAnalysis('dft',plan))
+        monitors = (LiveMonitor('raw','input','time'),LiveMonitor('processed','out','time'))
+        flow = LiveWorkflow((('out','input',stage),),'out','input',512,monitors=monitors)
+        config = DisplayOptions(plan,processor=flow)
+        old = ExperimentalContext(ExperimentalClock(8192.))
+        new = ExperimentalContext(ExperimentalClock(4096.,anchor_index=100),index_basis='observed')
+        for shared in (False,True):
+            with self.subTest(shared=shared):
+                box,raw = DisplayMailbox(), DisplayMailbox()
+                analyzer = (_MonitorGroup(config,{'raw':raw,'processed':box},ExecutionContext())
+                            if shared else _LiveAnalyzer(config,box,ExecutionContext(),paced_history=True))
+                analyzer.analyze(SampleBlock(np.ones(64),0,old))
+                analyzer.analyze(SampleBlock(np.arange(8),100,new,'restart',None))
+                analyzer.publish(final=True)
+                self.assertIsNone(box.take())
+                if shared:
+                    np.testing.assert_array_equal(raw.take().values,np.arange(8))
+                analyzer.analyze(SampleBlock(np.arange(8,64),108,new))
+                analyzer.publish(final=True)
+                frame = box.take()
+                self.assertEqual((frame.block_index,frame.receiver_context),(100,new))
+                np.testing.assert_allclose(frame.values,np.arange(64),atol=1e-12)
+
+    def test_delayed_fft_keeps_one_gap_and_does_not_starve_slow_displays(self):
+        from signallab_pc.live_workflow import LiveAnalysis, LiveWorkflow, StreamingDftRoundTrip
+        from signallab_pc.sdr_acquisition import _LiveAnalyzer
+        plan = StreamingSpectrumPlan(64,0,64,'boxcar')
+        step = StreamingDftRoundTrip(LiveAnalysis('dft',plan))
+        flow = LiveWorkflow((('out','input',step),),'out','input',512)
+        box = DisplayMailbox()
+        context = ExperimentalContext(ExperimentalClock(8192.))
+        analyzer = _LiveAnalyzer(DisplayOptions(plan,processor=flow),box,ExecutionContext(),paced_history=True)
+        with patch('signallab_pc.sdr_acquisition.monotonic',return_value=1.):
+            analyzer.analyze(SampleBlock(np.ones(64),0,context))
+            analyzer.analyze(SampleBlock(np.zeros(8),80,context,'gap',16))
+            self.assertEqual(box.take().block_index,0)
+            analyzer.publish(final=True)
+            self.assertIsNone(box.take())
+            analyzer.analyze(SampleBlock(np.zeros(56),88,context))
+            analyzer.publish(final=True)
+        frame = box.take()
+        self.assertEqual(frame.block_index,80)
+        self.assertEqual(frame.waterfall.shape,(3,64))
+        self.assertTrue(np.isnan(frame.waterfall[1]).all())
+        self.assertEqual(frame.measurements['average_windows'],1)
+        np.testing.assert_array_equal(frame.mean_psd,np.zeros(64))
+
+    def test_restart_with_same_clock_does_not_mix_peak_hold_or_partial_waterfall(self):
+        from signallab_pc.sdr_acquisition import _LiveAnalyzer
+        plan = StreamingSpectrumPlan(64,0,64,'boxcar')
+        context = ExperimentalContext(ExperimentalClock(8192.))
+        box = DisplayMailbox()
+        analyzer = _LiveAnalyzer(DisplayOptions(plan),box,ExecutionContext(),paced_history=True)
+        analyzer.analyze(SampleBlock(np.ones(64),0,context))
+        self.assertIsNotNone(box.take())
+        analyzer.analyze(SampleBlock(np.zeros(8),128,context,'restart',0))
+        analyzer.publish(final=True)
+        partial = box.take()
+        self.assertEqual(partial.waterfall_indices,())
+        self.assertEqual(partial.fft.size,0)
+        analyzer.analyze(SampleBlock(np.zeros(56),136,context))
+        analyzer.publish(final=True)
+        frame = box.take()
+        self.assertEqual(frame.waterfall_indices,(128,))
+        self.assertEqual(frame.measurements['trace_windows'],1)
+        np.testing.assert_array_equal(frame.trace_peak,np.zeros(64))
+
     def test_live_history_keeps_all_fft_windows_and_marks_a_gap_without_erasing_them(self):
         from signallab_pc.sdr_acquisition import _LiveAnalyzer
         fs = 8192.
