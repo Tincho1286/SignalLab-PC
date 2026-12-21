@@ -38,7 +38,8 @@ def pieces(expression,lower,upper,*,preserve_structure=False,index=N):
             return [(expression if preserve_structure else sp.simplify(expression),lower,upper)]
     # Keep the explicitly completed sample separate before integer identities
     # such as sin(pi*n)=0 simplify the regular branch.
-    value=expression.replace(lambda v:v.func in (sp.Heaviside,sp.KroneckerDelta),lambda v:v.rewrite(sp.Piecewise))
+    from .expression_definition import fold_discrete_gates
+    value=fold_discrete_gates(expression)
     # Resolve real absolute values and signs into their actual supports before
     # looking for geometric tails. An even exponential has two different ratios.
     value=sp.piecewise_fold(value.rewrite(sp.Piecewise))

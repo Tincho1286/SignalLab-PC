@@ -280,6 +280,16 @@ La selección directa conserva el reloj de origen y recupera la ROC cuando las c
 
 ## Coordenadas exactas en gráficas
 
+### Escalones e impulsos en tiempo discreto
+
+Cuando la entrada combina escalones o impulsos con argumentos lineales racionales de un mismo índice entero, SignalLab ordena los cambios por muestra. Un escalón descendente puede incluir su extremo derecho y una muestra aislada puede tener un valor diferente al de sus dos vecinas. El motor conserva esas tres situaciones al construir los tramos. Si los desplazamientos dependen de parámetros pendientes o el argumento es no lineal, se conserva el tratamiento simbólico general.
+
+Para reproducir la medición, construir la suma de `(k+1)*step(n-k)` para k de 0 a 6 y llamar a `fold_discrete_gates` sobre la expresión ya interpretada. Se limpió la caché de SymPy antes de cada llamada y se descartó la primera de seis ejecuciones. En Windows, la mediana de preparación pasó de 67,97 ms en `4316496` a 4,16 ms con el recorrido ordenado. Se obtuvieron ocho tramos frente a 128 combinaciones. Los tiempos excluyen la resolución de la recurrencia y el trazado.
+
+En `test_discrete_gate_support` se comprueban una escalera de 32 cambios, los valores frontera, una singularidad inactiva, la cancelación y el reintento. Se contrastan la solución exacta y las muestras contra una recurrencia directa con prehistoria. Las transformadas Z y de Fourier se comparan con una suma compleja independiente. En `difference_equations.py`, al sumar estas nueve pruebas a las 18 de `test_math_recurrence_workflows`, las líneas recorridas por esos conjuntos subieron de 280 a 332 y las ramas de 109 a 152. Los conteos provienen de dos capturas dirigidas con `ctrace` sobre las mismas fuentes.
+
+### Bordes y singularidades
+
 El visor de Fourier transmite los extremos simbólicos junto con sus valores numéricos. Para comprobar una singularidad o un borde de tramo, el motor recupera la coordenada a partir del índice en la rejilla original, incluso después de ocultar posiciones excluidas. Se evalúa primero el valor explícito de la señal. Si falta, solo se admite una extensión con límites laterales finitos e iguales.
 
 En una rejilla de cinco puntos entre −π y π, `1/sin(w)` queda sin definir en −π, 0 y π. En cambio, `cos(w)/(w-pi/2)` vale −1 por continuidad en π/2. Una rejilla de 21 puntos de −1 a 1 contiene exactamente tres muestras en |w| ≤ 1/10 y una en |w| < 1/10. Los casos de `test_symbolic_axis_contracts` incluyen también frecuencias muy cercanas a polos donde el valor es finito, condiciones explícitas y divisiones inválidas en ramas inactivas.

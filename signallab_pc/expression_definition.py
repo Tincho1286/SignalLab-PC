@@ -44,9 +44,58 @@ class Definition:
         return value if not cancel or value.has(sp.DiracDelta) else sp.factor_terms(sp.cancel(value))
 
 
+def _ordered_integer_gates(expression, gates):
+    """Sweep affine step and impulse changes on one integer axis."""
+    from .jobs import checkpoint
+    from .resources import ensure_working_set
+    index = None
+    active, changes = {}, {}
+    for gate in gates:
+        checkpoint()
+        step = gate.func == sp.Heaviside
+        argument = gate.args[0] if step else gate.args[0]-gate.args[1]
+        if len(argument.free_symbols) != 1 or (not step and len(gate.args) != 2):
+            return None
+        symbol, = argument.free_symbols
+        if symbol.is_integer is not True or (index is not None and symbol != index):
+            return None
+        index = symbol
+        # Do not expand a high power just to decide whether a gate is affine.
+        coefficient = argument.coeff(index)
+        constant = argument - coefficient*index
+        if (coefficient.is_Rational is not True or not coefficient
+                or constant.is_Rational is not True):
+            return None
+        root = -constant/coefficient
+        left = sp.S.One if step and coefficient < 0 else sp.S.Zero
+        right = sp.S.One if step and coefficient > 0 else sp.S.Zero
+        active[gate] = left
+        if root.is_integer:
+            middle = gate.args[1] if step else sp.S.One
+            if middle != left:
+                changes.setdefault(root, {})[gate] = middle
+            if middle != right:
+                changes.setdefault(root+1, {})[gate] = right
+        elif left != right:
+            changes.setdefault(sp.ceiling(root), {})[gate] = right
+    ensure_working_set((len(changes)+1)*(1+int(sp.count_ops(expression))),
+                       bytes_per_sample=96,live_arrays=2)
+    cases = []
+    for boundary in sorted(changes):
+        checkpoint()
+        cases.append((expression.xreplace(active), index < boundary))
+        active.update(changes[boundary])
+    return sp.Piecewise(*cases, (expression.xreplace(active), True), evaluate=False)
+
+
 def fold_discrete_gates(expression):
     """Give inactive steps and impulses their zero branch before evaluation."""
     if expression.has(sp.Heaviside, sp.KroneckerDelta):
+        gates = expression.atoms(sp.Heaviside, sp.KroneckerDelta)
+        if len(gates)>1 and not expression.has(sp.Piecewise):
+            ordered = _ordered_integer_gates(expression, gates)
+            if ordered is not None:
+                return ordered
         expression = expression.replace(
             lambda node: node.func in (sp.Heaviside, sp.KroneckerDelta),
             lambda node: node.rewrite(sp.Piecewise),

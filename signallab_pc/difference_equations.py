@@ -13,7 +13,10 @@ def intervals(region):
     if region is sp.S.EmptySet:return []
     if region is sp.S.Reals:return [(-sp.oo,sp.oo)]
     if isinstance(region,sp.Union):return [pair for item in region.args for pair in intervals(item)]
-    if isinstance(region,sp.FiniteSet):return [(int(v),int(v)) for v in region if v.is_integer is True]
+    if isinstance(region,sp.FiniteSet):
+        if any(v.free_symbols or v.is_integer is None for v in region):
+            raise NoRationalTransform('Bordes de tramos con parámetros pendientes.')
+        return [(int(v),int(v)) for v in region if v.is_integer is True]
     if isinstance(region,sp.Interval):
         a,b=region.start,region.end
         lower=-sp.oo if a==-sp.oo else sp.floor(a)+1 if region.left_open else sp.ceiling(a)
@@ -31,8 +34,10 @@ def segments(value,lower,upper):
     if value.is_Mul:
         result=[(sp.S.One,lower,upper)]
         for factor in value.args:
-            result=[(a*b,max(l,ll),min(u,uu)) for a,l,u in result for b,ll,uu in segments(factor,lower,upper) if max(l,ll)<=min(u,uu)]
-            ensure_working_set(len(result),bytes_per_sample=4096,live_arrays=8)
+            checkpoint()
+            spans=segments(factor,lower,upper)
+            ensure_working_set(len(result)*len(spans),bytes_per_sample=4096,live_arrays=8)
+            result=[(a*b,max(l,ll),min(u,uu)) for a,l,u in result for b,ll,uu in spans if max(l,ll)<=min(u,uu)]
         return result
     if isinstance(value,sp.Piecewise):
         result=[];covered=sp.S.EmptySet
@@ -53,6 +58,7 @@ def segments(value,lower,upper):
         if poly.degree()!=1:raise NoRationalTransform('El escalón o impulso debe tener argumento lineal.')
         slope=poly.coeff_monomial(N);root=sp.cancel(-poly.coeff_monomial(1)/slope)
         if root.free_symbols or root.is_real is not True:raise NoRationalTransform('El desplazamiento debe ser real y numérico.')
+        if root.is_integer is None:raise NoRationalTransform('No se pudo decidir si el desplazamiento coincide con una muestra.')
         if value.func==sp.KroneckerDelta:
             return [(sp.S.One,root,root)] if root.is_integer is True and lower<=root<=upper else []
         result=[]
