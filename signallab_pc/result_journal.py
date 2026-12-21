@@ -100,13 +100,20 @@ class ResultJournal:
         if value is self.result or isinstance(value,dict) and value.get('result') is self.result:self.whole_result_stored=True
     def accept(self,result,callback):
         from .calculation_mode import Resolution
+        from .jobs import OperationCancelled
+        project=getattr(self.window,'project',None)
         self.result=result.value if isinstance(result,Resolution) else result
         previous=getattr(self.window,'_result_journal',None);self.window._result_journal=self
         try:
             try:callback(result)
-            except Exception:
-                self.collect(self.result)
+            except OperationCancelled:
                 raise
+            except Exception:
+                if getattr(self.window,'project',None) is project:
+                    self.collect(self.result)
+                raise
+            if getattr(self.window,'project',None) is not project:
+                raise OperationCancelled('El proyecto cambió durante la entrega del resultado.')
             self.window._last_calculation_notes=self.calculation_notes
             from .report_view import ReportView
             views=list(self.page.findChildren(ReportView)) if self.page is not None else []

@@ -16,7 +16,7 @@ class Edit(QUndoCommand):
 
 
 class History:
-    def __init__(self,panel):self.panel=panel;self.stack=QUndoStack(panel);self.baseline=None;self.fields={};self.epoch=0
+    def __init__(self,panel):self.panel=panel;self.stack=QUndoStack(panel);self.baseline=None;self.fields={};self.epoch=0;self.revision=0
     def reset(self):self.stack.clear();self.checkpoint()
     def checkpoint(self):
         p=self.panel;self.baseline=p.current.values.copy();self.fields={key:getattr(p,key).text() for key in ('name','origin','step')};self.last_fields=dict(self.fields);self.epoch+=1
@@ -35,6 +35,7 @@ class History:
         if np.any(mask):self.stack.push(Edit(self,tuple(int(i) for i in indices[mask]),self.panel.current.values[indices[mask]].copy(),values[mask].copy(),'Editar muestras'))
     def apply(self,key,value):
         p=self.panel
+        self.revision+=1
         if isinstance(key,str):
             p._setting_fields=True
             try:getattr(p,key).setText(value);self.last_fields[key]=value

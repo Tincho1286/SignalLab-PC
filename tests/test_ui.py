@@ -49,6 +49,22 @@ class DesktopTests(unittest.TestCase):
         self.assertEqual(self.window.signal.values.size, 80)
         self.assertAlmostEqual(self.window.signal.values[25].real, .2)
 
+    def test_table_edits_preserve_the_other_component_at_full_precision(self):
+        from PySide6.QtCore import Qt
+        import math
+        self.window._set_signal(Signal([complex(math.pi,math.e)]))
+        table=self.window.table
+        self.assertFalse(table.item(0,3).flags() & Qt.ItemFlag.ItemIsEditable)
+        table.item(0,1).setText('4')
+        self.assertEqual(self.window.signal.values[0],complex(4,math.e))
+        table.item(0,1).setText(repr(math.pi))
+        table.item(0,2).setText('-3')
+        self.assertEqual(self.window.signal.values[0],complex(math.pi,-3))
+        with patch('signallab_pc.ui.QMessageBox.warning') as warning:
+            table.item(0,1).setText('nan')
+            warning.assert_called_once()
+        self.assertEqual(self.window.signal.values[0],complex(math.pi,-3))
+
     def test_paged_table_edit_targets_absolute_sample(self):
         self.window._set_signal(Signal([0]*4001))
         self.window._change_table_page(1)

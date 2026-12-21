@@ -77,6 +77,19 @@ class _OperationWorker(QRunnable):
             jobs.clear()
 
 
+def _accept_worker_delivery(window,worker):
+    if worker not in window._workers:
+        return False
+    window._workers.remove(worker)
+    window.cancel_button.setEnabled(bool(window._workers))
+    window.cancel_button.setVisible(bool(window._workers))
+    if getattr(worker,'origin_project',None) is not getattr(window,'project',None):
+        worker.delivery_error='El proyecto cambió durante el cálculo. Se descartó la entrega anterior.'
+        window.statusBar().showMessage(worker.delivery_error)
+        return False
+    return True
+
+
 class SignalLabWindow(QMainWindow):
     def __init__(self):
         super().__init__()
@@ -539,7 +552,7 @@ class SignalLabWindow(QMainWindow):
             cells = [str(int(axis_page[row])) if sig.domain == "discrete" else f"{axis_page[row]:.17g}", f"{value.real:.12g}", f"{value.imag:.12g}", self._complex_text(value)]
             for col, text in enumerate(cells):
                 item = QTableWidgetItem(text)
-                if col == 0: item.setFlags(item.flags() & ~Qt.ItemFlag.ItemIsEditable)
+                if col not in (1,2): item.setFlags(item.flags() & ~Qt.ItemFlag.ItemIsEditable)
                 self.table.setItem(row, col, item)
         self.table.blockSignals(False)
         self.page_prev.setEnabled(start > 0)
@@ -682,6 +695,7 @@ class SignalLabWindow(QMainWindow):
         worker.label = message
         worker.progress_label = progress_label
         worker.origin=getattr(self,'current_operation',None)
+        worker.origin_project=getattr(self,'project',None)
         worker.input_context = input_context
         worker.last_progress = -1
         worker.signals.progressed.connect(self._worker_progress, Qt.ConnectionType.QueuedConnection)
@@ -714,10 +728,7 @@ class SignalLabWindow(QMainWindow):
 
     @Slot(object, object)
     def _worker_finished(self, worker, result):
-        if worker not in self._workers:return
-        self._workers.remove(worker)
-        self.cancel_button.setEnabled(bool(self._workers))
-        self.cancel_button.setVisible(bool(self._workers))
+        if not _accept_worker_delivery(self,worker):return
         if worker.cancel_event.is_set():
             self.statusBar().showMessage("Cálculo cancelado; resultado descartado.")
             return
@@ -737,10 +748,7 @@ class SignalLabWindow(QMainWindow):
 
     @Slot(object, str)
     def _worker_failed(self, worker, error):
-        if worker not in self._workers:return
-        self._workers.remove(worker)
-        self.cancel_button.setEnabled(bool(self._workers))
-        self.cancel_button.setVisible(bool(self._workers))
+        if not _accept_worker_delivery(self,worker):return
         if worker.cancel_event.is_set():
             self.statusBar().showMessage("Cálculo cancelado; no se guardó un resultado parcial.")
             return
@@ -773,9 +781,9 @@ class SignalLabWindow(QMainWindow):
         row = item.row()
         try:
             values = self.signal.values.copy()
-            real_item, imag_item = self.table.item(row, 1), self.table.item(row, 2)
             index = self.table_offset + row
-            values[index] = complex(float(real_item.text()), float(imag_item.text()))
+            component = values.real if item.column()==1 else values.imag
+            component[index] = float(item.text())
             self.signal = self.signal.copy_with(values=values)
             self._remember_signal(self.signal)
             self._refresh()

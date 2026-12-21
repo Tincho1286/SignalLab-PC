@@ -155,7 +155,9 @@ class SignalEditorPanel(QWidget):
         if self.current is None or item.column()==0:return
         index=self.offset+item.row()
         try:
-            value=complex(real_field(self.table.item(item.row(),1)),real_field(self.table.item(item.row(),2)))
+            previous=self.current.values[index]
+            component=real_field(item)
+            value=complex(component,previous.imag) if item.column()==1 else complex(previous.real,component)
             if not np.isfinite(value):raise ValueError('La muestra debe ser un número complejo finito.')
             if value!=self.current.values[index]:self.history.values([index],[value])
             self.update_buttons()
@@ -227,9 +229,12 @@ class SignalEditorPanel(QWidget):
             project=self.window.project
             origin=self.parent_id
             current=self.current
+            revision=self.history.revision
 
             def accept(result):
-                if self.window.project is not project:return
+                from .jobs import OperationCancelled
+                if self.window.project is not project or self.current is not current or self.history.revision!=revision:
+                    raise OperationCancelled('Cambió la entrada de la mediana. Volvé a calcular con la tabla actual.')
                 context=ExecutionContext()
                 checksum=content_digest(source,context.checkpoint)
                 with project.stage_records(before_commit=context.checkpoint) as staged:
@@ -237,8 +242,7 @@ class SignalEditorPanel(QWidget):
                     if key is None or content_digest(staged.get(key),context.checkpoint)!=checksum:
                         key=staged.add(source,operation='Entrada de mediana deslizante',parents=[origin] if origin else [])
                     result_id=stage_signal(staged,result,parents=[key],execution=context)
-                self.window.refresh_project()
-                if self.current is not current:return
+                self.window.register_publication(result_id,result)
                 self.output.show_result(result)
                 self.output.bind_action_result(result,[result_id])
                 self.tabs.setTabVisible(self.result_tab,True);self.tabs.setCurrentIndex(self.result_tab)

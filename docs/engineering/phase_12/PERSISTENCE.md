@@ -82,3 +82,11 @@ python -B -X utf8 -m unittest discover -s tests -p test_math_historical_project.
 La recuperación periódica identifica cada cambio del catálogo, incluidos el título, las etiquetas y el estado archivado. El escritor toma una instantánea y las ediciones posteriores quedan pendientes de guardado. El guardado manual sigue la misma regla. La envolvente de la sesión se valida antes de sustituir un JSON o un proyecto binario existente.
 
 El corpus local cubre sesiones guardadas y ejecuciones de Flujos. El editor de Flujos guarda su definición de trabajo en un archivo JSON propio. Las preferencias globales del escritorio se verifican por separado del proyecto. Queda pendiente la evidencia integral de persistencia sobre el candidato que se califique en Windows y Linux.
+
+## Entrega de resultados entre proyectos
+
+La prueba `test_desktop_delivery` espera a que termine el cálculo en segundo plano antes de procesar su evento en Qt. En ese intervalo se sustituye el proyecto, se modifica la tabla o se solicita cancelar. Así se puede reproducir el problema sin depender de cuánto tarda el procesador.
+
+El escritorio comprueba la identidad del proyecto antes de entregar resultados y errores. Si el proyecto cambia durante la presentación, el registro automático omite la entrega anterior. Una cancelación tampoco genera una copia automática. El control evita nuevas publicaciones en el proyecto equivocado y no revierte cambios que una herramienta ya haya confirmado por su cuenta.
+
+La mediana deslizante compara la revisión de la tabla con la que recibió al iniciar el cálculo. Editar o deshacer antes de recibir la respuesta exige recalcular. Una ejecución válida registra una sola salida vinculada a su entrada, que se conserva para repetir el cálculo.
