@@ -2,6 +2,17 @@
 
 [Fase 12](README.md) · [Compatibilidad de proyectos](PERSISTENCE.md)
 
+## Conversión CIC con entrada I2Q14
+
+Se midió la cadena completa de cálculo con 16.384 valores reales de distribución normal de media cero y desviación 0,5, generados por `np.random.default_rng(9)`. Se usaron 48 kHz, factor 4, tres etapas, retardo diferencial 1, fase 1, normalización activa, redondeo al par más cercano y bloques de 1.024 entradas. Se conservó el mismo código de salida y se registró una muestra saturada en ambas direcciones.
+
+| Operación | Referencia `45120a0` | Entrada por bloques |
+| --- | ---: | ---: |
+| Decimación | 138,1 ms | 26,0 ms |
+| Interpolación | 232,0 ms | 71,2 ms |
+
+Mediana de tres llamadas a `process_rates` después de una de calentamiento. Windows ejecutaba la campaña integral en otro árbol de trabajo. Las huellas de salida coincidieron con la referencia. Estas mediciones incluyen la elaboración del informe y no incluyen la presentación gráfica.
+
 ## Cambio de tasa por bloques
 
 Antes de esta revisión, cada muestra de salida requería una llamada a NumPy desde Python. El nuevo recorrido agrupa las salidas que comparten coeficientes y opera sobre vistas solapadas. Para ciclos de 12 fases distintas o más, procesa juntas varias fases con una zona de trabajo acotada. La elección depende de la relación entre tasas y se mantiene al cambiar el tamaño de bloque. La conversión de frecuencia digital en vivo y las cadenas de cambio de tasa usan el mismo cálculo.

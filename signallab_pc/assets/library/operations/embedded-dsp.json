@@ -131,12 +131,12 @@
     },
     "cic": {
       "fields": {
-        "cic_phase": "Índice φ desde 0 hasta R−1. Para decimar, elige la muestra del grupo y mueve el primer instante por φ/Fs de entrada. Para interpolar, coloca el impulso dentro del grupo.",
+        "cic_phase": "Elegí un índice φ entre 0 y R−1. Al decimar, la primera muestra de salida corresponde al instante inicial más φ/Fs de entrada. Al interpolar, la rejilla empieza en el instante original. La muestra se inserta en la posición φ del grupo, lo que añade φ/Fs de salida al retardo del filtro.",
         "cic_stages": "Número entero N entre 1 y 8. Se usan N integradores y N peines. Aumentan el rechazo, la caída dentro de banda y el crecimiento de palabra.",
         "differential": "Entero D entre 1 y 16. Se expresa en muestras de la rejilla de menor tasa y fija los nulos del CIC.",
         "cic_word": "Vacío usa acumulación entera exacta. Un entero de 2 a 256 activa aritmética modular con signo. El informe cuenta los desbordes en cada tramo.",
         "cic_fraction": "Entero Q de 0 a 126. La entrada se cuantiza con dos bits enteros, incluido el signo, y Q fraccionarios. El paso es 2⁻Q. Si el valor excede el formato, se satura.",
-        "cic_normalize": "Divide por la ganancia nominal del CIC. Para decimar es (R·D)^N. Para interpolar se divide esa ganancia por R para obtener la ganancia nominal de una entrada constante.",
+        "cic_normalize": "Una entrada constante se multiplica por (R·D)^N al decimar o por (R·D)^N/R al interpolar. Activá esta opción para dividir la salida por ese factor. Por ejemplo, al decimar por 4 con D = 1 y N = 3, una entrada de 0,5 se estabiliza en 32 sin normalizar y en 0,5 al normalizar. Estos valores suponen que la entrada se representa sin error y que la palabra admite la salida.",
         "cic_compensate": "Agrega un FIR en la rejilla de menor tasa. Se coloca después del CIC decimador o antes del CIC interpolador."
       },
       "field_labels": {
@@ -212,7 +212,7 @@
       ],
       "id": "tasa-0",
       "title": "FIR centrado · relación L/M",
-      "summary": "Conserva el primer instante del registro y compensa el retardo del FIR simétrico.",
+      "summary": "Aumentá o reducí la tasa de un registro manteniendo alineados sus instantes de referencia.",
       "when": {
         "implementation": "offline",
         "mode": 0
@@ -271,7 +271,7 @@
         ],
         [
           "Alineación",
-          "Conserva el primer instante del registro y compensa el retardo del FIR simétrico."
+          "Para interpolar por dos, una muestra original coincide con una de cada dos posiciones de salida. El FIR calcula las posiciones intermedias."
         ]
       ],
       "references": [
@@ -287,9 +287,9 @@
       "figure_sections": {
         "Tres relojes de una conversión": "Rejillas y reloj"
       },
-      "procedure": "Cargá el registro, su reloj y la conversión. Calculá y consultá el resultado y el filtro antialias.",
-      "reading": "El primer instante del resultado es el de la entrada. El informe explica el largo del FIR y su rejilla intermedia.",
-      "limits": "Los bordes dependen de la extensión elegida. Un FIR real tiene banda de transición.",
+      "procedure": "Ingresá la señal y elegí L y M. El programa reduce el cociente, diseña el FIR y compensa su retardo. Seleccioná cómo extender la entrada en los extremos del registro.",
+      "reading": "Verificá la duración entre muestras con M/(L·Fs). Un impulso en un instante común a ambas rejillas permite comprobar la alineación.",
+      "limits": "La compensación del retardo necesita muestras futuras. Al principio y al final, la extensión que elijas puede cambiar las amplitudes.",
       "example": "Cinco muestras [0,0,1,0,0], Fs=8 Hz, primer instante −0,25 s. Convertí por 2/1 con D=1, β=0 y extensión nula. Hay diez muestras a 16 Hz, desde −0,25 s. El centro de la respuesta del FIR cae en t=0."
     },
     {
@@ -299,7 +299,7 @@
       ],
       "id": "tasa-1",
       "title": "FIR centrado · frecuencia objetivo",
-      "summary": "Conserva el primer instante del registro y compensa el retardo del FIR simétrico.",
+      "summary": "Obtené un registro a la frecuencia que necesita el siguiente instrumento o análisis.",
       "when": {
         "implementation": "offline",
         "mode": 1
@@ -357,7 +357,7 @@
         ],
         [
           "Alineación",
-          "Conserva el primer instante del registro y compensa el retardo del FIR simétrico."
+          "El primer instante físico se mantiene. La salida tiene tantas muestras como indique N·L/M redondeado hacia arriba."
         ]
       ],
       "references": [
@@ -373,9 +373,9 @@
       "figure_sections": {
         "Tres relojes de una conversión": "Rejillas y reloj"
       },
-      "procedure": "Cargá el registro, su reloj y la conversión. Calculá y consultá el resultado y el filtro antialias.",
-      "reading": "El primer instante del resultado es el de la entrada. El informe explica el largo del FIR y su rejilla intermedia.",
-      "limits": "Los bordes dependen de la extensión elegida. Un FIR real tiene banda de transición.",
+      "procedure": "Indicá la tasa de entrada y escribí la de salida en Hz. Por ejemplo, pasar de 44.100 a 48.000 Hz da la razón reducida 160/147. Ajustá el FIR y la extensión de los extremos.",
+      "reading": "Consultá la razón reducida y la tasa intermedia en el informe. Compará las señales usando el tiempo en segundos, porque un mismo índice puede corresponder a instantes diferentes.",
+      "limits": "Las dos tasas deben definir una razón racional admitida. Si necesitás una aproximación, elegí explícitamente L y M.",
       "example": "Ocho unos a 8 Hz y primer instante 0,125 s. Pedí 4 Hz con D=1, β=0 y extensión lineal. El reloj se reduce a 4 Hz y se conservan cuatro unos desde 0,125 s."
     },
     {
@@ -385,7 +385,7 @@
       ],
       "id": "fir-bloques-razon",
       "title": "FIR por bloques · relación L/M",
-      "summary": "Procesa el registro con estado entre bloques y conserva el retardo causal de los filtros.",
+      "summary": "Simulá un cambio de tasa causal con un FIR antialias y elegí qué muestras conservar.",
       "when": {
         "implementation": "polyphase",
         "mode": 0,
@@ -450,7 +450,7 @@
         ],
         [
           "Alineación",
-          "Procesa el registro con estado entre bloques y conserva el retardo causal de los filtros."
+          "Con L = 2, M = 3 y fase 1, se leen las posiciones 1, 4, 7 y siguientes a la tasa intermedia."
         ]
       ],
       "references": [
@@ -462,9 +462,9 @@
       "figure_sections": {
         "Tres relojes de una conversión": "Rejillas y reloj"
       },
-      "procedure": "Cargá el registro, su reloj y la conversión. Calculá y consultá el resultado y el filtro antialias.",
-      "reading": "Consultá por etapa la tasa, la cantidad de muestras, la fase y el retardo. La fase de decimación puede mover el primer instante y el retardo describe la respuesta del filtro.",
-      "limits": "La salida incorpora el transitorio de arranque. El primer índice de salida es local y su reloj se informa por separado.",
+      "procedure": "Definí L y M, ajustá la ventana del FIR y elegí la fase. Activá la cola para observar la respuesta que queda después del último dato.",
+      "reading": "La primera salida se toma en la posición φ de la rejilla intermedia. El retardo de grupo indica cuánto desplaza el FIR la envolvente de una señal en banda.",
+      "limits": "El arranque parte de memoria nula. Cambiar el tamaño de bloque conserva el historial y la fase del filtro.",
       "example": "Cargá [1,2,1,0] a 12 Hz desde 0,5 s. Elegí L=2, M=3, fase 1, D=1, β=0 y activá la cola. El resultado usa 8 Hz. El primer instante de salida es 0,5 + 1/24 s. La cola cae tras el último dato de entrada."
     },
     {
@@ -474,7 +474,7 @@
       ],
       "id": "fir-bloques-frecuencia",
       "title": "FIR por bloques · frecuencia objetivo",
-      "summary": "Procesa el registro con estado entre bloques y conserva el retardo causal de los filtros.",
+      "summary": "Simulá una conversión causal a una tasa de destino conocida y medí su retardo.",
       "when": {
         "implementation": "polyphase",
         "mode": 1,
@@ -538,7 +538,7 @@
         ],
         [
           "Alineación",
-          "Procesa el registro con estado entre bloques y conserva el retardo causal de los filtros."
+          "Un cambio de 12 a 8 Hz usa L = 2 y M = 3. El FIR trabaja a 24 Hz y se conserva una muestra de cada tres."
         ]
       ],
       "references": [
@@ -550,10 +550,10 @@
       "figure_sections": {
         "Tres relojes de una conversión": "Rejillas y reloj"
       },
-      "procedure": "Cargá el registro, su reloj y la conversión. Calculá y consultá el resultado y el filtro antialias.",
-      "reading": "Consultá por etapa la tasa, la cantidad de muestras, la fase y el retardo. La fase de decimación puede mover el primer instante y el retardo describe la respuesta del filtro.",
-      "limits": "La salida incorpora el transitorio de arranque. El primer índice de salida es local y su reloj se informa por separado.",
-      "example": "El mismo registro [1,2,1,0] de 12 Hz, desde 0,5 s. Pedí 8 Hz, D=1, β=0 y fase cero. Desactivá la cola. La razón es 2/3. Se conservan tres muestras a 8 Hz desde 0,5 s, con el retardo causal del FIR."
+      "procedure": "Ingresá la tasa de salida en Hz. Revisá la relación reducida, seleccioná una fase entre 0 y M−1 y decidí si conservar la cola del FIR.",
+      "reading": "Compará la hora de la primera muestra con la de entrada. La diferencia es φ dividido por la tasa intermedia. El retardo de grupo se informa por separado.",
+      "limits": "Con la cola desactivada se omite la respuesta posterior al último grupo. El transitorio inicial sigue presente.",
+      "example": "Usá el registro [1,2,1,0] de 12 Hz, desde 0,5 s. Pedí 8 Hz, D=1, β=0 y fase cero. Desactivá la cola. La razón es 2/3. Se conservan tres muestras a 8 Hz desde 0,5 s, con el retardo causal del FIR."
     },
     {
       "route": [
@@ -562,7 +562,7 @@
       ],
       "id": "fir-proyecto-razon",
       "title": "FIR por bloques con FIR del proyecto · relación L/M",
-      "summary": "Procesa el registro con estado entre bloques y conserva el retardo causal de los filtros.",
+      "summary": "Probá un FIR que ya diseñaste como filtro de interpolación o decimación.",
       "when": {
         "implementation": "polyphase",
         "mode": 0,
@@ -626,7 +626,7 @@
         ],
         [
           "Alineación",
-          "Procesa el registro con estado entre bloques y conserva el retardo causal de los filtros."
+          "Los coeficientes se usan tal como fueron guardados. Al interpolar por L, una ganancia en continua de L compensa en promedio la inserción de ceros."
         ]
       ],
       "references": [
@@ -638,9 +638,9 @@
       "figure_sections": {
         "Tres relojes de una conversión": "Rejillas y reloj"
       },
-      "procedure": "Prepará primero el FIR indicado en Analizar un sistema. Cargá el ejemplo, elegí el FIR guardado y calculá.",
-      "reading": "Consultá por etapa la tasa, la cantidad de muestras, la fase y el retardo. La fase de decimación puede mover el primer instante y el retardo describe la respuesta del filtro.",
-      "limits": "La salida incorpora el transitorio de arranque. El primer índice de salida es local y su reloj se informa por separado.",
+      "procedure": "Guardá el sistema digital en Resultados. Elegí la razón L/M y seleccioná el FIR del proyecto. Verificá sus coeficientes antes de calcular.",
+      "reading": "Compará los extremos de la banda de paso y los picos de alias o imágenes. Esas medidas se expresan con respecto a la respuesta en continua.",
+      "limits": "Usá un FIR causal de denominador constante. Si tiene un período de muestreo asociado, debe coincidir con el de la rejilla intermedia.",
       "example": "Cargá [1,3,2,4] a 8 Hz desde 0,5 s. Usá 1/2 y fase 1. En Analizar un sistema, creá H(z) digital con b=[1/2,1/2], a=1. Elegilo como FIR del proyecto sin reloj físico. Los promedios de los pares son [2,3] a 4 Hz. El primer instante es 0,625 s."
     },
     {
@@ -650,7 +650,7 @@
       ],
       "id": "fir-proyecto-frecuencia",
       "title": "FIR por bloques con FIR del proyecto · frecuencia objetivo",
-      "summary": "Procesa el registro con estado entre bloques y conserva el retardo causal de los filtros.",
+      "summary": "Comprobá cómo responde un filtro del proyecto al llevar una señal a otra frecuencia de muestreo.",
       "when": {
         "implementation": "polyphase",
         "mode": 1,
@@ -713,7 +713,7 @@
         ],
         [
           "Alineación",
-          "Procesa el registro con estado entre bloques y conserva el retardo causal de los filtros."
+          "Al duplicar la tasa, el FIR [1, 1] repite cada muestra. Una fase toma el primer coeficiente y la otra toma el segundo."
         ]
       ],
       "references": [
@@ -725,9 +725,9 @@
       "figure_sections": {
         "Tres relojes de una conversión": "Rejillas y reloj"
       },
-      "procedure": "Prepará primero el FIR indicado en Analizar un sistema. Cargá el ejemplo, elegí el FIR guardado y calculá.",
-      "reading": "Consultá por etapa la tasa, la cantidad de muestras, la fase y el retardo. La fase de decimación puede mover el primer instante y el retardo describe la respuesta del filtro.",
-      "limits": "La salida incorpora el transitorio de arranque. El primer índice de salida es local y su reloj se informa por separado.",
+      "procedure": "Indicá la frecuencia de destino y elegí un FIR digital guardado. La razón reducida determina el reloj al que se aplicarán sus coeficientes.",
+      "reading": "Leé la tasa final y revisá el nivel de una entrada constante después del arranque. Si varía entre fases, revisá las sumas de coeficientes de cada fase.",
+      "limits": "Un FIR con reloj propio debe corresponder a la tasa intermedia. Revisá ese reloj cuando cambies la frecuencia de destino.",
       "example": "Cargá [1,2,3] a 8 Hz desde 0,5 s. Pedí 16 Hz. En Analizar un sistema, creá H(z) digital con b=[1,1], a=1. Elegilo como FIR del proyecto sin reloj físico. El FIR de dos coeficientes repite cada valor. Obtenés [1,1,2,2,3,3] a 16 Hz, desde 0,5 s."
     },
     {
@@ -737,7 +737,7 @@
       ],
       "id": "cic-bloques",
       "title": "CIC · relación L/M",
-      "summary": "Procesa el registro con estado entre bloques y conserva el retardo causal de los filtros.",
+      "summary": "Estudiá el cambio de tasa entero mediante integradores y peines y observá cuánto crecen los códigos internos.",
       "when": {
         "implementation": "cic",
         "mode": 0
@@ -801,7 +801,7 @@
         ],
         [
           "Alineación",
-          "Procesa el registro con estado entre bloques y conserva el retardo causal de los filtros."
+          "Al decimar por dos con una etapa y D = 1, cada salida suma dos muestras. La fase 1 elige los pares completos desde el inicio del registro."
         ]
       ],
       "references": [
@@ -813,10 +813,10 @@
       "figure_sections": {
         "Tres relojes de una conversión": "Rejillas y reloj"
       },
-      "procedure": "Cargá el registro, su reloj y la conversión. Calculá y consultá el resultado y el filtro antialias.",
-      "reading": "Consultá por etapa la tasa, la cantidad de muestras, la fase y el retardo. La fase de decimación puede mover el primer instante y el retardo describe la respuesta del filtro.",
-      "limits": "La salida incorpora el transitorio de arranque. El primer índice de salida es local y su reloj se informa por separado. El CIC admite una tasa por factor entero y requiere una señal real.",
-      "example": "Cargá cuatro unos a 8 Hz desde 0,5 s. CIC con 1/2, una etapa, retardo diferencial 1, fase 1 y normalización activa. Cada grupo de dos aporta [1,1] tras normalizar la ganancia. La salida es [1,1] a 4 Hz y empieza en 0,625 s."
+      "procedure": "Elegí 1/R para decimar o R/1 para interpolar. Fijá el número de etapas, el retardo diferencial y la fase. Dejá vacío el ancho del acumulador para obtener la referencia entera.",
+      "reading": "Compará la ganancia propia del CIC con la ganancia nominal de salida. Revisá por separado las saturaciones de entrada y los desbordes durante la acumulación.",
+      "limits": "El CIC usa muestras reales. Una palabra modular puede producir desbordes internos que se cancelen en los peines. Contrastá la salida con la referencia entera antes de reducir bits.",
+      "example": "Cargá cuatro unos a 8 Hz desde 0,5 s. CIC con 1/2, una etapa, retardo diferencial 1, fase 1 y normalización activa. Cada par suma 2 y la normalización divide por 2. La salida es [1,1] a 4 Hz y empieza en 0,625 s."
     },
     {
       "route": [
@@ -825,7 +825,7 @@
       ],
       "id": "cic-frecuencia",
       "title": "CIC · frecuencia objetivo",
-      "summary": "Procesa el registro con estado entre bloques y conserva el retardo causal de los filtros.",
+      "summary": "Convertí una señal real a un múltiplo o divisor entero de su tasa con un CIC.",
       "when": {
         "implementation": "cic",
         "mode": 1
@@ -888,7 +888,7 @@
         ],
         [
           "Alineación",
-          "Procesa el registro con estado entre bloques y conserva el retardo causal de los filtros."
+          "El retardo del filtro depende del número de etapas y del retardo diferencial. El tamaño de bloque solo determina cuántas muestras se procesan juntas."
         ]
       ],
       "references": [
@@ -900,9 +900,9 @@
       "figure_sections": {
         "Tres relojes de una conversión": "Rejillas y reloj"
       },
-      "procedure": "Cargá el registro, su reloj y la conversión. Calculá y consultá el resultado y el filtro antialias.",
-      "reading": "Consultá por etapa la tasa, la cantidad de muestras, la fase y el retardo. La fase de decimación puede mover el primer instante y el retardo describe la respuesta del filtro.",
-      "limits": "La salida incorpora el transitorio de arranque. El primer índice de salida es local y su reloj se informa por separado. El CIC admite una tasa por factor entero y requiere una señal real.",
+      "procedure": "Ingresá la tasa deseada en Hz. Si la dejás vacía se elige la mitad de la tasa de entrada. Ajustá las etapas y la fase y elegí si querés conservar la amplitud en continua.",
+      "reading": "Revisá en qué instante comienza la salida. Al decimar, la fase elige la primera muestra que se conserva. Al interpolar, la fase retrasa la inserción de cada valor.",
+      "limits": "De 48 a 12 kHz se puede decimar por cuatro. Para pasar de 48 a 44,1 kHz, usá un FIR polifásico porque la razón reducida es 147/160.",
       "example": "Cargá cuatro unos a 8 Hz desde 0,5 s. Dejá vacía la frecuencia de salida y elegí una etapa, retardo diferencial 1, fase 1, sin normalizar. La tasa automática es 4 Hz. Sin normalizar, la ganancia 2 produce [2,2] y el primer instante es 0,625 s."
     },
     {
@@ -912,7 +912,7 @@
       ],
       "id": "cic-compensado-razon",
       "title": "CIC con compensador · relación L/M",
-      "summary": "Procesa el registro con estado entre bloques y conserva el retardo causal de los filtros.",
+      "summary": "Reducí la caída de amplitud del CIC dentro de la banda útil mediante un FIR compensador.",
       "when": {
         "implementation": "cic",
         "mode": 0,
@@ -984,7 +984,7 @@
         ],
         [
           "Alineación",
-          "Procesa el registro con estado entre bloques y conserva el retardo causal de los filtros."
+          "La normalización ajusta la ganancia en continua. El compensador corrige la variación con la frecuencia. Son ajustes independientes."
         ]
       ],
       "references": [
@@ -996,9 +996,9 @@
       "figure_sections": {
         "Tres relojes de una conversión": "Rejillas y reloj"
       },
-      "procedure": "Cargá el registro, su reloj y la conversión. Calculá y consultá el resultado y el filtro antialias.",
-      "reading": "Consultá por etapa la tasa, la cantidad de muestras, la fase y el retardo. La fase de decimación puede mover el primer instante y el retardo describe la respuesta del filtro.",
-      "limits": "La salida incorpora el transitorio de arranque. El primer índice de salida es local y su reloj se informa por separado. El CIC admite una tasa por factor entero y requiere una señal real.",
+      "procedure": "Definí la razón entera y el CIC. Luego elegí los bordes de paso y rechazo en radianes por muestra a la tasa baja y una longitud impar para el compensador.",
+      "reading": "Revisá las dos etapas del informe. Al decimar, el FIR actúa después del CIC. Al interpolar, actúa antes. Sumá los retardos en segundos porque los filtros tienen relojes distintos.",
+      "limits": "La banda de paso debe terminar antes del primer nulo del CIC. Si la ganancia necesaria supera 16, reducí el borde de paso.",
       "example": "Usá cuatro unos a 8 Hz desde 0,5 s y CIC 1/2 con fase 1, una etapa y retardo diferencial 1. Normalizá y compensá con 15 coeficientes, paso π/8 y rechazo π/2 a la tasa baja. Primero se obtienen dos unos a 4 Hz. El compensador procesa ese registro a 4 Hz y, con cola, genera 16 muestras desde 0,625 s."
     },
     {
@@ -1008,7 +1008,7 @@
       ],
       "id": "cic-compensado-frecuencia",
       "title": "CIC con compensador · frecuencia objetivo",
-      "summary": "Procesa el registro con estado entre bloques y conserva el retardo causal de los filtros.",
+      "summary": "Ajustá la amplitud dentro de la banda útil al convertir con CIC a una tasa de destino.",
       "when": {
         "implementation": "cic",
         "mode": 1,
@@ -1079,7 +1079,7 @@
         ],
         [
           "Alineación",
-          "Procesa el registro con estado entre bloques y conserva el retardo causal de los filtros."
+          "Para pasar de 8 a 16 Hz, el compensador opera a 8 Hz. Un borde de paso de π/8 equivale a 0,5 Hz."
         ]
       ],
       "references": [
@@ -1091,9 +1091,9 @@
       "figure_sections": {
         "Tres relojes de una conversión": "Rejillas y reloj"
       },
-      "procedure": "Cargá el registro, su reloj y la conversión. Calculá y consultá el resultado y el filtro antialias.",
-      "reading": "Consultá por etapa la tasa, la cantidad de muestras, la fase y el retardo. La fase de decimación puede mover el primer instante y el retardo describe la respuesta del filtro.",
-      "limits": "La salida incorpora el transitorio de arranque. El primer índice de salida es local y su reloj se informa por separado. El CIC admite una tasa por factor entero y requiere una señal real.",
+      "procedure": "Ingresá la frecuencia de destino. Identificá la menor de las dos tasas y usala para convertir tus bordes a radianes por muestra mediante ω = 2πf/Fs baja.",
+      "reading": "Buscá el FIR en el informe de etapas. Su respuesta debe aumentar hacia el borde de paso para contrarrestar la caída del CIC. Comprobá también su retardo.",
+      "limits": "La compensación debe quedar dentro de la banda de Nyquist de la tasa baja. Elegí un borde de paso anterior al primer nulo y un rechazo inferior a π.",
       "example": "Cargá [1,0,0,0] a 8 Hz desde 0,5 s y pedí 16 Hz. Usá una etapa, retardo diferencial 1, fase 0, normalización y compensador de 15 coeficientes con paso π/8 y rechazo π/2. Desactivá la cola. El compensador opera a 8 Hz antes del CIC 2/1. Se entregan ocho muestras a 16 Hz desde el mismo instante físico."
     },
     {
@@ -1103,7 +1103,7 @@
       ],
       "id": "fir-multietapa",
       "title": "FIR multietapa",
-      "summary": "Procesa el registro con estado entre bloques y conserva el retardo causal de los filtros.",
+      "summary": "Dividí una conversión de tasa en etapas y compará su trabajo, retardo y rechazo de imágenes.",
       "when": {
         "implementation": "multistage"
       },
@@ -1159,7 +1159,7 @@
         ],
         [
           "Alineación",
-          "Procesa el registro con estado entre bloques y conserva el retardo causal de los filtros."
+          "Las etapas 2/3 y 3/4 dan una razón total de 1/2. La tasa intermedia entre ambas depende del orden en que las conectes."
         ]
       ],
       "references": [
@@ -1171,9 +1171,9 @@
       "figure_sections": {
         "Tres relojes de una conversión": "Rejillas y reloj"
       },
-      "procedure": "Cargá el registro, su reloj y la conversión. Calculá y consultá el resultado y el filtro antialias.",
-      "reading": "Consultá por etapa la tasa, la cantidad de muestras, la fase y el retardo. La fase de decimación puede mover el primer instante y el retardo describe la respuesta del filtro.",
-      "limits": "La salida incorpora el transitorio de arranque. El primer índice de salida es local y su reloj se informa por separado.",
+      "procedure": "Ingresá las razones en el orden de procesamiento, separadas por comas. Elegí la ventana y decidí si cada FIR debe completar su respuesta al final del registro.",
+      "reading": "Seguí la tasa de salida de cada etapa hasta la siguiente entrada. Compará las operaciones por muestra y sumá los retardos en segundos para estimar el desplazamiento total.",
+      "limits": "Cada etapa procesa un registro finito. Los redondeos de longitud y las colas pueden dar una cantidad de muestras distinta de la conversión en un solo paso.",
       "example": "Cargá ocho muestras [1,0,−1,0,1,0,−1,0] a 48 Hz desde 0,5 s. Usá 2/3, 3/4 con D=1, β=0 y sin cola. Cada etapa usa fase 0. Las tasas pasan de 48 a 32 y luego 24 Hz. La cadena entrega cinco muestras desde 0,5 s."
     }
   ]

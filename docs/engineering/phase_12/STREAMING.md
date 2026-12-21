@@ -1,5 +1,19 @@
 # Recepción, continuidad y visores en vivo
 
+## CIC, ganancia y fase
+
+La revisión `45120a0` mostraba la ganancia interna incluso al normalizar y el perfil espectral informaba ganancia unitaria aunque se desactivara la normalización. El informe conserva `gain` como ganancia del CIC y distingue la ganancia nominal de salida en `spectral_profile.gain_at_dc`. Para una entrada constante en régimen permanente, sin saturación de entrada ni pérdida del código final por aritmética modular, ambas coinciden cuando se deja sin normalizar.
+
+La fase de decimación desplaza el instante de la primera muestra. La fase de interpolación mantiene el origen y desplaza el impulso. El informe distingue el retardo del filtro y el retardo de la señal con esa inserción. Los ensayos comparan el centroide del impulso con la convolución de tres ventanas rectangulares y comprueban la respuesta estacionaria con fases 0, 1 y 3. También contrastan los nulos de la respuesta con las frecuencias representables contiguas.
+
+En palabras de hasta 53 bits, la entrada se escala por una potencia de dos antes de redondear por bloques. Para palabras mayores se conserva la aritmética racional. Se compararon los seis modos de redondeo, con y sin signo, en las medias unidades y sus vecinos. La prueba de reanudación contrasta el registro modular con una convolución entera reducida una sola vez al final.
+
+En Windows pasaron 37 pruebas dirigidas. La medición local cubrió las 154 líneas y 48 ramas de `cic.py`. La frontera de aplicación cubrió 256 de 257 líneas y 73 de 74 ramas. Sigue pendiente el caso de longitud cero explicado en la sección siguiente.
+
+```text
+python -B -X utf8 -m unittest test_cic_invariants test_polyphase_batches test_multirate_stream test_phase07_boundaries test_workbench_filter_studies
+```
+
 ## Conversión polifásica y continuidad de las muestras
 
 Para una tasa L/M, la salida de índice k se lee en el instante intermedio fase + kM. La verificación inserta L−1 ceros entre muestras, convoluciona y conserva cada M posiciones a partir de la fase indicada. Se incluyen 700 combinaciones reproducibles con semilla 105, coeficientes complejos, historial previo, fragmentos vacíos y descarga final del filtro. Una segunda convolución con unos cuenta los productos que corresponden a muestras reales del registro, incluidas las de valor cero.

@@ -181,7 +181,22 @@ class FilterStudyWorkbenchContracts(DesktopSessionFixture):
         output = window.project.get(panel.result.result_ids[0])
         np.testing.assert_array_equal(output.values.real,[.5,0,0,0])
         self.assertAlmostEqual(output.metadata['time_start_s'],.1+1/12000)
-        self.assertIn('Ganancia en continua',panel.result.text.toPlainText())
+        text=panel.result.text.toPlainText()
+        self.assertIn('Ganancia en continua del CIC',text)
+        self.assertIn('Ganancia nominal de salida en continua',text)
+        self.assertIn('Desplazamiento del primer instante de salida',text)
+        self.assertIn('Muestras saturadas al cuantizar',text)
+        panel.cic_up.setText('2')
+        panel.cic_down.setText('1')
+        window.calculate_active()
+        self.wait_for_calculation(window)
+        text=panel.result.text.toPlainText()
+        self.assertIn('Retardo por inserción',text)
+        self.assertIn('Retardo total de la señal',text)
+        self.assertNotIn('Desplazamiento del primer instante de salida',text)
+        output=window.project.get(panel.result.result_ids[0])
+        np.testing.assert_array_equal(output.values[:5],[0,.5,1,.5,0])
+        self.assertEqual(output.metadata['time_start_s'],.1)
 
     def test_rate_tool_uses_a_project_filter_and_revalidates_its_clock(self):
         from unittest.mock import patch

@@ -192,6 +192,35 @@ def _polyphase(stage, values, request, clock, ctx):
     return np.concatenate(chunks),(output_rate,output_first),fir,report
 
 
+def _cic_input(samples,encoding,ctx):
+    """Saturate binary64 samples after rounding, exactly as fixed_point.cast."""
+    if encoding.width>53:
+        codes=[]
+        clipped=0
+        for index,value in enumerate(samples):
+            if index%128==0:ctx.checkpoint()
+            result=cast(Fraction.from_float(float(value)),encoding)
+            codes.append(result.word.code)
+            clipped+=int(result.overflow)
+        return codes,clipped
+    # Multiplication by a nonnegative power of two is exact, except for
+    # overflow, which necessarily saturates. Both code limits fit in binary64.
+    ctx.checkpoint()
+    with np.errstate(over='ignore'):
+        scaled=np.ldexp(samples,encoding.fractional_bits)
+    mode=encoding.rounding
+    if mode in ('round','nearest_up'):
+        # Do not add 0.5 before rounding: that moves neighbours of a tie.
+        fraction,whole=np.modf(scaled)
+        threshold=fraction<=-.5 if mode=='round' else fraction<-.5
+        raw=whole+(fraction>=.5)-threshold
+    else:
+        raw={'nearest_even':np.rint,'floor':np.floor,'ceil':np.ceil,'truncate':np.trunc}[mode](scaled)
+    low,high=encoding.code_range
+    clipped=int(np.count_nonzero((raw<low)|(raw>high)))
+    return np.clip(raw,low,high).astype(np.int64).tolist(),clipped
+
+
 def _cic(stage, values, request, clock, ctx):
     if np.any(values.imag):
         raise ValueError('La etapa CIC necesita una señal real. Separá las componentes antes de agregar el CIC.')
@@ -207,12 +236,8 @@ def _cic(stage, values, request, clock, ctx):
     adds=subtracts=clipped=0
     wraps=dict(input=0,integrators=0,combs=0)
     for start in range(0,len(values),size):
-        batch=[]
-        for index,value in enumerate(values.real[start:start+size]):
-            if index%128==0:ctx.checkpoint()
-            result=cast(Fraction.from_float(float(value)),stage.encoding)
-            batch.append(result.word.code)
-            clipped+=int(result.overflow)
+        batch,saturated=_cic_input(values.real[start:start+size],stage.encoding,ctx)
+        clipped+=saturated
         result=cic_block(plan,batch,state,context=ctx)
         state=result.state
         for kind,total in result.wraps.items():wraps[kind]+=total
@@ -220,16 +245,24 @@ def _cic(stage, values, request, clock, ctx):
         subtracts+=result.comb_subtractions
         codes.extend(result.codes)
     divisor=2**stage.encoding.fractional_bits*(plan.gain if stage.normalize else 1)
-    array=np.fromiter((float(Fraction(code,divisor)) for code in codes),dtype=float,count=len(codes)).astype(complex)
+    array=np.empty(len(codes),dtype=complex)
+    for start in range(0,len(codes),4096):
+        ctx.checkpoint()
+        array[start:start+4096]=[code/divisor for code in codes[start:start+4096]]
+    profile=_spectral_profile(1 if decimate else plan.rate,plan.rate if decimate else 1,high_rate,cic=plan)
+    profile['gain_at_dc']=1 if stage.normalize else plan.gain
+    injection=0 if decimate else plan.phase
     report={'kind':'cic','direction':plan.direction,'gain':plan.gain,'growth_bits':plan.guard_bits,
             'input_format':format_document(stage.encoding),'input_saturations':clipped,'wraps':wraps,
             'integrator_additions':adds,'comb_subtractions':subtracts,'state_words':plan.stages*(1+plan.differential_delay),
             'dc_normalized':stage.normalize,'group_delay_seconds':plan.delay_high_rate/high_rate,
+            'signal_delay_seconds':(plan.delay_high_rate+injection)/high_rate,
+            'phase_offset_seconds':plan.phase/high_rate,
+            'selection_phase':plan.phase if decimate else None,
             'input_rate_hz':input_rate,'output_rate_hz':output_rate,'output_start_s':output_first,
             'injection_phase':plan.phase if not decimate else None,'final_state':state.document(),
             'input_samples':len(values),'codes':codes,
-            'spectral_profile':_spectral_profile(1 if decimate else plan.rate,plan.rate if decimate else 1,
-                                                 high_rate,cic=plan)}
+            'spectral_profile':profile}
     return array,(output_rate,output_first),None,report
 
 

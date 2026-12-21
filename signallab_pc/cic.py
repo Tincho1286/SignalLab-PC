@@ -11,6 +11,7 @@ from .filters import Transfer
 from .multirate_stream import MAX_BLOCK, MAX_OUTPUT
 from .operation_provenance import settings_digest
 from .resources import ResourceLimitError
+from .sampling import converter_quantity
 
 MAX_CIC_RATE = 256
 
@@ -65,7 +66,15 @@ class CICPlan:
         omega=np.asarray(omega_low,dtype=float)
         if not np.isfinite(omega).all() or np.any(abs(omega)>np.pi):
             raise ValueError('La frecuencia de banda base debe quedar entre −π y π a la tasa baja.')
-        numerator=np.sinc(self.differential_delay*omega/(2*np.pi))
+        turns=self.differential_delay*omega/math.tau
+        nearest=np.rint(turns)
+        # A zero of the rectangular sections is exact. Avoid sin(k*pi)
+        # roundoff and distinguish the adjacent representable frequencies.
+        zero=nearest*math.tau/self.differential_delay
+        near_null=nearest!=0
+        distance=(omega-zero)*self.differential_delay/2
+        numerator=np.divide(np.sin(distance),turns*np.pi,out=np.ones_like(omega),where=near_null)
+        numerator=np.where(near_null,numerator,np.sinc(turns))
         denominator=np.sinc(omega/(2*np.pi*self.rate))
         return abs(numerator/denominator)**self.stages
 
@@ -86,9 +95,15 @@ class CICState:
     def from_document(cls,document):
         keys={'schema','plan_sha256','consumed','produced','integrators','combs'}
         if (not isinstance(document,dict) or set(document)!=keys or type(document['schema']) is not int
-                or document['schema']!=1 or not isinstance(document['integrators'],list) or len(document['integrators'])>8
-                or not isinstance(document['combs'],list) or len(document['combs'])>8
-                or any(not isinstance(row,list) or len(row)>16 for row in document['combs'])):
+                or document['schema']!=1 or not isinstance(document['plan_sha256'],str)
+                or type(document['consumed']) is not int or not 0<=document['consumed']<2**63
+                or type(document['produced']) is not int or not 0<=document['produced']<=document['consumed']*MAX_CIC_RATE
+                or not isinstance(document['integrators'],list) or not 1<=len(document['integrators'])<=8
+                or not isinstance(document['combs'],list) or len(document['combs'])!=len(document['integrators'])
+                or any(not isinstance(row,list) or not 1<=len(row)<=16
+                       or len(row)!=len(document['combs'][0]) for row in document['combs'])
+                or any(type(x) is not int or not -(1<<1024)<=x<1<<1024
+                       for row in (document['integrators'],*document['combs']) for x in row)):
             raise ValueError('El estado CIC tiene un formato inválido.')
         return cls(document['plan_sha256'],document['consumed'],document['produced'],
                    tuple(document['integrators']),tuple(tuple(row) for row in document['combs']))
@@ -102,8 +117,9 @@ def _check_state(plan,state):
     if (not isinstance(state,CICState) or state.plan_hash!=settings_digest(plan.document())
             or type(state.consumed) is not int or not 0<=state.consumed<2**63
             or type(state.produced) is not int or state.produced!=_output_count(plan,state.consumed)
+            or not isinstance(state.integrators,tuple) or not isinstance(state.combs,tuple)
             or len(state.integrators)!=plan.stages or len(state.combs)!=plan.stages
-            or any(len(row)!=plan.differential_delay for row in state.combs)):
+            or any(not isinstance(row,tuple) or len(row)!=plan.differential_delay for row in state.combs)):
         raise ValueError('El estado CIC no corresponde a las etapas, fases o relojes del plan.')
     width=plan.word_bits
     low,high=(-(1<<(width-1)),1<<(width-1)) if width is not None else (-(1<<1024),1<<1024)
@@ -125,6 +141,8 @@ def cic_block(plan: CICPlan, samples, state=None, *, context=None):
     ctx=context if context is not None else ExecutionContext()
     state=plan.start() if state is None else state
     _check_state(plan,state)
+    if isinstance(samples,np.ndarray) and samples.ndim!=1:
+        raise ValueError('El CIC necesita un vector unidimensional de códigos enteros.')
     if not isinstance(samples,(tuple,list,np.ndarray)) or len(samples)>MAX_BLOCK:
         raise ResourceLimitError(f'El bloque de entrada admite hasta {MAX_BLOCK} códigos enteros.')
     count=state.consumed+len(samples)
@@ -187,14 +205,18 @@ def compensator(plan: CICPlan, taps, pass_edge, stop_edge, *, rate_low=None, con
     ctx=context if context is not None else ExecutionContext()
     if type(taps) is not int or not 5<=taps<=513 or taps%2==0:
         raise ValueError('El compensador requiere una longitud impar entre 5 y 513.')
+    pass_edge=converter_quantity(pass_edge,'Borde de paso')
+    stop_edge=converter_quantity(stop_edge,'Borde de rechazo')
     if not 0<pass_edge<stop_edge<math.pi or pass_edge>=2*math.pi/plan.differential_delay:
         raise ValueError('Los bordes deben cumplir 0 < paso < rechazo < π y el paso debe quedar antes del primer nulo.')
-    if rate_low is not None and (not math.isfinite(rate_low) or rate_low<=0):
-        raise ValueError('La tasa baja de la compensación debe ser positiva y finita.')
+    if rate_low is not None:rate_low=converter_quantity(rate_low,'Tasa baja de la compensación')
     edges=np.linspace(0,pass_edge,65)
-    gains=1/plan.normalized_response(edges)
-    if gains[-1]>16:
+    if np.any(np.diff(edges)<=0):
+        raise ValueError('El borde de paso es demasiado pequeño para resolver la banda de compensación.')
+    response=plan.normalized_response(edges)
+    if response[-1]<1/16:
         raise ValueError('La caída exige una ganancia de compensación mayor a 16. Reducí la banda útil.')
+    gains=1/response
     with ctx.reserve(1024*taps):
         coefficients=firwin2(taps,np.r_[edges,stop_edge,np.pi],np.r_[gains,0.,0.],fs=2*np.pi)
         result=Transfer(coefficients,[1.],name='Compensador FIR de CIC',

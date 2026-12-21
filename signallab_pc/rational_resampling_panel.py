@@ -298,8 +298,18 @@ class RationalResamplingPanel(QWidget):
                          ('Muestras de salida',row['output_samples']),('Operaciones por muestra',number(row['operations_per_output'])),
                          ('Retardo de grupo',number(row['group_delay_seconds'])+' s' if row['group_delay_seconds'] is not None else 'Depende de la frecuencia')]
                 if row['kind']=='cic':
-                    details.extend([('Ganancia en continua',row['gain']),('Crecimiento teórico',str(row['growth_bits'])+' bits'),
-                                    ('Memoria de estados',row['state_words']),('Desbordes modulares',sum(row['wraps'].values()))])
+                    details.extend([('Ganancia en continua del CIC',row['gain']),
+                                    ('Normalizar la salida','Sí' if row['dc_normalized'] else 'No'),
+                                    ('Ganancia nominal de salida en continua',row['spectral_profile']['gain_at_dc']),
+                                    ('Crecimiento teórico',str(row['growth_bits'])+' bits'),
+                                    ('Memoria de estados',row['state_words']),
+                                    ('Muestras saturadas al cuantizar',row['input_saturations']),
+                                    ('Desbordes modulares',sum(row['wraps'].values()))])
+                    if row['direction']=='interpolate':
+                        details.extend([('Retardo por inserción',number(row['phase_offset_seconds'])+' s'),
+                                        ('Retardo total de la señal',number(row['signal_delay_seconds'])+' s')])
+                    else:
+                        details.append(('Desplazamiento del primer instante de salida',number(row['phase_offset_seconds'])+' s'))
                 else:details.append(('Memoria de estados',row['state_samples']))
                 profile=row['spectral_profile']
                 details.append(('Banda común de evaluación','0 a '+number(profile['reference_band_hz'])+' Hz'))

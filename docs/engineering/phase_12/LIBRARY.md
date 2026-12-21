@@ -1,5 +1,13 @@
 # Biblioteca interna · Auditoría de campos y ejemplos
 
+## Cambio de tasa
+
+Se revisaron las 11 variantes de cambio de tasa en `operations/embedded-dsp.json`. Las guías distinguen el FIR centrado, los bloques causales, los coeficientes del proyecto, el CIC con o sin compensación y la cadena multietapa. La guía de decimación por dos aclara que cada par de unos produce una sola salida normalizada. Las de interpolación distinguen la fase de inserción y el retardo propio del filtro.
+
+Se repitieron en Qt sin pantalla física los ejemplos de cambio de tasa, la navegación compacta y la comprobación del catálogo de campos y referencias. Las tres pruebas aprobaron.
+
+## Relevamiento inicial
+
 Este registro documenta el primer relevamiento de WP10 posterior a la Fase 11. Se compararon dos árboles limpios en Windows mediante Qt offscreen. El recorrido abre cada herramienta, selecciona sus variantes configuradas y compara los controles visibles con el catálogo de ayudas. Los totales cuentan apariciones de los controles en estos recorridos. Un control puede aparecer en varias variantes.
 
 | Comprobación | Línea base `c7d79ea` | Revisión `8cc7e10` |
