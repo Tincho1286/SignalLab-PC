@@ -94,7 +94,9 @@ class RxBlockEditor(QWidget):
         field=QComboBox();field.setAccessibleName(label)
         if empty is not None:field.addItem(empty,None)
         for title,value in entries:field.addItem(title,value)
-        field.setCurrentIndex(max(0,field.findData(self.settings[key])))
+        # Python device descriptors may be reconstructed by the isolated driver.
+        index = next((i for i in range(field.count()) if field.itemData(i)==self.settings[key]),0)
+        field.setCurrentIndex(index)
         field.currentIndexChanged.connect(lambda _:self.settings.__setitem__(key,field.currentData()))
         self.form.addRow(label,field);self.widgets[key]=field
         return field
@@ -113,13 +115,18 @@ class RxBlockEditor(QWidget):
         self.notice.setText('Buscando equipos…')
         def accepted(result):
             from shiboken6 import isValid
-            devices,error=result;self.devices[:]=devices
+            devices,error=result
             if not isValid(self):return
+            self.devices[:]=devices
             prior=self.settings['device'];self.device.clear();self.device.addItem('Seleccioná el dispositivo',None)
             for row in devices:self.device.addItem(row.label,row)
-            index=self.device.findData(prior)
-            self.device.setCurrentIndex(index if index>=0 else 1 if len(devices)==1 else 0)
-            self.notice.setText(error or ('No se detectaron equipos.' if not devices else ''))
+            index=next((i for i,row in enumerate(devices,1) if row==prior),0)
+            if prior is None and len(devices)==1:
+                index=1
+            self.device.setCurrentIndex(index)
+            missing = prior is not None and not index and devices
+            self.notice.setText(error or ('El equipo anterior ya no está disponible. Seleccioná otro.' if missing
+                                          else '' if devices else 'No se detectaron equipos.'))
         self.window._run_view_operation('Detectando los equipos SDR…',lookup,accepted)
 
 

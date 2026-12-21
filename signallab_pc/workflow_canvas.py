@@ -309,6 +309,9 @@ class WorkflowCanvas(DiagramView):
         remove = menu.addAction('Desconectar entrada')
         remove.setEnabled(any(edge.target is port for edge in self.edges.get(port.node.key, ())))
         selected = menu.exec(event.globalPos())
+        menu.deleteLater()
+        if self.nodes.get(port.node.key) is not port.node:
+            return
         if selected is load:
             self.choosePortRecord.emit(port.node.key,port.index)
         elif selected is remove:

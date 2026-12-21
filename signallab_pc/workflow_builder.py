@@ -598,6 +598,8 @@ class WorkflowBuilder(QDialog):
                         lambda checked=False,key=record:self.open_run_record(key))
             if stage['operation']=='exp_generate':
                 _button(_bar(layout),'Reproducir el registro del generador',lambda:self.set_live_source(stage['id'],'generator'))
+            if stage['operation']=='stream_generate':
+                _button(_bar(layout),'Usar como fuente en vivo',lambda:self.set_live_source(stage['id'],'generator'))
             primary=QCheckBox('Incluir entre las salidas principales')
             primary.setProperty('workflowOutput',stage['id'])
             primary.setChecked(stage['id'] in self.draft.outputs)
@@ -1049,7 +1051,8 @@ class WorkflowBuilder(QDialog):
     def add_live_input(self,kind):
         if self.live_source:
             self.status.setText('Ya hay una fuente en vivo. Seleccioná ese bloque para cambiar su equipo y configuración.')
-            self.select_canvas_block(self.live_source[0]);return
+            self.focus_live_source()
+            return
         name = self.add_input()
         if name is not None:
             self.set_live_source(name,kind)
@@ -1172,6 +1175,28 @@ class WorkflowBuilder(QDialog):
         self._live_output_explicit=True
         self.show_live_path()
 
+    def source_issue(self):
+        """Check local prerequisites without opening files, a receiver or a stream."""
+        source, kind = self.live_source
+        if kind == 'record':
+            key = self.draft.bindings.get(source)
+            if key:
+                try:
+                    if can_stream_record(self.project.describe(key)):
+                        return ''
+                except KeyError:
+                    return 'El registro ya no está en el proyecto. Elegí otra señal para reproducir.'
+            return 'Seleccioná una señal discreta con Fs en el bloque de reproducción.'
+        if kind == 'sigmf' and not self.live_settings['sigmf_path']:
+            return 'Elegí la grabación SigMF en el bloque de reproducción.'
+        if kind == 'hardware' and self.live_settings['device'] not in self.live_devices:
+            return 'Buscá y seleccioná el equipo en el bloque SDR RX antes de iniciar.'
+        if kind == 'network':
+            field = 'pluto_host' if self.live_settings['network_device']=='pluto' else 'remote_host'
+            if not self.live_settings[field].strip():
+                return 'Ingresá la IP o el nombre del equipo de red en el bloque SDR RX.'
+        return ''
+
     def check_live_route(self):
         """Check only the subgraph to be run, without compiling or opening a receiver."""
         source = self.live_source[0]
@@ -1181,6 +1206,8 @@ class WorkflowBuilder(QDialog):
         outputs = monitors or (output,)
         required = set(outputs)
         issues = {}
+        if message := self.source_issue():
+            issues[source] = message
         for step in reversed(self.draft.steps):
             name = step['id']
             if name not in required:
@@ -1530,20 +1557,13 @@ class WorkflowBuilder(QDialog):
         if self.window._workers:
             self.status.setText('Ya hay un cálculo en curso.')
             return
+        self.validation_timer.stop()
         try:
             plan = self.prepare_live_plan()
         except (ValueError,TypeError,MemoryError,KeyError,OSError) as error:
+            if self.live_source and self.issue_block == self.live_source[0]:
+                self.focus_live_source()
             self.status.setText(str(error))
-            return
-        source,kind=self.live_source
-        if kind=='record' and not self.draft.bindings.get(source):
-            self.status.setText('Seleccioná una señal discreta con Fs en el bloque de reproducción.');return
-        if kind=='sigmf' and not self.live_settings['sigmf_path']:
-            self.status.setText('Elegí la grabación SigMF en el bloque de reproducción.');return
-        if kind=='hardware' and self.live_settings['device'] is None:
-            self.tabs.setCurrentWidget(self.stage_page)
-            self.select_canvas_block(self.live_source[0])
-            self.status.setText('Buscá y seleccioná el equipo en el bloque SDR RX antes de iniciar.')
             return
         self.refresh_run_footer()
         from .workflow_desktop import open_live_workflow
