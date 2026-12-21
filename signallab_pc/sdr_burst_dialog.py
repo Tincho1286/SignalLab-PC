@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 
+from PySide6.QtCore import QSignalBlocker
 from PySide6.QtWidgets import QComboBox,QDialog,QFormLayout,QLabel,QLineEdit,QMessageBox,QPushButton,QScrollArea,QVBoxLayout,QWidget
 
 from .experimental_signal import SampleBlock
@@ -36,6 +37,7 @@ class SdrBurstDialog(QDialog):
         self.mode.addItem('Equipo por IP / red','network')
         self.form.addRow('Destino',self.mode)
         self.hardware=QComboBox();self.hardware.setAccessibleName('Equipo TX USB');self.form.addRow('Equipo USB',self.hardware)
+        self.hardware.setPlaceholderText('Elegí el equipo TX')
         self.detect=QPushButton('Buscar equipos…');self.detect.clicked.connect(self.discover);self.form.addRow(self.detect)
         self.network_type=QComboBox();self.network_type.addItem('PlutoSDR / PlutoSky','pluto');self.network_type.addItem('SoapyRemote','remote')
         self.form.addRow('Equipo de red',self.network_type)
@@ -55,6 +57,7 @@ class SdrBurstDialog(QDialog):
         self.antenna=self.field('Antena (opcional)','')
         self.channel=self.field('Índice TX (0 = TX1, 1 = TX2)','0')
         self.channel_choices=QComboBox();self.channel_choices.setAccessibleName('Canal TX anunciado')
+        self.channel_choices.setPlaceholderText('Elegí el canal TX')
         self.form.addRow('Canal TX disponible',self.channel_choices)
         self.channel_choices.currentIndexChanged.connect(lambda _:self.channel.setText(str(self.channel_choices.currentData())) if self.channel_choices.currentData() is not None else None)
         self.probe=QPushButton('Consultar canales TX disponibles');self.probe.clicked.connect(self.probe_channels);self.form.addRow(self.probe)
@@ -84,6 +87,7 @@ class SdrBurstDialog(QDialog):
 
     def refresh(self):
         mode=self.mode.currentData();physical=mode is not None
+        self._unavailable_destination=None
         self.channel_choices.clear()
         self.form.setRowVisible(self.channel_choices,False)
         for widget in (self.gain,self.bandwidth,self.antenna,self.channel,self.probe):self.form.setRowVisible(widget,physical)
@@ -116,9 +120,14 @@ class SdrBurstDialog(QDialog):
             except SdrError as error:return (),str(error)
         def accepted(result):
             from shiboken6 import isValid
-            if not isValid(self):return
-            devices,error=result;self.hardware.clear()
-            for device in devices:self.hardware.addItem(device.label,device)
+            if not isValid(self) or self.mode.currentData()!='usb':return
+            devices,error=result
+            previous=self.hardware.currentData()
+            with QSignalBlocker(self.hardware):
+                self.hardware.clear()
+                for device in devices:self.hardware.addItem(device.label,device)
+                self.hardware.setCurrentIndex(next((i for i,row in enumerate(devices) if row==previous),-1))
+            self.refresh()
             self.issue.setText(error or ('No se detectaron equipos.' if not devices else 'Elegí el equipo y consultá sus canales TX.'))
         self.window._run_view_operation('Buscando equipos para TX…',lookup,accepted)
 
@@ -144,8 +153,12 @@ class SdrBurstDialog(QDialog):
             try:
                 if self.destination()!=descriptor:return
             except ValueError:return
-            self.channel_choices.clear()
-            for channel in channels:self.channel_choices.addItem(f'TX{channel+1} ({channel})',channel)
+            self._unavailable_destination=None if channels else descriptor
+            with QSignalBlocker(self.channel_choices):
+                self.channel_choices.clear()
+                for channel in channels:self.channel_choices.addItem(f'TX{channel+1} ({channel})',channel)
+                current=self.channel.text().strip()
+                self.channel_choices.setCurrentIndex(next((i for i,ch in enumerate(channels) if str(ch)==current),-1))
             self.form.setRowVisible(self.channel_choices,bool(channels))
             self.form.setRowVisible(self.channel,not channels)
             self.issue.setText(error or ('Canales TX anunciados: '+', '.join(f'TX{i+1} ({i})' for i in channels) if channels else 'El controlador no anuncia transmisión TX.'))
@@ -155,6 +168,7 @@ class SdrBurstDialog(QDialog):
         key=self.window.choose_record('signal',{'discrete'},data_kinds={'temporal'})
         if not key:return
         try:self.set_source(key,self.window.project.get(key))
+        except KeyError:self.issue.setText('El registro ya no está en el proyecto. Volvé a elegir la fuente.')
         except (ValueError,TypeError) as error:self.issue.setText(str(error))
 
     def set_source(self,key,source):
@@ -165,12 +179,17 @@ class SdrBurstDialog(QDialog):
         self.pick.setText(source.name)
         self.info.setText(f'{len(source.values):,} muestras · Fs = {context.clock.sample_rate_hz:g} Hz · '
                           f'duración = {len(source.values)/context.clock.sample_rate_hz:g} s')
-        self.refresh()
+        self.run.setEnabled(True)
+        self.issue.clear()
 
     def confirm(self):
         if self.source is None:return
         try:
             descriptor=self.destination();physical=descriptor is not None
+            if physical and descriptor==self._unavailable_destination:
+                raise ValueError('No se encontró un canal TX disponible. Volvé a consultar el equipo.')
+            if physical and self.channel_choices.count() and self.channel_choices.currentData() is None:
+                raise ValueError('Elegí uno de los canales TX anunciados para este equipo.')
             center=real_field(self.center) if physical or self.center.text().strip() else None
             maximum=real_field(self.maximum,minimum=0,strict=True,maximum=1.)
             request=SdrConfiguration(center,self.context.clock.sample_rate_hz,

@@ -5,7 +5,7 @@ from pathlib import Path
 from threading import Event
 from time import monotonic
 
-from PySide6.QtCore import QTimer, Qt
+from PySide6.QtCore import QSignalBlocker, QTimer, Qt
 from PySide6.QtWidgets import (
     QCheckBox, QComboBox, QFileDialog, QFormLayout, QLabel, QLineEdit, QMessageBox, QPushButton,
     QTabWidget, QVBoxLayout, QWidget,
@@ -70,6 +70,9 @@ class SdrPanel(QWidget):
         self.source_mode = self._choice('source', 'Fuente', (('SDR virtual · ruido I/Q', 'virtual'), ('Grabación SigMF', 'replay'),
                                             ('Equipo detectado', 'hardware'), ('Red', 'network')))
         self.devices = self._choice('device', 'Dispositivo detectado', ())
+        self.devices.setPlaceholderText('Elegí el receptor')
+        self._scan_generation = 0
+        self._last_device = None
         self.devices.setProperty('sessionTransient',True)
         self.find_devices = QPushButton('Buscar dispositivos…')
         self.form.addRow(self.find_devices)
@@ -246,6 +249,7 @@ class SdrPanel(QWidget):
         self.source_mode.currentIndexChanged.connect(self.update_controls)
         self.network_device.currentIndexChanged.connect(self.update_controls)
         self.devices.currentIndexChanged.connect(self.update_controls)
+        self.devices.currentIndexChanged.connect(self._remember_device)
         self.pluto_transport.currentIndexChanged.connect(self.update_controls)
         self.capture_mode.currentIndexChanged.connect(self.update_controls)
         self.destination.currentIndexChanged.connect(self.update_controls)
@@ -324,6 +328,9 @@ class SdrPanel(QWidget):
         if source == 'hardware' and not self.devices.count():
             note = ('Conectá el receptor y pulsá Buscar dispositivos.' if managed or override else
                     'Para detectar equipos, elegí un entorno SoapySDR en Opciones avanzadas o usá la edición instalable.')
+        elif source == 'hardware' and selected is None:
+            note = ('El receptor anterior ya no está disponible. Elegí otro equipo.' if self._last_device
+                    else 'Elegí el receptor que querés usar antes de iniciar la recepción.')
         elif network and not remote and self.pluto_transport.currentData() == 'CS8':
             note = 'Para tasas altas con PlutoSky y Tezuka, conectá el puerto Ethernet gigabit y usá su IP.'
         elif source == 'replay' and self._replay_path is not None:
@@ -336,7 +343,14 @@ class SdrPanel(QWidget):
         driver=descriptor.driver if descriptor is not None else 'plutosdr'
         return {'rtlsdr':2.4e6,'hackrf':8e6}.get(driver,2.5e6)
 
+    def _remember_device(self, *_):
+        if self.devices.currentData() is not None:
+            self._last_device = self.devices.currentData()
+
     def detect_devices(self):
+        if self._job is not None or self.window._workers:return
+        self._scan_generation += 1
+        generation = self._scan_generation
         python=configured_driver_python(sdr=True)
         def lookup():
             try:
@@ -345,27 +359,37 @@ class SdrPanel(QWidget):
                 return (),str(error)
 
         def accepted(receipt):
+            from shiboken6 import isValid
             devices,error=receipt
-            if self.source_mode.currentData()!='hardware':return
-            self.devices.clear()
+            if (not isValid(self) or generation != self._scan_generation
+                    or self.source_mode.currentData()!='hardware'):return
+            previous = self._last_device
+            with QSignalBlocker(self.devices):
+                self.devices.clear()
+                for device in devices:
+                    self.devices.addItem(device.label, device)
+                index = next((i for i,device in enumerate(devices) if device==previous),-1)
+                self.devices.setCurrentIndex(0 if previous is None and len(devices)==1 else index)
+            self._remember_device()
+            self.update_controls()
             if error:
                 self.workspace.show_input_issue(error)
                 return
-            for device in devices:
-                self.devices.addItem(device.label, device)
-            self.update_controls()
+            self.workspace.clear_input_issue()
             if not devices:
                 self.config_note.setText('No se encontraron receptores. Revisá la conexión USB y volvé a buscar.')
         self.window._run_view_operation('Detectando los equipos SDR…',lookup,accepted)
 
     def select_driver(self):
         if choose_driver_python(self,sdr=True):
+            self._scan_generation += 1
             self.devices.clear()
             self.workspace.clear_input_issue()
             self.update_controls()
 
     def use_managed_driver(self):
         reset_sdr_driver_python()
+        self._scan_generation += 1
         self.devices.clear()
         self.workspace.clear_input_issue()
         self.update_controls()
@@ -415,7 +439,10 @@ class SdrPanel(QWidget):
         if key is None or isinstance(key,bool):
             key=self.window.choose_record('calculation',data_kinds={'sigmf_recording'})
         if not key:return
-        reference=self.window.project.get(key)
+        try:reference=self.window.project.get(key)
+        except KeyError:
+            self.workspace.show_input_issue('La referencia SigMF ya no está en el proyecto. Volvé a elegirla.')
+            return
         path,_=QFileDialog.getOpenFileName(self,'Ubicar la grabación de la referencia','','SigMF (*.sigmf *.sigmf-meta)')
         if not path:return
         def accepted(recording):
@@ -944,8 +971,19 @@ class SdrPanel(QWidget):
         key = self.segments.currentData()
         self.export_record.setEnabled(bool(key))
         if key:
-            self.record.show_result(self.window.project.get(key))
+            source=self.segment_record(key)
+            if source is None:return
+            self.record.show_result(source)
             self.record.result_ids = [key]
+
+    def segment_record(self, key):
+        try:return self.window.project.get(key)
+        except KeyError:
+            self.export_record.setEnabled(False)
+            self.record.clear_result()
+            self.record.result_ids = []
+            self.workspace.show_input_issue('El segmento ya no está en el proyecto. Elegí otro registro.')
+            return None
 
     def export_interval(self):
         if self.window._workers:return
@@ -953,7 +991,8 @@ class SdrPanel(QWidget):
         if not key:return
         from .experimental_signal import SampleBlock
         from PySide6.QtWidgets import QInputDialog
-        source=self.window.project.get(key)
+        source=self.segment_record(key)
+        if source is None:return
         try:context=SampleBlock.from_signal(source,stop=1).context
         except (ValueError,TypeError) as error:self.workspace.show_input_issue(str(error));return
         labels=['Flotante de 64 bits (preservar precisión)','Flotante de 32 bits']
@@ -970,7 +1009,7 @@ class SdrPanel(QWidget):
         self.window._run_operation('Guardando intervalo con huella SHA-512…',lambda:save_sigmf(source,output,encoding),accepted)
 
     def select_archived_interval(self):
-        if self._last_path is None or self._result is None or self._result.reference is None:
+        if self.window._workers or self._last_path is None or self._result is None or self._result.reference is None:
             return
         from PySide6.QtWidgets import QInputDialog
         reference = self._result.reference

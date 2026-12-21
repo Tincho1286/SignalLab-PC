@@ -212,6 +212,9 @@ class SpectrumNavigator:
             return
         mode, start, low, high, pixel = self._drag
         if abs(event.x-pixel) < 4:
+            # Returning to the press point cancels an already drawn preview.
+            if self.main.get_xlim() != (low, high):
+                self.apply(low, high)
             return
         x = self.overview.transData.inverted().transform((event.x, event.y))[0]
         x = min(max(x, self.full[0]), self.full[1])
