@@ -226,6 +226,38 @@ def intrinsic_system_domain(value, condition, *, analysis=False, coordinate=None
         return False
 
 
+def index_support(lower, upper):
+    """Integer indices actually visited under the reversed-sum convention."""
+    if lower == sp.oo or upper == -sp.oo:
+        raise ValueError('Usá −oo como límite inferior y oo como límite superior.')
+    for endpoint in (lower, upper):
+        if endpoint in (-sp.oo,sp.oo):
+            continue
+        if not isinstance(endpoint,sp.Expr) or endpoint.is_integer is False or (
+                endpoint.is_number and endpoint.is_integer is not True):
+            raise ValueError('Los límites finitos de sumas y productos deben ser enteros.')
+    if lower.free_symbols or upper.free_symbols:
+        return None
+    if lower>upper:
+        # sum(f, a, b) = -sum(f, b+1, a-1). Products use the reciprocal.
+        return sp.Range(upper+1,lower)
+    return sp.Range(lower,upper+1)
+
+
+def _index_exclusions(term, variable, lower, upper):
+    """Carry exclusions to an enclosing sum or a later worksheet substitution."""
+    if not isinstance(term,sp.Unequality) or term.free_symbols!={variable}:
+        return None
+    excluded=sp.solveset(term.lhs-term.rhs,variable,domain=sp.S.Integers)
+    if excluded is sp.EmptySet:
+        return sp.true
+    if not isinstance(excluded,sp.FiniteSet):
+        return None
+    # An index occurs in either orientation iff it is on opposite sides
+    # of the two half-open boundaries lower and upper+1.
+    return bare(sp.And(*(sp.Equivalent(lower<=root,upper<root) for root in excluded)))
+
+
 def scoped_result(command, args, domains):
     if command=='nsolve':
         return ()
@@ -251,27 +283,42 @@ def scoped_result(command, args, domains):
         return [term for domain in domains for term in sp.And.make_args(domain) if variable not in term.free_symbols]
     limits=[tuple(args[1:])] if len(args)==4 and isinstance(args[1],sp.Symbol) else args[1:]
     restrictions=list(sp.And.make_args(domains[0]))
-    for item in limits:
+    discrete=command in {'sum','summation','prod','product'}
+    endpoint_conditions=list(domains[1:])
+    for position,item in enumerate(limits):
+        if position:
+            restrictions.extend(sp.And.make_args(endpoint_conditions[position-1]))
         if not isinstance(item,(tuple,list,sp.Tuple)) or len(item)!=3:
             continue
         variable,lower,upper=item
         if not isinstance(variable,sp.Symbol):
             continue
+        support=None
+        if discrete:
+            support=index_support(lower,upper)
+            for bound in (lower,upper):
+                if bound.free_symbols and bound.is_integer is not True:
+                    endpoint_conditions[position]=sp.And(endpoint_conditions[position],sp.Contains(bare(bound),sp.S.Integers))
         local=[term for term in restrictions if bare(variable) in term.free_symbols]
         if not local:
             continue
-        discrete=command in {'sum','summation','prod','product'}
         # Continuous definite integrals allow isolated point exclusions. The
         # interval still has to satisfy restrictions used to simplify its integrand.
-        required=local if discrete else [term for term in local if not isinstance(term,sp.Unequality)]
+        required=local.copy() if discrete else [term for term in local if not isinstance(term,sp.Unequality)]
+        if discrete and support is None:
+            for term in tuple(required):
+                guard=_index_exclusions(term,bare(variable),lower,upper)
+                if guard is not None:
+                    endpoint_conditions[position]=sp.And(endpoint_conditions[position],guard)
+                    required.remove(term)
         if required:
-            start,stop=sp.Min(lower,upper),sp.Max(lower,upper)
-            if discrete and start.is_integer is True and stop.is_integer is True:
-                interval=sp.Range(start,stop+1)
+            if support is not None:
+                interval=support
             else:
+                start,stop=sp.Min(lower,upper),sp.Max(lower,upper)
                 interval=sp.Interval(start,stop,left_open=not discrete,right_open=not discrete)
             allowed=with_domain(interval,variable,sp.And(*required))
             if interval!=allowed and interval.is_subset(allowed) is not True:
                 raise ValueError('El intervalo del cálculo incluye puntos fuera del dominio de la expresión o no se pudo verificar.')
         restrictions=[term for term in restrictions if term not in local]
-    return [*restrictions,*domains[1:]]
+    return [*restrictions,*endpoint_conditions[len(limits)-1:]]

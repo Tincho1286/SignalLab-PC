@@ -72,6 +72,22 @@ Si un impulso de Dirac coincide con ese salto, el producto no determina un área
 
 `derive` es un alias de `diff` y `summation` de `sum`. Para solicitar una operación formal, `integral(x^2,(x,0,1))` deja la integral escrita. El informe distingue una solicitud formal, un término que el motor dejó pendiente y una aproximación calculada.
 
+### Cómo se recorren los índices
+
+En `sum` y `prod` los límites finitos deben ser enteros. Si escribís `sum(n,n,1,m)`, la hoja conserva esa condición sobre $m$ y la comprueba cuando le asignás un valor. Para una serie infinita podés usar `-oo` como límite inferior u `oo` como límite superior.
+
+Cuando los límites están en orden creciente, el recorrido incluye ambos extremos. Al invertirlos se toman los índices estrictamente interiores y se cambia el signo de la suma o se invierte el producto.
+
+| Cálculo | Índices usados | Resultado |
+| --- | --- | --- |
+| `sum(n,n,2,5)` | 2, 3, 4 y 5 | $14$ |
+| `sum(n,n,5,2)` | 3 y 4 | $-(3+4)=-7$ |
+| `prod(n,n,5,2)` | 3 y 4 | $1/(3·4)=1/12$ |
+| `sum(1/n,n,1,0)` | Ninguno | $0$ |
+| `prod(n,n,1,0)` | Ninguno | $1$ |
+
+En una suma anidada, cada paréntesis agrupa el índice con sus dos límites. En `sum(n,(n,1,k),(k,1,3))`, el índice exterior $k$ recorre 1, 2 y 3. Las sumas interiores valen 1, 3 y 6, así que el resultado es 10.
+
 ## Transformadas y resultados reutilizables
 
 Empezá otra hoja vacía y calculá la Z de una exponencial derecha. Recuperá la señal desde el resultado de la primera celda.

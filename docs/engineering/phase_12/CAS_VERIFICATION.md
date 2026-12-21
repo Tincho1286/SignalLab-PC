@@ -124,3 +124,11 @@ Queda pendiente el costo de las combinaciones trigonométricas con varias frecue
 La consulta anterior se resolvió convirtiendo la suma de dos senos en un producto. Los cosenos se obtienen desplazando la fase y el signo de cada factor se determina entre sus ceros. Este tratamiento incluye cruces dobles, igualdades y extremos abiertos. Se aplica a dos tonos de igual amplitud, frecuencias con cociente racional y fases que sean múltiplos racionales de π. Para más de 128 cruces potenciales por ciclo, la igualdad conserva las familias de raíces y la desigualdad queda pendiente para evitar una expansión excesiva.
 
 La llamada local a `calculate` con `solve_real(sin(2*x)-cos(3*x)>0,x)` tardó 0,242 s la primera vez y 0,040 y 0,038 s al repetirla en el mismo proceso de Windows. Se verificaron las seis raíces del período y los límites de los tres intervalos. Pasaron 126 pruebas dirigidas y el control estático de 703 archivos.
+
+## Dominio de sumas y productos
+
+La comprobación de dominio ordenaba los extremos antes de verificar las exclusiones. Así rechazaba `sum(1/n,n,2,0)` por el cero, aunque el único término usado es el de índice 1 y la suma vale −1. Para una serie infinita también podía rechazar una singularidad ubicada entre dos enteros.
+
+El CAS ahora comprueba los índices recorridos. Exige extremos finitos enteros, conserva las restricciones sobre extremos simbólicos al reabrir la hoja y evalúa las condiciones de un límite interior dentro del recorrido exterior. En `sum(n,(n,1,k/k),(k,0,2))` la división por cero impide calcular la suma. Con el recorrido exterior de 1 a 2 el resultado es 2.
+
+`python -m unittest test_cas_index_support` contrasta 196 combinaciones de extremos, operaciones y términos con y sin singularidad mediante enteros y fracciones de Python. También comprueba series infinitas, sustituciones después de guardar la hoja y llamadas con tres índices. Cuando una restricción simbólica no admite una reducción verificable, el cálculo puede solicitar límites concretos.

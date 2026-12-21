@@ -486,7 +486,7 @@ class Calculator:
                     domains=[sp.And(*retained),*domains[1:]]
                 self.domain_restrictions.extend(scoped_result(key,args,domains))
                 if key in {'limit','integrate','int','integral','sum','summation','prod','product'}:
-                    bounds=args[1:2] if key=='limit' or len(args)==4 else args[1:]
+                    bounds=args[1:2] if key=='limit' or (len(args)==4 and isinstance(args[1],sp.Symbol)) else args[1:]
                     for bound in bounds:
                         if isinstance(bound,(list,tuple,sp.Tuple)):bound=bound[0] if bound else None
                         if isinstance(bound,sp.Symbol) and bound.name=='w':self.frequency_axis_removed=True
@@ -505,7 +505,8 @@ class Calculator:
                         if not args or not all(isinstance(v,sp.Integer) and v>=0 for v in args):raise ValueError('Las dimensiones deben ser enteros no negativos.')
                         ensure_working_set(int(args[0]*(args[1] if len(args)>1 else args[0])),bytes_per_sample=1024,live_arrays=6)
                     if key in {'limit'} and len(args)==4 and args[3] in (sp.Symbol('left'),sp.Symbol('right')):args[3]='-' if str(args[3])=='left' else '+'
-                    if key in {'integrate','int','sum','summation','prod','product'} and len(args)==4:args=[args[0],tuple(args[1:])]
+                    if key in {'integrate','int','sum','summation','prod','product'} and len(args)==4 and isinstance(args[1],sp.Symbol):
+                        args=[args[0],tuple(args[1:])]
                     if key in {'det','inv','transpose','rank','trace','eigenvalues','nullspace','rref'} and (not args or not isinstance(args[0],sp.MatrixBase)):raise ValueError('Esta operación requiere matrix([[…],[…]]).')
                     if key=='inv' and len(args)==1 and args[0].free_symbols:
                         if args[0].rows!=args[0].cols:raise ValueError('La inversa requiere una matriz cuadrada.')

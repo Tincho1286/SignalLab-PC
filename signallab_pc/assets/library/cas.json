@@ -204,7 +204,7 @@
     {
       "title": "Sumas y productos",
       "syntax": "sum(expresión, índice, inicio, fin) / summation(expresión, índice, inicio, fin) / prod(expresión, índice, inicio, fin) / product(expresión, índice, inicio, fin)",
-      "arguments": [["expresión", "Término que se suma o multiplica. sum y summation son equivalentes. prod y product son equivalentes."], ["índice", "Variable entera de la iteración."], ["inicio, fin", "Extremos inclusivos del recorrido. Para un desarrollo infinito, indicá oo y revisá las condiciones de convergencia."]],
+      "arguments": [["expresión", "Término que se suma o multiplica. Debe estar definido en cada índice del recorrido."], ["índice", "Variable entera de la iteración. Dentro del cálculo toma los valores del recorrido, aunque tenga otro valor en la hoja."], ["inicio, fin", "Usá enteros. En orden creciente se incluyen ambos extremos. Para una serie infinita podés usar -oo al inicio u oo al final y revisar la convergencia."], ["Límites invertidos", "Se usan solo los índices entre los extremos. La suma cambia de signo y el producto se invierte. Si no hay índices, la suma vale 0 y el producto vale 1."]],
       "examples": [["sum(n,n,1,10)", "Devuelve 55."], ["summation((1/2)^n,n,0,oo)", "Devuelve 2 por la suma de la serie geométrica de razón 1/2."], ["prod(n+1,n,0,4)", "Devuelve 120."], ["product(n,n,1,4)", "Devuelve 24."]]
     },
     {
