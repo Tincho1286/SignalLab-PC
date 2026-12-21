@@ -478,7 +478,7 @@ class SystemAnalysisPanel(QWidget):
                     request['roc_spec']=None;request['impulse']=False
                     from .analytic_frequency import analyze_expression
                     from .system_clock import UNSET
-                    analyzed,notice=optional('Respuesta de la expresión',lambda:analyze_expression(exact,request,omega_grid,period=None if period is UNSET else period,logarithmic=logarithmic,margins=with_margins))
+                    analyzed,notice=optional('Respuesta de la expresión',lambda:analyze_expression(exact,request,omega_grid,period=None if period is UNSET else period,logarithmic=logarithmic,margins=with_margins,linear_grid=not logarithmic))
                     if analyzed is not None:exact,data=analyzed
                 from .system_clock import UNSET
                 if notice:exact['frequency_notice']=' '.join(filter(None,(exact.get('frequency_notice'),notice)))

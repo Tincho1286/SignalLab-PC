@@ -285,3 +285,11 @@ El visor de Fourier transmite los extremos simbólicos junto con sus valores num
 En una rejilla de cinco puntos entre −π y π, `1/sin(w)` queda sin definir en −π, 0 y π. En cambio, `cos(w)/(w-pi/2)` vale −1 por continuidad en π/2. Una rejilla de 21 puntos de −1 a 1 contiene exactamente tres muestras en |w| ≤ 1/10 y una en |w| < 1/10. Los casos de `test_symbolic_axis_contracts` incluyen también frecuencias muy cercanas a polos donde el valor es finito, condiciones explícitas y divisiones inválidas en ramas inactivas.
 
 Los motores rechazan una comparación aislada como señal y un divisor global idénticamente nulo. Un divisor que se anula en un punto requiere analizar esa posición, mientras que una condición dentro de `where` conserva el dominio propio de cada rama.
+
+### De una transformada bilateral al análisis de sistemas
+
+La medición de Windows sobre `4316496` detectó que al enviar la sinc bilateral `sin(0.5*pi*(n-4))/(pi*(n-4))` a Análisis de sistemas, la muestra 50 de una grilla de 101 puntos entre 0 y π daba módulo 0. Al formar la grilla con aritmética de doble precisión, el valor almacenado quedaba un paso de máquina por encima de π/2.
+
+El panel identifica las grillas lineales que genera. La respuesta, su derivada y las condiciones de validez usan el índice y los extremos para recuperar el punto matemático en los bordes. En π/2 el módulo es 1/2 y el retardo queda indefinido por el salto. Dentro de la banda, el retardo es de cuatro muestras. Las consultas puntuales y los barridos logarítmicos conservan sus propias coordenadas.
+
+La regresión de `test_workflow_contracts` cubre la transferencia desde Z y la recarga desde Resultados. Los casos de `test_frequency_measurements` distinguen el corte de sus dos vecinos representables y verifican la inclusión o exclusión de 1/10 en una grilla decimal.

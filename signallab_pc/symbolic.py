@@ -587,13 +587,8 @@ def _execute(request):
                 terms.append((float(position),numerical_value(weight)))
             extra=attach_terms({**extra,'distribution':True,'lines_only':value==0},terms)
         if request.get('allow_undefined'):
-            from .analytic_frequency import _sample,_condition_mask
-            eligible=_condition_mask(condition.xreplace({variable:W}),grid)
-            if condition not in (sp.true,sp.false):
-                from .singularities import edge_indices
-                for index in np.flatnonzero(edge_indices(condition,variable,grid)):
-                    selected=condition.subs(variable,axis(grid[index]))
-                    if selected in (sp.true,sp.false):eligible[index]=bool(selected)
+            from .analytic_frequency import _sample,grid_condition_mask
+            eligible=grid_condition_mask(condition,variable,grid,axis)
             grid_ulp=max(math.ulp(start),math.ulp(stop))
             max_tolerance=width/(4*(count-1))
             for pole in poles:

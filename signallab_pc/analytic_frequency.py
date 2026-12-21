@@ -122,6 +122,19 @@ def _refine_periodic_zeros(difference,omega,ambiguous):
     return ambiguous
 
 
+def grid_condition_mask(condition, variable, grid, axis):
+    """Resolve ambiguous inclusion at boundaries on the original grid."""
+    from .symbolic import W
+    from .singularities import edge_indices
+    eligible = _condition_mask(condition.xreplace({variable: W}), grid)
+    if axis is not None and condition not in (sp.true, sp.false):
+        for index in np.flatnonzero(edge_indices(condition, variable, grid)):
+            selected = condition.subs(variable, axis(grid[index]))
+            if selected in (sp.true, sp.false):
+                eligible[index] = bool(selected)
+    return eligible
+
+
 def _condition_mask(condition,omega):
     """Conservatively hide machine-indistinguishable resonances, never fill them."""
     if condition is sp.true:return np.ones(omega.shape,dtype=bool)
@@ -244,7 +257,7 @@ def smooth_frequency_derivative(frequency,omega):
     return _isolated_branch_derivative(frequency,derivative,omega,jumps),jumps
 
 
-def analyze_expression(exact,request,omega,*,period=None,logarithmic=False,margins=False):
+def analyze_expression(exact,request,omega,*,period=None,logarithmic=False,margins=False,linear_grid=False):
     from .symbolic import execute,parse,S,Z,W
     from .frequency_analysis import FrequencyData, response_magnitudes
     exact=deepcopy(exact);domain=request['domain'];variable=Z if domain=='digital' else S
@@ -295,9 +308,16 @@ def analyze_expression(exact,request,omega,*,period=None,logarithmic=False,margi
         else:
             exact['frequency_notice']='La definición se conservó, pero no se obtuvo una DTFT ordinaria convergente para el soporte original. No se presenta una continuación algebraica como respuesta física.'
             return exact,None
-    omega=np.asarray(omega,dtype=float);eligible=_condition_mask(condition,omega)
+    omega=np.asarray(omega,dtype=float)
+    axis=None
+    if linear_grid and not logarithmic and len(omega)>1:
+        # Only the grid producer knows the intended spacing. A point probe
+        # one ULP beyond a jump must retain its own coordinate.
+        from .singularities import angular_coordinate,exact_grid_axis
+        axis=exact_grid_axis(omega,angular_coordinate(omega[0]),angular_coordinate(omega[-1]))
+    eligible=grid_condition_mask(condition,W,omega,axis)
     extensions=[]
-    response=_sample(frequency,omega,repair=True,eligible=eligible,extensions=extensions);response[~eligible|~np.isfinite(response)]=complex(np.nan,np.nan)
+    response=_sample(frequency,omega,repair=True,eligible=eligible,extensions=extensions,axis=axis);response[~eligible|~np.isfinite(response)]=complex(np.nan,np.nan)
     derivative,jumps=smooth_frequency_derivative(frequency,omega)
     # Differentiating a convergent reciprocal-square series can introduce
     # Li₁(1). Keep H at the resonance, but don't invent an ordinary slope
@@ -311,7 +331,7 @@ def analyze_expression(exact,request,omega,*,period=None,logarithmic=False,margi
         if order==1:
             slope_eligible&=_condition_mask(sp.Ne(argument,1),omega)
     with np.errstate(all='ignore'):
-        slope = _sample(derivative, omega, repair=True, eligible=slope_eligible, extensions=extensions, role='dH/dω')
+        slope = _sample(derivative, omega, repair=True, eligible=slope_eligible, extensions=extensions, role='dH/dω',axis=axis)
         scale = np.maximum(abs(response.real), abs(response.imag))
         normalized_response = response.real/scale + 1j*(response.imag/scale)
         normalized_slope = slope.real/scale + 1j*(slope.imag/scale)

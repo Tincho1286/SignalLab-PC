@@ -21,6 +21,28 @@ def expression(formula,condition='True'):
 
 
 class Numerical(unittest.TestCase):
+    def test_declared_linear_grid_and_individual_probes_at_band_edges(self):
+        request = dict(domain='digital')
+        exact = dict(transfer='Heaviside(pi/2-w)', model_kind='frequency', evaluated=True)
+        grid = np.linspace(0, np.pi, 101)
+        data = analyze_expression(exact, request, grid, linear_grid=True)[1]
+        assert_allclose(data.magnitude[49:52], [1, .5, 0], atol=1e-14)
+        self.assertTrue(np.isnan(data.delay[50]))
+        cutoff = np.pi/2
+        probes = np.array([np.nextafter(cutoff, 0), cutoff, np.nextafter(cutoff, np.inf)])
+        direct = analyze_expression(exact, request, probes)[1]
+        assert_allclose(direct.magnitude, [1, .5, 0], atol=1e-14)
+
+    def test_linear_axis_applies_to_validity_and_response_at_decimal_boundaries(self):
+        exact = dict(transfer='exp(-2*i*w)', model_kind='frequency', evaluated=True)
+        for condition, valid in [('w<=1/10', True), ('w<1/10', False)]:
+            request = dict(domain='digital', source_calculation={'cas_answer':dict(
+                frequency_condition=condition, frequency_units='rad/muestra')})
+            data = analyze_expression(exact, request, np.linspace(-1, 1, 21), linear_grid=True)[1]
+            self.assertEqual(np.isfinite(data.magnitude[11]), valid)
+            if valid:
+                self.assertAlmostEqual(data.delay[11], 2.)
+
     def test_points_evaluate_the_definition_between_plotted_frequencies(self):
         d=analog(points=3);rows,_=measure.readings(d,[.7]);r=rows[0]
         self.assertAlmostEqual(r['real'],1/1.49);self.assertAlmostEqual(r['imag'],-.7/1.49);self.assertAlmostEqual(r['phase'],-np.arctan(.7));self.assertAlmostEqual(r['delay'],1/1.49)
