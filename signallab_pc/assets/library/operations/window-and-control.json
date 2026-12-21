@@ -50,7 +50,7 @@
         ],
         [
           "Identificar tonos DTMF",
-          "A 48 kHz probá el perfil DTMF con Hann. Una ventana de 2048 muestras abarca 42,67 ms y avanza 1024 muestras. La FFT de 2048 puntos separa los bins por 23,44 Hz. Para un registro real, el mapa muestra las frecuencias positivas y un rango de 80 dB respecto del máximo."
+          "Elegí el perfil DTMF y la ventana Hann. Dejá vacíos los campos avanzados. A 48 kHz se analizan 4096 muestras (85,33 ms) cada 480 muestras (10 ms). Para una señal real con reloj, el mapa enfoca de 500 a 1800 Hz con un rango de 60 dB. Leé de abajo hacia arriba en un mismo instante. Cada tecla activa un tono grave y uno agudo a la vez. En Banda visible podés volver a la banda completa."
         ],
         [
           "Práctica de dos canales · Importar",
@@ -62,7 +62,7 @@
         ],
         [
           "Leer el espectrograma del ejemplo",
-          "Con los dos canales originales marcados, elegí STFT y espectrogramas con el perfil DTMF. Buscá dos bandas horizontales. Los máximos del tramo central aparecen en 703,125 y 1218,75 Hz. Son los puntos disponibles más próximos a los tonos. La ventana corta permite seguir cambios en el tiempo y separa las frecuencias con menos detalle que la DFT del registro completo."
+          "Con los dos canales originales marcados, elegí STFT y espectrogramas con el perfil DTMF. En cada canal vas a ver dos franjas horizontales simultáneas. Los tonos de 697 y 1209 Hz tienen sus máximos cerca de 691,41 y 1207,03 Hz. La diferencia se debe a que la FFT evalúa frecuencias separadas por 11,72 Hz."
         ],
         [
           "Comprobar el retardo y guardar",

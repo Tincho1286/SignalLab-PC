@@ -4,6 +4,38 @@ from math import ceil, floor
 import numpy as np
 from matplotlib.image import AxesImage
 from matplotlib.transforms import Bbox, TransformedBbox
+from matplotlib.ticker import Locator
+
+
+DTMF_TONES = (697, 770, 852, 941, 1209, 1336, 1477, 1633)
+
+
+class ToneLocator(Locator):
+    """Label actual reference frequencies without overlapping in short panels."""
+    def __call__(self):
+        low,high=sorted(self.axis.get_view_interval())
+        spacing=(high-low)/max(1,self.axis.get_tick_space())
+        ticks=[]
+        for tone in DTMF_TONES:
+            if low<=tone<=high and (not ticks or tone-ticks[-1]>=spacing):
+                ticks.append(tone)
+        if len(ticks)<2:
+            return np.linspace(low,high,max(2,min(5,self.axis.get_tick_space())))
+        return np.asarray(ticks)
+
+
+def focus_dtmf(axis,image):
+    """Zoom the axes only. Preserve all bins for readout, panning and export."""
+    high=min(1800.,image.get_extent()[3])
+    if high<=500:
+        return
+    axis.set_ylim(500.,high)
+    axis.yaxis.set_major_locator(ToneLocator())
+    image.set_cmap('inferno')
+    for tone in DTMF_TONES:
+        if tone<=high:
+            line=axis.axhline(tone,color='white',lw=.55,ls=':',alpha=.32)
+            line._signallab_reference=True
 
 
 def _interval(bounds, low, high, count, pixels):

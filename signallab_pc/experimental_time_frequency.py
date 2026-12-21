@@ -124,11 +124,19 @@ def stft_view_data(result, *, sides='centered', scale='density', frequency_unit=
         doubled = slice(0, 0)
         if sides == 'centered':
             axis = np.fft.fftshift(axis)
-        else:
-            values = np.fft.ifftshift(values, axes=0)
-        if sides == 'one-sided':
+        elif sides == 'one-sided':
             axis = np.arange(nfft // 2 + 1, dtype=float) * (rate / nfft)
-            values = values[:len(axis)]
+            # The centered matrix already ends with DC and the positive bins.
+            # For even transforms the Nyquist bin is stored in row zero.
+            positive = values[nfft//2:]
+            logarithm = np.empty((len(axis), values.shape[1]), dtype=float)
+            batch=max(1,65536//values.shape[1])
+            for start in range(0,len(positive),batch):
+                ctx.checkpoint()
+                stop=min(len(positive),start+batch)
+                logarithm[start:stop]=stft_tools.logarithmic_magnitude(positive[start:stop])
+            if not nfft%2:
+                logarithm[-1]=stft_tools.logarithmic_magnitude(values[0])
             doubled = slice(1, -1 if nfft % 2 == 0 else None)
         frequency_units = 'Hz' if frequency_unit == 'hz' else angle_units
         if frequency_unit == 'rad':
@@ -143,26 +151,33 @@ def stft_view_data(result, *, sides='centered', scale='density', frequency_unit=
         enbw = (energy / gain**2) * (rate * (math.tau if frequency_unit == 'rad' else 1))
         if not 0 < enbw < math.inf:
             raise ValueError('El ancho equivalente de la ventana excede el rango numérico.')
-        amplitude = stft_tools.logarithmic_magnitude(values)
-        if scale in ('amplitude', 'relative_db'):
-            logarithm = amplitude
-        else:
+        if sides!='one-sided':
+            logarithm = stft_tools.logarithmic_magnitude(values)
+            if sides=='two-sided':
+                logarithm = np.fft.ifftshift(logarithm, axes=0)
+        if scale not in ('amplitude', 'relative_db'):
             bin_weight = spacing if scale in ('power', 'power_db') else 1.0
-            logarithm = (2 * amplitude + 2 * math.log(gain)
-                         - math.log(energy) - math.log(rate) + math.log(bin_weight))
+            logarithm *= 2
+            logarithm += 2 * math.log(gain)
+            logarithm -= math.log(energy)
+            logarithm -= math.log(rate)
+            logarithm += math.log(bin_weight)
             if frequency_unit == 'rad':
                 logarithm -= math.log(math.tau)
         logarithm[doubled] += math.log(2)
         if scale == 'relative_db':
             peak = float(logarithm.max())
-            magnitude = 20 / math.log(10) * (logarithm - peak) if math.isfinite(peak) else logarithm
+            if math.isfinite(peak):
+                logarithm -= peak
+                logarithm *= 20 / math.log(10)
         elif scale in ('density_db', 'power_db'):
-            magnitude = logarithm * (10 / math.log(10))
+            logarithm *= 10 / math.log(10)
         else:
             with np.errstate(over='ignore', under='ignore'):
-                magnitude = np.exp(logarithm)
-            if not np.isfinite(magnitude).all():
+                np.exp(logarithm,out=logarithm)
+            if not np.isfinite(logarithm).all():
                 raise FloatingPointError('La escala lineal excede el rango de float64.')
+        magnitude = logarithm
         unit = source.metadata.get('amplitude_units', 'arbitrary')
         length = result['metadata']['window_length']
         nola, cola = window_constraints(result)

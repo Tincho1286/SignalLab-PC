@@ -148,19 +148,23 @@ class RealPanels(unittest.TestCase):
         panel.profile.setCurrentIndex(panel.profile.findData('dtmf'))
         with patch.object(panel.sources[0],'read',side_effect=AssertionError('preview evaluated samples')):
             panel.refresh_stft_plan()
-        self.assertIn('2048 × 9',panel.preview.text())
+        self.assertIn('4096 × 19',panel.preview.text())
         self.assertIsNone(panel.result)
         with patch('signallab_pc.stft_view.stft_view_data',wraps=stft_view_data) as display:
             panel.calculate()
             self.assertEqual(display.call_count,1)
         view=panel.explorer
         self.assertTrue(view.hz)
-        self.assertEqual(view.range.text(),'80')
+        self.assertEqual(view.range.text(),'60')
         self.assertEqual(view.sides.currentData(),'one-sided')
-        self.assertEqual(view.axis.images[0]._signallab_scientific_grid.shape,(1025,9))
+        self.assertEqual(view.axis.images[0]._signallab_scientific_grid.shape,(2049,19))
+        self.assertEqual(view.axis.get_ylim(),(500.,1800.))
+        view.band.setCurrentIndex(0)
+        self.assertGreater(view.axis.get_ylim()[1],23999.)
         panel.receive(Signal(np.exp(2j*np.pi*697*t),metadata=tone.metadata))
         panel.calculate()
         self.assertEqual(view.sides.currentData(),'centered')
+        self.assertLess(view.axis.get_ylim()[0],0.)
         self.assertFalse(self.warnings)
 
     def test_stft_panel_uses_the_record_and_explicit_advanced_overrides(self):

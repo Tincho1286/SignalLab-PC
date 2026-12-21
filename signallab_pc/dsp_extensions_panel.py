@@ -38,7 +38,7 @@ class DspExtensionsPanel(QWidget):
             form.addRow('Perfil de análisis',self.profile)
             self.profile.setToolTip('El perfil propone valores para los campos vacíos. Borrá un valor escrito para volver a la sugerencia.')
             field('length','Muestras de cada ventana','el perfil adapta la ventana a la duración del registro y su reloj.',automatic=True)
-            field('overlap','Muestras compartidas entre ventanas','se usa la mitad de la longitud de la ventana.',automatic=True)
+            field('overlap','Muestras compartidas entre ventanas','depende del perfil. En DTMF a 48 kHz se comparten 3616 de 4096 muestras para avanzar 10 ms.',automatic=True)
             field('nfft','Puntos de FFT por ventana','se usa la longitud de ventana. En registros de hasta 32 muestras el modo automático usa 128 puntos.',automatic=True)
             self.taper=QComboBox()
             for label,value in [('Rectangular','boxcar'),('Hann','hann'),('Hamming','hamming'),('Blackman','blackman'),('Bartlett','bartlett'),('Kaiser','kaiser')]:self.taper.addItem(label,value)
@@ -142,7 +142,7 @@ class DspExtensionsPanel(QWidget):
     def restore_stft(self, result, source_id, report_id):
         """Restore the saved coefficients and the exact analysis settings."""
         metadata = result['metadata']
-        self.profile.setCurrentIndex(self.profile.findData('custom'))
+        self.profile.setCurrentIndex(self.profile.findData('dtmf' if metadata.get('analysis_profile')=='dtmf' else 'custom'))
         self.receive(result['source'], source_id)
         for field, key in (('length', 'window_length'), ('overlap', 'overlap'), ('nfft', 'nfft')):
             self.fields[field].setText(str(metadata[key]))
@@ -174,6 +174,7 @@ class DspExtensionsPanel(QWidget):
                 from .stft_storage import pack, attach
                 def job():
                     result = calc.time_frequency(*args, boundary=boundary)
+                    result['metadata']['analysis_profile']=plan.profile
                     return result, pack(result)
             def accept(calculated):
                 if self.action == 'stft':

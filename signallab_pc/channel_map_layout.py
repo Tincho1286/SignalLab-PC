@@ -146,7 +146,9 @@ class ChannelMapLayout(ConstrainedLayoutEngine):
                 bar.set_title('' if shared and bar_h>=190 else 'dB re 1',fontsize=8,loc='left',
                               color=ax.title.get_color())
                 bar.yaxis.set_major_locator(MaxNLocator(nbins=max(2,min(6,int(bar_h/35))),prune='both'))
-            ax.yaxis.set_major_locator(MaxNLocator(nbins=max(2,min(6,int(h/30))),prune='both'))
+            from .spectrogram_image import ToneLocator
+            if not isinstance(ax.yaxis.get_major_locator(),ToneLocator):
+                ax.yaxis.set_major_locator(MaxNLocator(nbins=max(2,min(6,int(h/30))),prune='both'))
             ax.tick_params(axis='x',labelbottom=last)
             ax.set_xlabel(ax._channel_unit if last else '')
             ax.title.set_parse_math(False)
@@ -166,5 +168,5 @@ def update_map_colors(plot):
     for axis in axes:
         peak=top if engine.common else axis._channel_peak
         peak=peak if math.isfinite(peak) else 0.
-        axis.images[0].set_clim(peak-80,peak)
+        axis.images[0].set_clim(peak-(60 if plot.band.currentIndex() else 80),peak)
     plot.canvas.draw_idle()

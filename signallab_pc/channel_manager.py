@@ -440,9 +440,10 @@ class ChannelManager(QDialog):
             elif op=='scale':
                 edit.update(gain=complex_field(self.gain),offset=complex_field(self.offset))
             ratio=tuple(integer_field(edit,minimum=1) for edit in (self.up,self.down)) if op=='resample' else (1,1)
+            profile=self.profile.currentData()
             batch=read_with_progress(self,prepare_batch,self.project.snapshot(),self.keys(0),op,
                 interval=(self.first.text(),self.last.text()),system=self.system.currentData(),
-                profile=self.profile.currentData(),ratio=ratio,reference_key=self.reference.currentData(),
+                profile=profile,ratio=ratio,reference_key=self.reference.currentData(),
                 stft_settings=self.stft_settings(),title=OPERATIONS[op]+'…',**edit)
             if batch is None:return
             if op=='stft':
@@ -456,7 +457,7 @@ class ChannelManager(QDialog):
             if op in ('compare','statistics'):
                 self.info.setPlainText(self.project.get(keys[-1])['report'])
             if op=='stft':
-                self.show_plot(maps,maps=True)
+                self.show_plot(maps,maps=True,mode='dtmf' if profile=='dtmf' else 'linked')
         except Exception as exc:self.warning(exc)
 
     def warning(self,exc):

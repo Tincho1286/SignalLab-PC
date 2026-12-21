@@ -216,6 +216,7 @@ def prepare_batch(project,keys,operation,*,interval=None,system=None,profile='au
                     else:
                         aligned(reference,value,same_units=True)
                     transform=analyze_stft(value,plan.length,plan.overlap,plan.nfft,'hann')
+                    transform['metadata']['analysis_profile']=plan.profile
                     out=attach(pack(transform),key,title+'\n'+plan.describe())
                     del transform
             if operation!='stft':
@@ -291,9 +292,12 @@ def load_maps(project,keys):
         else:
             aligned(reference,source,same_units=True)
         hz=sample_rate(source) is not None
-        view=stft_view_data(transform,scale='power_db',frequency_unit='hz' if hz else 'rad',physical=hz)
+        dtmf=transform['metadata'].get('analysis_profile')=='dtmf'
+        sides='one-sided' if dtmf and hz and not source.values.imag.any() else 'centered'
+        view=stft_view_data(transform,sides=sides,scale='power_db',frequency_unit='hz' if hz else 'rad',physical=hz)
         parent=headers[key]['parents'][0]
         views.append((headers[parent]['title'],view.coordinates,view.frequencies,view.magnitude,
                       view.metadata['time_units'],view.metadata['frequency_units'],
                       view.metadata['hop']/(sample_rate(source) if hz else 1)))
+        del view,transform
     return views

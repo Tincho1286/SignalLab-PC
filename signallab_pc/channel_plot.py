@@ -11,7 +11,7 @@ from .channel_map_layout import ChannelMapLayout,ChannelTraceLayout,ChannelScrol
 from .figure_representation import register_choices
 from .plot_view import enlarge_plot,install_enlarge,set_figure_title
 from .signal_plot import plot_samples,update_sample_component
-from .spectrogram_image import SpectrogramImage
+from .spectrogram_image import SpectrogramImage, focus_dtmf
 
 
 def _series(signal,component):
@@ -37,6 +37,10 @@ class ChannelPlot(QWidget):
         self.component=QComboBox()
         if maps:
             self.component.addItems(['Color común','Color por canal'])
+            self.band=QComboBox()
+            self.band.addItems(['Banda completa','Tonos DTMF · 500–1800 Hz'])
+            self.band.currentIndexChanged.connect(self.draw)
+            register_choices(self.canvas,('Banda visible',self.band),menu_only=True)
             register_choices(self.canvas,('Escala de color',self.component),menu_only=True)
         else:
             self.component.addItems(['Parte real','Parte imaginaria','Módulo'])
@@ -60,6 +64,9 @@ class ChannelPlot(QWidget):
                 for start in range(0,total,self.PAGE_SIZE):
                     self.page.addItem(f'{start+1}–{min(start+self.PAGE_SIZE,total)} de {total}',start)
         if self.maps:
+            self.band.setEnabled(all(row[5]=='Hz' for row in data))
+            with QSignalBlocker(self.band):
+                self.band.setCurrentIndex(int(mode=='dtmf' and self.band.isEnabled() and all(row[2][0]==0 for row in data)))
             self.peaks=[float(grid.max()) for _,_,_,grid,*_ in data]
             self.highest=max(self.peaks)
         self.draw()
@@ -186,7 +193,9 @@ class ChannelPlot(QWidget):
             top=self.highest if common else peak
             top=top if np.isfinite(top) else 0.
             half=(y[1]-y[0])/2
-            image=SpectrogramImage(axis,grid,(x,y),(x[0]-hop/2,x[-1]+hop/2,y[0]-half,y[-1]+half),(top-80,top))
+            span=60 if self.band.currentIndex() else 80
+            image=SpectrogramImage(axis,grid,(x,y),(x[0]-hop/2,x[-1]+hop/2,y[0]-half,y[-1]+half),(top-span,top))
+            if self.band.currentIndex():focus_dtmf(axis,image)
             axis._channel_name=f'{index} · {title}'
             axis._channel_unit=tunit
             axis._channel_peak=peak

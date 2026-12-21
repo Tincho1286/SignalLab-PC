@@ -10,6 +10,21 @@ from signallab_pc.stft_tools import logarithmic_magnitude
 
 
 class SpectrogramRendering(unittest.TestCase):
+    def test_real_map_matches_direct_dft_for_both_parities_including_nyquist(self):
+        from signallab_pc.experimental_time_frequency import analyze_stft,stft_view_data
+        from signallab_pc.model import Signal
+        samples=np.array([2.,1.,-3.,4.,2.,-2.,1.,2.])
+        for nfft in (8,9):
+            result=analyze_stft(Signal(samples),8,0,nfft,'boxcar',boundary='tail')
+            before=result['values'].copy()
+            bins=np.arange(nfft//2+1)
+            coeff=np.exp(-2j*np.pi*np.outer(bins,np.arange(8))/nfft)@samples/8
+            weight=np.where((bins==0)|(2*bins==nfft),1,2)
+            for mode,expected in [('amplitude',abs(coeff)*weight),('power',abs(coeff)**2*weight*8/nfft)]:
+                view=stft_view_data(result,sides='one-sided',scale=mode,frequency_unit='rad')
+                np.testing.assert_allclose(view.magnitude[:,0],expected,atol=1e-14)
+                np.testing.assert_array_equal(result['values'],before)
+
     def test_zoom_reveals_neighbours_without_moving_or_changing_measurements(self):
         figure = Figure(figsize=(3, 2), dpi=100)
         canvas = FigureCanvasAgg(figure)

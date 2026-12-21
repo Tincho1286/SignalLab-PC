@@ -70,7 +70,7 @@ def _recommended(profile, count, rate, channels):
         target = min(65536,max(32,count/4))
     else:
         seconds, fallback = {
-            'audio': (.046,2048), 'voice': (.025,1024), 'dtmf': (2048/48000,2048),
+            'audio': (.046,2048), 'voice': (.025,1024), 'dtmf': (4096/48000,2048),
             'communications': (.002,512), 'low': (2.,4096), 'iq': (.0005,2048),
             'time': (.004,128),
         }[profile]
@@ -106,6 +106,9 @@ def plan_stft(count, *, rate=None, channels=1, profile='auto', length=None, over
     free=available_physical_memory() if available_bytes is None else available_bytes
     notes=[]
     options=[overlap] if overlap is not None else ([3*length//4,length//2] if dense else [length//2])
+    if profile=='dtmf' and rate is not None and rate>3266 and overlap is None:
+        hop=max(1,min(length//2,round(rate*.010)))
+        options=list(dict.fromkeys([length-hop,length//2]))
     if profile=='auto' and overlap is None and length>=8:
         options.append(length//4)
     for shared in options:

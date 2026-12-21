@@ -84,6 +84,39 @@ class ChannelFigures(TestCase):
         self.assertEqual([trace.point(32)[1] for trace in collect(plot.figure)],[-12,5])
         self.assertEqual(axis.containers[0].stemlines.get_paths()[0].vertices[1,1],-12)
 
+    def test_two_real_tones_survive_storage_focus_and_render_in_one_time_column(self):
+        from signallab_pc.channels import prepare_batch,load_maps
+        from signallab_pc.project import Project
+        from signallab_pc.stft_storage import restore
+        project=Project()
+        time=np.arange(16384)/48000
+        values=sum(np.sin(2*np.pi*f*time) for f in (852,1209))
+        keys=[project.add(Signal(values*g,metadata={'sample_rate_hz':48000.})) for g in (1.,.5)]
+        stored=prepare_batch(project,keys,'stft',profile='dtmf').commit(project)
+        self.assertEqual(restore(project,stored[0])['metadata']['analysis_profile'],'dtmf')
+        maps=load_maps(project,stored)
+        plot=self.make_plot(True)
+        plot.present(maps,'dtmf')
+        self.render(plot)
+        self.check_layout(plot,2)
+        axis=plot.figure.axes[0]
+        self.assertEqual(axis.get_ylim(),(500.,1800.))
+        self.assertEqual(len(collect(plot.figure)),2)
+        rgba=np.asarray(plot.canvas.buffer_rgba())
+        def brightness(f):
+            x,y=axis.transData.transform((.16,f))
+            row=rgba.shape[0]-round(y)
+            return int(rgba[row-2:row+3,round(x),:3].max())
+        self.assertGreater(brightness(852),brightness(1050)+100)
+        self.assertGreater(brightness(1209),brightness(1050)+100)
+        image=axis.images[0]
+        self.assertAlmostEqual(np.diff(image.get_clim())[0],60)
+        plot.component.setCurrentIndex(1)
+        self.assertAlmostEqual(image.norm.vmax-plot.figure.axes[1].images[0].norm.vmax,20*np.log10(2))
+        plot.band.setCurrentIndex(0)
+        self.render(plot)
+        self.assertGreater(plot.figure.axes[0].get_ylim()[1],23999)
+
     def test_map_zoom_and_reference_survive_paging_color_and_export(self):
         x=np.arange(64)*.002
         y=np.arange(-16,16)*375.

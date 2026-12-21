@@ -11,7 +11,7 @@ from .result_summary import Summary,Section,number
 from .atomic_file import atomic_text_file
 from .numeric_input import real_field
 from . import stft_tools as math
-from .spectrogram_image import SpectrogramImage
+from .spectrogram_image import SpectrogramImage, focus_dtmf
 from .experimental_time_frequency import stft_frame_signal, stft_view_data, synthesize_stft, window_constraints
 
 
@@ -38,6 +38,8 @@ class StftExplorer(QWidget):
         for name,key in _SCALES:self.scale.addItem(name,key)
         self.sides=QComboBox();self.sides.addItem('Bilateral centrado','centered');self.sides.addItem('Unilateral','one-sided')
         self.clock=QComboBox();self.clock.addItems(['Índices y rad/muestra','Segundos y rad/s','Segundos y Hz'])
+        self.band=QComboBox()
+        self.band.addItems(['Banda completa','Tonos DTMF · 500–1800 Hz'])
         self.range=QLineEdit('100');self.range.setMaximumWidth(160);self.range.setAccessibleName('Rango visible en dB')
         self.phase=QComboBox();self.phase.addItems(['Origen del registro','Inicio local del tramo'])
         form.addRow('Rango visible (dB)',self.range)
@@ -48,7 +50,8 @@ class StftExplorer(QWidget):
         self.frame_view=ResultView();self.tabs.addTab(self.frame_view,'Ventana seleccionada')
         from .figure_representation import register_choices
         register_choices(self.canvas, ('Escala del mapa',self.scale), ('Frecuencias del mapa',self.sides),
-                         ('Ejes',self.clock), ('Referencia de fase del espectro',self.phase), menu_only=True)
+                         ('Ejes',self.clock), ('Banda visible',self.band),
+                         ('Referencia de fase del espectro',self.phase), menu_only=True)
         register_choices(self.frame_view.canvas, ('Vista de la ventana',self.part))
         register_choices(self.frame_view.canvas, ('Referencia de fase',self.phase), menu_only=True)
         page=QWidget();inverse_layout=QVBoxLayout(page);self.tabs.addTab(page,'Reconstrucción')
@@ -60,11 +63,12 @@ class StftExplorer(QWidget):
         self.report=ReportView();self.tabs.addTab(report_panel(self.report),'Informe');self.tabs.currentChanged.connect(lambda index:self.frame_controls.setVisible(index in (0,1)))
         self.export=QPushButton('Exportar STFT completa (CSV)…');self.export.clicked.connect(self.export_matrix);layout.addWidget(self.export)
         self.export.setProperty('resultExport',True)
-        for combo in (self.scale,self.clock,self.sides):combo.currentIndexChanged.connect(self.redraw)
+        for combo in (self.scale,self.clock,self.sides,self.band):combo.currentIndexChanged.connect(self.redraw)
         self.phase.currentIndexChanged.connect(self.show_frame);self.frame.valueChanged.connect(self.show_frame);self.part.currentIndexChanged.connect(self.show_frame);self.range.editingFinished.connect(self.redraw)
 
     def set_data(self,data,parents,*,restoring=False,profile=None):
         self._map_key=None
+        profile=profile or data['metadata'].get('analysis_profile')
         self.data=data;self.parents=list(parents);self.saved={};m=data['metadata']
         self.band_power.set_data(data,parents)
         self.figure.clear();self.axis=None;self.selection=None;self.canvas._signallab_has_plot_result=False
@@ -84,7 +88,10 @@ class StftExplorer(QWidget):
             self.scale.blockSignals(True)
             self.scale.setCurrentIndex(self.scale.findData('relative_db'))
             self.scale.blockSignals(False)
-            self.range.setText('80')
+            self.range.setText('60')
+        self.band.blockSignals(True)
+        self.band.setCurrentIndex(int(profile=='dtmf' and real and self.hz))
+        self.band.blockSignals(False)
         if not real:self.sides.setCurrentIndex(0)
         self.sides.setEnabled(real);self.sides.blockSignals(False)
         self.sides.setToolTip('La vista unilateral combina los pares conjugados.' if real else 'Las señales complejas requieren el eje bilateral.')
@@ -122,7 +129,9 @@ class StftExplorer(QWidget):
             mode=self.scale.currentData()
             logarithmic=mode.endswith('_db');self.range.setEnabled(logarithmic)
             span=real_field(self.range,minimum=0,strict=True) if logarithmic else None
-            key=(mode,self.sides.currentData(),self.clock.currentIndex())
+            self.band.setEnabled(self.hz)
+            focus=self.hz and self.band.currentIndex()==1
+            key=(mode,self.sides.currentData(),self.clock.currentIndex(),focus)
             if key==self._map_key and self.axis is not None and self.axis.images:
                 if logarithmic:
                     image=self.axis.images[0]
@@ -147,6 +156,7 @@ class StftExplorer(QWidget):
             extent=(centers[0]-half,centers[-1]+half,frequency[0]-df/2,frequency[-1]+df/2)
             image=SpectrogramImage(self.axis,result.magnitude,(centers,frequency),extent,limits)
             self.axis.set_autoscale_on(False)
+            if focus:focus_dtmf(self.axis,image)
             self._map_key=key
             self.axis._signallab_owns_click=True
             self.axis.set_xlabel('Centro de ventana ('+time_unit+')');self.axis.set_ylabel(('f' if self.hz else 'ω')+' ('+unit+')');self.axis.set_title('STFT · '+self.scale.currentText());self.figure.colorbar(image,ax=self.axis,label=label)
