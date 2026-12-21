@@ -345,7 +345,24 @@ class SystemsPanel(QWidget):
             return system,r,c,(omega,system.response(omega),'analog',True)
         self._job("Calculando componentes RC y su respuesta…",compute,accept)
 
+    def _root_definition(self):
+        return (self.domain.currentIndex(), *(self.fields[k].text() for k in ('zeros','poles','gain')))
+
+    def load_root_design(self, system, key):
+        # Find all roots before changing the editor or the source record.
+        zeros, poles = system.poles_zeros()
+        gain = next((b for b in system.b if b != 0), 0)
+        self.owner.parents = [key] if key else []
+        self.owner.system_id = self.owner.last_system_id = key
+        self.owner.last_system = system
+        self._accept_system(system, remember_result=False)
+        for field, values in (('zeros', zeros), ('poles', poles), ('gain', [gain])):
+            self.fields[field].setText(list_text(values))
+        self._root_source = (self._root_definition(), system)
+
     def design_roots(self):
+        definition = self._root_definition()
+        original, source = getattr(self, '_root_source', (None, None))
         args = (parse_list(self.fields["zeros"].text(), True),
                 parse_list(self.fields["poles"].text(), True),
                 constant_value(self.fields["gain"].text()),
@@ -356,7 +373,18 @@ class SystemsPanel(QWidget):
         except (ValueError,ArithmeticError) as exc:frequency_request=None;frequency_error=str(exc)
         frequency_snapshot=view.state.snapshot() if view is not None else None
         def compute():
-            system=from_poles_zeros(*args)
+            if definition == original:
+                # Re-expanding floating roots can destroy high-order sections.
+                system = Transfer.from_document(source.to_document())
+            elif (source is not None and definition[:3] == original[:3]
+                  and source.sos is not None and not args[2].imag and np.any(source.b)):
+                from .amplitude_design import with_section_gain
+                system = with_section_gain(source, args[2])
+            else:
+                same_domain = source is not None and source.domain == args[3]
+                system = from_poles_zeros(
+                    *args, sample_period_s=source.sample_period_s if same_domain else None,
+                    roc=source.roc if same_domain and definition[2] == original[2] else None)
             zeros,poles=system.poles_zeros()
             data=None;error=frequency_error
             if frequency_request is not None:

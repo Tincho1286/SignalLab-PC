@@ -15,6 +15,63 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class SystemSurfaceContracts(DesktopSessionFixture):
+    def test_reusing_roots_does_not_publish_an_uncalculated_duplicate(self):
+        window = self.window()
+        route = ROUTES['systems', 6]
+        for source in (Transfer([0, 2], [1, -.75], sample_period_s=.002),
+                       Transfer([1, 2], [1, 4], 'analog')):
+            key = window.publish(source, operation='Sistema de referencia')
+            before = window.project.headers('system')
+            window.send_system(source, key, route)
+            page = window.pages[route]
+            self.assertEqual(window.project.headers('system'), before)
+            self.assertEqual(page.context.last_system_id, key)
+            self.assertEqual(page.panel.domain.currentIndex(), int(source.domain == 'analog'))
+            self.assertEqual(page.pole_editor.data()[1], [.75] if source.domain == 'digital' else [-4])
+
+    def test_root_recalculation_preserves_sections_clock_and_region(self):
+        window = self.window()
+        route = ROUTES['systems', 6]
+        source = Transfer([1], [1], sos=[[1, 0, 0, 1, -.5, 0], [2, -1, 0, 1, -1.5, 0]],
+                          sample_period_s=.002, roc={'mode': 'radius', 'radius': 1.})
+        key = window.publish(source, operation='Filtro en secciones')
+        window.send_system(source, key, route)
+        panel = window.pages[route].panel
+        panel.design_roots()
+        self.wait_for_calculation(window)
+        record = window.project.headers('system')[-1]
+        self.assertEqual(record['parents'], [key])
+        rebuilt = window.project.get(record['id'])
+        self.assertEqual(rebuilt.roc, source.roc)
+        self.assertEqual(rebuilt.sample_period_s, .002)
+        np.testing.assert_array_equal(rebuilt.sos, source.sos)
+        panel.fields['gain'].setText('4')
+        panel.design_roots()
+        self.wait_for_calculation(window)
+        changed = window.project.get(window.project.headers('system')[-1]['id'])
+        self.assertEqual(changed.sample_period_s, .002)
+        self.assertEqual(changed.roc, source.roc)
+        np.testing.assert_array_equal(changed.sos[:, 3:], source.sos[:, 3:])
+        np.testing.assert_array_equal(changed.sos[1], source.sos[1])
+        np.testing.assert_array_equal(changed.sos[0, :3], 2 * source.sos[0, :3])
+        w = np.linspace(0, np.pi, 21)
+        np.testing.assert_allclose(changed.response(w), 2 * source.response(w), atol=1e-13)
+        panel.fields['poles'].setText('0.25')
+        panel.design_roots()
+        self.wait_for_calculation(window)
+        moved = window.project.get(window.project.headers('system')[-1]['id'])
+        self.assertEqual(moved.sample_period_s, .002)
+        self.assertIsNone(moved.roc)
+        np.testing.assert_allclose(moved.poles_zeros()[1], [.25])
+        panel.domain.setCurrentIndex(1)
+        panel.design_roots()
+        self.wait_for_calculation(window)
+        analog = window.project.get(window.project.headers('system')[-1]['id'])
+        self.assertEqual(analog.domain, 'analog')
+        self.assertIsNone(analog.sample_period_s)
+        self.assertIsNone(analog.roc)
+        self.assertEqual(window.project.get(key).to_document(), source.to_document())
+
     def analysis(self):
         window = self.window()
         route = ROUTES['system_analysis',0]

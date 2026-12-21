@@ -33,6 +33,27 @@ def evaluate_spec(system,spec,*,return_metrics=False):
     return evaluate(system,spec,return_metrics=return_metrics)
 
 
+def with_section_gain(system, gain):
+    """Set the real ZPK gain without expanding or refactoring the cascade."""
+    if system.sos is None or not np.any(system.b):
+        raise ValueError('Se necesita un filtro en secciones con numerador no nulo.')
+    if not np.isreal(gain) or not np.isfinite(gain):
+        raise ValueError('La ganancia de las secciones debe ser real y finita.')
+    leading = next(b.real for b in system.b if b != 0)
+    # The quotient can overflow even when all final coefficients are finite.
+    target, te = np.frexp(gain.real)
+    current, ce = np.frexp(leading)
+    sections = system.sos.copy()
+    values, exponents = np.frexp(sections[0, :3])
+    with np.errstate(over='ignore', under='ignore'):
+        scaled = np.ldexp(values * (target / current), exponents + te - ce)
+    if not np.isfinite(scaled).all() or (gain and np.any((values != 0) & (scaled == 0))):
+        raise ValueError('El cambio de ganancia excede el rango de las secciones.')
+    sections[0, :3] = scaled
+    return Transfer([1], [1], name=system.name, sos=sections, advance=system.advance,
+                    sample_period_s=system.sample_period_s, roc=system.roc)
+
+
 def scale_system(system,gain):
     if system.sos is not None:
         sections=system.sos.copy();sections[0,:3]*=gain

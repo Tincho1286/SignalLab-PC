@@ -936,17 +936,15 @@ class WorkbenchWindow(ToolboxWindow):
             if hasattr(panel,'set_system'):panel.set_system(value,key)
             else:
                 page=self.pages[item]
-                if hasattr(page,'context'):page.context.parents=[key] if key else [];page.context.system_id=key
-                panel._accept_system(value)
                 if hasattr(page,'pole_editor'):
-                    from .systems_panel import list_text
-                    import numpy as np
-                    zeros,poles=value.poles_zeros();panel.domain.setCurrentIndex(0 if value.domain=='digital' else 1)
-                    panel.fields['zeros'].setText(list_text(zeros));panel.fields['poles'].setText(list_text(poles))
-                    nonzero=value.b[np.flatnonzero(value.b)];panel.fields['gain'].setText(list_text([nonzero[0] if len(nonzero) else 0]));page.pole_editor.redraw()
+                    panel.load_root_design(value,key)
+                    page.pole_editor.redraw(preserve=False)
                     callback=getattr(page.context,'on_system_loaded',None)
                     if callback:callback(value)
                     if hasattr(page,'result_state'):page.result_state.accept(page.result_state.snapshot())
+                else:
+                    if hasattr(page,'context'):page.context.parents=[key] if key else [];page.context.system_id=key
+                    panel._accept_system(value)
             return panel
         return super().send_system(value,key,item)
     def open_root_analysis(self,system,key=None):

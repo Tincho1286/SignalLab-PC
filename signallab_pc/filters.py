@@ -483,11 +483,13 @@ def rc_design(kind, cutoff_hz, known, value):
     return rc(kind, resistance, capacitance), resistance, capacitance
 
 
-def from_poles_zeros(zeros, poles, gain=1, domain="digital"):
+def from_poles_zeros(zeros, poles, gain=1, domain="digital", *, sample_period_s=None, roc=None):
     zeros, poles = np.asarray(zeros, dtype=complex), np.asarray(poles, dtype=complex)
     if not np.all(np.isfinite(zeros)) or not np.all(np.isfinite(poles)) or not np.isfinite(gain):
         raise ValueError("Polos, ceros y ganancia deben ser finitos.")
     b, a = gain*np.atleast_1d(np.poly(zeros)), np.atleast_1d(np.poly(poles))
     if domain == "digital":
         b = np.pad(b, (max(0,len(a)-len(b)), 0))
-    return Transfer(b, a, domain, "Diseño polos/ceros",advance=max(0,int(zeros.size-poles.size)) if domain=='digital' else 0)
+    return Transfer(b, a, domain, "Diseño polos/ceros",
+                    advance=max(0,int(zeros.size-poles.size)) if domain=='digital' else 0,
+                    sample_period_s=sample_period_s, roc=roc)
