@@ -206,7 +206,7 @@ class NativeSoapyTests(TestCase):
         key='SIGNALLAB_MANAGED_SDR_RUNTIME'
         with (patch.object(native_soapy,'_managed_windows_dlls',None),
               patch.object(native_soapy.sys,'platform','win32'),
-              patch.dict(native_soapy.os.environ,{key:str(root/'another')}),
+              patch.object(native_soapy.os,'environ',{**native_soapy.os.environ,key:str(root/'another')}),
               patch.object(native_soapy,'import_module',return_value=self.api),
               patch.object(native_soapy.os,'add_dll_directory',create=True) as search,
               patch.object(ct,'WinDLL',create=True) as dll):

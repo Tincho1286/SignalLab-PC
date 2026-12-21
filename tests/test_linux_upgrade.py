@@ -218,7 +218,8 @@ class UpgradeTransaction(native.LinuxInstallationContracts):
         self.assertEqual((self.root/'versions'/'notes').read_text(),'user')
 
     def test_xdg_default_and_wrong_platform(self):
-        with patch.dict(os.environ,XDG_DATA_HOME=str(self.data)):
+        # Restoring the entire native environment can drop empty Git settings on Windows.
+        with patch.object(os,'environ',dict(os.environ,XDG_DATA_HOME=str(self.data))):
             self.assertEqual(installer.default_root(),self.root)
         self.root.mkdir(parents=True)
         import json
