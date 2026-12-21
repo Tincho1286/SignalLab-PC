@@ -19,6 +19,71 @@ class MatlabNumericContract(unittest.TestCase):
         self.path.write_text(script, encoding='utf-8')
         return MatlabFile(self.path)
 
+    def test_integer_ranges_keep_exact_index_count_and_origin(self):
+        for start in (2**53+1, -2**63, 2**63-3):
+            with self.subTest(start=start):
+                data=self.load(f'a={start}; b={start+2}; n=a:b; x=[1 2 3]; rev=b:-1:a;')
+                signal=make_signal(data,'x',0,'discrete','n')
+                self.assertEqual(signal.origin,start)
+                self.assertEqual(signal.axis.tolist(),list(range(start,start+3)))
+                self.assertEqual(data.load('rev').tolist(),[list(range(start+2,start-1,-1))])
+        data=self.load('n=-9223372036854775808:18446744073709551615:9223372036854775807;')
+        self.assertEqual(data.load('n').tolist(),[[-2**63,2**63-1]])
+        self.assertEqual(expression('5:-4:5',{}).tolist(),[[5]])
+        self.assertEqual(expression('7:-2:0',{}).tolist(),[[7,5,3,1]])
+        with self.assertRaisesRegex(ValueError,'64 bits'):
+            self.load('n=9223372036854775807:9223372036854775808;')
+
+    def test_imaginary_suffix_survives_overwritten_script_variables(self):
+        data=self.load('i=7; j=-5; z=[2+3i, -4-2j, 1e-3i]; explicit=[3*i, 2*j];')
+        assert_array_equal(data.load('z'),[[2+3j,-4-2j,.001j]])
+        assert_array_equal(data.load('explicit'),[[21,-10]])
+
+    def test_absolute_value_cannot_wrap_to_negative_at_signed_minimum(self):
+        data=self.load('n=[-9223372036854775808 -3 0 9007199254740993]; a=abs(n); p=abs(-9223372036854775808);')
+        self.assertEqual(data.load('a').tolist(),[[2**63,3,0,2**53+1]])
+        self.assertEqual(data.load('p').item(),2**63)
+        self.assertEqual(data.load('n')[0,0],-2**63)
+
+    def test_invalid_script_tokens_and_empty_calls_report_the_variable(self):
+        for source in ('sin()', '3$4', '1e999', '0.0:0.0:2.0', '[1 2 3'):
+            with self.subTest(source=source),self.assertRaisesRegex(ValueError, 'samples'):
+                self.load('samples='+source+';')
+
+    def test_single_sample_axis_uses_explicit_spacing_and_units(self):
+        data=self.load('t=[-3]; x=[2+4j];')
+        signal=make_signal(data,'x',0,'continuous','t',step=.125)
+        self.assertEqual((signal.origin,signal.step,signal.units),(-3,.125,'s'))
+        assert_array_equal(signal.values,[2+4j])
+        with self.assertRaisesRegex(ValueError,'64 bits'):
+            make_signal(self.load('x=[1 2]; n=[9223372036854775807 9223372036854775807];'),
+                        'x',0,'discrete','n')
+
+    def test_matrix_separator_does_not_discard_an_unknown_sample(self):
+        for text in ('[1,,3]', '[1, ,3]', '[,1]', '[1,]'):
+            with self.subTest(text=text),self.assertRaisesRegex(ValueError,'Falta un valor'):
+                self.load('x='+text+';')
+        data=self.load('x=[linspace(0, 1, 3), abs(-3)]; n=-1.0:2.0;')
+        signal=make_signal(data,'x',0,'discrete','n')
+        assert_array_equal(signal.axis,[-1,0,1,2])
+        assert_array_equal(signal.values,[0,.5,1,3])
+        self.assertEqual(expression('3.0:1.0',{}).shape,(1,0))
+
+    def test_hdf_links_and_unknown_filter_are_rejected_before_reading_samples(self):
+        import h5py
+        from signallab_pc.matlab_import import _local_dataset
+
+        with h5py.File(self.path.with_suffix('.mat'),'w') as f:
+            f.create_dataset('capture/x',data=[1.,2.])
+            f['alias']=h5py.SoftLink('/capture')
+            f['other']=h5py.ExternalLink('missing.mat','/x')
+            f.create_dataset('custom',shape=(4,),dtype='f8',chunks=(4,),
+                             compression=32758,allow_unknown_filter=True)
+            for name in ('alias/x','other','custom'):
+                with self.subTest(name=name),self.assertRaisesRegex(ValueError,'variable MAT'):
+                    _local_dataset(f,name,h5py)
+            assert_array_equal(_local_dataset(f,'capture/x',h5py)[:],[1.,2.])
+
     def test_masks_and_amplitudes(self):
         data = self.load('clc; x=[-1 0 1]; a=x>=0; b=x<=0; y=a+b; z=a-b; '
                          'u=[4000000000 5000000000]; p=u.*u; q=p./u; r=-a;')

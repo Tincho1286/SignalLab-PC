@@ -64,7 +64,9 @@ class _MatlabExpression:
         if token[0].isdigit() or token.startswith('.') and len(token)>1 and token[1].isdigit():
             number=ast.Constant(float(token) if any(c in token for c in '.eE') else int(token))
             if self.peek() in ('i','j') and self.tokens[start][2]==self.tokens[self.position][1]:
-                return ast.BinOp(number,ast.Mult(),ast.Name(self.take()))
+                # A suffix is part of the literal, unlike the variable in 3*i.
+                self.take()
+                return ast.Constant(complex(0, number.value))
             return number
         if token.isidentifier():
             name=ast.Name(token)
@@ -111,7 +113,8 @@ def _array_cells(row):
         elif token in (']',')'):depth-=1
         elif depth==0:
             before=row[start:match.start()].rstrip();after=row[match.end():]
-            if not before or not after:continue
+            if not before or not after or token.count(',')>1:
+                raise ValueError('Falta un valor entre los separadores de la matriz.')
             complete=before[-1].isalnum() or before[-1] in ".)]'"
             next_cell=after[0].isalnum() or after[0] in '[(' or after[0]=='.' and len(after)>1 and after[1].isdigit()
             signed=after[0] in '+-' and len(after)>1 and not after[1].isspace()
@@ -123,7 +126,27 @@ def _array_cells(row):
 
 
 def _colon(args):
-    nums=[float(np.asarray(arg).item()) for arg in args]
+    scalars=[np.asarray(arg).item() for arg in args]
+    if all(isinstance(v,int) for v in scalars):
+        start,step,stop=(scalars[0],1,scalars[1]) if len(scalars)==2 else scalars
+        if not step:raise ValueError('Rango no finito o paso cero.')
+        count=max(0,(stop-start)//step+1)
+        if not count:return np.empty((1,0),dtype=np.int64)
+        last=start+(count-1)*step
+        limit=np.iinfo(np.int64)
+        if min(start,last)<limit.min or max(start,last)>limit.max:
+            raise ValueError('El rango excede los índices enteros de 64 bits.')
+        ensure_working_set(count,live_arrays=6)
+        # Keep index arithmetic exact, including ranges crossing the signed boundary.
+        if count==1:return np.array([[start]],dtype=np.int64)
+        if limit.min<=last-start<=limit.max:
+            values=np.arange(count,dtype=np.int64)
+            values*=step
+            values+=start
+        else:
+            values=np.fromiter(range(start,last+step,step),dtype=np.int64,count=count)
+        return values.reshape(1,-1)
+    nums=[float(v) for v in scalars]
     start,step,stop=(nums[0],1.,nums[1]) if len(nums)==2 else nums
     if not np.isfinite(nums).all() or step==0:raise ValueError('Rango no finito o paso cero.')
     if start!=stop and (stop>start)!=(step>0):return np.empty((1,0))
@@ -222,7 +245,15 @@ def expression(text,variables):
             unary={'sin':np.sin,'cos':np.cos,'tan':np.tan,'exp':np.exp,'sqrt':np.emath.sqrt,'abs':np.abs,'real':np.real,'imag':np.imag,'conj':np.conj,'log':np.emath.log,'log10':np.emath.log10,'sinc':np.sinc}
             from .hyperbolic import NUMERIC
             unary.update(NUMERIC)
-            if name in unary and len(args)==1:return unary[name](*args)
+            if name in unary and len(args)==1:
+                value=args[0]
+                if name=='abs':
+                    array=np.asarray(value)
+                    if array.dtype.kind=='i' and np.any(array==np.iinfo(array.dtype).min):
+                        # INT_MIN needs an unsigned magnitude. Keep adjacent indices exact.
+                        unsigned=array.astype(np.uint64)
+                        return np.where(array<0, np.negative(unsigned), unsigned)
+                return unary[name](value)
             if name=='complex' and len(args)==2:
                 _checked_pair(*args)
                 if any(np.iscomplexobj(x) for x in args):raise ValueError('Las componentes I y Q deben ser reales.')

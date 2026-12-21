@@ -1,5 +1,22 @@
 # Interoperabilidad de expresiones y registros
 
+## Importación numérica de MATLAB
+
+El lector de archivos `.m` conserva los índices enteros cuando se escribe un rango con inicio, paso y final enteros. Por ejemplo, `9007199254740993:9007199254740995` produce tres índices consecutivos. La conversión anterior a doble precisión redondeaba ambos extremos y producía cinco valores, algunos repetidos. Los rangos decimales siguen usando el cálculo de extremos con precisión flotante.
+
+Una variable llamada `i` o `j` puede intervenir en una multiplicación explícita. En `i=7; z=2+3i; y=2+3*i;`, el resultado de `z` es complejo y el de `y` vale 23. También se preserva el módulo positivo del menor entero de 64 bits y se rechazan los huecos en matrices como `[1,,3]` para evitar desplazar las muestras siguientes.
+
+### Medición dirigida en Windows
+
+Se ejecutaron las mismas fuentes con el trazador `ctrace` en dos bases independientes. El conjunto de referencia reunió los seis casos anteriores de `MatlabNumericContract`, los módulos `test_matlab_channels` y `test_workbench_signal_import`, la clase `MatlabNumericContracts` de `test_math_study_workflows` y los tres casos de MATLAB de `HealthExchangeContracts`. El segundo añadió los siete casos nuevos de `MatlabNumericContract`, incluidos vínculos y filtros HDF5 no admitidos. Se usaron archivos sintéticos locales.
+
+| Pruebas aprobadas | Líneas de matlab_import.py | Ramas del módulo |
+| --- | --- | --- |
+| 33 previas | 333 / 342 | 214 / 234 |
+| 40 con regresiones | 342 / 342 | 231 / 234 |
+
+Las tres ramas restantes corresponden a operadores o nodos que el analizador de la sintaxis admitida no genera. Se mantienen en el denominador. La cobertura de ramas del módulo es del 98,72 % en esta prueba dirigida. La medición global y la validación cruzada se realizan por separado.
+
 La revisión de WP06 parte del commit `e85765c`. Comprueba dos recorridos completos entre herramientas, con condiciones de dominio y con registros que incluyen reloj.
 
 ## Formato de exportación y conflictos de nombres
