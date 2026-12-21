@@ -255,3 +255,11 @@ Para una envolvente V(ω−c) muestreada en b + kΔ, el cambio de variable u = �
 En los trenes que se extienden hacia un solo lado, la parte de valor principal determina la dirección de las repeticiones. Al escalar el argumento se conserva el signo de la cotangente y se divide el área de cada impulso por el valor absoluto de la pendiente. El desplazamiento del tren determina la fase entre ciclos. El desplazamiento de la envolvente determina la fase dentro de cada pulso.
 
 La prueba `test_shifted_sinc_squared_with_overlapping_images_against_fourier_sum` compara la fórmula con la suma directa de 16.001 masas para cada una de tres configuraciones, incluidas una escala negativa y copias temporales solapadas. La tolerancia absoluta es 2 × 10⁻⁷ para la suma truncada.
+
+## Bandas con ganancia variable
+
+Para `where(abs(w)<=pi/2,cos(w),0)`, la identidad de Euler descompone la ganancia en dos retardos de signo opuesto con peso 1/2. Si g es la inversa de la banda rectangular, la respuesta es [g(t−1) + g(t+1)]/2 en continuo. En discreto se evalúa en los índices enteros y la energía es 1/4. Cada término conserva su límite cuando el argumento de g se anula.
+
+La inversa por bandas, la energía por Parseval y los trenes espectrales comparten la misma descomposición de exponentes. Se agrupan retardos coincidentes antes de integrar. Si la fase es no lineal, el retardo no es real o la expansión supera el presupuesto algebraico, esta regla cede el cálculo a los demás métodos.
+
+En `test_fourier_gain_bands` se verifica la respuesta temporal con cuadratura de Gauss-Legendre de 64 puntos sobre la banda. La misma cuadratura aplicada al módulo al cuadrado permite comprobar la energía sin reutilizar las fórmulas de la inversa.

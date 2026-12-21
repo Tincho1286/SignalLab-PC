@@ -3,6 +3,7 @@
 import sympy as sp
 
 from .jobs import checkpoint
+from .harmonic_measures import gain_delay_terms
 from .periodic_signals import ImpulseTrain, affine_train_term
 from .resources import ensure_working_set
 
@@ -128,21 +129,6 @@ def _periodize(pieces, time, spacing, origin, area):
     return sp.exp(sp.I*origin*(time-phase))*sp.Piecewise(*formula).subs(time,phase)
 
 
-def _exponential_delays(weight, frequency):
-    from .harmonic_measures import _exponential_terms
-
-    modes=_exponential_terms(weight,frequency)
-    if modes is None:
-        return None
-    delays=[]
-    for rate,coefficient in modes:
-        delay=sp.simplify(sp.I*rate)
-        if delay.is_real is not True or delay.is_finite is not True or coefficient.is_finite is not True:
-            return None
-        delays.append((delay,coefficient))
-    return delays
-
-
 def _band_limited_comb(weight, train, frequency, time, geometry):
     """Invert a finite change to a uniform comb, including disjoint bands."""
     from .periodic_signals import weighted_lines
@@ -229,11 +215,11 @@ def inverse_weighted_comb(term, frequency, time):
     finite = _band_limited_comb(weight, train, frequency, time, geometry)
     if finite is not None:
         return finite
-    delays=_exponential_delays(weight,frequency)
+    delays=gain_delay_terms(weight,frequency)
     if delays is not None:
         period=2*sp.pi/spacing
         return sp.Add(*(coefficient*area/spacing*sp.exp(sp.I*origin*(time-delay))*ImpulseTrain(time-delay,period)
-                        for delay,coefficient in delays))
+                        for coefficient,delay in delays))
     # For u = w - carrier, the comb starts at origin - carrier. Retaining
     # that offset is essential when the carrier lies between spectral lines.
     carrier = _carrier(weight, frequency)
@@ -271,11 +257,11 @@ def _compact_cycle(weight, frequency, time, *, lattice=None):
 
 def _half_periodic_shape(weight,period,direction,frequency,time,origin):
     if weight==0:return sp.S.Zero
-    delays=_exponential_delays(weight,frequency)
+    delays=gain_delay_terms(weight,frequency)
     if delays is not None:
         return sp.Add(*(coefficient*sp.exp(sp.I*origin*(time-delay))
                         *sp.Heaviside(direction*(time-delay)+period/2,1)*ImpulseTrain(time-delay,period)
-                        for delay,coefficient in delays))
+                        for coefficient,delay in delays))
     spacing=2*sp.pi/period
     pieces=_compact_cycle(weight,frequency,time,lattice=(origin,spacing))
     if pieces is None:return None

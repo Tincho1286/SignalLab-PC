@@ -1,6 +1,8 @@
 """Closed Fourier inverse for ideal piecewise-constant frequency bands."""
 import sympy as sp
 
+from .harmonic_measures import gain_delay_terms
+
 
 def _split_mods(value, frequency, domain, terms):
     """Unwrap affine periodic coordinates over one canonical period."""
@@ -55,21 +57,6 @@ def _folded_segments(value, frequency, domain):
         if split is None or len(segments)+len(pending)+len(split)>128:return None
         pending.extend(split)
     return segments
-
-
-def _gain_and_delay(amplitude,frequency):
-    """Separate the constant gains and delays of a sum of linear phases."""
-    terms=[]
-    for term in sp.Add.make_args(sp.expand_mul(amplitude)):
-        if not term.has(frequency):
-            terms.append((term,sp.S.Zero));continue
-        gain,phase=sp.powsimp(term,combine='exp').as_independent(frequency,as_Add=False)
-        if phase.func is not sp.exp:return None
-        exponent=sp.expand(phase.args[0]);slope=exponent.coeff(frequency)
-        remainder=exponent-slope*frequency;delay=sp.simplify(sp.I*slope)
-        if remainder.has(frequency) or delay.has(frequency) or delay.is_real is not True:return None
-        terms.append((gain*sp.exp(remainder),delay))
-    return terms
 
 
 def _bounded_piecewise_intervals(piece, frequency, segment, relations, limit):
@@ -189,7 +176,7 @@ def discrete_band_energy(value, frequency):
     from .resources import ensure_working_set
     terms = []
     for amplitude,lower,upper in intervals:
-        modes = _gain_and_delay(amplitude,frequency)
+        modes = gain_delay_terms(amplitude,frequency)
         if modes is None:
             return None
         ensure_working_set(len(terms)+len(modes)**2,bytes_per_sample=1024,live_arrays=8)
@@ -214,7 +201,7 @@ def inverse_bands(value, frequency, time, *, discrete, period_origin=-sp.pi,trac
         left=next((amplitude for amplitude,a,_ in intervals if a==-sp.oo),None)
         right=next((amplitude for amplitude,_,b in intervals if b==sp.oo),None)
         if left is None or right is None or sp.simplify(left-right)!=0:return None
-        bands=_gain_and_delay(left,frequency)
+        bands=gain_delay_terms(left,frequency)
         if bands is None:return None
         baseline=left
         impulses=sp.Add(*(gain*sp.DiracDelta(time-delay) for gain,delay in bands))
@@ -225,7 +212,7 @@ def inverse_bands(value, frequency, time, *, discrete, period_origin=-sp.pi,trac
         amplitude=sp.simplify(amplitude-baseline)
         if amplitude==0:continue
         if lower==-sp.oo or upper==sp.oo:return None
-        bands=_gain_and_delay(amplitude,frequency)
+        bands=gain_delay_terms(amplitude,frequency)
         if bands is None:return None
         for gain,delay in bands:
             shifted=time-delay

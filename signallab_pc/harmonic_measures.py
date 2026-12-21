@@ -37,6 +37,20 @@ def _exponential_terms(value, variable):
             if (coefficient := sp.simplify(weight)).is_zero is not True]
 
 
+def gain_delay_terms(value, frequency):
+    """Return finite (gain, delay) pairs for a sum of exp(-i*frequency*delay)."""
+    modes = _exponential_terms(value, frequency)
+    if modes is None:
+        return None
+    terms = []
+    for rate, gain in modes:
+        delay = sp.simplify(sp.I*rate)
+        if delay.is_real is not True or delay.is_finite is not True or gain.is_finite is not True:
+            return None
+        terms.append((gain, delay))
+    return terms
+
+
 def discrete_tones(value, index):
     """Combine equivalent frequencies before using a discrete tone table."""
     terms = _exponential_terms(value, index)
