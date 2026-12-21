@@ -44,7 +44,8 @@ def pieces(expression,lower,upper,*,preserve_structure=False,index=N):
     value=sp.piecewise_fold(value.rewrite(sp.Piecewise))
     def branch(value):return value if preserve_structure else sp.simplify(value)
     if not isinstance(value,sp.Piecewise):return [(branch(value),lower,upper)]
-    try:parts=value.as_expr_set_pairs()
+    from .periodic_support import axis_regions
+    try:parts=axis_regions(value,index)
     except (NotImplementedError,ValueError,TypeError):return None
     result=[];support=sp.Interval(lower,upper)
     missing=intervals(support-sp.Union(*[region for _,region in parts]))

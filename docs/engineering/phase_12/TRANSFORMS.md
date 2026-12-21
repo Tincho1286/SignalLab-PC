@@ -263,3 +263,11 @@ Para `where(abs(w)<=pi/2,cos(w),0)`, la identidad de Euler descompone la gananci
 La inversa por bandas, la energía por Parseval y los trenes espectrales comparten la misma descomposición de exponentes. Se agrupan retardos coincidentes antes de integrar. Si la fase es no lineal, el retardo no es real o la expansión supera el presupuesto algebraico, esta regla cede el cálculo a los demás métodos.
 
 En `test_fourier_gain_bands` se verifica la respuesta temporal con cuadratura de Gauss-Legendre de 64 puntos sobre la banda. La misma cuadratura aplicada al módulo al cuadrado permite comprobar la energía sin reutilizar las fórmulas de la inversa.
+
+## Condiciones sobre parámetros y soporte
+
+En `where(a<2,1,0)`, el valor de a selecciona una secuencia completa. Antes, la conversión automática a intervalos tomaba el único símbolo de la condición como coordenada. Eso podía convertir la condición en un corte en n = 2. La descomposición de tramos ahora comprueba la variable de trabajo antes de inferir intervalos temporales o espectrales.
+
+Para y[n] − y[n−1] = f[n] en reposo desde n = 0, esa entrada produce n + 1 si a < 2 y cero en los demás casos. Si el borde depende del índice y de un parámetro, como en `where(n<a,1,0)`, se conserva la convolución exacta cuando el borde queda indeterminado. En Laplace bilateral se indican los parámetros que falta asignar para separar las colas.
+
+En Z desde n = 0, la rama activa tiene transformada z/(z−1) para |z| > 1. La rama de valor cero solo corresponde a a ≥ 2. Al enviar el resultado al CAS se mantiene la suma sin evaluar fuera de la región de convergencia de la rama activa. `test_parameter_support` compara los resultados con acumulación directa desde n = −1 con prehistoria, sumas finitas de Z y DTFT y valores de la serie geométrica sobre los ejes real e imaginario.

@@ -28,7 +28,8 @@ def _bounded_cycle(value, time):
     cycle = sp.piecewise_fold(cycle.rewrite(sp.Piecewise))
     window = sp.Interval.open(start, end)
     try:
-        regions = cycle.as_expr_set_pairs(domain=window) if isinstance(cycle, sp.Piecewise) else [(cycle, window)]
+        from .periodic_support import axis_regions
+        regions = axis_regions(cycle, time, window) if isinstance(cycle, sp.Piecewise) else [(cycle, window)]
     except (NotImplementedError, TypeError, ValueError):
         return None
     pieces = []

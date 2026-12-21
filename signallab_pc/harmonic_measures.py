@@ -176,7 +176,8 @@ def _intervals(value,variable):
         if not isinstance(piecewise, sp.Piecewise):
             return [(piecewise,-sp.oo,sp.oo)]
         try:
-            regions = piecewise.as_expr_set_pairs(domain=sp.S.Reals)
+            from .periodic_support import axis_regions
+            regions = axis_regions(piecewise, variable)
         except (NotImplementedError, TypeError, ValueError):
             return None
         if sp.Union(*(region for _, region in regions)) != sp.S.Reals:

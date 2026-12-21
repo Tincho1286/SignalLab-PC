@@ -100,7 +100,8 @@ def covers_display_period(source,definitions):
         if sp.count_ops(value)>150:return False
         value=sp.piecewise_fold(value)
         if not isinstance(value,sp.Piecewise):return not value.has(sp.nan)
-        parts=value.as_expr_set_pairs(domain=domain)
+        from .periodic_support import axis_regions
+        parts=axis_regions(value,coordinate,domain)
         covered=sp.Union(*(region for expression,region in parts if not expression.has(sp.nan)))
         return covered==domain
     except (ValueError,TypeError,SyntaxError,NotImplementedError):

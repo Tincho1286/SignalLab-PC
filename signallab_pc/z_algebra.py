@@ -56,19 +56,36 @@ def direct(request):
     # modulus condition into inequalities on a real z.
     if isinstance(result,sp.Piecewise):
         from .radial_conditions import simplify_radial
+        # A parameter may select a geometric series with its own ROC.
+        # Lift that ROC before classifying closed and pending branches.
         parts=[]
         for value,condition in result.args:
-            condition = simplify_radial(condition, Z)
-            parts.append((sp.simplify(value) if not value.has(sp.Sum) else value,condition))
+            # Only distribute an outside scalar over a single case split.
+            # Folding an entire Sum could lift a bound index out of scope.
+            scale=sp.S.One
+            if value.is_Mul:
+                factor,inner=value.as_independent(sp.Piecewise,as_Add=False)
+                if isinstance(inner,sp.Piecewise) and not factor.has(sp.Piecewise):
+                    scale,value=factor,inner
+            choices=value.args if isinstance(value,sp.Piecewise) and value.args[-1].cond is sp.true else [(value,sp.true)]
+            for branch,guard in choices:
+                term=scale*branch
+                active=simplify_radial(sp.And(condition,guard),Z)
+                parts.append((sp.simplify(term) if not term.has(sp.Sum) else term,active))
         result=sp.Piecewise(*parts,evaluate=False)
     else:result=sp.simplify(result)
     branches=[]
     closed_values=[]
     if isinstance(result,sp.Piecewise):
+        remaining=sp.true
         for value,condition in result.args:
-            if not value.has(sp.Sum,sp.oo,sp.zoo,sp.nan):
-                branches.append({'expression':str(value),'condition':str(condition)})
-                closed_values.append((value,condition))
+            active=sp.And(remaining,condition)
+            if remaining is not sp.true and sp.count_ops(active)<32:
+                active=sp.simplify_logic(active,deep=False)
+            remaining=sp.And(remaining,sp.Not(condition))
+            if active is not sp.false and not value.has(sp.Sum,sp.oo,sp.zoo,sp.nan):
+                branches.append({'expression':str(value),'condition':str(active)})
+                closed_values.append((value,active))
     evaluated=not result.has(sp.Sum,sp.oo,sp.zoo,sp.nan) or bool(branches)
     answer={'operation':'Transformada Z algebraica','result':str(result),'branches':branches,'evaluated':evaluated,'output_variable':'z','inverse_roc_hint':'right' if lower.is_finite else 'left' if upper.is_finite else None,'scope':f'X(z)=Σ x[n] z^(−n), desde n={lower} hasta {upper}. Fuera del soporte indicado x[n]=0. Las condiciones de convergencia acompañan la expresión; no se descartan al simplificar.'}
     if pair is not None:

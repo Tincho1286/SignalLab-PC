@@ -6,6 +6,17 @@ from sympy.core.relational import Relational
 from .jobs import checkpoint
 
 
+def axis_regions(piece, variable, domain=sp.S.Reals):
+    """Only infer sets when their coordinate is the requested axis.
+
+    SymPy infers the variable from the guards, even when their sole
+    symbol is a gain parameter unrelated to the integration variable.
+    """
+    if any(condition.free_symbols - {variable} for _, condition in piece.args):
+        raise NotImplementedError('Los tramos dependen de parámetros además del eje de cálculo.')
+    return piece.as_expr_set_pairs(domain=domain)
+
+
 def split_periodic_support(value, variable, *, preserve_addends=False, require_wrap=True):
     if require_wrap and not value.has(sp.Mod):
         return None

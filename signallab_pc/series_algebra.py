@@ -207,7 +207,8 @@ def _constant_cycle(pieces, period):
         if not isinstance(folded, sp.Piecewise):
             return None
         try:
-            regions = folded.as_expr_set_pairs(domain=sp.Interval.open(lower, upper))
+            from .periodic_support import axis_regions
+            regions = axis_regions(folded, T, sp.Interval.open(lower, upper))
         except (NotImplementedError, TypeError, ValueError):
             return None
         covered = sp.S.Zero

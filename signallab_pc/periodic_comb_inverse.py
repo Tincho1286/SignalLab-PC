@@ -14,7 +14,8 @@ def _compact_pieces(weight, frequency, time, zero_is_line):
     if isinstance(folded, sp.Piecewise):
         nonzero_axis = sp.S.Reals - sp.FiniteSet(0)
         try:
-            regions = [(branch, region) for branch, region in folded.as_expr_set_pairs(domain=nonzero_axis)
+            from .periodic_support import axis_regions
+            regions = [(branch, region) for branch, region in axis_regions(folded, frequency, nonzero_axis)
                        if region != sp.S.EmptySet]
         except (NotImplementedError, TypeError, ValueError):
             return None
@@ -139,7 +140,8 @@ def _band_limited_comb(weight, train, frequency, time, geometry):
     if not isinstance(folded, sp.Piecewise):
         return None
     try:
-        pairs = folded.as_expr_set_pairs(domain=sp.S.Reals)
+        from .periodic_support import axis_regions
+        pairs = axis_regions(folded, frequency)
         if sp.Union(*(region for _, region in pairs)) != sp.S.Reals:
             return None
         tails = {value for value, region in pairs

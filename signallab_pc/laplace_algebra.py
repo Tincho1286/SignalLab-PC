@@ -118,8 +118,14 @@ def _direct(definition,value):
         if split is not None:
             regions=[(branch,sp.Interval(start,stop)) for branch,start,stop in split]
         else:
-            regions = regular.as_expr_set_pairs(domain=sp.S.Reals) if isinstance(regular, sp.Piecewise) else [(regular, sp.S.Reals)]
+            from .periodic_support import axis_regions
+            regions = axis_regions(regular, T) if isinstance(regular, sp.Piecewise) else [(regular, sp.S.Reals)]
     except (NotImplementedError, ValueError) as exc:
+        if isinstance(regular,sp.Piecewise):
+            pending=set().union(*(guard.free_symbols for _,guard in regular.args))-{T}
+            if pending:
+                names=', '.join(sorted(map(str,pending)))
+                raise ValueError(f'Para determinar el soporte real, asigná los parámetros de las condiciones de tramo ({names}).') from exc
         raise ValueError('No se pudo determinar el soporte real de los tramos. Usá bordes temporales reales y condiciones sobre t.') from exc
     lower = lower_bound; upper = upper_bound; conditions = []; pieces = [impulse,*trains]
     u = sp.Dummy('u', positive=True)

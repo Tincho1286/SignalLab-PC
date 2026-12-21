@@ -74,10 +74,11 @@ def _integer_progression(group):
         return offset%step,step
 
 
-def _active_branches(expression,lower,upper):
+def _active_branches(expression,variable,lower,upper):
+    from .periodic_support import axis_regions
     from .z_direct_pairs import intervals
     try:
-        parts=expression.as_expr_set_pairs()
+        parts=axis_regions(expression,variable)
     except (ValueError,TypeError,NotImplementedError):
         return None
     active=[]
@@ -132,7 +133,7 @@ def complete_discrete_support(expression,variable,lower,upper):
         return expression
     active=None
     if isinstance(expression,sp.Piecewise) and expression.args[-1].cond is not sp.true:
-        active=_active_branches(expression,lower,upper)
+        active=_active_branches(expression,variable,lower,upper)
         if active:
             # A real gap between two consecutive integers is not a missing
             # sample. Prevent SymPy from inserting an unreachable NaN there.
@@ -167,7 +168,7 @@ def complete_discrete_support(expression,variable,lower,upper):
         return expression
     if isinstance(expression,sp.Piecewise):
         if active is None:
-            active=_active_branches(expression,lower,upper)
+            active=_active_branches(expression,variable,lower,upper)
         if active:
             cases=[(complete_discrete_support(branch,variable,start,stop),
                     sp.And(variable>=start,variable<=stop)) for start,stop,branch in active]

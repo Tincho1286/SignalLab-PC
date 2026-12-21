@@ -37,6 +37,8 @@ def segments(value,lower,upper):
     if isinstance(value,sp.Piecewise):
         result=[];covered=sp.S.EmptySet
         for amplitude,condition in value.args:
+            if condition.free_symbols-{N}:
+                raise NoRationalTransform('La condición depende de parámetros externos al índice.')
             try:valid=condition.as_set()
             except (NotImplementedError,ValueError,TypeError) as exc:raise NoRationalTransform('Condición de tramo no reducible a intervalos.') from exc
             region=(valid-covered).intersect(sp.Interval(lower,upper));covered=covered.union(valid)
@@ -351,6 +353,32 @@ def _cycle_response(forcing, coefficients, start):
         for k in range(size)))
 
 
+def _forced_response(forcing,coefficients,start,denominator):
+    """Parameter-only guards select entire responses, never time intervals."""
+    if (isinstance(forcing,sp.Piecewise) and forcing.args[-1].cond is sp.true
+            and all(not guard.has(N) for _,guard in forcing.args)):
+        transforms=[];responses=[];validities=[];numeric=False;remaining=sp.true
+        for branch,guard in forcing.args:
+            checkpoint()
+            transform,response,display,valid=_forced_response(branch,coefficients,start,denominator)
+            transforms.append((transform,guard))
+            responses.append((response,guard))
+            validities.append(sp.Implies(sp.And(remaining,guard),valid))
+            remaining=sp.And(remaining,sp.Not(guard))
+            numeric|=display
+        return sp.Piecewise(*transforms),sp.Piecewise(*responses),numeric,sp.And(*validities)
+    parts=unilateral(forcing,start,parts=True)
+    transformed=sp.cancel(sum(parts,sp.S.Zero))
+    response=_cycle_response(forcing,coefficients,start)
+    if response is not None:return transformed,response,False,sp.true
+    response=sp.S.Zero;numeric=False;conditions=[]
+    for part in parts:
+        checkpoint()
+        component,display,valid=_invert_forward(sp.cancel(part/denominator))
+        conditions.append(valid);response+=component;numeric|=display
+    return transformed,response,numeric,sp.And(*conditions)
+
+
 def solve(request):
     from .signal_notation import source
     from .cas_engine import encode
@@ -368,15 +396,8 @@ def solve(request):
         zero_input,numeric_display,valid=_invert_forward(sp.cancel(correction/denominator))
         conditions.append(valid)
         try:
-            transformed_parts=unilateral(forcing,start,parts=True)
-            transformed=sp.cancel(sum(transformed_parts,sp.S.Zero))
-            zero_state=_cycle_response(forcing,coefficients,start)
-            if zero_state is None:
-                zero_state=sp.S.Zero
-                for part in transformed_parts:
-                    checkpoint()
-                    component,display,valid=_invert_forward(sp.cancel(part/denominator))
-                    conditions.append(valid);zero_state+=component;numeric_display|=display
+            transformed,zero_state,display,valid=_forced_response(forcing,coefficients,start,denominator)
+            conditions.append(valid);numeric_display|=display
         except NoRationalTransform:
             kernel,display,valid=_invert_forward(sp.cancel(1/denominator))
             conditions.append(valid);numeric_display|=display
