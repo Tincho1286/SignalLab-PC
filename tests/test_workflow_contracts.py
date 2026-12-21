@@ -894,6 +894,35 @@ class WorkflowContracts(unittest.TestCase):
                 self.assertIsNotNone(panel.output.result)
                 panel.output.result = None
 
+    def test_z_conditional_transform_reaches_worksheet_without_preselecting_a_branch(self):
+        from signallab_pc.cas_engine import restore
+        from signallab_pc.cas_transfer import can_send,payload
+        panel=TransformLab(self.host,'z');self.widgets.append(panel)
+        panel.expression.setText('where(a<2,1,0)');panel.lower.setText('0');panel.upper.setText('oo')
+        panel.calculate_button.click()
+        self.assertEqual(self.warnings,[])
+        key=panel.records[panel.record_key()][2]
+        record=self.host.project.get(key)
+        self.assertTrue(can_send(record))
+        self.assertIsNone(payload(record)['system_roc'])
+        self.assertFalse(panel.reuse_button.isEnabled())
+        panel.to_inverse()
+        self.assertEqual(panel.mode.currentIndex(),0)
+        self.assertTrue(panel.to_cas_button.isEnabled())
+        panel.to_cas_button.click()
+        self.assertEqual(self.warnings,[])
+        sheet=self.host.pages[self.host.current_operation]
+        for cell,(a,expected) in enumerate([(1,2),(2,0)],2):
+            sheet.input.setPlainText(f'subst(subst(r1,a,{a}),z,2)');sheet.calculate()
+            self.assertEqual(sheet.entries[-1]['status'],'done',sheet.entries[-1].get('error'))
+            self.assertEqual(restore(sheet.state['results'][str(cell)]),expected)
+        sheet.input.setPlainText('subst(r1,a,1)');sheet.calculate()
+        sheet.input.setPlainText('inverse_z_transform(r4,z,n)');sheet.calculate()
+        self.assertEqual(sheet.entries[-1]['status'],'done',sheet.entries[-1].get('error'))
+        from signallab_pc.symbolic import N
+        sequence=restore(sheet.state['results']['5'])
+        self.assertEqual([sequence.subs(N,n) for n in (-1,0,1)],[0,1,1])
+
     def test_z_reciprocal_tail_from_direct_to_inverse(self):
         panel = TransformLab(self.host, 'z');self.widgets.append(panel)
         panel.expression.setText('Step(n-1)/n');panel.lower.setText('1');panel.upper.setText('oo')

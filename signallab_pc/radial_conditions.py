@@ -43,8 +43,8 @@ def simplify_radial(condition, coordinate):
     return reduce(radial).xreplace({radius: sp.Abs(coordinate)})
 
 
-def radius_interval(condition, coordinate):
-    """Return a single numerically bounded annulus on positive radii, if proved."""
+def radius_domain(condition, coordinate):
+    """Keep holes and disconnected components when checking a saved domain."""
     radius = sp.Dummy('radius', real=True)
     radial = condition.xreplace({sp.Abs(coordinate):radius})
     if radial.free_symbols - {radius}:
@@ -53,6 +53,12 @@ def radius_interval(condition, coordinate):
         domain = radial.as_set().intersect(sp.Interval.open(0,sp.oo))
     except (TypeError, ValueError, NotImplementedError):
         return None
+    return domain
+
+
+def radius_interval(condition, coordinate):
+    """Only a single interval can select the ROC automatically."""
+    domain=radius_domain(condition,coordinate)
     return domain if isinstance(domain,sp.Interval) else None
 
 

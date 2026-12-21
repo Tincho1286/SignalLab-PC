@@ -53,13 +53,29 @@ def _equation_definition(value):
     return None
 
 
+def _conditional_transform(value):
+    """A conditional transform can enter the worksheet as a whole.
+
+    It is not a single transfer function or a choice of ROC.
+    """
+    result=value.get('result')
+    if not isinstance(result,dict) or result.get('evaluated') is not True:return None
+    branches=result.get('branches')
+    encoded=result.get('cas_piecewise_encoded')
+    if (result.get('output_variable')!='z' or not isinstance(encoded,str) or not encoded
+            or not isinstance(branches,(tuple,list)) or len(branches)<2
+            or not isinstance(result.get('result'),str) or not isinstance(value.get('request',{}),dict)):
+        return None
+    return ExpressionResult(result['result'],'z',('Cada rama conserva su condición. Asigná los parámetros antes de invertir la transformada.',))
+
+
 def can_send(value):
     if isinstance(value,(Signal,Transfer,StateModel)):return True
     if isinstance(value,dict):
         if 'cas_answer' in value:
             answer=value['cas_answer']
             return isinstance(answer,dict) and (bool(answer.get('encoded_value')) or expression_result(value) is not None)
-        if expression_result(value) is not None or _equation_definition(value) is not None:return True
+        if expression_result(value) is not None or _equation_definition(value) is not None or _conditional_transform(value) is not None:return True
         if _unavailable_formula(value):return False
     if is_dataclass(value):return can_send(asdict(value))
     if isinstance(value,(int,float,complex,np.number,np.ndarray)):return True
@@ -78,15 +94,21 @@ def payload(value,window=None,seen=None):
         if value.get('format')=='signallab-expression-grid':raise ValueError('Este registro contiene posiciones no definidas. Enviá la expresión algebraica al CAS; no se descartan las filas N/D.')
         if isinstance(value.get('cas_answer'),dict) and value['cas_answer'].get('encoded_value'):
             answer=value['cas_answer'];return {'kind':'encoded','encoded':answer['encoded_value'],'conditions':answer.get('notices',[]),'provenance':answer.get('provenance'),'frequency_units':answer.get('frequency_units',''),'frequency_condition':answer.get('frequency_condition','True'),'coordinate_variable':answer.get('coordinate_variable'),'system_context':answer.get('system_context'),'domain_condition':answer.get('domain_condition'),'context_rewrite':answer.get('context_rewrite'),'periodic_fourier_pair':answer.get('periodic_fourier_pair'),'sample_record':answer.get('sample_record'),'state_record':answer.get('state_record'),'numeric_origin':answer.get('result_status')=='approximate' or 'approximate' in answer.get('result_qualifiers',())}
-        expression=expression_result(value) or _equation_definition(value)
+        conditional=_conditional_transform(value)
+        expression=conditional or expression_result(value) or _equation_definition(value)
         if expression is not None:
             from .result_expressions import frequency_validity
             from .transform_context import result_roc,result_period
             from .cas_system_context import origin
             result=value.get('result',{})
-            return {'kind':'expression','source':expression.source,'variable':expression.variable,'conditions':list(expression.conditions),'system_roc':result_roc(value),'period':result_period(value),'system_origin':origin(value),
+            encoded=result.get('cas_encoded')
+            if conditional:
+                encoded=result['cas_piecewise_encoded']
+                if result.get('cas_domain_condition') and result.get('cas_closed_branches'):
+                    encoded=result['cas_closed_branches']
+            return {'kind':'expression','source':expression.source,'variable':expression.variable,'conditions':list(expression.conditions),'system_roc':None if conditional else result_roc(value),'period':result_period(value),'system_origin':origin(value),
                     'domain_condition':result.get('cas_domain_condition'),
-                    'encoded':result.get('cas_encoded'),'numeric_source':expression.numerical_source,'frequency_units':expression.units,'frequency_condition':frequency_validity(value),'numeric_origin':value.get('kind')=='numerical-method','provenance':{name:result[name] for name in ('input_definition','calculation_notes','calculation_status','periodic_fourier_source') if name in result}}
+                    'encoded':encoded,'numeric_source':expression.numerical_source,'frequency_units':expression.units,'frequency_condition':frequency_validity(value),'numeric_origin':value.get('kind')=='numerical-method','provenance':{name:result[name] for name in ('input_definition','calculation_notes','calculation_status','periodic_fourier_source') if name in result}}
         if _unavailable_formula(value):return None
         if isinstance(value.get('result'),dict) and value['result'].get('operation')=='signal_measures_numerical':
             measures=value['result']

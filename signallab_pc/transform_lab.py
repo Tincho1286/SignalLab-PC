@@ -263,7 +263,9 @@ class TransformLab(QWidget):
         elif result.get('boundary_fourier'):self.to_cas_button.setText('Enviar espectro de Fourier al CAS')
         expression = self.window.project.expression(key)
         sample_id = self._sample_ids.get(key)
-        self.to_cas_button.setEnabled(expression is not None or sample_id is not None)
+        from .cas_transfer import can_send
+        self.to_cas_button.setEnabled(expression is not None or sample_id is not None or
+                                       bool(result.get('cas_piecewise_encoded')) and can_send(self.window.project.get(key)))
         if sample_id is not None:self.to_cas_button.setMenu(self.cas_menu)
         numeric_direct=result.get('numerical_resolution') and self.mode.currentIndex()==0
         self.reuse_button.setEnabled(expression is not None or (sample_id is not None and not numeric_direct))
@@ -302,7 +304,9 @@ class TransformLab(QWidget):
         record = self.records.get(self.record_key())
         if record is None:return
         key = record[2]
-        if self.window.project.expression(key) is not None:
+        if record[1].get('cas_piecewise_encoded'):
+            self.cas_menu.addAction('Transformada completa por tramos',self.to_cas)
+        elif self.window.project.expression(key) is not None:
             self.cas_menu.addAction('Fórmula de la secuencia',self.to_cas)
         sample_id = self._sample_ids.get(key)
         if sample_id is not None:
@@ -318,6 +322,9 @@ class TransformLab(QWidget):
         record=self.records.get(self.record_key())
         if record is None:return
         request,result,*_=record;branches=result.get('branches',[])
+        if len(branches)>1:
+            self.set_copy_note('La transformada tiene varias ramas. Asigná los parámetros en el CAS antes de invertirla.')
+            return
         expression=branches[0]['expression'] if branches else result['result']
         self.definitions[1]=expression;self.mode.setCurrentIndex(1)
         if self.kind=='z':

@@ -131,6 +131,24 @@ def direct(request):
     if len(closed_values) > 1:
         from .cas_engine import encode
         answer['cas_piecewise_encoded']=encode(result)
+        if result.has(sp.Sum):
+            # Preserve the formal sum for the report. The worksheet can use
+            # the closed branches on their union, with an explicit domain
+            # that survives substitutions even if the formula simplifies.
+            valid=sp.Or(*(guard for _,guard in closed_values))
+            if sp.count_ops(valid)<32:valid=sp.simplify_logic(valid,deep=False)
+            answer['cas_domain_condition']=encode(valid)
+            choices=[]
+            seen=sp.false
+            for term,guard in closed_values:
+                parameter=sp.And(*(part for part in sp.And.make_args(guard) if not part.has(Z)))
+                overlap=sp.And(seen,parameter)
+                if overlap is not sp.false:
+                    choices=closed_values
+                    break
+                choices.append((term,parameter))
+                seen=sp.Or(seen,parameter)
+            answer['cas_closed_branches']=encode(sp.Piecewise(*choices,evaluate=False))
         return attach(answer,definition)
     value,condition=closed_values[0] if closed_values else (result,sp.true)
     if condition is not sp.true:

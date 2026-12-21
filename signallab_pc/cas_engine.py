@@ -630,7 +630,11 @@ class Calculator:
             for domain in domains[1:]:
                 self.domain_restrictions.extend(term for term in sp.And.make_args(domain)
                                                 if not term.free_symbols & (replaced-supplied))
-            return substitute(args[0],pairs)
+            value=substitute(args[0],pairs)
+            if top_level and isinstance(args[0],sp.Piecewise):
+                from .cas_z import select_parameter_branch
+                select_parameter_branch(self.contexts,args[0],value,mapping)
+            return value
         if name in {'solve','solve_real','linsolve'}:
             from .cas_solve import solve
             return solve(name,args,domains,self.assumptions)

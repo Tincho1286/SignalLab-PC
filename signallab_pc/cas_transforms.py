@@ -238,13 +238,17 @@ def calculate(calculator, name, args, domains, context_start):
                 from .cas_laplace import direct_context
                 context.update(direct_context(request,result,value))
             return value
-    else:
+    elif not result.get('cas_piecewise_encoded'):
         calculator.operation_notices.append('El motor no obtuvo una forma cerrada. Se conserva la definición de la transformada.')
     if result.get('condition') not in (None, 'True'):
         calculator.operation_notices.append('Condición informada por el motor: '+result['condition']+'.')
     if result.get('cas_piecewise_encoded'):
         calculator.operation_notices.append('Cada rama conserva su condición. Elegí la región aplicable antes de invertir el resultado.')
-        return restore(result['cas_piecewise_encoded'])
+        value=restore(result.get('cas_closed_branches',result['cas_piecewise_encoded']))
+        if target==Z:
+            from .cas_z import direct_context
+            context.update(direct_context(request,result,value))
+        return value
     if operation == 'laplace' and request['interpretation']=='unilateral':
         return sp.LaplaceTransform(expression,T,S)
     if operation == 'inverse_laplace':

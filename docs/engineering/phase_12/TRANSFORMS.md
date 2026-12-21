@@ -270,4 +270,10 @@ En `where(a<2,1,0)`, el valor de a selecciona una secuencia completa. Antes, la 
 
 Para y[n] − y[n−1] = f[n] en reposo desde n = 0, esa entrada produce n + 1 si a < 2 y cero en los demás casos. Si el borde depende del índice y de un parámetro, como en `where(n<a,1,0)`, se conserva la convolución exacta cuando el borde queda indeterminado. En Laplace bilateral se indican los parámetros que falta asignar para separar las colas.
 
-En Z desde n = 0, la rama activa tiene transformada z/(z−1) para |z| > 1. La rama de valor cero solo corresponde a a ≥ 2. Al enviar el resultado al CAS se mantiene la suma sin evaluar fuera de la región de convergencia de la rama activa. `test_parameter_support` compara los resultados con acumulación directa desde n = −1 con prehistoria, sumas finitas de Z y DTFT y valores de la serie geométrica sobre los ejes real e imaginario.
+En Z desde n = 0, la rama activa tiene transformada z/(z−1) para |z| > 1. La rama de valor cero solo corresponde a a ≥ 2. `test_parameter_support` compara los resultados con acumulación directa desde n = −1 con prehistoria, sumas finitas de Z y DTFT y valores de la serie geométrica sobre los ejes real e imaginario.
+
+### Reutilizar una transformada condicional
+
+El informe conserva la suma formal. La hoja usa las ramas calculadas y registra como dominio la unión de sus condiciones. En una hoja vacía, enviá la transformada anterior a la primera celda y ejecutá `subst(r1,a,1)`. La celda r2 contiene z/(z−1) con |z| > 1. El comando `inverse_z_transform(r2,z,n)` recupera el escalón. Si usás `subst(r1,a,2)`, obtenés cero. Hasta asignar el parámetro, la herramienta evita elegir una rama por posición.
+
+La selección directa conserva el reloj de origen y recupera la ROC cuando las condiciones permiten identificar un solo intervalo de radios. Una fórmula modificada requiere una nueva elección de ROC. Cuando los límites son numéricos y se conoce el conjunto de radios admitidos, se comprueba el anillo abierto completo, incluidos posibles huecos interiores.
