@@ -947,6 +947,7 @@ class WorkflowBuilderTests(unittest.TestCase):
 
     def test_all_failure_paths_unlock_the_editor_and_allow_a_retry(self):
         window = self.finite_editor()
+        self.editor.validation_timer.start(60000)
         before = self.project.document()
         def refuse(worker):
             raise RuntimeError('Sin recursos para iniciar')
@@ -956,6 +957,7 @@ class WorkflowBuilderTests(unittest.TestCase):
                 self.editor.run()
                 self.wait_for_workbench(window)
                 self.assertIn('Sin recursos',self.editor.status.text())
+                self.assertFalse(self.editor.validation_timer.isActive())
                 self.assertFalse(window.cancel_button.isEnabled())
             with patch.object(window,'_thread_pool',synchronous):
                 with patch('signallab_pc.workflow_application._run_step',side_effect=ValueError('dato incompatible')):
@@ -971,10 +973,14 @@ class WorkflowBuilderTests(unittest.TestCase):
                 self.assertTrue(self.editor.execute.isEnabled())
                 self.assertEqual(self.project.document(),before)
                 self.assertEqual(report.call_count,3)
+                self.editor.validation_timer.start(60000)
                 self.editor.run()
                 self.wait_for_workbench(window)
         self.assertIsNotNone(self.editor._receipt_key)
         self.assertIn('Ejecución completa',self.editor.status.text())
+        self.assertFalse(self.editor.validation_timer.isActive())
+        self.editor.refresh_canvas()
+        self.assertTrue(self.editor.validation_timer.isActive())
 
     def test_missing_receipt_does_not_destroy_the_current_editor(self):
         from signallab_pc.workflow_desktop import open_workflow_builder

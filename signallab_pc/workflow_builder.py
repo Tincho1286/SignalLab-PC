@@ -1315,6 +1315,8 @@ class WorkflowBuilder(QDialog):
         return definition, bindings
 
     def validate(self):
+        # An explicit check supersedes the pending edit-time validation.
+        self.validation_timer.stop()
         try:
             if self.live_source:
                 plan = self.prepare_live_plan()
@@ -1355,6 +1357,9 @@ class WorkflowBuilder(QDialog):
         self.stop_execution.setVisible(locked)
         for page in (self.stage_page,self.inputs_page,self.output_page,self.live_page):
             self.tabs.setTabEnabled(self.tabs.indexOf(page),not locked)
+        # Focus changes when locking the editor can emit editingFinished.
+        # That draft must not overwrite a later failure or completion message.
+        self.validation_timer.stop()
         if not locked:
             self._active_job = None
 
