@@ -71,6 +71,10 @@ def harmonic_power(value, variable, *, tail=0):
     """Merge coherent tones, allowing vanishing terms on a specified tail."""
     terms=_exponential_terms(value,variable)
     if terms is None:return None
+    return _coherent_power(terms,variable,tail)
+
+
+def _coherent_power(terms,variable,tail=0):
     tones=[];discrete=variable.is_integer is True
     for slope,coefficient in terms:
         if tail and (tail*sp.re(slope)).is_negative is True:continue
@@ -99,22 +103,22 @@ def harmonic_power(value, variable, *, tail=0):
     return sp.simplify(sp.Add(*powers))
 
 
-def polynomial_tone_power(value,variable):
-    """Mean square of polynomially weighted tones, with coherent cancellation.
+def polynomial_tone_power(value,variable,*,tail=0):
+    """Mean square of exponentially and polynomially weighted tones.
 
-    The highest surviving degree d contributes a positive multiple of R^(2d)
-    to the symmetric average. Cross terms at distinct frequencies are lower
-    order. Check *all* coefficients before applying that argument.
+    On each tail, a surviving growing exponential dominates all slower
+    terms. At zero growth a degree d contributes a multiple of R^(2d).
+    Combine aliases at each growth rate and degree before deciding either.
     """
     if not value.has(variable) or value.free_symbols-{variable}:
-        return None
-    if not value.has(sp.sin,sp.cos,sp.exp) and not any(p.exp.has(variable) for p in value.atoms(sp.Pow)):
         return None
     expanded=exponential_expansion(value,variable)
     if expanded is None:
         return None
+    from .jobs import checkpoint
     groups={}
     for term in sp.Add.make_args(expanded):
+        checkpoint()
         degree=sp.S.Zero
         factors=[]
         for factor in sp.Mul.make_args(term):
@@ -125,24 +129,39 @@ def polynomial_tone_power(value,variable):
                 degree+=exponent
             else:
                 factors.append(factor)
-        groups.setdefault(degree,[]).append(sp.Mul(*factors))
-    if not any(groups):
-        return None
-    powers={}
-    for degree,weights in groups.items():
-        power=harmonic_power(sp.Add(*weights),variable)
-        if power is None or power.is_finite is not True or power.is_nonnegative is not True:
+        modes=_exponential_terms(sp.Mul(*factors),variable)
+        if modes is None:
             return None
-        powers[degree]=power
-    for degree in sorted(powers,reverse=True):
-        power=powers[degree]
-        if degree==0:
-            return power
-        if power.is_positive is True:
-            return sp.oo
-        if power.is_zero is not True:
+        for rate,weight in modes:
+            growth=sp.simplify(sp.re(rate))
+            if growth.is_finite is not True or weight.is_finite is not True:
+                return None
+            if tail and (tail*growth).is_negative is True:
+                continue
+            by_rate=groups.setdefault(degree,{})
+            for other in by_rate:
+                same=sp.simplify(growth-other).is_zero
+                if same is None:return None
+                if same:
+                    growth=other
+                    break
+            by_rate.setdefault(growth,[]).append((sp.simplify(rate-growth),weight))
+    mean=sp.S.Zero
+    for degree,by_rate in groups.items():
+        for growth,modes in by_rate.items():
+            checkpoint()
+            power=_coherent_power(modes,variable)
+            if power is None or power.is_finite is not True or power.is_nonnegative is not True:
+                return None
+            if power.is_zero is True:continue
+            if growth.is_zero is True and degree==0:
+                mean=power
+                continue
+            grows=(tail*growth).is_positive if tail else growth.is_nonzero
+            if (grows is True or growth.is_zero is True and degree>0) and power.is_positive is True:
+                return sp.oo
             return None
-    return sp.S.Zero
+    return mean
 
 
 def _intervals(value,variable):
@@ -209,9 +228,11 @@ def piecewise_harmonic_power(value, variable, accumulate):
         if low == -sp.oo or high == sp.oo:
             if low == -sp.oo:
                 left = harmonic_power(amplitude, variable, tail=-1)
+                if left is None:left=polynomial_tone_power(amplitude,variable,tail=-1)
                 if left is None:return None
             if high == sp.oo:
                 right = harmonic_power(amplitude, variable, tail=1)
+                if right is None:right=polynomial_tone_power(amplitude,variable,tail=1)
                 if right is None:return None
         else:
             total = accumulate(low, high, sp.simplify(sp.Abs(amplitude)**2))

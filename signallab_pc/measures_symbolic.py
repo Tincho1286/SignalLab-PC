@@ -222,7 +222,7 @@ def measure_expression(request):
             scope='Se verificó un período de la secuencia y se promedió el cuadrado del módulo de todas las muestras de ese ciclo.'
         elif (power:=polynomial_tone_power(value,variable)) is not None:
             energy=energy_from_mean(power)
-            scope=('Tras combinar las frecuencias equivalentes, queda una amplitud polinómica creciente. El promedio del módulo al cuadrado diverge.'
+            scope=('Tras combinar las frecuencias equivalentes, queda una amplitud que crece de forma polinómica o exponencial. El promedio del módulo al cuadrado diverge.'
                    if power==sp.oo else 'Los términos crecientes se cancelan al combinar frecuencias equivalentes. Se promedia la parte armónica restante.')
         elif (power:=cycle_power(source_value,variable)) is not None:
             energy=energy_from_mean(power)
@@ -233,9 +233,10 @@ def measure_expression(request):
         elif (gated:=gated_periodic_measures()) is not None:
             energy,power=gated
             scope='Los cambios de soporte separan las colas del tramo finito. La potencia global promedia las potencias de ambas colas. Si las dos son nulas, la energía se suma en el tramo restante.'
-        elif (tails:=piecewise_harmonic_power(value,variable,accumulated)) is not None and tails.is_positive is True:
+        elif (tails:=piecewise_harmonic_power(value,variable,accumulated)) is not None and (tails==sp.oo or tails.is_positive is True):
             power=tails;energy=sp.oo
-            scope='Se calcula la potencia de cada cola armónica y se promedian las dos mitades del eje.'
+            scope=('Al menos una mitad del eje conserva una componente creciente. Su potencia media diverge.'
+                   if tails==sp.oo else 'Se calcula la potencia de cada cola armónica y se promedian las dos mitades del eje.')
         elif (energy:=periodic_decay_energy(source_value,variable,accumulated)) is not None:
             power=sp.S.Zero
             scope='Se integra o suma un ciclo de cada cola y se acumulan las repeticiones con su factor de decaimiento. La energía es finita y la potencia media vale cero.'
