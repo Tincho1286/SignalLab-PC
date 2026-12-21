@@ -94,3 +94,17 @@ Los extremos de la cuadratura son −3, −0,125, 0, 0,5, 1 y 2,75. La toleranci
 Un residuo absoluto pequeño aceptaba valores espurios en `1/x` y en `1e-30*(x^2+1)` con semillas reales. La iteración ahora normaliza cada ecuación por separado y usa 50 dígitos internos. Para polinomios escalares racionales de grado acotado se eliminan las multiplicidades durante la búsqueda. Se verifica la ecuación original antes de redondear la salida a 15 dígitos.
 
 El residuo se compara con la suma de las magnitudes de los términos y la variación local ponderada por cada coordenada, con peso máximo uno. Se exige una razón de hasta 10⁻²⁰. Si una exclusión de igualdad a cero se aproxima a menos de 10⁻³⁵ en esa escala, se rechaza el candidato por falta de separación numérica. Estas comprobaciones son locales. Una búsqueda fallida puede requerir otra semilla y las cifras internas no garantizan 15 dígitos correctos en problemas mal condicionados.
+
+## Sistemas no lineales en la hoja CAS
+
+El solucionador multivariable aceptaba candidatos de las ecuaciones transformadas sin comprobar siempre las ecuaciones de entrada. Por ejemplo, `solve([sqrt(x)=x-2,y=x],[x,y])` devolvía también (1, 1). La sustitución en la primera ecuación da 1 = −1. Otra prueba con `y=(x^2-1)/(x-1)` y `x^2=1` dejaba libre x aunque solo vale −1.
+
+Cuando es posible se despejan coordenadas con coeficientes racionales constantes y se resuelve la última incógnita con el motor escalar. La reconstrucción respeta el orden solicitado. Las familias periódicas comparten el parámetro entre coordenadas. Para los conjuntos finitos se comprueban las ecuaciones originales y se conservan las exclusiones de dominio. Si la verificación queda pendiente se muestra la condición que falta resolver. La comprobación de candidatos por sí sola no certifica que un solucionador simbólico general encuentre todas las raíces.
+
+Se contrastaron 68 sistemas de la forma `sqrt(x)=x-c`, `y=m*x+1` en el orden [y,x]. Se recorrieron los enteros c de −8 a 8 y m en {−2, −1, 1, 2}. Como referencia independiente se tomó t = (1 ± √(1 + 4c))/2, conservando las ramas con parte real positiva o con parte real nula e imaginaria no negativa. Para cada t se comparó el par (m·t² + 1, t²). Coincidieron la cantidad de soluciones y los valores, con comparación entera para cuadrados perfectos reales y tolerancia absoluta de 10⁻¹⁰ para las demás coordenadas.
+
+Los ejemplos de radicales y fracciones de la biblioteca se ejecutan al probar la hoja. Para repetir las pruebas dirigidas con la raíz y tests en PYTHONPATH se usa
+
+```text
+python -B -X utf8 -m unittest test_cas_solve_contracts test_cas_domain_reuse test_cas_assumptions test_cas_equations test_cas_local_roots test_cas_worksheet test_cas_states test_cas_library_examples
+```

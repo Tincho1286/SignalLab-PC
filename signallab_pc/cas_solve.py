@@ -4,13 +4,124 @@ from sympy.core.relational import Relational
 from sympy.solvers.solveset import NonlinearError
 
 from .cas_assumptions import solution_domain
-from .cas_domains import solve_scalar,with_domain
+from .cas_domains import bare,solve_scalar,substitute,with_domain
 from .cas_linear_cases import linear_cases,scalar_cases
 from .jobs import checkpoint
 
 
 _SEQUENCES=(list,tuple,sp.Tuple)
 _LINEAR_ONLY='Linsolve requiere ecuaciones lineales. Para ecuaciones no lineales usá solve.'
+
+
+def _reduce_coordinates(expressions, variables):
+    """Eliminate explicit coordinates without dividing by unknown parameters."""
+    remaining = list(variables)
+    coordinates = sp.Tuple(*variables)
+    while len(remaining)>1:
+        checkpoint()
+        candidates = []
+        for i,expr in enumerate(expressions):
+            for variable in remaining:
+                if variable not in expr.free_symbols:
+                    continue
+                coefficient = expr.coeff(variable)
+                if not coefficient.is_Rational or not coefficient:
+                    continue
+                rest = expr-coefficient*variable
+                if variable not in rest.free_symbols:
+                    candidates.append((rest.count_ops(),i,variable,-rest/coefficient))
+        if not candidates:
+            return None
+        _,index,variable,value = min(candidates,key=lambda entry:entry[0])
+        remaining.remove(variable)
+        pairs = [(variable,value)]
+        coordinates = substitute(coordinates,pairs)
+        expressions = [substitute(expr,pairs) for i,expr in enumerate(expressions) if i!=index]
+        if sum(expr.count_ops() for expr in (*expressions,*coordinates))>2048:
+            return None
+    variable = remaining[0]
+    domain = None
+    for expr in expressions:
+        checkpoint()
+        if expr == 0:
+            continue
+        roots = solve_scalar(expr,variable,sp.S.Complexes)
+        domain = roots if domain is None else domain.intersect(roots)
+        if domain is sp.EmptySet:
+            return domain
+    if domain is None or domain == sp.S.Complexes:
+        return sp.FiniteSet(coordinates)
+    if isinstance(domain,sp.FiniteSet):
+        # Reject poles before SymPy tries to order tuples containing NaN.
+        points = (substitute(coordinates,[(variable,root)]) for root in domain)
+        return sp.FiniteSet(*(point for point in points if not point.has(sp.nan,sp.zoo,sp.oo,-sp.oo)))
+    # One shared parameter keeps correlated periodic coordinates together.
+    return sp.ImageSet(sp.Lambda(variable,coordinates),domain)
+
+
+def _nonlinear(equations,variables,condition):
+    """Keep the original equations when radical elimination introduces roots."""
+    residuals = [eq.lhs-eq.rhs if isinstance(eq,sp.Equality) else eq for eq in equations]
+    expressions = []
+    for residual in residuals:
+        checkpoint()
+        if residual.is_rational_function(*variables):
+            numerator,denominator = residual.as_numer_denom()
+            condition = sp.And(condition,sp.Ne(bare(denominator),0))
+            residual = numerator
+        expressions.append(residual)
+    result = _reduce_coordinates(residuals,variables)
+    if result is None and all(len(expr.free_symbols.intersection(variables))==1 for expr in residuals):
+        # Independent scalar equations retain principal branches. Do not let
+        # the Cartesian product expand an arbitrarily large worksheet.
+        axes = []
+        size = 1
+        for variable in variables:
+            axis = _reduce_coordinates([e for e in residuals if variable in e.free_symbols],(variable,))
+            if axis is sp.EmptySet:
+                return axis
+            if not isinstance(axis,sp.FiniteSet):
+                break
+            axes.append(sp.FiniteSet(*(item[0] for item in axis)))
+            size *= len(axis)
+        else:
+            product = sp.ProductSet(*axes)
+            result = sp.FiniteSet(*product) if size<=1024 else product
+    if result is None:
+        result = sp.nonlinsolve(expressions,variables)
+        if not isinstance(result,sp.FiniteSet) or any(item.has(sp.Set) for item in result):
+            if result is sp.EmptySet and all(expr.is_polynomial(*variables) for expr in expressions):
+                return result
+            space = sp.ProductSet(*([sp.S.Complexes]*len(variables)))
+            constraints = [sp.Eq(bare(expr),0) for expr in residuals]
+            return sp.ConditionSet(sp.Tuple(*map(bare,variables)),sp.And(condition,*constraints),space)
+    if not isinstance(result,sp.FiniteSet):
+        return with_domain(result,variables,condition)
+    # Recheck each tuple before displaying it. The original expressions include
+    # principal roots and poles lost when a solver clears powers or fractions.
+    checked = []
+    for candidate in result:
+        checkpoint()
+        if candidate.has(sp.zoo,sp.oo,-sp.oo,sp.nan):
+            continue
+        restrictions = [condition]
+        for coordinate in candidate:
+            if coordinate.free_symbols:
+                restrictions.append(sp.Ne(bare(coordinate.as_numer_denom()[1]),0))
+        pairs = list(zip(variables,candidate,strict=True))
+        for residual in residuals:
+            value = substitute(residual,pairs)
+            if value.count_ops()<=64 and value.is_zero is None:
+                if not value.free_symbols and value.has(sp.I) and value.is_algebraic is True:
+                    value = sp.sqrtdenest(value)
+                value = sp.simplify(value)
+            if value.is_zero is False and not value.free_symbols:
+                break
+            if value.is_zero is not True:
+                restrictions.append(sp.Eq(bare(residual),0))
+        else:
+            checked.append(with_domain(sp.FiniteSet(candidate),variables,sp.And(*restrictions)))
+    return sp.Union(*checked)
 
 
 def _system(source,variables,linear,condition):
@@ -40,7 +151,7 @@ def _system(source,variables,linear,condition):
         except NonlinearError as exc:
             if linear:
                 raise ValueError(_LINEAR_ONLY) from exc
-            return with_domain(sp.nonlinsolve(equations,variables),variables,condition)
+            return _nonlinear(equations,variables,condition)
     if any(m.free_symbols.intersection(variables) for m in system):
         raise ValueError('Los coeficientes y el término independiente no pueden contener las incógnitas.')
     if any(m.free_symbols for m in system):

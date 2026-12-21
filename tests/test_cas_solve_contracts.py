@@ -19,6 +19,68 @@ class WorksheetEquations(TestCase):
         self.state=self.last['state']
         return restore(self.state['results'][str(cell)])
 
+    def test_principal_roots_reject_extraneous_solutions_in_systems(self):
+        for equation,expected in [('sqrt(x)=x-2',[4]),('sqrt(x)=-1',[]),
+                                  ('sqrt(x)=-x',[0]),('sqrt(x)=2',[4])]:
+            with self.subTest(equation=equation):
+                result=self.evaluate(f'solve([{equation},y=x,z=y+1],[z,y,x])')
+                self.assertEqual(result,sp.FiniteSet(*(sp.Tuple(x+1,x,x) for x in expected)))
+                self.assertEqual(self.last['result_status'],'exact')
+        x=sp.Symbol('x')
+        self.assertEqual(self.evaluate('solve([sqrt(x)=y],[x,y])'),sp.FiniteSet(sp.Tuple(x,sp.sqrt(x))))
+        # t = sqrt(x) obeys t² - t + 8 = 0. Both roots have positive real part.
+        ts = [(1+sign*sp.I*sp.sqrt(31))/2 for sign in (-1,1)]
+        self.assertEqual(self.evaluate('solve([sqrt(x)=x+8,y=2*x+1],[y,x])'),
+                         sp.FiniteSet(*(sp.Tuple(2*t-15,t-8) for t in ts)))
+
+    def test_rational_coordinates_keep_excluded_points_after_cancellation(self):
+        for root in (-5,-2,1,3):
+            equation=f'solve([x^2={root**2},y=(x^2-{root**2})/(x-({root}))],[y,x])'
+            self.assertEqual(self.evaluate(equation),sp.FiniteSet(sp.Tuple(0,-root)))
+        self.assertEqual(self.evaluate('solve([x^2=1,y=1/(x-1)],[x,y])'),
+                         sp.FiniteSet(sp.Tuple(-1,sp.Rational(-1,2))))
+        self.assertEqual(self.evaluate('solve([x=1,y=1/(x-1)],[x,y])'),sp.EmptySet)
+
+    def test_nonlinear_candidates_are_verified_even_without_an_explicit_coordinate(self):
+        expected=sp.FiniteSet(*(sp.Tuple(x,y) for x in range(-3,4) for y in range(-3,4)
+                                if x*x+y*y==5 and x*y==2))
+        self.assertEqual(self.evaluate('solve([x^2+y^2=5,x*y=2],[x,y])'),expected)
+        complex_roots=self.evaluate('solve([x^2+y^2=0,x*y=1],[x,y])')
+        self.assertEqual(len(complex_roots),4)
+        for x,y in complex_roots:
+            self.assertEqual(sp.expand(x*x+y*y),0)
+            self.assertEqual(sp.expand(x*y),1)
+        self.assertEqual(self.evaluate('solve([x*y=1,x*y=2],[x,y])'),sp.EmptySet)
+
+    def test_independent_systems_keep_the_principal_branch_and_coordinate_order(self):
+        self.assertEqual(self.evaluate('solve([sqrt(x)=-1,sqrt(y)=1],[x,y])'),sp.EmptySet)
+        self.assertEqual(self.evaluate('solve([sqrt(x)=2,sqrt(y)=1],[y,x])'),sp.FiniteSet(sp.Tuple(1,4)))
+        axes=','.join(f'x{k}' for k in range(11))
+        equations=','.join(f'x{k}^2=1' for k in range(11))
+        product=self.evaluate(f'solve([{equations}],[{axes}])')
+        self.assertIsInstance(product,sp.ProductSet)
+        self.assertEqual(len(product),2048)
+        self.assertIn(sp.Tuple(*([-1]*11)),product)
+        self.assertNotIn(sp.Tuple(*([0]*11)),product)
+
+    def test_nonpolynomial_fallback_retains_unresolved_constraints_and_parameter_poles(self):
+        implicit=self.evaluate('solve([sqrt(x)+sqrt(y)=0,x^2+y^2=2],[x,y])')
+        self.assertIsInstance(implicit,sp.ConditionSet)
+        self.assertEqual(self.last['result_status'],'pending')
+        self.assertFalse(implicit.contains(sp.Tuple(1,1)))
+        hyperbola=self.evaluate('solve([x*y=1],[x,y])')
+        self.assertIsInstance(hyperbola,sp.ConditionSet)
+        self.assertFalse(hyperbola.contains(sp.Tuple(0,0)))
+        self.assertEqual(hyperbola.condition,sp.Ne(sp.Symbol('y'),0))
+
+    def test_periodic_coordinates_share_one_parameter_after_recall(self):
+        result=self.evaluate('solve([sin(x)=0,y=x],[x,y])')
+        self.assertIsInstance(result,sp.ImageSet)
+        self.assertEqual(result.lamda(3*sp.pi),sp.Tuple(3*sp.pi,3*sp.pi))
+        self.assertTrue(result.base_set.contains(3*sp.pi))
+        self.assertFalse(result.base_set.contains(sp.pi/2))
+        self.assertEqual(self.evaluate('ans'),result)
+
     def test_real_algebraic_roots_are_isolated_before_display(self):
         from math import cos, pi
         for command in ('solve','solve_real'):

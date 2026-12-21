@@ -362,6 +362,14 @@
         [
           "solve(x^2=4,x)",
           "Devuelve las soluciones −2 y 2."
+        ],
+        [
+          "solve([sqrt(x)=x-2,y=x],[x,y])",
+          "La solución es (4, 4). Al elevar al cuadrado también aparece x = 1, pero la raíz cuadrada de 1 vale 1 y el lado derecho vale −1. Por eso se descarta ese candidato."
+        ],
+        [
+          "solve([x^2=1,y=(x^2-1)/(x-1)],[x,y])",
+          "La solución es (−1, 0). Aunque puedas simplificar la fracción a x + 1, el denominador original excluye x = 1."
         ]
       ]
     },
