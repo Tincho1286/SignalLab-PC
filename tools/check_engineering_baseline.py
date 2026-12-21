@@ -113,10 +113,14 @@ def run(output, *, keep_going=False, measure_functions=False):
                         'OMP_NUM_THREADS': '1', 'PYTHONDONTWRITEBYTECODE': '1',
                         'PYTHONFAULTHANDLER': '1',
                         'MPLCONFIGDIR': str(output/'matplotlib'),
+                        'COVERAGE_CORE': 'ctrace',
                         'COVERAGE_RCFILE': str(ROOT/'tools/engineering.coveragerc'),
                         'COVERAGE_FILE': str(output/'.coverage')}
     stages = {'static': run_stage(output, 'static', env, 'tools/check_static.py')}
     if stages['static'] == 0:
+        stages['branch_calibration'] = run_stage(output, 'branch-calibration', env,
+                                                'tools/check_branch_tracing.py')
+    if stages.get('branch_calibration') == 0:
         options=['--keep-going'] if keep_going else []
         integral_env = env
         if measure_functions:
@@ -169,7 +173,8 @@ def run(output, *, keep_going=False, measure_functions=False):
                        if (output/name).is_file()}
     report = dict(commit=revision, commit_after=fingerprint_end, os=platform.platform(),
                   machine=platform.machine(), python=platform.python_version(),
-                  coverage_version=version('coverage'), profile='Qt offscreen, BLAS/OMP 1 thread',
+                  coverage_version=version('coverage'), coverage_core=env['COVERAGE_CORE'],
+                  profile='Qt offscreen, BLAS/OMP 1 thread',
                   packages={dist.metadata['Name']: dist.version for dist in distributions()},
                   stages=stages, coverage=line_and_branch_coverage, coverage_parts=parts,
                   functions=functions['totals'] if functions else None,

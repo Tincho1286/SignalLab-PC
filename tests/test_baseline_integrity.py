@@ -12,6 +12,21 @@ import check_engineering_baseline as baseline
 
 
 class BaselineIntegrity(unittest.TestCase):
+    def test_lost_exception_arc_stops_before_running_the_suite(self):
+        with TemporaryDirectory() as folder:
+            root=Path(folder)/'reports'
+            with (patch.object(baseline,'require_pinned_python'),
+                  patch.object(baseline,'clean_revision',return_value='a'*40),
+                  patch.object(baseline,'run_stage',side_effect=[0,1]) as stages,
+                  patch.object(baseline,'distributions',return_value=[]),
+                  patch('builtins.print')):
+                self.assertEqual(baseline.run(root,keep_going=True),1)
+            self.assertEqual([call.args[1] for call in stages.call_args_list],['static','branch-calibration'])
+            report=json.loads((root/'baseline.json').read_bytes())
+            self.assertFalse(report['passed'])
+            self.assertEqual(report['stages']['branch_calibration'],1)
+            self.assertIsNone(report['coverage'])
+
     def test_arc_metadata_distinguishes_an_idle_worker_from_a_line_only_run(self):
         with TemporaryDirectory() as folder:
             root = Path(folder)
@@ -29,7 +44,8 @@ class BaselineIntegrity(unittest.TestCase):
             with self.subTest(files=list(fragments)), TemporaryDirectory() as folder:
                 root = Path(folder)/'reports'
                 def simulate(output, name, env, *args):
-                    self.assertIn(name, ('static', 'integral'))
+                    self.assertIn(name, ('static', 'branch-calibration', 'integral'))
+                    self.assertEqual(env['COVERAGE_CORE'],'ctrace')
                     if name == 'integral':
                         for file, content in fragments.items():
                             (output/file).write_bytes(content)
