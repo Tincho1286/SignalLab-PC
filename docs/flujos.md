@@ -31,6 +31,12 @@ Para destacar un resultado en el informe, marcá **Incluir entre las salidas pri
 
 Un visor en vivo muestra lo que procesa su rama. Para conservar las muestras de una captura, elegí un modo de grabación que las produzca como registro. La disponibilidad de un cálculo en vivo depende de que el bloque pueda procesar ventanas o conservar el estado entre bloques. Consultá su ayuda cuando el resultado se calcula sobre un registro completo. [Flujos experimentales](engineering/phase_10/EXPERIMENTAL_WORKFLOWS.md) · [Compatibilidad de equipos](engineering/phase_10/DEVICE_QUALIFICATION.md)
 
+### Si falta una conexión
+
+El editor comprueba el recorrido desde la fuente hasta cada visor. Si falta un cable o un resultado del proyecto, pulsá **Ir al bloque con el aviso**. Conectá el puerto indicado o asigná el registro pendiente. Al corregir la entrada, el editor vuelve a comprobar las ramas que dependen de ella.
+
+En el ejemplo de SDR virtual, al quitar el cable que llega a `mezcla` se detiene la preparación del flujo. Para volver a ver la salida procesada, conectá `sdr` a `mezcla`. Si querés comparar la recepción original y la mezcla, agregá un visor a cada una. Podés dejar bloques en preparación fuera de los recorridos de esos visores.
+
 ## Reproducir un flujo finito
 
 El [ejemplo de conversión digital a banda base](engineering/phase_10/examples/experimental-ddc.json) genera 128 muestras de un tono complejo de 1.024 Hz con una tasa de 8.192 muestras/s. Selecciona 112 muestras, traslada el tono a cero y divide la tasa por dos. La salida **banda_base** contiene 56 muestras a 4.096 muestras/s. El bloque siguiente ajusta la potencia media a 1 antes de generar las medidas. Otra rama calcula la densidad espectral de la señal de banda base.

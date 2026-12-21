@@ -12,7 +12,7 @@ from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QFileDialog, QForm
 from .atomic_file import write_text
 from .figure_controls import WrappedControls
 from .input_files import read_json
-from .live_workflow import LIVE_OPERATIONS, terminal_analysis, temporal_dependencies
+from .live_workflow import LIVE_OPERATIONS, accepts_analysis, terminal_analysis, temporal_dependencies
 from .workflow_live_source import RxBlockEditor, default_settings
 from .workflow_capabilities import LIVE_MONITORS
 from .workflow_application import MAX_DOCUMENT_BYTES, WorkflowDefinition, _accepts_source, _ARITY, _parameters
@@ -1119,15 +1119,16 @@ class WorkflowBuilder(QDialog):
     def validate_diagram(self):
         if self._active_job is not None:
             return
-        if not self.draft.steps:
+        if not self.draft.steps and not self.live_source:
             self.mark_issues({})
+            self.status.setText('Agregá un bloque para construir el flujo.')
             return
         if not self.try_sync():
             self.mark_issues({self.selection_name(): self.status.text()})
             return
         if self.live_source:
-            self.mark_issues({})
             self.refresh_live_inputs()
+            self.check_live_route()
             return
         missing = {}
         for step in self.draft.steps:
@@ -1171,6 +1172,46 @@ class WorkflowBuilder(QDialog):
         self._live_output_explicit=True
         self.show_live_path()
 
+    def check_live_route(self):
+        """Check only the subgraph to be run, without compiling or opening a receiver."""
+        source = self.live_source[0]
+        steps = {row['id']:row for row in self.draft.steps}
+        monitors = tuple(key for key,row in steps.items() if row['operation'] in LIVE_MONITORS)
+        output = self.live_output.currentText()
+        outputs = monitors or (output,)
+        required = set(outputs)
+        issues = {}
+        for step in reversed(self.draft.steps):
+            name = step['id']
+            if name not in required:
+                continue
+            missing = [CATALOG[step['operation']].input_name(i)
+                       for i,item in enumerate(step['inputs']) if not item]
+            if missing:
+                issues[name] = f'En «{name}» falta conectar la entrada «{"», «".join(missing)}».'
+            required.update(item for item in step['inputs'] if item)
+        for label in self.draft.inputs:
+            if label in required and label!=source and label not in self.draft.bindings:
+                issues[label] = f'Asigná un registro del proyecto a «{label}».'
+        if not issues:
+            for target in outputs:
+                chain = self.live_chain(source,target)
+                if chain is None:
+                    issues[target] = f'La salida «{target}» no recibe muestras de «{source}». Revisá las conexiones.'
+                elif (unsupported := self.unsupported_live_step(chain)) is not None:
+                    name = unsupported['id']
+                    issues[name] = f'«{name}» necesita un registro completo o una salida final. Revisá el recorrido hasta «{target}».'
+        previous = self.issue_block
+        self.mark_issues(issues)
+        if issues:
+            message = next(iter(issues.values()))
+            self.status.setText(message)
+            self.live_path.setText(message)
+            return None
+        if previous:
+            self.status.setText('Conexiones en vivo verificadas.')
+        return outputs,monitors,required
+
     def refresh_live_inputs(self):
         self.live_input.setText((self.live_source[0]+' · '+LIVE_SOURCES[self.live_source[1]])
                                 if self.live_source else 'Sin fuente asignada')
@@ -1178,19 +1219,32 @@ class WorkflowBuilder(QDialog):
         choices = list(self.draft.outputs)
         if self.live_source:
             source = self.live_source[0]
-            choices = [step['id'] for step in self.draft.steps if self.live_chain(source,step['id']) is not None]
+            # WorkflowDraft keeps dependencies in topological order. Visit each
+            # block once instead of rebuilding every prefix of the same path.
+            reachable = {source}
+            choices = []
+            for step in self.draft.steps:
+                dependencies = temporal_dependencies(step)
+                if step['id']==source or (dependencies and reachable.issuperset(dependencies)):
+                    reachable.add(step['id'])
+                    choices.append(step['id'])
             if source not in choices:choices.append(source)
+            # Keep a disconnected target visible instead of switching to raw RX.
+            primary = {step['id'] for step in self.draft.steps if step['operation'] in LIVE_OPERATIONS}
+            target = next((name for name in reversed(self.draft.outputs)
+                           if name in primary and name!=source),source)
+            if self._live_output_explicit and current in primary and current not in choices:
+                choices.append(current)
+            if target not in choices:
+                choices.append(target)
         with QSignalBlocker(self.live_output):
             self.live_output.clear()
             self.live_output.addItems(choices)
             if self._live_output_explicit and current in choices:
                 self.live_output.setCurrentText(current)
             elif self.live_source:
-                for name in reversed(self.draft.outputs):
-                    path = self.live_chain(self.live_source[0],name)
-                    if path and self.unsupported_live_step(path) is None:
-                        self.live_output.setCurrentText(name)
-                        break
+                self._live_output_explicit=False
+                self.live_output.setCurrentText(target)
         self.show_live_path()
 
     def live_chain(self,source,output):
@@ -1216,7 +1270,10 @@ class WorkflowBuilder(QDialog):
             if operation not in LIVE_OPERATIONS:return item
             if terminal_analysis(item) and i!=len(chain)-1:
                 consumers=[row for row in chain[i+1:] if item['id'] in temporal_dependencies(row)]
-                if not (operation=='dft' and consumers and all(row['operation']=='idft' for row in consumers)):
+                if not consumers or not all(
+                    (operation=='dft' and row['operation']=='idft')
+                    or accepts_analysis(row['operation'],operation) for row in consumers
+                ):
                     return item
         return None
 
@@ -1496,20 +1553,13 @@ class WorkflowBuilder(QDialog):
         self.refresh_live_inputs()
         from .live_workflow import LiveWorkflow, compile_live_workflow
         from .experimental_signal import MAX_BLOCK_SAMPLES
-        source,output = self.live_source[0],self.live_output.currentText()
-        monitors = tuple(row['id'] for row in self.draft.steps if row['operation'] in LIVE_MONITORS)
-        outputs = monitors or (output,)
-        if not monitors and output == source and source in self.draft.inputs:
+        source = self.live_source[0]
+        route = self.check_live_route()
+        if route is None:
+            raise ValueError(self.status.text())
+        outputs,monitors,required = route
+        if not monitors and outputs == (source,) and source in self.draft.inputs:
             return LiveWorkflow((),source,source,MAX_BLOCK_SAMPLES)
-        steps = {step['id']:step for step in self.draft.steps}
-        required = set(outputs)
-        for step in reversed(self.draft.steps):
-            if step['id'] in required:
-                if not all(step['inputs']):
-                    raise ValueError(f'Conectá las entradas de «{step["id"]}» antes de iniciar el flujo.')
-                required.update(step['inputs'])
-        if source not in required or any(label not in steps for label in outputs):
-            raise ValueError('Elegí una salida que reciba muestras de la entrada SDR.')
         document = dict(schema=1,title=self.title.text().strip() or 'Flujo en vivo',outputs=list(outputs),
                         inputs=[name for name in self.draft.inputs if name in required],
                         steps=[step for step in self.draft.steps if step['id'] in required])

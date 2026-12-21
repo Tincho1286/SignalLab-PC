@@ -188,6 +188,10 @@ def terminal_analysis(step):
     return operation in LIVE_ANALYSES and not (operation == 'exp_stft' and options.get('mode','reconstruct') == 'reconstruct')
 
 
+def accepts_analysis(monitor, analysis):
+    return MONITOR_VIEWS.get(monitor)=='fft' and analysis in ('dft','psd','exp_stft')
+
+
 def compile_live_workflow(project, definition, bindings, source, output, *, monitors=()):
     steps = {step.label:step for step in definition.steps}
     generator = None
@@ -404,7 +408,7 @@ def compile_live_workflow(project, definition, bindings, source, output, *, moni
         previous, = step.sources
         analysis = None
         if previous in steps and terminal_analysis(steps[previous]):
-            if view != 'fft' or steps[previous].operation not in ('dft','psd','exp_stft'):
+            if not accepts_analysis(step.operation,steps[previous].operation):
                 raise ValueError(f'El visor {name} requiere muestras temporales en su entrada.')
             analysis = _analysis_for(steps[previous])
             previous = steps[previous].sources[0]
