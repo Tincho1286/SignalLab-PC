@@ -17,6 +17,39 @@ def spans(value, variable, lower=-sp.oo, upper=sp.oo):
             yield branch,start,stop
 
 
+def _divergent_boundary(branch,variable,point,direction,u):
+    """A positive leading term c/distance^p with p >= 1 is not integrable."""
+    try:
+        lead = branch.subs(variable,point+direction*u).as_leading_term(u)
+        coefficient, power = lead.as_coeff_exponent(u)
+    except (NotImplementedError, ValueError, TypeError):
+        return False
+    return not coefficient.has(u) and coefficient.is_positive is True and (power+1).is_nonpositive is True
+
+
+def divergent_energy_pole(value,variable,lower,upper):
+    """Reject confirmed non-integrable endpoints before numerical quadrature."""
+    u=sp.Dummy('distance',positive=True)
+    for branch,start,stop in spans(value,variable,lower,upper):
+        checkpoint()
+        if not any(p.exp.is_negative and p.base.has(variable) for p in branch.atoms(sp.Pow)):
+            continue
+        try:
+            points=sp.singularities(branch,variable,domain=sp.S.Reals)
+        except (NotImplementedError,ValueError,TypeError):
+            continue
+        if not isinstance(points,sp.FiniteSet):
+            continue
+        density=branch*sp.conjugate(branch)
+        for point in points:
+            if (start<=point) is not sp.true or (point<=stop) is not sp.true:
+                continue
+            for direction,active in ((1,point<stop),(-1,start<point)):
+                if active is sp.true and _divergent_boundary(density,variable,point,direction,u):
+                    return point
+    return None
+
+
 def nonnegative_integral(density, variable, lower, upper):
     """Check interior poles by real one-sided limits before integrating."""
     terms = []
@@ -35,12 +68,7 @@ def nonnegative_integral(density, variable, lower, upper):
                 for point,direction in ((a,1),(b,-1)):
                     if points.contains(point) is not sp.true:
                         continue
-                    try:
-                        lead = branch.subs(variable,point+direction*u).as_leading_term(u)
-                        coefficient, power = lead.as_coeff_exponent(u)
-                    except (NotImplementedError, ValueError, TypeError):
-                        continue
-                    if not coefficient.has(u) and coefficient.is_positive is True and (power+1).is_nonpositive is True:
+                    if _divergent_boundary(branch,variable,point,direction,u):
                         return sp.oo
         else:
             edges = [start,stop]

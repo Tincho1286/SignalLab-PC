@@ -310,28 +310,28 @@ def sample_measure_expression(request):
     value = sp.simplify(value)
     if value.has(sp.DiracDelta,ImpulseTrain,PVCot,sp.Integral,sp.Sum,sp.Limit):raise ValueError('La expresión no es una función evaluable en muestras ordinarias.')
     if value.free_symbols-{variable}:raise ValueError('Asigná valores numéricos a los parámetros antes de crear muestras.')
+    from .measures_numerical import check_numeric_scale, sampled_measures
+    check_numeric_scale(value)
     if domain=='discrete':
         start,stop=int(lower),int(upper);count=stop-start+1;step=1
         if count<1:raise ValueError('El índice final debe ser mayor o igual al inicial.')
         if max(abs(start),abs(stop))>2**53:raise ValueError('Estos índices no se representan exactamente en la evaluación numérica.')
         ensure_working_set(count,live_arrays=16);grid=start+np.arange(count,dtype=np.int64)
     else:
-        start=float(request['start']);stop=float(request['stop']);raw_count=request['count']
-        if isinstance(raw_count,bool) or isinstance(raw_count,float) and not raw_count.is_integer():raise ValueError('La cantidad de puntos debe ser entera.')
-        count=int(raw_count)
-        if not np.isfinite([start,stop]).all() or stop<=start or count<2:raise ValueError('La ventana debe ser finita y creciente, con al menos dos puntos.')
+        from .scalar_expression import exact_constant,real_value,integer_value
+        lower,upper=exact_constant(request['start']),exact_constant(request['stop'])
+        start=real_value(lower);stop=real_value(upper);count=integer_value(request['count'])
+        if not math.isfinite(stop-start) or stop<=start or count<2:raise ValueError('La ventana debe ser finita y creciente, con al menos dos puntos.')
+        if not math.isclose(stop-start,float(upper-lower),rel_tol=1e-9):
+            raise ValueError('La precisión del eje altera la duración de la ventana. Usá un origen local.')
         ensure_working_set(count,live_arrays=16);grid=np.linspace(start,stop,count);step=(stop-start)/(count-1)
         if np.any(np.diff(grid)<=0):raise ValueError('La rejilla excede la precisión temporal disponible.')
     from .singularities import sample_symbolic
     samples=sample_symbolic(value,variable,grid)
     if samples.ndim==0:samples=np.full(count,samples,dtype=complex)
-    if samples.shape!=(count,) or not np.isfinite(samples).all():raise ValueError('La ventana incluye valores no finitos; no se sustituyen por cero.')
-    with np.errstate(all='ignore'):
-        density=samples.real**2+samples.imag**2
-        energy=float(np.sum(density)) if domain=='discrete' else float(np.trapezoid(density,dx=step))
-        average=energy/count if domain=='discrete' else energy/(stop-start)
-    if not np.isfinite([energy,average]).all():raise ValueError('Las medidas numéricas exceden el rango finito; no representan divergencia matemática.')
+    if samples.shape!=(count,):raise ValueError('La evaluación debe devolver un valor por muestra.')
+    measures=sampled_measures(samples,duration=None if domain=='discrete' else stop-start)
     return {'operation':'signal_measures_window','samples':[[float(v.real),float(v.imag)] for v in samples],
-        'origin':start,'step':step,'domain':domain,'energy':energy,'mean_square':average,'rms':math.sqrt(average),
+        'origin':start,'step':step,'domain':domain,**measures,
         'method':'Suma sobre índices inclusivos' if domain=='discrete' else 'Cuadratura trapezoidal de |x(t)|²',
         'scope':'Sólo la ventana muestreada. No determina energía total ni potencia global de una expresión infinita.'}

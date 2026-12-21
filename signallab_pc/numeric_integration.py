@@ -78,10 +78,34 @@ def breakpoints(expression, variable, start, stop):
         except (ValueError, TypeError, NotImplementedError):
             continue
 
-    # On unbounded intervals, seed the neighborhoods of Gaussian peaks.
-    # Otherwise the initial quadrature nodes can all lie far into the tails.
+    # A narrow envelope may already be zero at every initial quadrature node.
+    # Seed the peak and several decay lengths, independently of a carrier phase.
+    def seed(center, slope, direction):
+        if not math.isfinite(center) or slope.is_zero is not False:
+            return
+        width=float(1/sp.Abs(slope))
+        if center+direction*width==center and start<=center<=stop:
+            raise ValueError('La precisión del eje no distingue el decaimiento exponencial.')
+        points.update(center+direction*multiple*width for multiple in (1,8,40))
+
     for factor in expression.atoms(sp.exp):
-        argument=factor.args[0]
+        argument=sp.re(factor.args[0])
+        if argument.free_symbols-{variable}:continue
+        if argument.is_polynomial(variable) and sp.degree(argument,variable)==1:
+            slope=argument.diff(variable)
+            if slope.is_negative:seed(start,slope,1)
+            elif slope.is_positive:seed(stop,slope,-1)
+            continue
+        scale,shape=argument.as_independent(variable,as_Add=False)
+        if shape.func==sp.Abs and scale.is_negative:
+            inner=shape.args[0]
+            if inner.is_polynomial(variable) and sp.degree(inner,variable)==1 and inner.is_real:
+                slope=inner.diff(variable)
+                center=float(-inner.subs(variable,0)/slope)
+                points.add(center)
+                seed(min(center,stop),scale*slope,-1)
+                seed(max(center,start),scale*slope,1)
+            continue
         if not argument.is_polynomial(variable) or sp.degree(argument,variable)!=2:
             continue
         curvature,linear,_=sp.Poly(argument,variable).all_coeffs()
@@ -92,23 +116,36 @@ def breakpoints(expression, variable, start, stop):
     return sorted(value for value in points if start < value < stop)
 
 
-def integration_spans(expression, variable, lower, upper):
+def integration_spans(expression, variable, lower, upper, *, relative_time=False):
     """Integrate recognized branches without rounding their Boolean guards."""
     lower, upper = sp.sympify(lower, strict=True), sp.sympify(upper, strict=True)
     intervals = None
-    if lower.is_finite is True and upper.is_finite is True and expression.has(sp.Piecewise,sp.Heaviside):
+    if expression.has(sp.Piecewise,sp.Heaviside):
         from .fourier_bands import _band_intervals
         intervals = _band_intervals(expression,variable,sp.Interval(lower,upper),limit=_QUADRATURE_LIMIT)
     for integrand,start,stop in intervals if intervals is not None else [(expression,lower,upper)]:
         if integrand == 0:
             continue
         left,right = float(start.evalf(50)),float(stop.evalf(50))
+        if relative_time:
+            # Form a local time coordinate before rounding large timestamps.
+            # Fourier kernels still need absolute time for the phase.
+            duration=float((stop-start).evalf(50))
+            if max(math.ulp(left),math.ulp(right)) > duration*1e-9:
+                integrand=sp.simplify(integrand.subs(variable,variable+start))
+                for term in integrand.atoms(sp.Function):
+                    for addition in term.atoms(sp.Add):
+                        if not addition.has(variable):continue
+                        offset,_=addition.as_independent(variable,as_Add=True)
+                        if offset.is_number and math.ulp(abs(complex(offset))) > duration*1e-9:
+                            raise ValueError('La precisión temporal no permite evaluar la función. Usá un origen local.')
+                left,right=0.,duration
         if left >= right:
             raise ValueError('La precisión del eje no distingue los extremos de un tramo activo.')
         yield expression_function(integrand,variable),left,right,breakpoints(integrand,variable,left,right)
 
 
-def integrate(function, lower, upper, points=()):
+def integrate(function, lower, upper, points=(), *, epsabs=1e-9):
     """Absolute and relative tolerances apply to the sampled integrals."""
     if len(points) >= _QUADRATURE_LIMIT:
         raise ResourceLimitError('Los cortes conocidos exceden las subdivisiones de la cuadratura. Reducí el intervalo.')
@@ -118,7 +155,7 @@ def integrate(function, lower, upper, points=()):
         return function(x)
 
     value, error, info = quad_vec(checked, lower, upper, norm='max',
-        epsabs=1e-9, epsrel=1e-7, limit=_QUADRATURE_LIMIT, points=points, full_output=True)
+        epsabs=epsabs, epsrel=1e-7, limit=_QUADRATURE_LIMIT, points=points, full_output=True)
     if not info.success or not math.isfinite(error) or not np.all(np.isfinite(value)):
         raise ValueError('La cuadratura no alcanzó la precisión requerida. '
                          'Revisá la convergencia, los saltos o las singularidades.')
