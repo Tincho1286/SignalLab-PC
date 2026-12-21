@@ -225,6 +225,45 @@ class WorksheetEquations(TestCase):
         self.assertEqual(self.last['result_status'],'pending')
         self.assertEqual(self.evaluate('subst(r1,a2,0)'),sp.EmptySet)
 
+    def test_mixed_harmonic_roots_are_shared_by_equations_and_comparisons(self):
+        pi=sp.pi
+        roots=sp.FiniteSet(*(i*pi/10 for i in (1,5,9,13,15,17)))
+        selected=self.evaluate('solve_real([sin(2*x)=cos(3*x),0<=x<=2*pi],x)')
+        self.assertEqual(selected,roots)
+        for command in ('solve','solve_real'):
+            full=self.evaluate(command+'(sin(2*x)=cos(3*x),x)')
+            self.assertEqual(len(full.args),2)
+            for root in roots:
+                self.assertTrue(full.contains(root-6*pi))
+            self.assertFalse(full.contains(0))
+        above=sp.Union(sp.Interval.open(pi/10,pi/2),sp.Interval.open(9*pi/10,13*pi/10),
+                       sp.Interval.open(3*pi/2,17*pi/10))
+        for op,expected in [('>',above),('>=',above|roots),('!=',sp.Interval.Ropen(0,2*pi)-roots)]:
+            self.assertEqual(self.evaluate(f'solve_real([0<=x<2*pi,sin(2*x){op}cos(3*x)],x)'),expected)
+
+    def test_double_crossing_does_not_flip_the_sign(self):
+        pi=sp.pi
+        closed=sp.Interval(-2*pi/3,2*pi/3)
+        self.assertEqual(self.evaluate('solve_real([cos(x)>=cos(2*x),-pi<=x<=pi],x)'),closed)
+        self.assertEqual(self.evaluate('solve_real([cos(x)>cos(2*x),-pi<=x<=pi],x)'),
+                         closed.interior-sp.FiniteSet(0))
+        self.assertEqual(self.evaluate('solve_real([cos(x)<=cos(2*x),-pi/2<x<pi/2],x)'),sp.FiniteSet(0))
+        self.assertEqual(self.evaluate('solve_real([sin(x)>cos(x),x=pi/2],x)'),sp.FiniteSet(pi/2))
+
+    def test_scaled_and_shifted_harmonics_round_trip_with_their_period(self):
+        result=self.evaluate('solve_real(3*sin(pi*x)>3*cos(pi*x),x)')
+        self.assertEqual(result.base_sets[1],sp.Interval.open(sp.Rational(1,4),sp.Rational(5,4)))
+        self.assertEqual(result.lamda(3,1),7)
+        self.assertEqual(self.evaluate('ans'),result)
+        pi=sp.pi
+        selected=self.evaluate('solve_real([sin(x+pi/4)>cos(2*x+pi/4),0<=x<2*pi],x)')
+        self.assertEqual(selected,sp.Union(sp.Interval.open(0,2*pi/3),sp.Interval.open(4*pi/3,3*pi/2)))
+        roots=self.evaluate('solve_real(sin(400*x)=cos(3*x),x)')
+        self.assertEqual(len(roots.args),2)
+        self.assertTrue(roots.contains(pi/806))
+        self.assertIsInstance(self.evaluate('solve_real(sin(400*x)>cos(3*x),x)'),sp.ConditionSet)
+        self.assertEqual(self.last['result_status'],'pending')
+
     def test_periodic_inequalities_preserve_every_period_and_recall(self):
         result=self.evaluate('solve_real(sin(x)>0,x)')
         self.assertIsInstance(result,sp.ImageSet)

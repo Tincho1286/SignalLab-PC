@@ -6,6 +6,7 @@ from sympy.solvers.solveset import NonlinearError
 from .cas_assumptions import solution_domain
 from .cas_domains import bare,solve_scalar,substitute,with_domain
 from .cas_linear_cases import linear_cases,scalar_cases
+from .cas_trig_sets import harmonic_relation,repeat_real
 from .jobs import checkpoint
 
 
@@ -159,34 +160,6 @@ def _system(source,variables,linear,condition):
     return with_domain(sp.linsolve(system,variables),variables,condition)
 
 
-def _repeat_real(solution,period,domain):
-    """Extend a one-period inequality answer before restricting the real axis."""
-    if solution is sp.EmptySet or solution == sp.S.Reals:
-        return solution.intersect(domain)
-    base = solution.intersect(sp.Interval.Ropen(0,period))
-    if base == sp.Interval.Ropen(0,period):
-        return domain
-    parts = base.args if isinstance(base,sp.Union) else (base,)
-    if (isinstance(domain,sp.Interval) and domain.start.is_finite and domain.end.is_finite
-            and all(isinstance(part,(sp.Interval,sp.FiniteSet)) for part in parts)):
-        first,last = (sp.floor(edge/period) for edge in (domain.start,domain.end))
-        if first.is_Integer and last.is_Integer and last-first<=64:
-            intervals = []
-            for multiple in range(int(first),int(last)+1):
-                checkpoint()
-                offset = multiple*period
-                for part in parts:
-                    if isinstance(part,sp.Interval):
-                        intervals.append(sp.Interval(part.start+offset,part.end+offset,
-                                                     part.left_open,part.right_open))
-                    else:
-                        intervals.append(sp.FiniteSet(*(point+offset for point in part)))
-            return sp.Union(*intervals).intersect(domain)
-    k,t = sp.symbols('k t')
-    repeated = sp.ImageSet(sp.Lambda((k,t),k*period+t),sp.S.Integers,base)
-    return repeated if domain == sp.S.Reals else repeated.intersect(domain)
-
-
 def _real_relation(source,variable,domain):
     if source.has(sp.Piecewise):
         folded = sp.piecewise_fold(source.lhs-source.rhs)
@@ -205,6 +178,10 @@ def _real_relation(source,variable,domain):
                     break
             return sp.Union(*branches)
         return _scalar(source.func(folded,0),variable,domain,'solve_real')
+    if source.has(sp.sin,sp.cos):
+        periodic = harmonic_relation(source,variable,domain)
+        if periodic is not None:
+            return periodic
     if isinstance(source,sp.Unequality):
         return domain-solve_scalar(source.lhs-source.rhs,variable,domain)
     try:
@@ -215,7 +192,7 @@ def _real_relation(source,variable,domain):
     except (NotImplementedError,TypeError):
         return sp.ConditionSet(variable,source,domain)
     if period is not None and period.is_positive and period.is_number:
-        return _repeat_real(solution,period,domain)
+        return repeat_real(solution,period,domain)
     return solution.intersect(domain)
 
 

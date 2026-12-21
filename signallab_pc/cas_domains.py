@@ -145,6 +145,11 @@ def _solve_branch(expression, variable, domain):
     from .cas_algebra import check_polynomial_size
     from .jobs import checkpoint
     value=expression.lhs-expression.rhs if isinstance(expression,sp.Equality) else expression
+    if isinstance(value,sp.Add) and value.has(sp.sin,sp.cos):
+        from .cas_trig_sets import harmonic_relation
+        roots=harmonic_relation(sp.Eq(value,0,evaluate=False),variable,domain)
+        if roots is not None:
+            return roots
     if not isinstance(value,sp.Expr) or not (value.free_symbols-{variable}):
         isolated = _isolated_real_solutions(value,variable,domain)
         if isolated is not None:

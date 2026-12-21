@@ -122,6 +122,7 @@ REFERENCES = {
     'min(-2,1,3)': -2, 'max(-2,1,3)': 3,
     'a:=3': 3, 'ans+2': 5, 'purge(a)': sp.true,
     'solve_real(x^2-2,x)': F(-sp.sqrt(2),sp.sqrt(2)),
+    'solve_real([cos(x)>cos(2*x),-pi<=x<=pi],x)': sp.Interval.open(-2*sp.pi/3,2*sp.pi/3)-F(0),
     'solve_real([sin(x)>=0,-pi<=x<pi],x)': sp.Union(F(-sp.pi),sp.Interval.Ropen(0,sp.pi)),
     'solve_real(where(x<0,1/x,0)>=0,x)': sp.Interval(0,sp.oo),
     'solve_real(0<=x<2,x)': sp.Interval.Ropen(0,2),

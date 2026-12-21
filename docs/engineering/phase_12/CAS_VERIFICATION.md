@@ -118,3 +118,9 @@ En las comparaciones por tramos se respeta la primera condición verdadera y cad
 Se contrastaron 24 desigualdades de seno y coseno con cero usando <, ≤, > y ≥. Los argumentos fueron x, 2x + π/4 y −x + π/2. Para el intervalo [−2π, 2π) se comparó la pertenencia al conjunto con la evaluación directa en iπ/16 para i de −36 a 36, tratando como cero los residuos inferiores a 10⁻¹² en esos nodos. Coincidieron los 1.752 puntos. El lote de sistemas con `test_math_laplace_cas_coverage` agregó verificaciones de dominios y cálculo simbólico. Pasaron las 123 pruebas en Windows y el control estático de 702 archivos.
 
 Queda pendiente el costo de las combinaciones trigonométricas con varias frecuencias. Se interrumpió una consulta exploratoria al solucionador subyacente con `sin(2*x)-cos(3*x)>0`. Las mediciones anteriores cubren una sola frecuencia por desigualdad.
+
+## Comparación de dos armónicos
+
+La consulta anterior se resolvió convirtiendo la suma de dos senos en un producto. Los cosenos se obtienen desplazando la fase y el signo de cada factor se determina entre sus ceros. Este tratamiento incluye cruces dobles, igualdades y extremos abiertos. Se aplica a dos tonos de igual amplitud, frecuencias con cociente racional y fases que sean múltiplos racionales de π. Para más de 128 cruces potenciales por ciclo, la igualdad conserva las familias de raíces y la desigualdad queda pendiente para evitar una expansión excesiva.
+
+La llamada local a `calculate` con `solve_real(sin(2*x)-cos(3*x)>0,x)` tardó 0,242 s la primera vez y 0,040 y 0,038 s al repetirla en el mismo proceso de Windows. Se verificaron las seis raíces del período y los límites de los tres intervalos. Pasaron 126 pruebas dirigidas y el control estático de 703 archivos.

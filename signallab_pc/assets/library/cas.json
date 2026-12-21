@@ -1196,6 +1196,10 @@
       ],
       "examples": [
         [
+          "solve_real([cos(x)>cos(2*x),-pi<=x<=pi],x)",
+          "En este intervalo, cos(x) supera a cos(2x) entre −2π/3 y 2π/3 salvo en cero. Allí ambos cosenos valen 1. Con ≥ en lugar de > también se incluyen el cero y los extremos."
+        ],
+        [
           "solve_real([sin(x)>=0,-pi<=x<pi],x)",
           "Incluye el punto −π y el intervalo [0, π). En −π el seno vale cero. El extremo π queda afuera porque pediste x < π."
         ],
