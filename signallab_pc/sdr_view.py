@@ -78,6 +78,7 @@ class SdrView(QWidget):
         self._render_key = None
         self._radio_image = None
         self._line_range = LiveRange()
+        self._visible_band = None
         self._scale_key = None
         self._waterfall_ceiling = None
         self._waterfall_smaller_since = None
@@ -221,6 +222,19 @@ class SdrView(QWidget):
                 axis.set_ylim(*bounds,auto=False)
             axis._signallab_y_mode = 'manual'
 
+    def _vertical_from_dialog(self, mode, bounds):
+        """Keep the detached figure and the per-view controls in sync."""
+        key = self._vertical_key
+        if mode == 'manual':
+            self._manual_vertical[key] = bounds
+        else:
+            self._manual_vertical.pop(key,None)
+        self._vertical_key = None
+        self._prepare_vertical(key)
+        self._scale_key = None
+        self._line_range.reset()
+        self.update_trace()
+
     def enable_dft_views(self):
         if self.mode.findData('dft')<0:
             self.mode.addItem('DFT por ventanas · módulo','dft')
@@ -321,6 +335,7 @@ class SdrView(QWidget):
             self.figure.set_facecolor(COLORS['report'])
             self._background = self._render_key = self._radio_image = None
             self._line_range.reset()
+            self._visible_band = None
             self._scale_key = None
             self._waterfall_ceiling = self._waterfall_smaller_since = None
             if signature[0]=='radio':
@@ -347,6 +362,7 @@ class SdrView(QWidget):
                 else:
                     axis.grid(False)
             self._artists = ()
+            self.axes._signallab_vertical_changed = self._vertical_from_dialog
             self._last_layout = signature
         return rebuild
 
@@ -526,14 +542,14 @@ class SdrView(QWidget):
             values=frame.dft_frame.coefficients
             ys=np.abs(values) if selected=='dft' else np.where(values!=0,np.angle(values),np.nan)
             self._lines(rebuild,frame.dft_frame.bins,(ys,),('DFT',),'Índice k (bins)',
-                        'Módulo |X[k]|' if selected=='dft' else 'Fase (rad)')
+                        'Módulo |X[k]|' if selected=='dft' else 'Fase (rad)',reset_scale=scale_changed)
             if rebuild:
                 self._artists[0].set_linestyle('none');self._artists[0].set_marker('.')
                 self._artists[0].set_markersize(3)
                 configure_axis(axis,discrete_index=True,label='Índice k (bins)',index_symbol='k')
         elif selected == 'psd':
             self._lines(rebuild, spectrum, (frame.mean_psd,), ('PSD promedio',), frequency_label,
-                        f'Densidad ({unit}²/Hz)')
+                        f'Densidad ({unit}²/Hz)',reset_scale=scale_changed,nonnegative=True)
             self.navigator.update(spectrum, frame.mean_psd,nonnegative=True)
         elif selected == 'waterfall':
             self._waterfall(frame, spectrum, frequency_label, rebuild)
@@ -556,11 +572,12 @@ class SdrView(QWidget):
                 self._artists = (points,)
             else:
                 self._artists[0].set_offsets(offsets)
-            if axis.get_autoscalex_on() and axis.get_autoscaley_on():
-                bound=max(float(np.max(np.abs(offsets),initial=0.)),1e-12)*1.15
-                if not np.any(offsets):bound=1.
-                current=max(abs(v) for v in (*axis.get_xlim(),*axis.get_ylim()))
-                if rebuild or bound>current or bound<current*.4:
+            if axis.get_autoscalex_on() and axis.get_autoscaley_on() and self._vertical_key not in self._manual_vertical:
+                peak = float(np.max(np.abs(offsets),initial=0.)) or 1.
+                current = max(abs(v) for v in (*axis.get_xlim(),*axis.get_ylim()))
+                limits = self._line_range.limits((-current,current),-peak,peak,force=rebuild or scale_changed)
+                if limits is not None:
+                    bound = max(abs(v) for v in limits)
                     axis.set_xlim(-bound,bound,auto=None);axis.set_ylim(-bound,bound,auto=None)
         self._apply_manual_vertical()
         self._paint_frame()
@@ -590,18 +607,28 @@ class SdrView(QWidget):
             for line,y in zip(self._artists,ys):
                 line._signallab_probe_curve = (x,y)
                 line._sdr_visible_key = None
-        if (axis.get_autoscaley_on() or reset_scale) and self._vertical_key not in self._manual_vertical:
+        if self._vertical_key not in self._manual_vertical:
+            reset_scale = reset_scale or not axis.get_autoscaley_on()
             visible = self.navigator.visible_slice(x) if self.overview is not None else slice(None)
+            if self.overview is not None:
+                # The renderer includes neighbours for line continuity. A peak
+                # just outside the zoom window must not dominate its range.
+                if visible.stop-visible.start>2:
+                    visible = slice(visible.start+int(x[visible.start]<axis.get_xlim()[0]),
+                                    visible.stop-int(x[visible.stop-1]>axis.get_xlim()[1]))
+                band = (visible.start,visible.stop)
+                reset_scale = reset_scale or band != self._visible_band
+                self._visible_band = band
             finite=[part if np.isfinite(part).all() else part[np.isfinite(part)] for part in (y[visible] for y in ys)]
             finite=[y for y in finite if y.size]
             low=min(float(y.min()) for y in finite) if finite else -1.
             high=max(float(y.max()) for y in finite) if finite else 1.
-            if db_scale:
+            if db_scale and getattr(axis,'_signallab_y_mode','auto')!='full':
                 low = max(low, high-90.)
             limits = self._line_range.limits(axis.get_ylim(),low,high,force=rebuild or reset_scale,
                                              nonnegative=nonnegative)
             if limits is not None:
-                axis.set_ylim(*limits,auto=True if reset_scale else None)
+                axis.set_ylim(*limits,auto=True)
 
     def waterfall_span(self):
         text = self.range_db.text()

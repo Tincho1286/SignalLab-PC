@@ -235,7 +235,7 @@
         "tx_antenna": "Nombre exacto del puerto TX que anuncia el controlador. Vacío conserva el puerto activo.",
         "tx_channel": "Índice entero del canal TX, desde 0. Se acepta sólo si el equipo lo anuncia.",
         "tx_channel_choice": "Aparece después de Consultar canales TX disponibles. Elegí uno de los canales devueltos; el controlador consulta capacidades sin iniciar una ráfaga.",
-        "vertical_mode": "Automático reajusta los límites sólo cuando hace falta. Los picos breves no provocan una contracción inmediata. Manual conserva el intervalo indicado, incluso si llegan valores fuera del gráfico.",
+        "vertical_mode": "Automático sigue la amplitud dentro de la banda visible. Si un pico supera el borde, la escala se amplía enseguida. Los cambios sostenidos se ajustan tras unos 1,25 segundos. Después de una ampliación de más del triple, espera cinco segundos antes de reducir el rango. Manual conserva el intervalo que indiques. En dB relativos, el pico de la banda completa siempre se toma como 0 dB. Para comparar niveles absolutos usá dBFS si el receptor informa la escala completa.",
         "vertical_min": "Límite inferior del eje vertical, en las unidades de la vista activa: amplitud, fase, densidad, Q o historial del waterfall.",
         "vertical_max": "Límite superior del eje vertical. Debe ser finito y mayor que el mínimo. Se conserva por vista y escala de amplitud."
       },

@@ -275,6 +275,97 @@ class Interaction(unittest.TestCase):
         finally:
             window.close();view.close();view.deleteLater()
 
+    def test_live_auto_follows_sustained_changes_without_manual_toggle(self):
+        from unittest.mock import patch
+        from signallab_pc.sdr_view import SdrView
+        from signallab_pc.sdr_acquisition import DisplayFrame
+        from signallab_pc.experimental_signal import ExperimentalContext,ExperimentalClock
+        from signallab_pc.plot_limits_dialog import VerticalRangeDialog
+        ctx=ExperimentalContext(ExperimentalClock(48000.),center_hz=100e6,full_scale=1.)
+        freq=np.fft.fftshift(np.fft.fftfreq(128))*48000
+        def frame(peak):
+            values=np.linspace(.01,1,128)*peak
+            psd=values**2/375
+            return DisplayFrame(0,values.astype(complex),ctx,freq,values.astype(complex),
+                                psd,np.tile(psd,(2,1)),(0,128),{'fft_enbw_hz':375.})
+        view=SdrView()
+        try:
+            with patch('signallab_pc.live_plot_range.monotonic') as clock:
+                for mode,scale in [('radio','full_scale'),('fft','linear'),('psd','linear'),('time','linear')]:
+                    with self.subTest(mode=mode):
+                        clock.return_value=0.
+                        view.clear_frame()
+                        view.mode.setCurrentIndex(view.mode.findData(mode))
+                        view.scale.setCurrentIndex(view.scale.findData(scale))
+                        view.update_frame(frame(1.))
+                        before=view.axes.get_ylim()
+                        line=view._artists[0]
+                        for i in range(1,31):
+                            clock.return_value=i/10
+                            view.update_frame(frame(.5))
+                        self.assertLess(view.axes.get_ylim()[1],before[1])
+                        self.assertIs(view._artists[0],line)
+                        self.assertEqual(view.vertical_mode.currentData(),'auto')
+                dialog=VerticalRangeDialog(view.canvas)
+                dialog.mode.setCurrentIndex(dialog.mode.findData('manual'))
+                dialog.minimum.setText('-1')
+                dialog.maximum.setText('1')
+                dialog.apply()
+                self.assertEqual(view.vertical_mode.currentData(),'manual')
+                view.update_frame(frame(5.))
+                self.assertEqual(view.axes.get_ylim(),(-1.,1.))
+                dialog=VerticalRangeDialog(view.canvas)
+                dialog.mode.setCurrentIndex(dialog.mode.findData('auto'))
+                dialog.apply()
+                self.assertEqual(view.vertical_mode.currentData(),'auto')
+                self.assertGreater(view.axes.get_ylim()[1],5.)
+        finally:
+            view.close();view.deleteLater()
+
+    def test_zoom_autoscales_from_visible_bins_and_holds_manual_range(self):
+        from signallab_pc.sdr_view import SdrView
+        from signallab_pc.sdr_acquisition import DisplayFrame
+        from signallab_pc.experimental_signal import ExperimentalContext,ExperimentalClock
+        view=SdrView()
+        view.mode.setCurrentIndex(view.mode.findData('fft'))
+        view.scale.setCurrentIndex(view.scale.findData('linear'))
+        context=ExperimentalContext(ExperimentalClock(128.))
+        frequencies=np.arange(-64.,64.)
+        data=np.ones(128,dtype=complex)
+        data[75]=100.
+        frame=DisplayFrame(0,data,context,frequencies,data,np.abs(data)**2,np.empty((0,128)),(),{})
+        try:
+            view.update_frame(frame)
+            self.assertGreater(view.axes.get_ylim()[1],100.)
+            view.navigator.apply(-10,10)
+            view.update_frame(frame)
+            self.assertLess(view.axes.get_ylim()[1],2.)
+            self.assertGreater(view.overview.get_ylim()[1],100.)
+            view.vertical_mode.setCurrentIndex(view.vertical_mode.findData('manual'))
+            manual=view.axes.get_ylim()
+            view.navigator.apply(-64,64)
+            view.update_frame(frame)
+            np.testing.assert_allclose(view.axes.get_ylim(),manual)
+            view.vertical_mode.setCurrentIndex(view.vertical_mode.findData('auto'))
+            self.assertGreater(view.axes.get_ylim()[1],100.)
+        finally:
+            view.close();view.deleteLater()
+
+    def test_live_range_ignores_small_jitter_and_tracks_level_shifts(self):
+        from signallab_pc.live_plot_range import LiveRange
+        policy=LiveRange()
+        current=policy.limits((0,1),-80,-40,force=True,now=0.)
+        for i in range(300):
+            shift=2*np.sin(i)
+            self.assertIsNone(policy.limits(current,-80+shift,-40+shift,now=i/30))
+        updates=[]
+        for i in range(90):
+            change=policy.limits(current,-86,-46,now=10+i/30)
+            if change is not None:
+                updates.append(change)
+                current=change
+        self.assertEqual(updates,[(-94.,-34.)])
+
     def test_sdr_automatic_range_holds_transients_and_manual_ranges_follow_units(self):
         from signallab_pc.sdr_view import SdrView
         from signallab_pc.sdr_acquisition import DisplayFrame

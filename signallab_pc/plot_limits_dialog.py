@@ -66,5 +66,8 @@ class VerticalRangeDialog(QDialog):
         except ValueError as exc:
             self.error.setText(str(exc))
             return
+        changed = getattr(axis,'_signallab_vertical_changed',None)
+        if changed is not None:
+            changed(mode,bounds)
         self.canvas.draw_idle()
         self.accept()
