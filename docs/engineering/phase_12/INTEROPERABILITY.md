@@ -2,6 +2,12 @@
 
 La revisión de WP06 parte del commit `e85765c`. Comprueba dos recorridos completos entre herramientas, con condiciones de dominio y con registros que incluyen reloj.
 
+## Formato de exportación y conflictos de nombres
+
+Si el nombre termina en una extensión distinta del formato elegido, se pide corregir el nombre o cambiar de formato antes de escribir. Así se evita que un nombre anterior terminado en `.npy` haga perder el eje y los metadatos al elegir JSON. Sin extensión, se agrega la que corresponda al formato.
+
+`tests/test_result_export_contracts.py` ejercita el diálogo de conflictos de Qt sobre el par de señales par e impar. Comprueba que cancelar conserva los archivos, que renombrar aplica el mismo sufijo a ambas señales y que al reemplazar se recuperan las muestras complejas, los índices negativos y la frecuencia de muestreo.
+
 ## Del CAS a métodos numéricos
 
 La conversión de una expresión a una función de una variable real comprueba los puntos excluidos antes de integrar, derivar o buscar raíces. Un producto distinto de cero exige que cada factor sea distinto de cero. El módulo y las potencias racionales de exponente distinto de cero conservan la exclusión de los ceros de su base. Esta comprobación permite reconocer factores repetidos sin expandir el polinomio.

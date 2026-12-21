@@ -12,7 +12,14 @@ SIGNAL_EXPORTS = ';;'.join(_SIGNAL_EXPORTS)
 
 def signal_export_path(path, selected):
     path = Path(path)
-    return path if path.suffix else path.with_suffix(_SIGNAL_EXPORTS.get(selected, '.json'))
+    expected = _SIGNAL_EXPORTS.get(selected)
+    if expected is None and selected.endswith('(*.json)'):
+        expected = '.json'
+    if not path.suffix:
+        return path.with_suffix(expected or '.json')
+    if expected and path.suffix.lower() != expected:
+        raise ValueError(f'El formato seleccionado requiere la extensión {expected}. Corregí el nombre o elegí otro formato.')
+    return path
 
 
 def _import_dialog(dialog_type, path, kind, parent, **options):

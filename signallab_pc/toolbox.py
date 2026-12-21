@@ -2035,8 +2035,8 @@ class ToolboxWindow(SignalLabWindow):
             return runner('Preparando informe científico…',
                           lambda:export_report(snapshot,record['id'],path),
                           lambda _:self.statusBar().showMessage('Informe exportado a '+path))
-        path=str(signal_export_path(path,selected))
         try:
+            path=str(signal_export_path(path,selected))
             if selected == bundle:
                 self.project.export_record(record['id'],path)
             elif record['kind']=='signal':
