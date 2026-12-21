@@ -163,6 +163,8 @@ def plan_step(operation, options, inputs):
         if options['block_length']>=count:
             raise ValueError('El bloque bootstrap debe ser más corto que el registro.')
         return calculated,8192+64*options['replicas'],16*count
+    from .system_clock import require_uniform_grid
+    require_uniform_grid(inputs[0].get('physical_clock') or inputs[0])
     segment=count if options['method']=='periodogram' else options['segment']
     if segment>count:
         raise ValueError('El segmento de PSD debe caber en el registro.')

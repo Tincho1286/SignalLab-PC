@@ -229,7 +229,7 @@ def reindex_clock(metadata, offset, count, *, stride=1):
     """Carry the rate and shift a known first instant by an input sample offset."""
     rate = metadata.get('sample_rate_hz')
     start = metadata.get('time_start_s')
-    clock = {}
+    clock = {key: True for key in ('irregular_time_grid', 'clock_is_nominal') if metadata.get(key)}
     if start is not None:
         start = _clock_number(start, 'El inicio del reloj')
     if rate is None:
@@ -252,9 +252,6 @@ def reindex_clock(metadata, offset, count, *, stride=1):
 def indexed_clock(metadata, offset, count, *, source_count=None):
     """Preserve observation times only for samples inside the acquired record."""
     clock = reindex_clock(metadata, offset, count)
-    for key in ('irregular_time_grid', 'clock_is_nominal'):
-        if metadata.get(key):
-            clock[key] = True
     if 'observation_times_s' in metadata:
         raw = metadata['observation_times_s']
         if source_count is None:

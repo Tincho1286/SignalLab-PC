@@ -70,7 +70,8 @@ def finite(source,response,length):
         tail=(-len(values))%length
         padded=np.pad(values,(0,tail)) if tail else values
         output[offset:offset+len(values)]=_filter(padded,weights)[:len(values)]
-    metadata={key:clock[key] for key in ('sample_rate_hz','time_start_s','time_mapping','amplitude_units') if key in clock}
+    metadata={key:clock[key] for key in ('sample_rate_hz','time_start_s','time_mapping','amplitude_units',
+                                        'irregular_time_grid','observation_times_s','clock_is_nominal') if key in clock}
     metadata.update(operation='spectral_filter',fft_length=length,filter_model='frequency_response',
                     convention='Multiplicación espectral circular por ventanas independientes; última ventana rellenada con ceros.')
     return source.copy_with(values=output,name='Salida del filtro espectral',expression='',metadata=metadata)

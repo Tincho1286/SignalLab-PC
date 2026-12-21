@@ -150,7 +150,7 @@ def plan_step(operation, options, inputs):
         from .system_clock import input_period_clock,validate_period
         response=inputs[1];response_grid(response['count'],response['step'])
         clock=input_period_clock(validate_period(response.get('response_period_s')),output.get('physical_clock') or {},output['count'])
-        output['physical_clock']={key:clock[key] for key in ('sample_rate_hz','time_start_s') if key in clock}
+        output['physical_clock']={key:clock[key] for key in ('sample_rate_hz','time_start_s','irregular_time_grid') if key in clock}
         output['comparison_traits']=(output['comparison_traits'][0],None,None,None,None)
         return output,4096+64*output['count'],sum(4096+16*entry['count'] for entry in inputs)
     if len(inputs) == 1:
@@ -184,6 +184,7 @@ def _gain(source, options):
     # Retain the ordinary sample clock and units. A new numeric operation
     # must not claim the input's verified transform or calibrated RF state.
     fields = ('sample_rate_hz', 'time_start_s', 'time_mapping', 'amplitude_units',
+              'irregular_time_grid', 'observation_times_s', 'clock_is_nominal',
               'operation', 'amplitude', 'vertical_offset', 'input_expression')
     result.metadata = {field: result.metadata[field] for field in fields if field in result.metadata}
     return result

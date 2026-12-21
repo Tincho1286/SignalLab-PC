@@ -17,7 +17,7 @@ from .operation_provenance import content_digest, encoded_digest, verify_inputs
 from .precision import Encoding, ratio_text
 from .resources import ResourceLimitError
 from .signal_semantics import require_temporal
-from .system_clock import reindex_clock
+from .system_clock import reindex_clock, indexed_clock
 
 
 MAX_SAMPLES = 131072
@@ -151,7 +151,7 @@ def _study(source, spec, context, source_hash, *, distributions):
         metrics['float_comparison'] = {'format': spec.reference_float, 'overflow_count': float_overflows,
             'mse_exact': ratio_text(float_power/count) if not float_overflows else None,
             'snr': _decibels(source_power, float_power) if not float_overflows else {'db': None, 'status': 'overflow'}}
-    metadata = reindex_clock(source.metadata, 0, count)
+    metadata = indexed_clock(source.metadata, 0, count, source_count=count)
     if 'amplitude_units' in source.metadata:
         metadata['amplitude_units'] = source.metadata['amplitude_units']
     metadata['profile'] = spec.document()
@@ -159,7 +159,10 @@ def _study(source, spec, context, source_hash, *, distributions):
     output = source.copy_with(values=[math.ldexp(float(code), -spec.encoding.fractional_bits) for code in codes],
                               name='Señal cuantizada · '+spec.encoding.name, expression='',
                               metadata={**metadata, 'operation': 'fixed_quantization'})
-    error = _error_signal(source, errors, {**metadata, 'operation': 'fixed_quantization_error'})
+    error_metadata = {**metadata, 'operation': 'fixed_quantization_error'}
+    if 'observation_times_s' in metadata:
+        error_metadata['observation_times_s'] = metadata['observation_times_s'].copy()
+    error = _error_signal(source, errors, error_metadata)
     if distributions:
         normalized = np.fromiter((float(diff/max_error) if max_error else 0. for diff in errors), float, count)
         normalized_record = Signal(normalized, origin=source.origin)

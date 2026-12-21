@@ -198,14 +198,16 @@ def apply_fir(request: FIRRequest, execution: ExecutionContext | None = None) ->
     def filter_record():
         working = source
         if count > source.values.size:
-            working = source.copy_with(values=np.pad(source.values, (0, count - source.values.size)))
+            padded = dict(source.metadata)
+            padded.pop('observation_times_s', None)
+            working = source.copy_with(values=np.pad(source.values, (0, count - source.values.size)), metadata=padded)
         filtered=request.transfer.apply(working)
         if request.mode == 'valid':
-            from .system_clock import reindex_clock
+            from .system_clock import indexed_clock
             discarded=len(request.transfer.b)-1
-            clock=reindex_clock(filtered.metadata,discarded,count)
+            clock=indexed_clock(filtered.metadata,discarded,count,source_count=len(source.values))
             metadata={key:value for key,value in filtered.metadata.items()
-                      if key not in ('sample_rate_hz','time_start_s','time_mapping')}
+                      if key not in ('sample_rate_hz','time_start_s','time_mapping','observation_times_s')}
             return filtered.copy_with(values=filtered.values[discarded:],origin=filtered.origin+discarded,
                                       metadata={**metadata,**clock})
         return filtered

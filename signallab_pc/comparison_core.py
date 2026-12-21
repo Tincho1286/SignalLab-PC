@@ -76,7 +76,8 @@ def errors(a,b):
 
 
 def physical_clock(metadata, count):
-    from .system_clock import validate_clock_resolution
+    from .system_clock import validate_clock_resolution, require_uniform_grid
+    require_uniform_grid(metadata)
     from .sampling import positive_finite
     rate=metadata.get('sample_rate_hz');start=metadata.get('time_start_s')
     if rate is None or start is None:raise ValueError('Para comparar en segundos, ambas entradas deben registrar Fs y el instante de la primera muestra.')

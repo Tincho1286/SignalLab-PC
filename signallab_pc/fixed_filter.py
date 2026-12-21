@@ -328,6 +328,8 @@ def execute_filter(system: Transfer, source: Signal, request: FixedFilterRequest
         hashes=(content_digest(system,ctx.checkpoint),content_digest(source,ctx.checkpoint))
         metadata=input_metadata(system,source)
         clock=reindex_clock(metadata,0,count)
+        if count > len(source.values):
+            metadata.pop('observation_times_s',None)
         if source.origin+count-1>np.iinfo(np.int64).max:
             raise ValueError('Los ceros finales exceden el rango de índices de la señal.')
         result=_execute(groups,system,source,sections,request,{**metadata,**clock},clock,ctx,hashes)

@@ -16,6 +16,14 @@ La DFT y la serie discreta guardan una huella de los coeficientes cuando la entr
 
 Cuando el ADC recibe tiempos explícitos o simula jitter, las muestras, los códigos y el error conservan los instantes efectivos en segundos en `observation_times_s`. La recuantización conserva esos tiempos. Para Lomb–Scargle dejá vacío el campo de tiempos, omití `--times` y `--times-file` en la CLI o usá `lomb_periodogram(source, low=1, high=5, points=81)` en Python. Si el registro es antiguo y carece de estos datos, proporcioná los tiempos efectivos del informe original. Se rechazan tiempos manuales que contradigan los guardados.
 
+### Validación en Flujos
+
+El plan de ejecución conserva la marca de muestreo irregular sin copiar el vector de tiempos en cada descripción de bloque. Esto permite detectar antes de procesar las muestras que una PSD en Hz, una comparación sobre un reloj uniforme o un FIR con período físico declarado son incompatibles con el registro. La validación de coincidencia entre instantes individuales se realiza al operar sobre las muestras.
+
+Un FIR sin período declarado opera por índices. El modo `same` conserva los instantes. Con `valid`, si el filtro tiene L coeficientes, se descartan los primeros L−1 instantes junto con las muestras correspondientes. En `full` se agregan L−1 muestras sintéticas. Cuando hay una cola, se omite el vector de tiempos y se conserva la marca de muestreo irregular. El mismo criterio se aplica a la cola del filtro de punto fijo.
+
+La prueba `tests/test_workflow_observation_clock.py` compara validación y ejecución en siete recorridos hacia la PSD. Verifica que el proyecto permanece intacto al rechazar una cadena y contrasta una cadena válida de ganancia, máscara espectral y FIR con una convolución directa.
+
 Indicar una frecuencia nominal no corrige los intervalos desiguales entre muestras. Si el registro está marcado con `irregular_time_grid`, la PSD convencional y avanzada, los espectros cruzados y la STFT requieren interpolar primero sobre una rejilla uniforme. Para buscar componentes periódicas en observaciones reales se puede usar Lomb–Scargle con los tiempos de adquisición originales.
 
 La prueba `test_nominal_rate_cannot_override_explicit_times_for_uniform_estimators` usa 64 observaciones de un coseno de 3 Hz con una desviación temporal sinusoidal de 15 ms. Verifica el rechazo de seis rutas incompatibles, incluidos ambos órdenes del espectro cruzado. Lomb–Scargle encuentra el máximo a 3 Hz con potencia normalizada unitaria.
