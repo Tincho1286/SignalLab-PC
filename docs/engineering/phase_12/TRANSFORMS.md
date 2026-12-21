@@ -245,3 +245,13 @@ Los límites anteriores acotan la expansión simbólica. Si la descomposición n
 El cálculo numérico en casos de cancelación fuerte reconstruye los términos racionales desde la entrada y conserva dígitos adicionales en el historial. Para acotar el crecimiento de fracciones en registros largos se redondea el historial cuando el denominador supera 8192 bits. El residuo informado mide las muestras y los coeficientes almacenados en doble precisión. La comprobación algebraica es independiente.
 
 En Windows pasaron 44 pruebas con `python -m unittest test_math_recurrence_workflows test_math_transform_workflows test_repeated_filter` en 19,575 s. Los casos incluyen condiciones iniciales, desplazamientos negativos, impulsos, fronteras entre muestras y una comparación con la transformada unilateral de un ciclo repetido.
+
+## Inversa de trenes espectrales desplazados
+
+En Fourier angular, `sin(w-2)/(w-2)*ImpulseTrain(w,2)` tiene una línea en la singularidad removible de la envolvente. La inversa es un pulso de altura 1/4 para |t| < 1, modulado por exp(2it) y repetido cada π. En los bordes del pulso se toma la mitad de la altura. Si se desplaza solo la envolvente hasta w = 1, la línea central deja de existir y la repetición sigue teniendo período π.
+
+Para una envolvente V(ω−c) muestreada en b + kΔ, el cambio de variable u = ω−c sitúa las líneas en b−c + kΔ. Se recupera la señal en ese eje y se multiplica por exp(ict). El cálculo admite factores recíprocos con un centro común identificable y verifica que la envolvente se pueda invertir por tramos. La comprobación de continuidad del peso se aplica en las líneas del tren. Un valor puntual aislado entre dos líneas carece de contribución a la integral.
+
+En los trenes que se extienden hacia un solo lado, la parte de valor principal determina la dirección de las repeticiones. Al escalar el argumento se conserva el signo de la cotangente y se divide el área de cada impulso por el valor absoluto de la pendiente. El desplazamiento del tren determina la fase entre ciclos. El desplazamiento de la envolvente determina la fase dentro de cada pulso.
+
+La prueba `test_shifted_sinc_squared_with_overlapping_images_against_fourier_sum` compara la fórmula con la suma directa de 16.001 masas para cada una de tres configuraciones, incluidas una escala negativa y copias temporales solapadas. La tolerancia absoluta es 2 × 10⁻⁷ para la suma truncada.

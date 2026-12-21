@@ -136,6 +136,11 @@ def _bounded_piecewise_intervals(piece, frequency, segment, relations, limit):
 def _band_intervals(value,frequency,domain,*,limit=128):
     from sympy.core.relational import Relational
     from .jobs import checkpoint
+    from .periodic_signals import ImpulseTrain, PVCot
+    # Discarding isolated points is valid only for ordinary densities.
+    # An impulse can carry all its mass at such a point.
+    if value.has(ImpulseTrain, sp.DiracDelta, PVCot):
+        return None
     segments=_folded_segments(value,frequency,domain) if domain!=sp.S.Reals else [(value,domain)]
     if segments is None:return None
     intervals=[]

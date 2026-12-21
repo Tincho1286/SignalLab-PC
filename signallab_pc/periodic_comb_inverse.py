@@ -73,7 +73,10 @@ def _compact_pieces(weight, frequency, time, zero_is_line):
             if isinstance(folded, sp.Piecewise):
                 return None
             actual_dc = area
-        if actual_dc.is_finite is not True or sp.simplify(actual_dc-area) != 0:
+        mismatch = sp.simplify(actual_dc-area)
+        if isinstance(folded, sp.Piecewise) and mismatch.is_zero is False:
+            raise ValueError('El valor puntual del peso del impulso de Dirac difiere del límite o es discontinuo.')
+        if actual_dc.is_finite is not True or mismatch != 0:
             return None
     return pieces
 
@@ -190,6 +193,25 @@ def _band_limited_comb(weight, train, frequency, time, geometry):
     return base + sp.Add(*(mass*sp.exp(sp.I*position*time) for position, mass in lines))/(2*sp.pi)
 
 
+def _carrier(weight, frequency):
+    """Find a common center from affine reciprocal powers without solving a polynomial."""
+    center = None
+    for power in weight.atoms(sp.Pow):
+        if not (power.exp.is_Integer and power.exp.is_negative and power.base.has(frequency)):
+            continue
+        checkpoint()
+        slope = power.base.diff(frequency)
+        if slope.has(frequency) or slope.is_zero is not False:
+            continue
+        root = sp.simplify(-power.base.subs(frequency, 0)/slope)
+        if root.free_symbols or root.is_real is not True or root.is_finite is not True:
+            continue
+        if center is not None and center != root:
+            return None
+        center = root
+    return center
+
+
 def inverse_weighted_comb(term, frequency, time):
     trains = term.atoms(ImpulseTrain)
     if len(trains) != 1:
@@ -212,33 +234,56 @@ def inverse_weighted_comb(term, frequency, time):
         period=2*sp.pi/spacing
         return sp.Add(*(coefficient*area/spacing*sp.exp(sp.I*origin*(time-delay))*ImpulseTrain(time-delay,period)
                         for delay,coefficient in delays))
-    zero_is_line = (origin/spacing).is_integer
-    if zero_is_line is None:
-        return None
-    pieces = _compact_pieces(weight,frequency,time,zero_is_line)
-    # A translated comb can have its removable point at its reference line.
-    if pieces is None and origin != 0:
-        shifted = _compact_pieces(weight.subs(frequency,frequency+origin),frequency,time,True)
-        if shifted is not None:
-            result = _periodize(shifted,time,spacing,sp.S.Zero,area)
-            return None if result is None else sp.exp(sp.I*origin*time)*result
-    return None if pieces is None else _periodize(pieces,time,spacing,origin,area)
+    # For u = w - carrier, the comb starts at origin - carrier. Retaining
+    # that offset is essential when the carrier lies between spectral lines.
+    carrier = _carrier(weight, frequency)
+    centers = (carrier, sp.S.Zero, origin)
+    for center in dict.fromkeys(centers):
+        if center is None:
+            continue
+        relative = sp.simplify(origin-center)
+        zero_is_line = (relative/spacing).is_integer
+        if zero_is_line is None:
+            continue
+        shifted = weight.subs(frequency,frequency+center) if center != 0 else weight
+        pieces = _compact_pieces(shifted,frequency,time,zero_is_line)
+        if pieces is not None:
+            result = _periodize(pieces,time,spacing,sp.S.Zero if zero_is_line else relative,area)
+            return None if result is None else sp.exp(sp.I*center*time)*result
+    return None
 
 
-def _half_periodic_shape(weight,period,direction,frequency,time):
+def _compact_cycle(weight, frequency, time, *, lattice=None):
+    """Invert the spectrum of one finite cycle, including a modulated envelope."""
+    def on_line(point):
+        if lattice is None:
+            return False
+        origin,spacing = lattice
+        return ((origin-point)/spacing).is_integer is not False
+
+    center = _carrier(weight, frequency)
+    if center is not None and center != 0:
+        pieces = _compact_pieces(weight.subs(frequency,frequency+center),frequency,time,on_line(center))
+        if pieces is not None:
+            return [(a,b,h*sp.exp(sp.I*center*time)) for a,b,h in pieces]
+    return _compact_pieces(weight,frequency,time,on_line(sp.S.Zero))
+
+
+def _half_periodic_shape(weight,period,direction,frequency,time,origin):
     if weight==0:return sp.S.Zero
     delays=_exponential_delays(weight,frequency)
     if delays is not None:
-        return sp.Add(*(coefficient*sp.Heaviside(direction*(time-delay)+period/2,1)*ImpulseTrain(time-delay,period)
+        return sp.Add(*(coefficient*sp.exp(sp.I*origin*(time-delay))
+                        *sp.Heaviside(direction*(time-delay)+period/2,1)*ImpulseTrain(time-delay,period)
                         for delay,coefficient in delays))
-    pieces=_compact_pieces(weight,frequency,time,True)
+    spacing=2*sp.pi/period
+    pieces=_compact_cycle(weight,frequency,time,lattice=(origin,spacing))
     if pieces is None:return None
     if not pieces:return sp.S.Zero
     start=pieces[0][0]
     end=pieces[-1][1]
     if (period-end+start).is_nonnegative is not True:return None
-    spacing=2*sp.pi/period
-    shape=_periodize(pieces,time,spacing,sp.S.Zero,spacing)
+    shape=_periodize(pieces,time,spacing,origin,spacing)
     if shape is None:return None
     if direction==1:
         return sp.Piecewise((0,time<start),(pieces[0][2].subs(time,start)/2,sp.Eq(time,start)),(shape,True))
@@ -248,6 +293,11 @@ def _half_periodic_shape(weight,period,direction,frequency,time):
 def inverse_principal_spectrum(value,frequency,time):
     """Recover polynomial half-periods from matching line and PV weights."""
     from .periodic_signals import PVCot
+    from .periodic_generalized import cotangent_geometry
+
+    def lattice(period,origin):
+        # Shifting a cotangent or a comb by an integer spacing preserves it.
+        return sp.simplify(period),sp.Mod(origin,2*sp.pi/period)
 
     remaining=[]
     weights={}
@@ -260,37 +310,44 @@ def inverse_principal_spectrum(value,frequency,time):
             node,=principal
             weight=term.extract_multiplicatively(node)
             if weight is None or weight.has(PVCot,ImpulseTrain,sp.DiracDelta):return None
-            argument,period=node.args
-            if argument!=frequency or period.is_positive is not True or period.is_finite is not True or period.free_symbols:
+            geometry=cotangent_geometry(node,frequency)
+            if geometry is None:
                 return None
-            weights[period]=weights.get(period,sp.S.Zero)+weight
+            period,origin,sign=geometry
+            key=lattice(period,origin)
+            weights[key]=weights.get(key,sp.S.Zero)+sign*weight
         else:
             trains=term.atoms(ImpulseTrain)
             if len(trains)==1:
                 train,=trains
                 weight=term.extract_multiplicatively(train)
-                if weight is not None and train.args[0]==frequency and not weight.has(sp.DiracDelta,ImpulseTrain):
-                    period=sp.simplify(2*sp.pi/train.args[1])
-                    line_weights[period]=line_weights.get(period,sp.S.Zero)+weight
+                geometry=affine_train_term(train,frequency)
+                if weight is not None and geometry is not None and not weight.has(sp.DiracDelta,ImpulseTrain):
+                    spacing,origin,area=geometry
+                    if spacing.is_positive is not True or spacing.is_finite is not True or origin.is_finite is not True:
+                        return None
+                    key=lattice(2*sp.pi/spacing,origin)
+                    line_weights[key]=line_weights.get(key,sp.S.Zero)+area*weight
                     continue
             remaining.append(term)
 
     known=[]
-    for period,principal_weight in weights.items():
+    for (period,origin),principal_weight in weights.items():
         checkpoint()
-        total=period*line_weights.pop(period,sp.S.Zero)/sp.pi
+        total=period*line_weights.pop((period,origin),sp.S.Zero)/sp.pi
         difference=2*sp.I*principal_weight
         # The sum of cycle weights multiplies the comb. Their difference
         # sets the sign of the cotangent for the right and left tails.
-        right=_half_periodic_shape(sp.simplify((total+difference)/2),period,1,frequency,time)
-        left=_half_periodic_shape(sp.simplify((total-difference)/2),period,-1,frequency,time)
+        right=_half_periodic_shape(sp.simplify((total+difference)/2),period,1,frequency,time,origin)
+        left=_half_periodic_shape(sp.simplify((total-difference)/2),period,-1,frequency,time,origin)
         if right is None or left is None:return None
         known.extend((right,left))
         remaining.append(-total/2)
-    remaining.extend(weight*ImpulseTrain(frequency,2*sp.pi/period) for period,weight in line_weights.items())
+    remaining.extend(weight*ImpulseTrain(frequency-origin,2*sp.pi/period)
+                     for (period,origin),weight in line_weights.items())
     leftover=sp.simplify(sp.Add(*remaining))
     if leftover!=0 and not leftover.has(ImpulseTrain,sp.DiracDelta):
-        compact=_compact_pieces(leftover,frequency,time,False)
+        compact=_compact_cycle(leftover,frequency,time)
         if compact is not None:
             known.extend(branch*(sp.Heaviside(time-start)-sp.Heaviside(time-stop)) for start,stop,branch in compact)
             leftover=sp.S.Zero

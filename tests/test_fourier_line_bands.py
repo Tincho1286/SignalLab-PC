@@ -1,6 +1,7 @@
 """Continuous inverse Fourier oracles from individual line areas."""
 import unittest
 
+import numpy as np
 import sympy as sp
 
 from signallab_pc.impulse_pairs import fourier_pairs
@@ -54,3 +55,95 @@ class FourierLineBands(unittest.TestCase):
         self.assertEqual(self.inverse('where(abs(w-1)<1/2,1,0)*ImpulseTrain(w,2)'), 0)
         tail = sp.Heaviside(W-1)*ImpulseTrain(W,2)
         self.assertEqual(fourier_pairs(tail, W, T, inverse=True), (0, tail))
+
+    def test_carrier_on_nonreference_line_and_explicit_limit(self):
+        for weight in ('sin(w-2)/(w-2)', 'where(Eq(w,2),1,sin(w-2)/(w-2))'):
+            actual = self.inverse(weight+'*ImpulseTrain(w,2)')
+            # A unit half-width rectangular pulse has spectrum 2 sin(w)/w.
+            # Sampling that spectrum every 2 rad/s divides the height by two.
+            for k in (-2,0,1):
+                for offset,height in ((0,sp.Rational(1,4)),(-1,sp.Rational(1,8)),
+                                      (1,sp.Rational(1,8)),(sp.Rational(3,2),0)):
+                    point = k*sp.pi+offset
+                    with self.subTest(weight=weight, t=point):
+                        self.assertEqual(sp.simplify(actual.subs(T,point)-height*sp.exp(2*sp.I*point)),0)
+        with self.assertRaisesRegex(ValueError,'difiere del límite'):
+            self.inverse('where(Eq(w,2),4,sin(w-2)/(w-2))*ImpulseTrain(w,2)')
+
+    def test_missing_carrier_line_has_no_point_mass(self):
+        actual = self.inverse('where(Eq(w,1),9,sin(w-1)/(w-1))*ImpulseTrain(w,2)')
+        for k in (-1,0,1,2):
+            # The comb, not the carrier, determines the period of the result.
+            point = k*sp.pi+sp.Rational(1,3)
+            self.assertEqual(sp.simplify(actual.subs(T,point)-sp.exp(sp.I/3)/4),0)
+
+    def test_shifted_sinc_squared_with_overlapping_images_against_fourier_sum(self):
+        # Compare the closed form with a direct sum of the actual spectral
+        # masses. Samples occur off the discontinuities of the underlying box.
+        times = np.array([-6.2,-3.8,-2.4,-1.6,-.65,.3,1.3,1.8,3.4,5.5])
+        for carrier,scale,offset in ((1,1,0),(-2,2,1),(3,-2,1)):
+            with self.subTest(carrier=carrier,scale=scale):
+                weight = f'(sin(w-({carrier}))/(w-({carrier})))^2'
+                actual = self.inverse(f'{weight}*ImpulseTrain({scale}*w-({offset}),{2*abs(scale)})')
+                lines = offset/scale+2*np.arange(-8000,8001)
+                masses = np.sinc((lines-carrier)/np.pi)**2/abs(scale)
+                expected = np.exp(1j*np.outer(times,lines))@masses/(2*np.pi)
+                sampled = sp.lambdify(T,actual,'numpy')(times)
+                np.testing.assert_allclose(sampled,expected,rtol=0,atol=2e-7)
+
+    def test_modulated_half_train_keeps_pole_sign_and_dirac_area(self):
+        for source in ('(1-i*PVCot(w-1,pi))/2+ImpulseTrain(w-1,2)',
+                       '(1+i*PVCot(2-2*w,pi/2))/2+2*ImpulseTrain(2*w-6,4)'):
+            with self.subTest(source=source):
+                actual = self.inverse(source)
+                self.assertEqual(actual.atoms(ImpulseTrain), {ImpulseTrain(T,sp.pi)})
+                amplitudes = actual.xreplace({ImpulseTrain(T,sp.pi):sp.S.One})
+                for k in range(-4,5):
+                    self.assertEqual(amplitudes.subs(T,k*sp.pi), (-1)**k if k>=0 else 0)
+
+    def test_half_pulses_distinguish_cycle_phase_from_intrapulse_phase(self):
+        for direction,origin,carrier in ((1,0,1),(-1,1,0),(1,1,1)):
+            kernel = f'((1-({direction})*i*PVCot(w-{origin},pi))/2+ImpulseTrain(w-{origin},2))'
+            actual = self.inverse(f'sin(w-{carrier})/(w-{carrier})*{kernel}')
+            for k in range(-2,3):
+                for offset in (-1,0,sp.Rational(1,2),1,sp.Rational(3,2)):
+                    height = 0 if k*direction<0 or abs(offset)>1 else sp.Rational(1,4 if abs(offset)==1 else 2)
+                    expected = height*sp.exp(sp.I*(origin*k*sp.pi+carrier*offset))
+                    with self.subTest(direction=direction,origin=origin,carrier=carrier,k=k,offset=offset):
+                        self.assertEqual(sp.simplify(actual.subs(T,k*sp.pi+offset)-expected),0)
+
+    def test_unsupported_products_and_non_affine_poles_are_not_reinterpreted(self):
+        for spectrum in ('PVCot(w^2,pi)', 'PVCot(w,pi)*ImpulseTrain(w,2)',
+                         'PVCot(w,pi)*PVCot(w-1,pi)', 'PVCot(w,pi)^2'):
+            with self.subTest(spectrum=spectrum), self.assertRaisesRegex(ValueError,'valor principal'):
+                self.inverse(spectrum)
+
+    def test_isolated_point_between_principal_poles_does_not_change_a_cycle(self):
+        weight = 'where(Eq(w,1),9,sin(w-1)/(w-1))'
+        actual = self.inverse(weight+'*((1-i*PVCot(w,pi))/2+ImpulseTrain(w,2))')
+        for point,expected in ((-sp.pi,0), (0,sp.S.Half), (sp.pi,sp.S.Half)):
+            self.assertEqual(sp.simplify(actual.subs(T,point)),expected)
+        with self.assertRaisesRegex(ValueError,'difiere del límite'):
+            self.inverse(weight+'*((1-i*PVCot(w-1,pi))/2+ImpulseTrain(w-1,2))')
+
+    def test_isolated_values_may_be_discarded_only_for_ordinary_integrals(self):
+        gate = 'where(Eq(w,2),9,0)'
+        self.assertEqual(self.inverse(gate),0)
+        self.assertEqual(self.inverse(gate+'*ImpulseTrain(w-1,2)'),0)
+        for line in ('Dirac(w-2)','ImpulseTrain(w,2)'):
+            for operation in ('inverse_fourier_angular','inverse_dtft_expression'):
+                with self.subTest(line=line,operation=operation),self.assertRaisesRegex(ValueError,'discontinuo'):
+                    execute(dict(operation=operation,expression=gate+'*'+line))
+
+    def test_finite_modulated_pulse_added_to_a_right_tail(self):
+        actual = self.inverse('sin(w-1)/(w-1)+(1-i*PVCot(w-1,pi))/2+ImpulseTrain(w-1,2)')
+        continuous = actual.xreplace({ImpulseTrain(T,sp.pi):sp.S.Zero})
+        for point,height in ((-2,0),(-1,sp.Rational(1,4)),(0,sp.S.Half),(1,sp.Rational(1,4)),(2,0)):
+            self.assertEqual(sp.simplify(continuous.subs(T,point)-height*sp.exp(sp.I*point)),0)
+
+    def test_noncompact_or_singular_envelopes_are_not_converted_to_pulses(self):
+        train = ImpulseTrain(W,2)
+        for weight in (1/W,1/(W-1),1/(W-sp.I),1/(W**2+1),sp.exp(W),sp.exp(W**2)/W,
+                       W,sp.sin(W)/(W-1),1/(W-1)+1/(W+1)):
+            with self.subTest(weight=weight):
+                self.assertEqual(fourier_pairs(weight*train,W,T,inverse=True),(0,weight*train))
