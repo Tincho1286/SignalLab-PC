@@ -99,11 +99,40 @@ def parse(expression):
                 if fn in (sp.sin,sp.cos,sp.tan) and len(args)==1:
                     argument = _polynomial_argument(args[0])
                     return fn(args[0] if argument is None else argument,evaluate=False)
-                return fn(*args)
+                try:return fn(*args)
+                except TypeError as exc:
+                    raise ValueError(f'Revisá la cantidad y el tipo de argumentos de {node.func.id}.') from exc
         raise ValueError("Sintaxis no admitida. Use fórmulas matemáticas; no se admiten atributos, índices ni código Python.")
     result=visit(tree.body)
+    if isinstance(result,tuple):
+        raise ValueError('Ingresá una expresión escalar. Las tuplas solo se admiten dentro de funciones como Piecewise.')
     from .impulse_pairs import complete_products
     return complete_products(result)
+
+
+def scalar_formula(source):
+    value=parse(source) if isinstance(source,str) else source
+    if not isinstance(value,sp.Expr):
+        raise ValueError('Ingresá una expresión escalar. Para aplicar una condición usá una fórmula por tramos con where.')
+    validate_divisors(value)
+    return value
+
+
+def validate_divisors(value):
+    """Reject undefined global quotients before algebra erases their domain."""
+    nodes=sp.preorder_traversal(value)
+    for node in nodes:
+        if isinstance(node,sp.Piecewise):
+            nodes.skip()
+            continue
+        if not isinstance(node,sp.Pow) or node.exp.is_negative is not True:continue
+        base=node.base
+        if base.free_symbols:
+            if not base.is_Add:continue
+            zero=sp.Add(*base.args)==0
+        else:
+            zero=base.is_zero is True or (base.is_zero is None and sp.count_ops(base)<32 and sp.simplify(base)==0)
+        if zero:raise ValueError('El denominador es idénticamente cero. Revisá la división antes de calcular.')
 
 
 def execute(request):
@@ -135,7 +164,8 @@ def _system_analysis(request, *, from_formula=False):
     restrictions=[]
     b=[exact_constant(v,parameters=True,restrictions=restrictions) for v in request['b']]
     a=[exact_constant(v,parameters=True,restrictions=restrictions) for v in request['a']]
-    if not b or not a or all(v==0 for v in a):raise ValueError('El denominador no puede ser nulo.')
+    if not b:raise ValueError('Ingresá al menos un coeficiente en el numerador. Para ganancia nula usá 0.')
+    if not a or all(v==0 for v in a):raise ValueError('El denominador no puede ser nulo.')
     if any(v.has(S,Z,T,N,sp.oo,sp.zoo,sp.nan) for v in b+a):raise ValueError('Los coeficientes deben ser constantes finitas o parámetros.')
     if domain=='digital' and a[0]==0:raise ValueError('La representación digital requiere a0 distinto de cero.')
     variable=S if domain=='analog' else Z
@@ -367,6 +397,8 @@ def _execute(request):
         principal_inverse=sp.S.Zero
         definition=prepare(expression,W if inverse else T,'frequency' if inverse else 'continuous',(-sp.oo,sp.oo),request.get('input_conditions',()),'integration_interval');value=definition.integral_expression()
         if value.has(T if inverse else W):raise ValueError('La entrada contiene la variable de salida; usá otro nombre para ese parámetro.')
+        if value.free_symbols & {S,Z,N}:
+            raise ValueError('Fourier continua usa w en la inversa y t en la directa. Para una secuencia en n usá DTFT.')
         if inverse:
             from .inverse_frequency_domain import require_inverse_domain
             require_inverse_domain(request,value,sp.S.Reals,W)
@@ -528,14 +560,19 @@ def _execute(request):
         if np.any(np.diff(grid)<=0):raise ValueError('La rejilla no se distingue con la precisión disponible.')
         extra={}
         poles=[]
-        if distribution:
-            from .impulse_pairs import distribution_parts
+        from .singularities import exact_grid_axis,angular_coordinate
+        axis=angular_coordinate if variable==W else lambda point:sp.Rational(str(point))
+        if distribution or 'start_exact' in request or 'stop_exact' in request:
             from .scalar_expression import exact_constant,numerical_value
-            from .distributions import attach_terms
             lower=exact_constant(request.get('start_exact',str(start)))
             upper=exact_constant(request.get('stop_exact',str(stop)))
             if lower.is_real is not True or upper.is_real is not True or float(lower)!=start or float(upper)!=stop:
                 raise ValueError('Los límites de la figura deben coincidir con la ventana numérica.')
+            if 'start_exact' in request and 'stop_exact' in request:
+                axis=exact_grid_axis(grid,lower,upper)
+        if distribution:
+            from .impulse_pairs import distribution_parts
+            from .distributions import attach_terms
             right_open=request.get('periodic_frequency') and sp.simplify(upper-lower-2*sp.pi)==0
             value,lines=distribution_parts(value,variable,lower,upper,right_open=right_open)
             if principal:
@@ -552,6 +589,11 @@ def _execute(request):
         if request.get('allow_undefined'):
             from .analytic_frequency import _sample,_condition_mask
             eligible=_condition_mask(condition.xreplace({variable:W}),grid)
+            if condition not in (sp.true,sp.false):
+                from .singularities import edge_indices
+                for index in np.flatnonzero(edge_indices(condition,variable,grid)):
+                    selected=condition.subs(variable,axis(grid[index]))
+                    if selected in (sp.true,sp.false):eligible[index]=bool(selected)
             grid_ulp=max(math.ulp(start),math.ulp(stop))
             max_tolerance=width/(4*(count-1))
             for pole in poles:
@@ -562,7 +604,7 @@ def _execute(request):
                         tolerance=min(max_tolerance,8*max(grid_ulp,math.ulp(point),math.ulp(grid[neighbor])))
                         if abs(grid[neighbor]-point)<=tolerance:eligible[neighbor]=False
             values=np.full(grid.shape,complex(np.nan,np.nan))
-            if eligible.any():values[eligible]=_sample(value.xreplace({variable:W}),grid[eligible],repair=True)
+            if eligible.any():values[eligible]=_sample(value.xreplace({variable:W}),grid[eligible],repair=True,axis=axis)
             valid=eligible&np.isfinite(values)
             return dict(format='signallab-expression-grid',schema_version=1,operation='expression_grid',
                 samples=[[float(v.real),float(v.imag)] if good else None for v,good in zip(values,valid)],valid=valid.tolist(),
@@ -570,7 +612,7 @@ def _execute(request):
                 undefined_count=int(np.count_nonzero(~valid)),scope=(('El gráfico se abre en cada polo del valor principal. ' if principal else '')+('Los impulsos se indican por posición y área. ' if distribution else '')+'N/D indica que la parte ordinaria no está definida en ese punto.'),**extra)
         if condition is not sp.true:raise ValueError('Esta expresión tiene condiciones. Usá la vista de valores condicionados para conservar las posiciones N/D.')
         from .singularities import sample_symbolic
-        values=sample_symbolic(value,variable,grid)
+        values=sample_symbolic(value,variable,grid,axis=axis)
         if values.ndim==0:values=np.full(count,values,dtype=np.complex128)
         if values.shape!=(count,):raise ValueError('La expresión no produjo un valor por punto.')
         values=_finite_output(values,'La evaluación de la expresión')
@@ -594,6 +636,7 @@ def _execute(request):
         if expr.has(T,N,S,Z):raise ValueError('La respuesta en frecuencia usa w, en rad/muestra o rad/s según el dominio.')
         if expr.has(sp.DiracDelta,ImpulseTrain,PVCot):raise ValueError('Una distribución espectral requiere Fourier algebraica. La respuesta de un filtro usa valores ordinarios de H(w).')
         if expr in (sp.zoo,sp.nan,sp.oo,-sp.oo):raise ValueError('La respuesta no define un valor ordinario finito. Revisá la fórmula y sus condiciones.')
+        validate_divisors(expr)
         pending=expr.has(sp.Sum,sp.Integral,sp.Derivative,sp.Limit)
         result=dict(operation=operation,domain=domain,model_kind='frequency',transfer=str(expr),factored=str(expr),evaluated=not pending,output_variable='w',frequency_units='rad/muestra' if domain=='digital' else 'rad/s',
             parameters=sorted(map(str,expr.free_symbols-{W})),scope='Respuesta en frecuencia definida directamente en w. No implica una transformada Z o Laplace en una región abierta ni una realización finita con coeficientes b/a.')
@@ -658,7 +701,7 @@ def _execute(request):
     if operation == "inverse_laplace":
         from .cas_engine import encode
 
-        value=expression if isinstance(expression,sp.Expr) else parse(expression)
+        value=scalar_formula(expression)
         if value.has(T,N,Z,W):raise ValueError('Laplace inversa: ingresá X(s) usando s. Para una expresión en t elegí Directa.')
         from .laplace_impulse_inverse import inverse_impulse_laplace
 
@@ -684,6 +727,7 @@ def _execute(request):
         origin_value=sp.simplify(parse(str(request["origin"])))
         if not isinstance(origin_value,sp.Integer):raise ValueError("El primer índice debe ser un entero exacto.")
         origin=int(origin_value)
+        if not len(request['samples']):raise ValueError('La transformada Z necesita al menos una muestra.')
         samples = [sp.Rational(str(real))+sp.I*sp.Rational(str(imag)) for real,imag in request["samples"]]
         ensure_working_set(len(samples), bytes_per_sample=1024, live_arrays=8)
         terms = [value*Z**(-(origin+index)) for index,value in enumerate(samples) if value != 0]

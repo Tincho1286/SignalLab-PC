@@ -277,3 +277,11 @@ En Z desde n = 0, la rama activa tiene transformada z/(z−1) para |z| > 1. La r
 El informe conserva la suma formal. La hoja usa las ramas calculadas y registra como dominio la unión de sus condiciones. En una hoja vacía, enviá la transformada anterior a la primera celda y ejecutá `subst(r1,a,1)`. La celda r2 contiene z/(z−1) con |z| > 1. El comando `inverse_z_transform(r2,z,n)` recupera el escalón. Si usás `subst(r1,a,2)`, obtenés cero. Hasta asignar el parámetro, la herramienta evita elegir una rama por posición.
 
 La selección directa conserva el reloj de origen y recupera la ROC cuando las condiciones permiten identificar un solo intervalo de radios. Una fórmula modificada requiere una nueva elección de ROC. Cuando los límites son numéricos y se conoce el conjunto de radios admitidos, se comprueba el anillo abierto completo, incluidos posibles huecos interiores.
+
+## Coordenadas exactas en gráficas
+
+El visor de Fourier transmite los extremos simbólicos junto con sus valores numéricos. Para comprobar una singularidad o un borde de tramo, el motor recupera la coordenada a partir del índice en la rejilla original, incluso después de ocultar posiciones excluidas. Se evalúa primero el valor explícito de la señal. Si falta, solo se admite una extensión con límites laterales finitos e iguales.
+
+En una rejilla de cinco puntos entre −π y π, `1/sin(w)` queda sin definir en −π, 0 y π. En cambio, `cos(w)/(w-pi/2)` vale −1 por continuidad en π/2. Una rejilla de 21 puntos de −1 a 1 contiene exactamente tres muestras en |w| ≤ 1/10 y una en |w| < 1/10. Los casos de `test_symbolic_axis_contracts` incluyen también frecuencias muy cercanas a polos donde el valor es finito, condiciones explícitas y divisiones inválidas en ramas inactivas.
+
+Los motores rechazan una comparación aislada como señal y un divisor global idénticamente nulo. Un divisor que se anula en un punto requiere analizar esa posición, mientras que una condición dentro de `where` conserva el dominio propio de cada rama.

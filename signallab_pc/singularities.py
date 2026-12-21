@@ -32,10 +32,39 @@ def finite_extension(expression, variable, point):
     return left
 
 
-def repair_values(expression,variable,coordinates,values):
+def exact_grid_axis(grid,lower,upper):
+    """Recover the original symbolic index even after masking samples."""
+    step=(upper-lower)/(len(grid)-1)
+    return lambda point:lower+int(np.searchsorted(grid,point))*step
+
+
+def angular_coordinate(point):
+    from .fourier_phase import _simple_cycles
+    cycle=_simple_cycles(float(point))
+    if cycle is not None:return 2*sp.pi*sp.Rational(cycle.numerator,cycle.denominator)
+    return sp.Rational(str(point))
+
+
+def numeric_branches(value):
+    """NumPy evaluates even inactive Piecewise branches, including literal 1/0."""
+    undefined={term:sp.nan for term in value.atoms(sp.Pow)
+               if term.exp.is_negative is True and term.base.is_zero is True}
+    return value.xreplace({**undefined,sp.zoo:sp.nan,sp.oo:sp.nan,-sp.oo:sp.nan})
+
+
+def _canonical_constants(expression):
+    # An unevaluated pi/2 can fail to cancel the exact coordinate pi/2
+    # during substitution. Normalize literal divisions before multiplying
+    # a zero numerator by the reciprocal, keeping variable factors intact.
+    return expression.xreplace({p:sp.S.One/p.base for p in expression.atoms(sp.Pow)
+                                if p.exp==-1 and p.base.is_Rational})
+
+
+def repair_values(expression,variable,coordinates,values,*,axis=None):
     coordinates=np.asarray(coordinates)
     result=np.broadcast_to(np.asarray(values,dtype=complex),coordinates.shape).copy()
     invalid=~np.isfinite(result)
+    if invalid.any():expression=_canonical_constants(expression)
     for point in np.unique(coordinates[invalid]):
         checkpoint()
         # Match an exact singular coordinate only when its conversion equals
@@ -55,7 +84,7 @@ def repair_values(expression,variable,coordinates,values):
             except (ValueError,TypeError,OverflowError):pass
         matched=list(set(matched))
         if len(matched)>1:raise ValueError('La precisión del eje no distingue varias singularidades exactas en '+str(point)+'.')
-        exact_point=matched[0] if matched else point
+        exact_point=axis(point) if axis else matched[0] if matched else point
         exact=expression.subs(variable,exact_point)
         if exact.is_finite is not True:
             if expression.has(sp.KroneckerDelta,sp.Heaviside):raise ValueError('La muestra no está definida. Completá el factor que multiplica al impulso o escalón; no se levanta un polo tomando límites del producto a través de su salto.')
@@ -99,16 +128,16 @@ def _numeric_kronecker(left,right,delta_range=None):
     return np.asarray(values,dtype=float)
 
 
-def sample_symbolic(expression,variable,coordinates):
+def sample_symbolic(expression,variable,coordinates,*,axis=None):
     # The built-in printer emits a scalar ternary even with a module override.
     numeric=expression.xreplace({delta:sp.Function('_sample_delta')(*delta.args) for delta in expression.atoms(sp.KroneckerDelta)})
     from .hyperbolic import NUMERIC
-    function=sp.lambdify(variable,numeric,modules=[NUMERIC,{'sqrt':np.emath.sqrt,'log':np.emath.log,'_sample_delta':_numeric_kronecker},'scipy','numpy'])
+    function=sp.lambdify(variable,numeric_branches(numeric),modules=[NUMERIC,{'sqrt':np.emath.sqrt,'log':np.emath.log,'_sample_delta':_numeric_kronecker},'scipy','numpy'])
     with np.errstate(all='ignore'):
         try:values=function(np.asarray(coordinates,dtype=float))
         except ZeroDivisionError:values=np.full(np.asarray(coordinates).shape,complex(np.nan,np.nan))
-    values=reject_finite_poles(expression,variable,coordinates,values)
-    return repair_values(expression,variable,coordinates,values)
+    values=reject_finite_poles(expression,variable,coordinates,values,axis=axis)
+    return repair_values(expression,variable,coordinates,values,axis=axis)
 
 
 def _possible_undefined_samples(expression,variable):
@@ -200,7 +229,30 @@ def extend_removable(expression):
     return sp.Piecewise(*replacements,(expression,True),evaluate=False) if replacements else expression
 
 
-def reject_finite_poles(expression,variable,coordinates,values):
+def edge_indices(expression,variable,coordinates):
+    """Locate samples next to a possible branch boundary for exact evaluation."""
+    from sympy.core.relational import Relational
+    from .hyperbolic import NUMERIC
+    points=np.asarray(coordinates,dtype=float)
+    candidates=np.zeros(points.shape,dtype=bool)
+    if not points.size:return candidates
+    boundaries={rel.lhs-rel.rhs for rel in expression.atoms(Relational) if rel.has(variable)}
+    boundaries.update(node.args[0] for node in expression.atoms(sp.Heaviside) if node.has(variable))
+    for boundary in boundaries:
+        if boundary.free_symbols!={variable}:continue
+        try:
+            evaluate=sp.lambdify(variable,boundary,modules=[NUMERIC,'numpy'])
+            with np.errstate(all='ignore'):
+                values=np.broadcast_to(np.asarray(evaluate(points),dtype=complex),points.shape)
+            finite=np.isfinite(values)
+            if not finite.any():continue
+            scale=np.max(np.abs(values[finite]))
+            if scale>0:candidates|=np.abs(values)<=64*np.finfo(float).eps*scale
+        except (NameError,TypeError,ValueError,ArithmeticError):continue
+    return candidates
+
+
+def reject_finite_poles(expression,variable,coordinates,values,*,axis=None):
     """Verify suspected floating-point zeros exactly before invalidating a value.
 
     The tolerance selects work only; proximity alone never declares a pole.
@@ -210,7 +262,8 @@ def reject_finite_poles(expression,variable,coordinates,values):
     denominators=[node.base for node in expression.atoms(sp.Pow) if node.exp.is_negative is True and node.base.has(variable)]
     for node in expression.atoms(sp.tan,sp.tanh,sp.sech,sp.csch,sp.coth):
         if node.has(variable):denominators.append((sp.cos if node.func==sp.tan else sp.cosh if node.func in (sp.tanh,sp.sech) else sp.sinh)(node.args[0]))
-    if not denominators:return values
+    edges=axis is not None and expression.has(sp.Piecewise,sp.Heaviside)
+    if not denominators and not edges:return values
     from .hyperbolic import NUMERIC
     coordinates=np.asarray(coordinates,dtype=float);result=np.broadcast_to(np.asarray(values,dtype=complex),coordinates.shape).copy()
     candidates=np.zeros(coordinates.shape,dtype=bool)
@@ -221,11 +274,17 @@ def reject_finite_poles(expression,variable,coordinates,values):
             candidates|=np.abs(probe)<1e-7
         except (NameError,TypeError,ValueError,ZeroDivisionError):continue
     candidates&=np.isfinite(result)
+    if edges:candidates|=edge_indices(expression,variable,coordinates)
     if not candidates.any():return result
-    checked=sp.piecewise_fold(expression.rewrite(sp.Piecewise)) if expression.has(sp.Heaviside,sp.KroneckerDelta,sp.Piecewise) else expression
-    for point in np.unique(coordinates[candidates]):
-        checkpoint();exact_point=sp.Rational(str(point))
+    checked=_canonical_constants(expression)
+    if checked.has(sp.Heaviside,sp.KroneckerDelta,sp.Piecewise):
+        checked=sp.piecewise_fold(checked.rewrite(sp.Piecewise))
+    for index in np.flatnonzero(candidates):
+        point=coordinates.flat[index]
+        checkpoint();exact_point=axis(point) if axis else sp.Rational(str(point))
         # Use only a proven symbolic pole; a large finite value is left intact.
         exact=checked.subs(variable,exact_point)
-        if exact.is_finite is False or exact.has(sp.zoo,sp.oo,-sp.oo,sp.nan):result[candidates&(coordinates==point)]=complex(np.nan,np.nan)
+        if exact.is_finite is False or exact.has(sp.zoo,sp.oo,-sp.oo,sp.nan):result.flat[index]=complex(np.nan,np.nan)
+        elif axis and exact.is_finite is True and not exact.free_symbols:
+            result.flat[index]=complex(exact.evalf(18))
     return result

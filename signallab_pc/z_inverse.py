@@ -76,7 +76,8 @@ def rational_prefix(request):
 def inverse(request, *, sample_sink=None):
     from .z_properties import inverse_pairs,inverse_parameter_condition
     source=request['expression']
-    raw = source if isinstance(source,sp.Expr) else parse(source)
+    from .symbolic import scalar_formula
+    raw = scalar_formula(source)
     if not raw.has(N, T, S, W, sp.zoo, sp.nan, sp.oo):
         from .z_series_inverse import inverse_tails
         answer = inverse_tails(request, raw)

@@ -229,15 +229,15 @@ def complete_discrete_support(expression,variable,lower,upper):
 
 
 def prepare(source,variable,domain,support=None,conditions=(),support_kind='signal_support'):
-    from .symbolic import parse
+    from .symbolic import scalar_formula
     from .singularities import resolve_finite_support
     with capture() as records:
         if isinstance(source,sp.Expr):
             from .impulse_pairs import complete_products
-            expression=complete_products(source)
+            expression=scalar_formula(complete_products(source))
             expression=expression.xreplace({axis:variable for axis in expression.free_symbols if axis.name==variable.name and axis!=variable})
         else:
-            expression=parse(source)
+            expression=scalar_formula(source)
         from .periodic_signals import PVCot
         if expression.has(PVCot) and domain not in ('frequency','periodic_frequency'):
             raise ValueError('PVCot representa un valor principal en frecuencia. Usalo en una herramienta de Fourier.')

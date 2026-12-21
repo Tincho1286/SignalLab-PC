@@ -325,7 +325,8 @@ def inverse_shifted_sum(expression, request, mode, sigma, values):
 def inverse(request, *, split_shifts=True):
     from .numeric_modes import PoleValues, modal_expression, expression_source
     source_expression = request['expression']
-    expression = sp.powsimp(source_expression if isinstance(source_expression,sp.Expr) else parse(source_expression))
+    from .symbolic import scalar_formula
+    expression = sp.powsimp(scalar_formula(source_expression))
     if expression.has(T, N, Z, W, sp.zoo, sp.nan, sp.oo):
         raise ValueError('Laplace inversa: ingresá X(s) usando s, con constantes finitas.')
     mode = request.get('laplace_roc', 'right')

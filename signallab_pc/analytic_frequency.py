@@ -44,9 +44,11 @@ def _polylog_array(order, argument):
     return result
 
 
-def _sample(value,omega,repair=False,eligible=None,extensions=None,role='H'):
+def _sample(value,omega,repair=False,eligible=None,extensions=None,role='H',*,axis=None):
     from .symbolic import W
-    value=value.xreplace({sp.zoo:sp.nan,sp.oo:sp.nan,-sp.oo:sp.nan})
+    from .singularities import numeric_branches,angular_coordinate
+    value=numeric_branches(value)
+    if repair and axis is None:axis=angular_coordinate
     try:
         from .hyperbolic import NUMERIC
         function=sp.lambdify(W,value,modules=[NUMERIC,{'sqrt':np.emath.sqrt,'log':np.emath.log,'polylog':_polylog_array},'scipy','numpy'])
@@ -65,14 +67,16 @@ def _sample(value,omega,repair=False,eligible=None,extensions=None,role='H'):
                 try:result.flat[index]=complex(function(mp.mpf(repr(float(omega.flat[index])))))
                 except (ValueError,ZeroDivisionError,OverflowError):pass
     from .singularities import reject_finite_poles
-    result=reject_finite_poles(value,W,omega,result)
-    if repair:
+    result=reject_finite_poles(value,W,omega,result,axis=axis)
+    if repair and value.has(W):
         from .singularities import finite_extension
+        from .jobs import checkpoint
         invalid=~np.isfinite(result)
         if eligible is not None:invalid&=eligible
         for point in np.unique(omega[invalid]):
+            checkpoint()
             try:
-                extension=finite_extension(value,W,point);number=complex(extension.evalf(18))
+                extension=finite_extension(value,W,axis(point));number=complex(extension.evalf(18))
                 if np.isfinite(number):
                     result[invalid&(omega==point)]=number
                     if extensions is not None:extensions.append(dict(role=role,point=str(point),value=str(extension)))
