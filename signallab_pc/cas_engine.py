@@ -351,7 +351,9 @@ class Calculator:
                         estimated=max(1,abs(int(a)).bit_length())*b//8+1
                         ensure_working_set(int(estimated),bytes_per_sample=1,live_arrays=4)
                     return a**b
-                if isinstance(node.op,ast.Mod):return a%b
+                if isinstance(node.op,ast.Mod):
+                    self.domain_restrictions.append(function_domain('mod',[a,b]))
+                    return a%b
                 if isinstance(node.op,ast.BitAnd):return sp.And(a,b)
                 if isinstance(node.op,ast.BitOr):return sp.Or(a,b)
             if isinstance(node,(ast.List,ast.Tuple,ast.Set)):
@@ -512,7 +514,8 @@ class Calculator:
                         self.numeric_root=True
                         if len(args) not in (2, 3):
                             raise ValueError('Usá nsolve(ecuación, incógnita, valor_inicial).')
-                        try:result=fn(*args[:-1], numeric_root_seed(args[-1]))
+                        from .cas_roots import local_root
+                        try:result=local_root(args[:-1],numeric_root_seed(args[-1]),sp.And(*domains))
                         except ZeroDivisionError as exc:raise ValueError('La búsqueda numérica encontró una división por cero. Probá otra aproximación inicial.') from exc
                     elif key=='limit' and len(args) in (3,4) and isinstance(args[0],sp.Expr):
                         from .local_limits import directional_limit

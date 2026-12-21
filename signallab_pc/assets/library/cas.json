@@ -369,11 +369,14 @@
       "title": "Aproximar una raíz local",
       "syntax": "nsolve(ecuación, variable, valor_inicial)",
       "arguments": [
-        ["ecuación", "Igualdad o expresión escalar igualada a cero."],
-        ["variable", "Incógnita libre."],
-        ["valor_inicial", "Número real o complejo finito desde el cual comienza la búsqueda. Cambiarlo puede dar otra raíz."]
+        ["ecuación", "Escribí una igualdad o una expresión que deba valer cero. Para resolver un sistema, ingresá las ecuaciones entre corchetes y separalas con comas."],
+        ["variable", "Indicá la incógnita libre. En un sistema, el orden de la lista de incógnitas determina el orden de los valores en la columna de resultados."],
+        ["valor_inicial", "Elegí un número finito cercano a la raíz buscada, o uno por incógnita en el mismo orden. Para buscar una raíz compleja usá una estimación con parte imaginaria. Si la búsqueda no converge, probá otro punto. Pueden existir soluciones en otra zona."]
       ],
-      "examples": [["nsolve(cos(x)=x,x,pi/4)", "Devuelve aproximadamente 0,7390851332. Es una solución local."]]
+      "examples": [
+        ["nsolve(cos(x)=x,x,pi/4)", "Desde π/4 se obtiene x ≈ 0,7390851332. Al reemplazar ese valor, el coseno coincide con x hasta el redondeo."],
+        ["nsolve([x^2+y^2=5,x-y=1],[x,y],[1,1])", "La búsqueda llega a x ≈ 2 e y ≈ 1. El círculo y la recta también se cruzan en (−1, −2). Para buscar esa intersección, empezá cerca de ella."]
+      ]
     },
     {
       "title": "Raíces en un intervalo real",

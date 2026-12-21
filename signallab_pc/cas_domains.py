@@ -47,6 +47,11 @@ def function_domain(command, args):
     from .hyperbolic import ALIASES
     command=ALIASES.get(command,command)
     value=bare(args[0])
+    if command=='arg':return sp.Ne(value,0)
+    if command in {'mod','atan2'} and len(args)==2 and isinstance(args[1],sp.Expr):
+        second=bare(args[1])
+        if command=='mod':return sp.Ne(second,0)
+        return sp.Or(sp.Ne(value,0),sp.Ne(second,0))
     if command=='tan':return sp.Ne(sp.cos(value),0)
     if command in {'tanh','sech'}:return sp.Ne(sp.cosh(value),0)
     if command in {'csch','coth'}:return sp.Ne(sp.sinh(value),0)

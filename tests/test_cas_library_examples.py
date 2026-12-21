@@ -137,6 +137,7 @@ NUMERIC = {
         'asinh(3/4)', 'acosh(5/4)', 'atanh(3/5)', 'arcsenh(3/4)', 'arccoth(5/3)')},
 }
 CUBIC = 'solve_real(x^3-3*x+1,x)'
+LOCAL_SYSTEM = 'nsolve([x^2+y^2=5,x-y=1],[x,y],[1,1])'
 
 
 class LibraryExamples(unittest.TestCase):
@@ -157,6 +158,10 @@ class LibraryExamples(unittest.TestCase):
                         self.assertEqual(len(value),3)
                         for root, k in zip(sorted(map(float,value)), (8,4,2)):
                             self.assertAlmostEqual(root,2*math.cos(k*math.pi/9),places=13)
+                    elif cmd == LOCAL_SYSTEM:
+                        self.assertEqual(status,'approximate')
+                        self.assertEqual(value.shape,(2,1))
+                        self.assertEqual(list(map(float,value)),[2,1])
                     elif cmd in NUMERIC:
                         expected, tol = NUMERIC[cmd]
                         self.assertAlmostEqual(float(value),expected,delta=tol)
@@ -180,7 +185,7 @@ class LibraryExamples(unittest.TestCase):
                         self.assertFalse(any('sin definición' in v for v in answer['notices']))
                     if cmd.startswith(('cancel(', 'apart(', 'z_transform(')):
                         self.assertEqual(status,'conditioned')
-        self.assertEqual(seen,set(REFERENCES) | set(NUMERIC) | {CUBIC})
+        self.assertEqual(seen,set(REFERENCES) | set(NUMERIC) | {CUBIC,LOCAL_SYSTEM})
 
     def test_explicit_equation_and_unresolved_dependencies(self):
         f, g = sp.Function('f'), sp.Function('g')

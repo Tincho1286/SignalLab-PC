@@ -28,6 +28,8 @@ Para repetir esta revisión desde la raíz del proyecto, ejecutar `python -m uni
 | `fresnels(x)` | Integral de sen(πt²/2) desde cero hasta x. Mismos controles de normalización y reutilización de la celda exacta mediante approx(ans,17). | `tests/test_cas_fresnel.py` |
 | `solve_real(expr,x)` | Para 0 ≤ x < 2 la solución incluye cero y excluye dos. Se prueban intersecciones, uniones, supuestos enteros y puntos eliminados por el dominio. | `tests/test_cas_solve_contracts.py` |
 | `solve(expr,x)` | La lista de condiciones para una incógnita exige soluciones comunes. La lista de incógnitas devuelve tuplas en el orden declarado. | `tests/test_cas_solve_contracts.py` |
+| `nsolve(expr,x,semilla)` | Se contrasta cada ecuación con su propia escala. Se prueban raíces múltiples, escalas entre 10⁻⁸⁰ y 10⁸⁰, sistemas con incógnitas reordenadas, exclusiones irracionales y funciones que solo tienden a cero en el infinito. | `tests/test_cas_local_roots.py` |
+| `arg`, `atan2`, `mod` y `%` | La cancelación de dos términos iguales conserva las exclusiones del origen polar y del divisor nulo al reutilizar funciones. | `tests/test_cas_local_roots.py` |
 | `linsolve(ecuaciones,variables)` | Se comprueban sistemas determinados, incompatibles y con variables libres. Un error de dimensiones no reemplaza el último resultado de la hoja. | `tests/test_cas_solve_contracts.py` |
 
 ## Sistemas con parámetros
@@ -86,3 +88,9 @@ python -B -X utf8 tools/audit_cas_commands.py --output work/cas-commands.json
 ```
 
 Los extremos de la cuadratura son −3, −0,125, 0, 0,5, 1 y 2,75. La tolerancia absoluta entre la celda aproximada y la integral es 2 × 10⁻¹⁴. La comprobación exacta de la derivada distingue esta convención de la que integra cos(t²) o sen(t²).
+
+## Verificación de raíces locales
+
+Un residuo absoluto pequeño aceptaba valores espurios en `1/x` y en `1e-30*(x^2+1)` con semillas reales. La iteración ahora normaliza cada ecuación por separado y usa 50 dígitos internos. Para polinomios escalares racionales de grado acotado se eliminan las multiplicidades durante la búsqueda. Se verifica la ecuación original antes de redondear la salida a 15 dígitos.
+
+El residuo se compara con la suma de las magnitudes de los términos y la variación local ponderada por cada coordenada, con peso máximo uno. Se exige una razón de hasta 10⁻²⁰. Si una exclusión de igualdad a cero se aproxima a menos de 10⁻³⁵ en esa escala, se rechaza el candidato por falta de separación numérica. Estas comprobaciones son locales. Una búsqueda fallida puede requerir otra semilla y las cifras internas no garantizan 15 dígitos correctos en problemas mal condicionados.
