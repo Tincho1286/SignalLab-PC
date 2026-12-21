@@ -11,6 +11,46 @@ from signallab_pc.symbolic import N, Z, parse
 
 
 class RecurrenceContracts(unittest.TestCase):
+    def test_finite_non_geometric_inputs_do_not_require_an_infinite_tail(self):
+        for expression, samples, tail in [
+            ('where(n<4,1/(n+1),2)', [1,sp.S.Half,sp.Rational(1,3),sp.Rational(1,4)], 2),
+            ('where(n<4,sqrt(n+1),0)', [1,sp.sqrt(2),sp.sqrt(3),2], 0),
+            ('where(n<4,2^(n^2),0)', [1,2,16,512], 0),
+        ]:
+            with self.subTest(expression=expression):
+                result = solve(dict(coefficients=['1','-1'], expression=expression, count=3))
+                exact = restore(result['cas_encoded'])
+                self.assertTrue(result['closed_form'])
+                self.assertFalse(exact.has(sp.Sum))
+                for n in range(8):
+                    expected = sum(samples[:n+1])+max(0,n+1-len(samples))*tail
+                    self.assertEqual(sp.simplify(exact.subs(N,n)-expected),0)
+
+    def test_periodic_first_order_response_wraps_past_origin_and_includes_history(self):
+        for leading in (1,2):
+            result = solve(dict(coefficients=[str(leading),'-1'], initial=['5'],
+                                rest=False, start=-2, count=7, expression='Repeat(2*n+1,n,3,-1)'))
+            exact = restore(result['cas_encoded'])
+            self.assertTrue(result['closed_form'])
+            self.assertFalse(exact.has(sp.Sum,sp.I))
+            previous = sp.Integer(5)
+            for k in range(15):
+                previous = (previous+(3,-1,1)[k%3])/leading
+                self.assertEqual(sp.simplify(exact.subs(N,k-2)-previous),0)
+                if k<7:
+                    self.assertEqual(result['numeric_samples'][k],[float(previous),0])
+            z_input = (3-1/Z+1/Z**2)/(1-1/Z**3)
+            self.assertEqual(sp.cancel(parse(result['unilateral_output'])-(z_input+5)/(leading-1/Z)),0)
+
+    def test_delayed_impulses_and_fractional_step_edges_use_integer_support(self):
+        from signallab_pc.difference_equations import unilateral
+        for expression, expected in [
+            ('step(2*n-1)-step(2*n-5)',1/Z+1/Z**2),
+            ('impulse(2*n-4)',1/Z**2),
+            ('step(n-1)*step(4-n)',sum(Z**(-k) for k in range(1,5))),
+        ]:
+            self.assertEqual(sp.cancel(unilateral(parse(expression),0)-expected),0)
+
     def test_source_precision_survives_subtraction_and_feedback(self):
         from signallab_pc.difference_equations import numerical
         request = dict(coefficients=['1','1'], initial=['10^40'], rest=False,

@@ -233,3 +233,15 @@ El ensayo test_impulse_mapping usa sumas de exponenciales por fracciones simples
 En Windows con Qt fuera de pantalla pasaron las 205 pruebas del lote en 54,113 s. Para reproducirlo con tests en PYTHONPATH y QT_QPA_PLATFORM=offscreen se ejecutó el siguiente comando.
 
 `python -m unittest test_impulse_mapping test_transfer_contracts test_transfer_multiplicity test_band_extrema_report test_math_study_workflows test_math_preventive test_math_reliability test_analog_scaling test_filters test_math_lti_workflows test_noncausal_design test_filter_profiles test_desktop_session.DesktopSessionTests.test_analog_bilinear_conversion_preserves_clock_and_dc_gain_in_results`
+
+## Ecuaciones en diferencias con entradas finitas y periódicas
+
+En un acumulador con reposo inicial, la entrada `where(n<4,1/(n+1),0)` desde n = 0 produce 1, 3/2, 11/6 y 25/12. Desde n = 3 la salida conserva 25/12. La transformada unilateral de la entrada es un polinomio en z⁻¹ aunque la expresión 1/(n+1) extendida hasta infinito carezca de transformada racional. Si falla el cálculo por colas geométricas, el motor descompone cada tramo finito de hasta 64 muestras en impulsos desplazados.
+
+Para una recurrencia de primer orden y una entrada periódica explícita con hasta 16 muestras por ciclo, se calcula la respuesta acumulada de un período. Si la ganancia de realimentación es q y el período es P, cada ciclo multiplica el estado anterior por qᴾ. Cuando qᴾ = 1 se suma directamente el aporte de cada ciclo para evitar dividir por cero. El prefijo restante se alinea con el índice inicial y la respuesta debida al historial se incorpora por separado.
+
+Los límites anteriores acotan la expansión simbólica. Si la descomposición no es aplicable, se conserva la convolución exacta. La cantidad de muestras solicitada solo controla la tabla y el gráfico. Las pruebas verifican los valores de la fórmula incluso después del último punto dibujado.
+
+El cálculo numérico en casos de cancelación fuerte reconstruye los términos racionales desde la entrada y conserva dígitos adicionales en el historial. Para acotar el crecimiento de fracciones en registros largos se redondea el historial cuando el denominador supera 8192 bits. El residuo informado mide las muestras y los coeficientes almacenados en doble precisión. La comprobación algebraica es independiente.
+
+En Windows pasaron 44 pruebas con `python -m unittest test_math_recurrence_workflows test_math_transform_workflows test_repeated_filter` en 19,575 s. Los casos incluyen condiciones iniciales, desplazamientos negativos, impulsos, fronteras entre muestras y una comparación con la transformada unilateral de un ciclo repetido.

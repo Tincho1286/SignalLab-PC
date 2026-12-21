@@ -65,6 +65,16 @@ def segments(value,lower,upper):
 
 def tail_transform(amplitude,start):
     """Transform of amplitude[start+k], k>=0, by geometric derivatives."""
+    if amplitude.has(sp.Mod):
+        from .periodic_signals import wrapped_period, discrete_cycle, cycle_weight
+        period = wrapped_period(amplitude, N)
+        if period is not None:
+            # Larger expansions can require a high-degree symbolic inversion.
+            # Preserve the exact convolution in that case.
+            if period[0] > 16:
+                raise NoRationalTransform('Período extenso para la inversión simbólica.')
+            cycle = discrete_cycle(amplitude, N)
+            return cycle_weight(cycle, start, lambda n: Z**(start-n))/(1-Z**(-period[0]))
     k=sp.Dummy('k',integer=True,nonnegative=True);u=sp.Dummy('u')
     value=sp.expand_mul(sp.expand_power_exp(amplitude.subs(N,k+start).rewrite(sp.exp)))
     result=sp.S.Zero
@@ -98,8 +108,25 @@ def unilateral(value,start,parts=False):
         if amplitude==0:continue
         if lower==upper:
             terms.append(amplitude.subs(N,lower)*Z**(-(lower-start)));continue
-        terms.append(Z**(-(lower-start))*tail_transform(amplitude,lower))
-        if upper!=sp.oo:terms.append(-Z**(-(upper+1-start))*tail_transform(amplitude,upper+1))
+        try:
+            leading=Z**(-(lower-start))*tail_transform(amplitude,lower)
+            trailing=None if upper==sp.oo else -Z**(-(upper+1-start))*tail_transform(amplitude,upper+1)
+        except NoRationalTransform:
+            # Any finite forcing is a weighted sum of delayed impulses, even
+            # when the corresponding infinite tail has no rational transform.
+            if upper==sp.oo or upper-lower>=64:
+                raise
+            for index in range(int(lower),int(upper)+1):
+                checkpoint()
+                sample=sp.simplify(amplitude.subs(N,index))
+                if sample.has(sp.nan,sp.zoo,sp.oo,-sp.oo):
+                    raise ValueError(f'f[n] no tiene valor finito en n={index}.')
+                if sample!=0:
+                    terms.append(sample*Z**(start-index))
+        else:
+            terms.append(leading)
+            if trailing is not None:
+                terms.append(trailing)
     return terms if parts else sp.cancel(sum(terms,sp.S.Zero))
 
 
@@ -297,6 +324,33 @@ def numerical(request):
             'residual_check':checked,'scope':f'Recurrencia desde n={start} con el historial indicado.'}
 
 
+def _cycle_response(forcing, coefficients, start):
+    """Propagate complete cycles and the unfinished prefix without root finding."""
+    if len(coefficients)!=2 or not forcing.has(sp.Mod):
+        return None
+    from .periodic_signals import wrapped_period, discrete_cycle
+    period = wrapped_period(forcing, N)
+    if period is None or period[0]>16:
+        return None
+    ratio = sp.cancel(-coefficients[1]/coefficients[0])
+    gain = sp.simplify(ratio**period[0])
+    resonant = (gain-1).is_zero
+    if resonant is None:
+        return None
+    origin, samples = discrete_cycle(forcing, N)
+    size = len(samples)
+    prefix = [sp.S.Zero]
+    for k in range(size):
+        sample = samples[(start+k-origin) % size]
+        prefix.append(sp.cancel(ratio*prefix[-1]+sample/coefficients[0]))
+    cycles = sp.floor((N+1)/size)
+    remainder = sp.Mod(N+1,size)
+    weight = cycles if resonant else (1-gain**cycles)/(1-gain)
+    return sp.Piecewise(*(
+        (ratio**k*prefix[-1]*weight+prefix[k], sp.Eq(remainder,k) if k<size-1 else True)
+        for k in range(size)))
+
+
 def solve(request):
     from .signal_notation import source
     from .cas_engine import encode
@@ -315,10 +369,14 @@ def solve(request):
         conditions.append(valid)
         try:
             transformed_parts=unilateral(forcing,start,parts=True)
-            transformed=sp.cancel(sum(transformed_parts,sp.S.Zero));zero_state=sp.S.Zero
-            for part in transformed_parts:
-                component,display,valid=_invert_forward(sp.cancel(part/denominator))
-                conditions.append(valid);zero_state+=component;numeric_display|=display
+            transformed=sp.cancel(sum(transformed_parts,sp.S.Zero))
+            zero_state=_cycle_response(forcing,coefficients,start)
+            if zero_state is None:
+                zero_state=sp.S.Zero
+                for part in transformed_parts:
+                    checkpoint()
+                    component,display,valid=_invert_forward(sp.cancel(part/denominator))
+                    conditions.append(valid);zero_state+=component;numeric_display|=display
         except NoRationalTransform:
             kernel,display,valid=_invert_forward(sp.cancel(1/denominator))
             conditions.append(valid);numeric_display|=display
