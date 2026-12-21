@@ -303,15 +303,22 @@ def sample_adc(source: Signal,request: ADCRequest,*,context=None):
             if rate is not None:validate_clock_resolution(start,rate,len(codes))
             metadata.update(time_start_s=start,time_mapping=CLOCK_MAPPING)
         if request.times_s or source.metadata.get('irregular_time_grid'):metadata['irregular_time_grid']=True
-        elif model.jitter_rms_s:metadata['clock_is_nominal']=True
+        elif model.jitter_rms_s or source.metadata.get('clock_is_nominal'):metadata['clock_is_nominal']=True
+        if actual is not None and (request.times_s or model.jitter_rms_s):
+            metadata['observation_times_s']=actual.tolist()
+        elif source.domain=='discrete' and 'observation_times_s' in source.metadata:
+            from .system_clock import observation_times
+            metadata['observation_times_s']=observation_times(source.metadata['observation_times_s'],len(codes)).tolist()
         quantized=Signal(levels,anchor,name='Salida cuantizada del ADC',metadata=metadata)
         code_signal=Signal(codes,anchor,name='Códigos del ADC',metadata={**metadata,'amplitude_units':'código','adc_bits':model.scale.bits})
+        if 'observation_times_s' in metadata:
+            code_signal.metadata['observation_times_s']=metadata['observation_times_s'].copy()
         with np.errstate(over='ignore'):
             error=levels-observed
         report={'kind':'adc','request':request.document(),'source_domain':source.domain,'quantized_samples':len(levels),
                 'clipping_low':int(np.count_nonzero(below)),'clipping_high':int(np.count_nonzero(above)),
                 'nominal_times_s':nominal.tolist() if nominal is not None else None,
-                'actual_times_s':actual.tolist() if actual is not None else None,
+                'actual_times_s':actual.tolist() if actual is not None else metadata.get('observation_times_s',[]).copy() or None,
                 **{key:value.tolist() if isinstance(value,np.ndarray) else value for key,value in data.items()}}
         ctx.checkpoint()
     observed.setflags(write=False)

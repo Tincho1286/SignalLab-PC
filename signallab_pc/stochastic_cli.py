@@ -112,7 +112,9 @@ def _lomb(args, context):
             raise ValueError('Elegí una salida distinta del archivo de tiempos.')
         timestamps=read_json(args.times_file,checkpoint=context.checkpoint)
     else:
-        timestamps=decode_finite_json(args.times)
+        timestamps=decode_finite_json(args.times) if args.times is not None else None
+    if timestamps is None and (args.times_file is not None or args.times is not None):
+        raise ValueError('Ingresá un vector JSON de tiempos en segundos.')
     result=lomb_periodogram(source,timestamps,low=args.low,high=args.high,points=args.points,execution=context)
     return _save_analysis(args,project,workspace,result,[(source,args.record)],result.name,context)
 
@@ -334,8 +336,8 @@ def main(argv):
     cross.add_argument('--center',action='store_true')
     lomb=commands.add_parser('lomb',help='Calcular Lomb–Scargle normalizado para observaciones irregulares.')
     add_session_arguments(lomb)
-    time_input=lomb.add_mutually_exclusive_group(required=True)
-    time_input.add_argument('--times',help='Vector JSON de tiempos en segundos.')
+    time_input=lomb.add_mutually_exclusive_group()
+    time_input.add_argument('--times',help='Vector JSON de tiempos en segundos. Si se omite, se usan los instantes del registro.')
     time_input.add_argument('--times-file',type=Path,help='Archivo JSON con el vector de tiempos en segundos.')
     lomb.add_argument('--low',type=float,required=True)
     lomb.add_argument('--high',type=float,required=True)

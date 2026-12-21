@@ -15,7 +15,7 @@ from .model import Signal
 from .operation_provenance import content_digest, settings_digest, verify_inputs
 from .spectral_scaling import bounded, centered_bounded, restore_scale
 from .stochastic_covariance import _align
-from .system_clock import common_rate, validate_clock_group, require_uniform_grid
+from .system_clock import common_rate, validate_clock_group, require_uniform_grid, observation_times
 from .window_signals import generate_window
 
 
@@ -327,7 +327,7 @@ def advanced_density(source, *, method, rate=None, nfft=None, max_lag=None,
                           'remove_mean':bool(remove_mean),'input_samples':n,'calculated_formula':formula,**settings})
 
 
-def lomb_periodogram(source, timestamps, *, low, high, points=1025, execution=None):
+def lomb_periodogram(source, timestamps=None, *, low, high, points=1025, execution=None):
     """Generalized Lomb–Scargle normalized against a floating constant."""
     _align((source,))
     if np.any(source.values.imag):
@@ -343,11 +343,12 @@ def lomb_periodogram(source, timestamps, *, low, high, points=1025, execution=No
     ctx=execution or ExecutionContext()
     with ctx.reserve(192*n+128*n*block+128*count):
         digest=content_digest(source,ctx.checkpoint)
-        if np.iscomplexobj(timestamps):
-            raise ValueError('Los tiempos deben ser reales.')
-        times=np.asarray(timestamps,dtype=float)
-        if times.shape!=(n,) or not np.all(np.isfinite(times)) or not np.all(times[:-1]<times[1:]):
-            raise ValueError('Ingresá un tiempo finito y estrictamente creciente para cada observación.')
+        recorded=source.metadata.get('observation_times_s')
+        if timestamps is None and recorded is None:
+            raise ValueError('Este registro no incluye los instantes de adquisición. Ingresá un tiempo en segundos por muestra.')
+        times=observation_times(recorded if timestamps is None else timestamps,n)
+        if recorded is not None and timestamps is not None and not np.array_equal(times,observation_times(recorded,n)):
+            raise ValueError('Los tiempos difieren de los instantes de adquisición. Dejá el campo vacío para usar los del registro.')
         span=float(times[-1])-float(times[0])
         cycles=hi*span
         if not math.isfinite(span) or not math.isfinite(math.tau*cycles) or lo*span<1e-7:

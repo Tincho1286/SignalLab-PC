@@ -107,6 +107,26 @@ class SpectralConfidenceTests(unittest.TestCase):
 
 
 class SpectralConfidenceWorkbenchTests(DesktopSessionFixture):
+    def test_lomb_uses_stored_acquisition_times_in_empty_field(self):
+        window=self.window()
+        route=ROUTES['fourier',7]
+        window.open_tool(route)
+        page=window.pages[route]
+        panel=page.panel
+        times=np.arange(32)/16 + .01*np.sin(np.arange(32))
+        source=Signal(np.cos(math.tau*3*times),metadata={'irregular_time_grid':True,'observation_times_s':times.tolist()})
+        key=window.publish(source,operation='ADC')
+        page.context.source.set_source(source,key)
+        panel.estimator.setCurrentIndex(panel.estimator.findData('lomb'))
+        panel.observation_times.clear()
+        panel.minimum_hz.setText('1')
+        panel.maximum_hz.setText('5')
+        panel.frequency_points.setText('41')
+        window.calculate_active()
+        self.wait_for_calculation(window)
+        self.assertEqual(panel.result.metadata['timestamps_s'],times.tolist())
+        self.assertAlmostEqual(panel.result.axis[np.argmax(panel.result.values.real)],3.)
+
     def test_bartlett_band_is_drawn_and_registered_with_the_psd(self):
         window=self.window()
         route=ROUTES['fourier',7]
@@ -302,6 +322,45 @@ class CrossSpectrumTests(unittest.TestCase):
 
 
 class AdvancedSpectralTests(unittest.TestCase):
+    def test_converter_clock_survives_requantization_project_and_lomb_cli(self):
+        from signallab_pc.converter_application import run_converter,store_converter
+        from signallab_pc.converters import ADCRequest,ADCModel,ConverterScale,sample_adc
+        source=Signal(np.cos(math.tau*3*np.arange(4097)/1024),0,1/1024,'s','tone','continuous')
+        model=ADCModel(ConverterScale(12,-1.1,1.1),jitter_rms_s=.002,seed=123)
+        nominal=tuple(np.arange(1,63)/16)
+        run=run_converter(source,ADCRequest(model,times_s=nominal))
+        times=run.outputs[0].metadata['observation_times_s']
+        self.assertNotEqual(times,list(nominal))
+        for output in run.outputs[1:]:
+            self.assertEqual(output.metadata['observation_times_s'],times)
+            self.assertIsNot(output.metadata['observation_times_s'],times)
+        again=sample_adc(run.outputs[0],ADCRequest(ADCModel(model.scale)))
+        self.assertEqual(again.signal.metadata['observation_times_s'],times)
+        self.assertEqual(again.report['actual_times_s'],times)
+        options=dict(low=1,high=5,points=81)
+        expected=lomb_periodogram(run.outputs[0],**options)
+        self.assertAlmostEqual(expected.axis[np.argmax(expected.values.real)],3.)
+        self.assertGreater(expected.values.real.max(),.99999)
+        with self.assertRaisesRegex(ValueError,'difieren'):
+            lomb_periodogram(run.outputs[0],nominal,**options)
+        with self.assertRaisesRegex(ValueError,'instantes'):
+            lomb_periodogram(Signal([1,0,2,3],metadata={'irregular_time_grid':True}),**options)
+        project=Project()
+        receipt=store_converter(project,source,run)
+        key=receipt['outputs']['analog_samples']
+        with TemporaryDirectory() as directory:
+            base,out=(Path(directory)/name for name in ('input.slproj','output.slproj'))
+            session.save(base,project,session.empty_workspace())
+            stdout,stderr=StringIO(),StringIO()
+            with redirect_stdout(stdout),redirect_stderr(stderr):
+                code=stochastic(['lomb','--session',str(base),'--record',key,'--output',str(out),
+                                 '--low','1','--high','5','--points','81'])
+            self.assertEqual(code,0,stderr.getvalue())
+            saved,_=session.load(out)
+            actual=saved.get(json.loads(stdout.getvalue())['result_id'])
+            self.assertEqual(actual.metadata['timestamps_s'],times)
+            np.testing.assert_allclose(actual.values,expected.values,rtol=1e-12)
+
     def test_truncated_lag_psd_matches_direct_bartlett_weighted_covariance(self):
         x=np.array([2+1j,1j,3,2-3j,-1,0,4j],complex)
         source=Signal(x,metadata={'sample_rate_hz':14})

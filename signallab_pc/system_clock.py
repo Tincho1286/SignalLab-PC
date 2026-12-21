@@ -11,6 +11,18 @@ def require_uniform_grid(metadata):
     if metadata.get('irregular_time_grid'):
         raise ValueError('El registro tiene instantes de muestreo explícitos. Interpolá los datos sobre una rejilla uniforme antes de aplicar esta operación.')
 
+
+def observation_times(timestamps, count):
+    """Validate explicit acquisition times before reusing them as physical coordinates."""
+    import numpy as np
+    values = np.asarray(timestamps)
+    if values.shape != (count,) or values.dtype.kind not in 'iuf':
+        raise ValueError('Ingresá un tiempo real en segundos por observación.')
+    times = values.astype(float, copy=False)
+    if not np.isfinite(times).all() or not np.all(times[:-1] < times[1:]):
+        raise ValueError('Ingresá un tiempo finito y estrictamente creciente para cada observación.')
+    return times
+
 def validate_period(period,domain='digital'):
     if period is None:return None
     if isinstance(period,bool) or domain!='digital':raise ValueError('El período físico sólo corresponde a un sistema discreto y debe ser un número positivo.')

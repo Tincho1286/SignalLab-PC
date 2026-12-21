@@ -70,6 +70,8 @@ def run_converter(source,request,*,context=None):
         outputs,names=(adc.signal,adc.codes),('analog_samples','codes')
         if np.isfinite(adc.error).all():
             error=adc.signal.copy_with(values=adc.error,name='Error del ADC',metadata={**adc.signal.metadata,'operation':'converter_adc_error'})
+            if 'observation_times_s' in error.metadata:
+                error.metadata['observation_times_s']=error.metadata['observation_times_s'].copy()
             outputs,names=(*outputs,error),(*names,'error')
         report=adc.report
     elif isinstance(request,DACRequest):

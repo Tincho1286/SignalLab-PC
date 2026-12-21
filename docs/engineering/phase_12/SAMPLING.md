@@ -2,6 +2,8 @@
 
 ## Espectros con tiempos de adquisición explícitos
 
+Cuando el ADC recibe tiempos explícitos o simula jitter, las muestras, los códigos y el error conservan los instantes efectivos en segundos en `observation_times_s`. La recuantización conserva esos tiempos. Para Lomb–Scargle dejá vacío el campo de tiempos, omití `--times` y `--times-file` en la CLI o usá `lomb_periodogram(source, low=1, high=5, points=81)` en Python. Si el registro es antiguo y carece de estos datos, proporcioná los tiempos efectivos del informe original. Se rechazan tiempos manuales que contradigan los guardados.
+
 Indicar una frecuencia nominal no corrige los intervalos desiguales entre muestras. Si el registro está marcado con `irregular_time_grid`, la PSD convencional y avanzada, los espectros cruzados y la STFT requieren interpolar primero sobre una rejilla uniforme. Para buscar componentes periódicas en observaciones reales se puede usar Lomb–Scargle con los tiempos de adquisición originales.
 
 La prueba `test_nominal_rate_cannot_override_explicit_times_for_uniform_estimators` usa 64 observaciones de un coseno de 3 Hz con una desviación temporal sinusoidal de 15 ms. Verifica el rechazo de seis rutas incompatibles, incluidos ambos órdenes del espectro cruzado. Lomb–Scargle encuentra el máximo a 3 Hz con potencia normalizada unitaria.

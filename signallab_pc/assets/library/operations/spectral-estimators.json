@@ -664,7 +664,7 @@
         ]
       ],
       "fields": {
-        "observation_times": "Un tiempo real, finito y estrictamente creciente por cada observación del registro, en el mismo orden.",
+        "observation_times": "Si el ADC guardó los instantes de adquisición, dejá el campo vacío. Para datos sin tiempos guardados, escribí un tiempo en segundos por muestra, en orden estrictamente creciente. Por ejemplo, para cuatro muestras podés ingresar 0, 0.11, 0.30, 0.57.",
         "minimum_hz": "Extremo inferior de la búsqueda, estrictamente positivo.",
         "maximum_hz": "Extremo superior de la búsqueda, mayor que el inferior.",
         "frequency_points": "Cantidad de frecuencias equiespaciadas entre los extremos. Usá al menos dos."
@@ -675,7 +675,7 @@
         "maximum_hz": "Frecuencia máxima (Hz)",
         "frequency_points": "Puntos de frecuencia"
       },
-      "procedure": "Cargá las observaciones reales y un tiempo en segundos para cada muestra. Definí un intervalo positivo de frecuencias y elegí su densidad de puntos.",
+      "procedure": "Elegí un registro de muestras reales. Si solo tenés sus valores, cargá también los tiempos de adquisición. Para buscar una oscilación cercana a 1 Hz, probá de 0.5 a 1.5 Hz con 101 puntos. Así se evalúa una frecuencia cada 0.01 Hz.",
       "reading": "La altura entre 0 y 1 es la fracción de error cuadrático explicada por añadir la sinusoide a un modelo constante. El máximo indica una periodicidad candidata.",
       "limits": "Necesita al menos cuatro observaciones no constantes. La ordenada es adimensional y no se integra como una PSD. Una grilla fina mejora la localización de máximos sin aportar nueva información temporal.",
       "example": "Tiempos en segundos [0,0.11,0.30,0.57,0.81,1.06]. Ingresá un valor cos(2*pi*t) por cada tiempo, sustituyendo t. Entre 0.5 y 1.5 Hz con 101 puntos, la curva alcanza 1 en 1 Hz.",

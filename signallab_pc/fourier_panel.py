@@ -116,6 +116,7 @@ class FourierPanel(QWidget):
         for field in (self.fft_bins,self.lag_maximum,self.bandwidth,self.tapers,self.ar_order):
             field.setPlaceholderText('Automático')
         self.observation_times=self._field(form,'Un tiempo en segundos por muestra','')
+        self.observation_times.setPlaceholderText('Usar tiempos del registro')
         self.minimum_hz=self._field(form,'Frecuencia mínima (Hz)','0.1')
         self.maximum_hz=self._field(form,'Frecuencia máxima (Hz)','10')
         self.frequency_points=self._field(form,'Puntos de frecuencia','1025')
@@ -547,12 +548,15 @@ class FourierPanel(QWidget):
         from .statistical_spectra import lomb_periodogram
         from .systems_panel import parse_list
         source,register=self._source()
-        times=parse_list(self.observation_times.text())
-        if np.any(times.imag):
-            raise ValueError('Ingresá un tiempo real por observación.')
+        times=None
+        if text:=self.observation_times.text().strip():
+            parsed=parse_list(text)
+            if np.any(parsed.imag):
+                raise ValueError('Ingresá un tiempo real por observación.')
+            times=parsed.real
         low,high=real_field(self.minimum_hz),real_field(self.maximum_hz)
         points=integer_field(self.frequency_points,minimum=2)
-        self._job(lambda:lomb_periodogram(source,times.real,low=low,high=high,points=points),register,
+        self._job(lambda:lomb_periodogram(source,times,low=low,high=high,points=points),register,
                   title='Calculando Lomb–Scargle…')
 
     def _cross_psd(self):

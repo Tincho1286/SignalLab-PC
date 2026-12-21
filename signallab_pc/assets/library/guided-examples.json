@@ -8232,7 +8232,7 @@
         7
       ],
       "statement": "Busca periodicidades en muestras reales tomadas en instantes que pueden estar desigualmente espaciados.",
-      "objective": "Comprobar lomb–scargle con observaciones irregulares.",
+      "objective": "Recuperar la frecuencia de un coseno de 1 Hz a partir de seis muestras tomadas a intervalos desiguales.",
       "data": "Tiempos en segundos [0,0.11,0.30,0.57,0.81,1.06]. Ingresá un valor cos(2*pi*t) por cada tiempo, sustituyendo t. Entre 0.5 y 1.5 Hz con 101 puntos, la curva alcanza 1 en 1 Hz.",
       "form": {
         "estimator": "lomb",
