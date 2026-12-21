@@ -76,7 +76,14 @@ class DenseStems(TestCase):
         self.assertIn(b'<svg',buffer.getvalue())
 
     def test_screen_envelope_preserves_sign_peaks_and_gaps_without_rasterizing_export(self):
-        fig=Figure(figsize=(6,3),dpi=100)
+        # Desktop theme changes persist in matplotlib's process-wide defaults.
+        # Pin each reference palette and check that the gaps reveal it exactly.
+        for color,expected in [('#ffffff',(255,255,255)),('#121b2d',(18,27,45))]:
+            with self.subTest(facecolor=color):
+                self.check_screen_envelope(color,expected)
+
+    def check_screen_envelope(self,color,background):
+        fig=Figure(figsize=(6,3),dpi=100,facecolor=color)
         FigureCanvasAgg(fig)
         axis=fig.add_axes([0,0,1,1])
         axis.set_axis_off()
@@ -90,18 +97,18 @@ class DenseStems(TestCase):
         renderer=fig.canvas.get_renderer()
         def pixel(col,row):
             return tuple(np.asarray(fig.canvas.buffer_rgba())[299-row,col,:3])
-        red,white=(255,0,0),(255,255,255)
+        red=(255,0,0)
         with patch.object(renderer,'draw_image',wraps=renderer.draw_image) as draw_image:
             fig.canvas.draw()
             draw_image.assert_called_once()
             self.assertEqual(pixel(50,175),red)
-            self.assertEqual(pixel(50,125),white)
+            self.assertEqual(pixel(50,125),background)
             self.assertEqual(pixel(450,125),red)
-            self.assertEqual(pixel(450,175),white)
+            self.assertEqual(pixel(450,175),background)
             for row in (75,225):
                 self.assertEqual(pixel(100,row),red)
             for row in (125,175):
-                self.assertEqual(pixel(300,row),white)
+                self.assertEqual(pixel(300,row),background)
             axis.invert_yaxis()
             fig.canvas.draw()
             self.assertEqual(pixel(50,125),red)
@@ -110,7 +117,7 @@ class DenseStems(TestCase):
             fig.canvas.draw()
             self.assertEqual(draw_image.call_count,2)
             self.assertEqual(pixel(300,75),red)
-            self.assertEqual(pixel(315,75),white)
+            self.assertEqual(pixel(315,75),background)
         axis.set_xlim(0,60000)
         buffer=BytesIO()
         fig.savefig(buffer,format='svg')
