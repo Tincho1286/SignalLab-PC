@@ -2,7 +2,7 @@
 
 [Guía de canales, comparación de sistemas y espectrogramas](CHANNELS.md) · [Evidencias de la auditoría complementaria](AUDIT.md)
 
-[Diagnóstico integral de Windows y correcciones posteriores](DIAGNOSTICO_WINDOWS_D778ECD.md)
+[Diagnóstico de Windows sobre d038042](DIAGNOSTICO_WINDOWS_D038042.md) · [Medición anterior sobre d778ecd](DIAGNOSTICO_WINDOWS_D778ECD.md)
 
 [Comprobaciones del ejecutable y de la instalación](DIAGNOSTIC_CONTRACT.md)
 
