@@ -262,9 +262,12 @@ def _use_record(window, key, operation, position, size, settings):
 
 def open_live_workflow(builder, plan, *, record=None):
     from PySide6.QtCore import QTimer
-    from .sdr_panel import SdrPanel
 
     class LiveDialog(QDialog):
+        def start_if_open(self):
+            if not self.closing and self.isVisible():
+                self.panel.calculate()
+
         def reject(self):
             if self.panel._job is not None:
                 self.panel.stop()
@@ -281,6 +284,18 @@ def open_live_workflow(builder, plan, *, record=None):
                 super().reject()
 
     dialog = LiveDialog(builder)
+    try:
+        _show_live_dialog(dialog,builder,plan,record)
+    except (ValueError,TypeError,MemoryError,KeyError,OSError) as error:
+        builder.status.setText(f'No se pudo abrir el visor en vivo. {error}')
+    finally:
+        dialog.deleteLater()
+
+
+def _show_live_dialog(dialog,builder,plan,record):
+    from PySide6.QtCore import QTimer
+    from .sdr_panel import SdrPanel
+
     dialog.setWindowTitle('Flujo en vivo')
     dialog.closing = False
     layout = QVBoxLayout(dialog)
@@ -298,18 +313,18 @@ def open_live_workflow(builder, plan, *, record=None):
     if kind=='record' and record is None:record=builder.project.get(builder.draft.bindings[source])
     if kind=='generator':record=plan.generator
     dialog.panel = SdrPanel(builder.window,live_workflow=plan,live_record=record)
+    layout.addWidget(dialog.panel,1)
     if source == plan.input:
         from .workflow_live_source import apply_rx_settings
         apply_rx_settings(dialog.panel,kind,builder.live_settings)
         if plan.analysis is not None:
             dialog.panel.sdr_view.configure_monitor(plan.analysis.view)
-        QTimer.singleShot(0,dialog.panel,dialog.panel.calculate)
-    layout.addWidget(dialog.panel,1)
     from PySide6.QtWidgets import QPushButton
     back = QPushButton('Volver al flujo')
     back.clicked.connect(dialog.reject)
     layout.addWidget(back,alignment=Qt.AlignmentFlag.AlignRight)
     screen = dialog.screen().availableGeometry()
     dialog.resize(min(1050,screen.width()-44),min(800,screen.height()-56))
+    if source == plan.input:
+        QTimer.singleShot(0,dialog,dialog.start_if_open)
     dialog.exec()
-    dialog.deleteLater()

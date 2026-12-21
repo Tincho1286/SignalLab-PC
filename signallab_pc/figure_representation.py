@@ -1,5 +1,5 @@
 """Expose a figure's existing result selectors without duplicating their state."""
-from PySide6.QtCore import QEvent, QPersistentModelIndex, QSize, Qt, QTimer
+from PySide6.QtCore import QEvent, QPersistentModelIndex, QSize, Qt, QTimer, Slot
 from PySide6.QtWidgets import QMenu, QToolButton
 from shiboken6 import isValid
 
@@ -64,7 +64,8 @@ class RepresentationButton(QToolButton):
             self.schedule_refresh()
         return super().eventFilter(watched, event)
 
-    def schedule_refresh(self, *_):
+    @Slot()
+    def schedule_refresh(self):
         if isValid(self.refresh_timer) and not self.refresh_timer.isActive():
             self.refresh_timer.start(0)
 

@@ -212,3 +212,15 @@ El ensayo de geometría en Windows con Qt fuera de pantalla cubrió los diez tem
 En el análisis de polos y ceros, la fila de coordenadas exigía 349 píxeles en el ensayo con Segoe UI. A 390 píxeles el rótulo y el selector siguen juntos. A 320 y 275 píxeles el rótulo se mantiene entero y el selector pasa debajo. Al reemplazar un selector, las acciones anteriores quedan inactivas aunque su menú siga abierto.
 
 Pasaron 28 pruebas en Windows con la carpeta tests en PYTHONPATH y QT_QPA_PLATFORM=offscreen mediante `python -m unittest test_figure_representations test_channel_figures test_workbench_appearance test_workbench_result_presentation`. La prueba integrada detectó que la configuración general de formularios volvía a dividir el rótulo al abrir la herramienta. Ahora respeta los rótulos declarados de una sola línea.
+
+## Recursos al abrir y cerrar Flujos en vivo
+
+En Windows con Qt fuera de pantalla se abrió cinco veces el ejemplo de tono filtrado y se cerró el visor antes de recibir muestras. Tras procesar las eliminaciones diferidas y ejecutar el recolector, las referencias débiles al diálogo, el panel, la vista, el lienzo y la figura habían caducado en los cinco ciclos.
+
+Al simular tres fallos consecutivos en la aplicación de ajustes del receptor, el constructor retenía uno, dos y tres diálogos ocultos. La cantidad total de widgets subía a 833, 1480 y 2127. El visor ahora incorpora el panel al diálogo antes de aplicar los ajustes y programa la eliminación del diálogo incluso si falla ese paso. En las mismas tres repeticiones quedaron cero diálogos y 186 widgets cada vez. Estos recuentos miden objetos de Qt. No cuantifican la memoria física liberada por el sistema operativo.
+
+Las pruebas de regresión verifican la destrucción de los controles, la conservación del borrador y la reapertura después de un error. También comprueban que cerrar antes del primer evento impide iniciar la recepción. El selector de representación registra su actualización como ranura de Qt para que la destrucción de controles no invoque un método inexistente.
+
+Pasaron 76 pruebas en 31,814 s con `python -m unittest test_workflow_builder test_live_workflow test_sdr_desktop.SdrDesktopTests.test_flow_start_opens_each_connected_visualizer_and_stop_keeps_project_unchanged test_figure_representations`. No se usó radio física.
+
+Con `-Wdefault` y sin importar SignalLab se reprodujeron el aviso de atributo obsoleto al mostrar la barra de Matplotlib y el aviso del recolector al finalizar Python con el backend Qt. El diagnóstico de cierre identificó una propiedad de Qt asociada a `ColorButton.get_color` del editor de Matplotlib. Los avisos siguen visibles y se deben reevaluar al actualizar las dependencias.

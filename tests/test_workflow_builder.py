@@ -204,6 +204,61 @@ class WorkflowBuilderTests(unittest.TestCase):
         self.assertEqual(read()['kind'], 'noise')
         self.assertEqual(read()['amplitude'], 1.)
 
+    def test_live_setup_releases_dialog_and_figures_after_failure_and_retry(self):
+        from PySide6.QtCore import QCoreApplication,QEvent
+        from PySide6.QtWidgets import QDialog
+        from shiboken6 import isValid
+        from signallab_pc.sdr_panel import SdrPanel
+        from signallab_pc.workflow_desktop import open_live_workflow
+        self.editor = editor = WorkflowBuilder(self.host)
+        editor.open_live_filter_example()
+        plan=editor.prepare_live_plan()
+        draft=deepcopy(editor.draft.document)
+        baseline=len(editor.findChildren(QDialog))
+        retired=[]
+        def remember(panel):
+            retired.extend([panel.parentWidget(),panel,panel.sdr_view,panel.sdr_view.canvas,
+                            panel.sdr_view.representation])
+        def fail(panel,kind,settings):
+            remember(panel)
+            raise ValueError('Ajuste inválido')
+        def close_after_start(panel):
+            remember(panel)
+            panel.parentWidget().reject()
+        def drain():
+            QCoreApplication.sendPostedEvents(None,QEvent.Type.DeferredDelete)
+            self.app.processEvents()
+            self.assertEqual(len(editor.findChildren(QDialog)),baseline)
+            self.assertFalse(any(isValid(widget) for widget in retired))
+        with patch('signallab_pc.workflow_live_source.apply_rx_settings',fail), \
+             patch.object(SdrPanel,'calculate') as start:
+            for _ in range(3):
+                open_live_workflow(editor,plan)
+                self.assertIn('Ajuste inválido',editor.status.text())
+                drain()
+            start.assert_not_called()
+        with patch.object(SdrPanel,'calculate',close_after_start):
+            open_live_workflow(editor,plan)
+            drain()
+        self.assertEqual(len(retired),20)
+        self.assertEqual(editor.draft.document,draft)
+        self.assertFalse(self.host._workers)
+        self.assertFalse(self.project.headers())
+
+    def test_live_view_closed_before_first_event_does_not_start_a_worker(self):
+        from PySide6.QtCore import QCoreApplication,QEvent
+        from PySide6.QtWidgets import QDialog
+        from signallab_pc.sdr_panel import SdrPanel
+        self.editor = editor = WorkflowBuilder(self.host)
+        editor.open_live_example()
+        with patch.object(QDialog,'exec',return_value=QDialog.DialogCode.Rejected), \
+             patch.object(SdrPanel,'calculate') as start:
+            editor.run_live()
+            self.app.processEvents()
+            QCoreApplication.sendPostedEvents(None,QEvent.Type.DeferredDelete)
+            start.assert_not_called()
+        self.assertFalse(self.host._workers)
+
     def test_disconnected_receiver_never_silently_bypasses_the_mix(self):
         self.editor = editor = WorkflowBuilder(self.host)
         editor.open_live_example()
