@@ -25,6 +25,26 @@ def distribution_source(source):
     import re
     return bool(re.search(r'\b(?:DiracDelta|Dirac|ImpulseTrain|PVCot)\s*\(',source,re.IGNORECASE))
 
+
+def _transfer_coordinate(result, request, source):
+    """Recover the output coordinate without inventing a discrete system."""
+    import re
+    if result.get('model_kind') == 'frequency':
+        return 'w'
+    declared = result.get('output_variable')
+    if declared=='w':
+        return declared
+    coordinates={declared} if declared in ('s','z') else set()
+    for record in (result,request):
+        domain=record.get('domain')
+        if domain in ('digital','analog'):
+            coordinates.add('z' if domain=='digital' else 's')
+    if coordinates:
+        return next(iter(coordinates)) if len(coordinates)==1 else None
+    # Older records can omit the request and retain just the formula.
+    symbols=set(re.findall(r'\b[sz]\b', source))
+    return next(iter(symbols)) if len(symbols)==1 else None
+
 def expression_result(value):
     if not isinstance(value,dict):return None
     cas=value.get('cas_answer')
@@ -37,24 +57,28 @@ def expression_result(value):
         variable=cas.get('coordinate_variable') if not known and cas.get('coordinate_variable') else known[0] if len(known)==1 else 'mixed' if len(known)>1 else symbols[0] if len(symbols)==1 else None
         return ExpressionResult(source,variable,tuple(dict.fromkeys([*['Supuesto '+str(k)+': '+str(v) for k,v in cas.get('assumptions',[])],*map(str,cas.get('notices',[]))])),cas.get('frequency_units',''),distribution=variable=='w' and distribution_source(source))
     result=value.get('result');request=value.get('request',{})
-    if not isinstance(result,dict):return None
+    if not isinstance(result,dict) or not isinstance(request,dict):return None
     if result.get('evaluated') is False:
         boundary=result.get('boundary_dtft') or result.get('boundary_fourier')
-        if boundary:
+        if isinstance(boundary,str) and boundary.strip():
             units='rad/muestra' if result.get('boundary_dtft') else 'rad/s'
             return ExpressionResult(boundary,'w',tuple(str(result[k]) for k in ('roc','scope') if result.get(k)),units,distribution=bool(result.get('boundary_distribution')) or distribution_source(boundary))
         return None
     branches=result.get('branches',[])
-    if len(branches)>1:return None
+    if not isinstance(branches,(list,tuple)) or len(branches)>1 or (branches and not isinstance(branches[0],dict)):
+        return None
     source=branches[0].get('expression') if branches else result.get('transfer',result.get('result'))
     if not isinstance(source,str) or not source.strip():return None
     if result.get('display_result') and not result.get('display_numeric'):source=result['display_result']
     variable=result.get('output_variable')
-    if 'transfer' in result and result.get('model_kind')!='frequency':variable='s' if request.get('domain')=='analog' else 'z'
+    if 'transfer' in result:
+        variable=_transfer_coordinate(result,request,source)
     conditions=[str(result[k]) for k in ('roc','condition','frequency_condition','convergence','scope') if result.get(k) not in (None,'True','')]
     if result.get('cas_input_domain'):conditions.append(result['cas_input_domain'])
     if result.get('mathematical_conditions'):
-        conditions.extend(label+': '+result['mathematical_conditions'][key] for key,label in [('domain','Dominio'),('causality','Causalidad'),('bibo_stability','Estabilidad BIBO')])
+        details=result['mathematical_conditions']
+        if not isinstance(details,dict):return None
+        conditions.extend(label+': '+str(details[key]) for key,label in [('domain','Dominio'),('causality','Causalidad'),('bibo_stability','Estabilidad BIBO')] if details.get(key))
     if branches and branches[0].get('condition'):conditions.append(str(branches[0]['condition']))
     conditions.extend(str(value) for value in request.get('input_conditions',()))
     return ExpressionResult(source,variable,tuple(dict.fromkeys(conditions)),(result.get('frequency_units','') if variable=='w' else ''),result.get('display_result','') if result.get('display_numeric') else '',bool(result.get('distribution')) or variable=='w' and distribution_source(source))

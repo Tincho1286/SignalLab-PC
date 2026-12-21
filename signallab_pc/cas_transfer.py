@@ -39,14 +39,14 @@ def _typed_snapshot(value):
 def _unavailable_formula(value):
     result=value.get('result')
     return isinstance(result,dict) and (
-        result.get('evaluated') is False or len(result.get('branches',[]))>1
+        result.get('evaluated') is False or 'transfer' in result or bool(result.get('branches'))
     )
 
 
 def _equation_definition(value):
     request=value.get('request',{})
     result=value.get('result',{})
-    if (request.get('operation') in ('ode','difference_equation') and isinstance(result,dict)
+    if (isinstance(request,dict) and request.get('operation') in ('ode','difference_equation') and isinstance(result,dict)
             and result.get('evaluated') is False and result.get('cas_encoded')):
         conditions=tuple(result[name] for name in ('condition','scope') if result.get(name))
         return ExpressionResult(result['result'],result['output_variable'],conditions)

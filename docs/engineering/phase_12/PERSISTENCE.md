@@ -16,6 +16,18 @@ En Windows pasaron 152 pruebas, incluidas la reapertura en JSON y SLPROJ, la con
 python -B -X utf8 -m unittest test_project_transactions test_project test_project_catalog test_project_workflows test_project_state_workflow test_math_project_archive test_math_historical_project test_project_multidisciplinary test_project_reporting test_matrix_workflow test_channel_exchange test_channels test_channel_edits test_health_exchange test_communications_storage test_adaptive_filter test_fixed_application test_state_application
 ```
 
+## Transferencias históricas y reutilización en el CAS
+
+Al abrir un resultado de transferencia sin el formulario original, la biblioteca clasificaba `1/(s+1)` como una expresión en z. La causa era el valor digital asignado por omisión al faltar el dominio en la solicitud.
+
+La lectura ahora contrasta la variable de salida con los dominios disponibles en el resultado y en la solicitud. Si faltan esos campos y la fórmula usa solo uno de los símbolos s o z, se recupera esa coordenada. Una respuesta en frecuencia mantiene su variable angular y sus unidades. Una ganancia constante sin dominio o una combinación de declaraciones incompatibles queda disponible para copiar y trabajar en el CAS sin elegir una transformada inversa arbitrariamente.
+
+Las pruebas recorren la escritura y lectura en ambos formatos, la elección de destino y la recuperación del modelo exacto dentro de la hoja. En Windows pasaron 77 pruebas de este lote. Con la misma configuración que en el apartado anterior se ejecutan mediante
+
+```text
+python -B -X utf8 -m unittest test_project_expression_domain test_math_expression_systems test_cas_lti test_cas_signal_products test_correlation_variants test_health_exchange test_workflow_contracts.WorkflowContracts.test_system_exact_only_definition_remains_reusable
+```
+
 ## Borradores de funciones por tramos
 
 Antes se guardaba la expresión generada a partir de las filas. Si una condición estaba incompleta, por ejemplo `n <`, la lectura sintáctica fallaba y la sesión recuperaba una cadena en lugar del editor por tramos. También se perdía el modo de edición de una expresión condicional escrita a mano.
