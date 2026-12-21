@@ -59,6 +59,23 @@ def _coefficient_digest(values, metadata):
     return digest.hexdigest()
 
 
+def remember_real_input(samples, spectrum):
+    """Bind the real-input property to this exact set of bins and its ordering."""
+    if not np.any(samples.imag):
+        spectrum.metadata['real_input_bins_sha256'] = _coefficient_digest(spectrum.values, spectrum.metadata)
+    return spectrum
+
+
+def restore_real_input(spectrum, values):
+    """A changed bin or a shifted k axis may introduce genuine quadrature."""
+    digest = spectrum.metadata.get('real_input_bins_sha256')
+    if not isinstance(digest, str) or (spectrum.domain == 'discrete' and spectrum.origin != 0):
+        return values
+    if _coefficient_digest(spectrum.values, spectrum.metadata) != digest:
+        return values
+    return values.real
+
+
 def dft_input_context(source, coefficients, metadata):
     """Attach the acquisition contract to an unchanged or shortened frame."""
     if 'experimental' not in source.metadata or len(coefficients) > len(source.values):

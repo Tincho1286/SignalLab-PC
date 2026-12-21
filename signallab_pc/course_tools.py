@@ -24,8 +24,8 @@ def window_record(x, length, window, beta):
     if beta<0 or window=='kaiser' and not np.isfinite(beta):raise ValueError('β debe ser finito y no negativo.')
     weights=sp.get_window(('kaiser',beta) if window=='kaiser' else window,length,fftbins=False)
     w=Signal(weights,x.origin,1,'n','Ventana '+window,'discrete')
-    from .system_clock import complex_baseband_clock, reindex_clock
-    clock=reindex_clock(x.metadata,0,length)
+    from .system_clock import complex_baseband_clock, indexed_clock
+    clock=indexed_clock(x.metadata,0,length,source_count=len(x.values))
     clock.update(complex_baseband_clock(x.metadata,clock.get('sample_rate_hz')))
     if isinstance(units:=x.metadata.get('amplitude_units'),str):clock['amplitude_units']=units
     v=Signal(x.values[:length]*weights,x.origin,1,x.units,'Señal enventanada','discrete',metadata={**clock,'operation':'windowed_signal'})
@@ -37,7 +37,8 @@ def window_fft(x,length,nfft,window,beta,points):
     ensure_working_set(int(nfft+points+length),live_arrays=14)
     v,w=window_record(x,length,window,beta)
     weights=w.values.real
-    clock={key:v.metadata[key] for key in ('sample_rate_hz','time_start_s','time_mapping') if key in v.metadata}
+    from .system_clock import indexed_clock
+    clock=indexed_clock(v.metadata,0,length,source_count=length)
     from .spectral_scaling import fft_values,energy_description
     raw=fft_values(v.values,size=nfft)
     from .fourier_phase import bin_frequency, dft_origin_phase
@@ -48,6 +49,9 @@ def window_fft(x,length,nfft,window,beta,points):
     dense=dtft(v,-np.pi,np.pi,points)
     window_spectrum=dtft(w,-np.pi,np.pi,points)
     coeff=Signal(raw,0,1,'k','Índices k de la DFT (0 a N−1)','discrete','',{'operation':'DFT','N':nfft,'dft_phase_reference':'record_offset','source_origin':x.origin,'nfft':nfft,'input_clock':clock})
+    from .fourier_phase import remember_real_input
+    remember_real_input(v.values,fft)
+    remember_real_input(v.values,coeff)
     energy=energy_description(v.values);spectral=energy_description(raw,nfft)
     return bundle(f'Ventanas y resolución espectral\n\nLongitud observada: {length}\nNFFT: {nfft}\nCeros agregados: {nfft-length}\nSeparación entre bins: {2*np.pi/nfft:.9g} rad/muestra\nVentana: {window}, simétrica\nGanancia coherente: {np.mean(weights):.9g}\n\nEnergía temporal: {energy}\nSuma |X[k]|²/NFFT: {spectral}\n\nLa DFT centrada y la DTFT calculan la fase con los índices n de la señal. La DFT con k desde cero toma la primera muestra como m=0. Ambas DFT conservan su referencia de fase y el reloj de la entrada para la inversa.\n\nAgregar ceros densifica la rejilla, pero no mejora la resolución física. Aumentar la duración y cambiar la ventana modifica el ancho del lóbulo y la fuga. Se usan las primeras L muestras; no se supone que aumentar NFFT agrega información.',[fft,dense,v,w,window_spectrum,coeff])
 

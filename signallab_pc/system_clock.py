@@ -144,8 +144,46 @@ def validate_discrete_clocks(first, second):
     return validate_clock_group((first, second))
 
 
+def _irregular_combination(first, second, origin, count, mode):
+    """Check common indices without inventing instants for zero-filled gaps or lags."""
+    clock = {'irregular_time_grid': True}
+    if mode not in ('product', 'sum'):
+        return clock
+    import numpy as np
+    parts = []
+    for source in (first, second):
+        metadata = source.metadata
+        if not metadata.get('irregular_time_grid') and metadata.get('sample_rate_hz') is not None:
+            raise ValueError('Para combinar registros regulares e irregulares, interpolá ambos sobre una rejilla común.')
+        if 'observation_times_s' in metadata:
+            times = observation_times(metadata['observation_times_s'],len(source.values))
+            parts.append((int(source.origin),times))
+    if not parts or origin is None:
+        return clock
+    parts.sort(key=lambda pair:pair[0])
+    start, times = parts[0]
+    if len(parts) == 2:
+        other, right = parts[1]
+        offset = other-start
+        if offset > len(times):
+            return clock
+        overlap = min(len(times)-offset,len(right))
+        if not np.array_equal(times[offset:offset+overlap],right[:overlap]):
+            raise ValueError('Los tiempos de adquisición difieren para un mismo índice de las dos señales.')
+        if overlap < len(right):
+            if times[-1] >= right[overlap]:
+                raise ValueError('Los tiempos de adquisición combinados no son estrictamente crecientes.')
+            times = np.concatenate((times,right[overlap:]))
+    begin = int(origin)-start
+    if 0 <= begin and begin+count <= len(times):
+        clock['observation_times_s'] = times[begin:begin+count].tolist()
+    return clock
+
+
 def combined_clock(first, second, origin, count, *, mode):
     """Propagate sampling context based on how the output is indexed."""
+    if first.metadata.get('irregular_time_grid') or second.metadata.get('irregular_time_grid'):
+        return _irregular_combination(first,second,origin,count,mode)
     if mode in ('sum', 'product'):
         rate = validate_discrete_clocks(first, second)
         if mode == 'product':
@@ -211,6 +249,27 @@ def reindex_clock(metadata, offset, count, *, stride=1):
     return clock
 
 
+def indexed_clock(metadata, offset, count, *, source_count=None):
+    """Preserve observation times only for samples inside the acquired record."""
+    clock = reindex_clock(metadata, offset, count)
+    for key in ('irregular_time_grid', 'clock_is_nominal'):
+        if metadata.get(key):
+            clock[key] = True
+    if 'observation_times_s' in metadata:
+        raw = metadata['observation_times_s']
+        if source_count is None:
+            if not isinstance(raw, (list, tuple)):
+                raise ValueError('El reloj del registro debe contener un tiempo por muestra.')
+            source_count = len(raw)
+        times = observation_times(raw, source_count)
+        if 0 <= offset and offset + count <= source_count:
+            clock['observation_times_s'] = times[offset:offset+count].tolist()
+        elif not clock.get('clock_is_nominal'):
+            # Synthetic samples have no measured time. Never infer Fs from padding.
+            clock['irregular_time_grid'] = True
+    return clock
+
+
 def update_segment_clock(metadata, source, offset, count):
     """Replace the original clock, including keys invalidated by cropping."""
     if 'experimental' in source.metadata:
@@ -220,15 +279,15 @@ def update_segment_clock(metadata, source, offset, count):
         first.context.clock.validate(origin, count)
         clock = first.context.signal_metadata(origin, first.discontinuity, first.lost_before)
     else:
-        clock = reindex_clock(source.metadata, offset, count)
-    for key in ('sample_rate_hz', 'time_start_s', 'time_mapping'):
+        clock = indexed_clock(source.metadata, offset, count, source_count=len(source.values))
+    for key in ('sample_rate_hz', 'time_start_s', 'time_mapping', 'observation_times_s'):
         metadata.pop(key, None)
     metadata.update(clock)
 
 
 def spectrum_clock(source,metadata=None):
     metadata=source.metadata if metadata is None else metadata
-    clock = reindex_clock(metadata, 0, source.values.size)
+    clock = indexed_clock(metadata, 0, source.values.size, source_count=source.values.size)
     clock.pop('time_mapping', None)
     return {'input_origin':int(source.origin), 'input_clock':clock}
 
@@ -267,7 +326,7 @@ def inverse_spectrum_clock(spectrum,start,count):
             clock={'time_start_s':0.}
             origin=0
     if type(origin) is int:
-        return reindex_clock({**clock,'sample_rate_hz':rate},start-origin,count)
+        return indexed_clock({**clock,'sample_rate_hz':rate},start-origin,count)
     return reindex_clock({'sample_rate_hz':rate},0,count)
 
 
@@ -284,6 +343,8 @@ def input_period_metadata(period,source):
 
 def input_period_clock(period, declared, count):
     """Apply the discrete system clock to already identified temporal metadata."""
+    if period is not None:
+        require_uniform_grid(declared)
     metadata=dict(declared);rate=metadata.get('sample_rate_hz')
     if rate is not None:
         rate=float(rate)

@@ -111,9 +111,11 @@ def discrete_series(x):
     timing['input_clock'].update(complex_baseband_clock(x.metadata,timing['input_clock'].get('sample_rate_hz')))
     if isinstance(units:=x.metadata.get('amplitude_units'),str):
         timing['amplitude_units']=units
-    return Signal(_finite_output(coefficients, "La serie discreta"), 0, 1, "k", f"DFS_{x.name}", "discrete", "",
+    from .fourier_phase import remember_real_input
+    result = Signal(_finite_output(coefficients, "La serie discreta"), 0, 1, "k", f"DFS_{x.name}", "discrete", "",
                   {"operation": "discrete_fourier_series", "period_samples": int(n),
                    **timing, "convention": "c[k]=(1/N) sum over one period x[n] exp(-j*2*pi*k*n/N)"})
+    return remember_real_input(x.values, result)
 
 
 def check_series_kind(coefficients,domain):
@@ -143,6 +145,8 @@ def synthesize_discrete(coefficients):
     if origin%n:
         values=np.roll(values,-(origin%n))
     values = restore_scale(values,exponent,n)
+    from .fourier_phase import restore_real_input
+    values = restore_real_input(coefficients, values)
     from .system_clock import inverse_spectrum_clock
     from .finite_formula import synthesis_formula
     clock = inverse_spectrum_clock(coefficients,origin,n)

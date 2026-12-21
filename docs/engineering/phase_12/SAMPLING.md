@@ -2,6 +2,18 @@
 
 ## Espectros con tiempos de adquisición explícitos
 
+### Índices, tiempos y transformación inversa
+
+La DFT de una lista de N muestras sigue definida por sus índices aunque esas muestras se hayan adquirido a intervalos desiguales. En ese caso el eje en rad/muestra describe la secuencia por índice. No se puede convertir a Hz mediante una única frecuencia de muestreo. Para identificar una componente física de observaciones reales, usá Lomb–Scargle con sus instantes efectivos.
+
+La selección de un tramo, el enventanado y la DFT con truncamiento conservan la parte correspondiente del vector de tiempos. Si se agregan ceros, la inversa mantiene la advertencia de muestreo irregular y omite el vector porque no existen instantes medidos para esos ceros. La suma comprueba los tiempos de los índices comunes antes de combinar los registros. En presencia de huecos sin tiempos conocidos se evita completar el reloj por interpolación implícita.
+
+La DFT y la serie discreta guardan una huella de los coeficientes cuando la entrada es real. La inversa usa esa evidencia para retirar el residuo imaginario de redondeo solo si coinciden los coeficientes y se mantiene el orden de los índices. Una edición compleja o un cambio de origen de los bins invalida esa recuperación. Las sesiones anteriores sin huella conservan la interpretación compleja.
+
+`tests/test_observation_clock.py` contrasta los coeficientes con la suma directa de exponenciales, comprueba la recuperación de 3 Hz después de la inversa y verifica la conservación de una componente imaginaria de 10⁻²⁴. También cubre relojes nominales con jitter, tramos, máscaras, tiempos incompatibles y relleno.
+
+### Reutilización del registro del ADC
+
 Cuando el ADC recibe tiempos explícitos o simula jitter, las muestras, los códigos y el error conservan los instantes efectivos en segundos en `observation_times_s`. La recuantización conserva esos tiempos. Para Lomb–Scargle dejá vacío el campo de tiempos, omití `--times` y `--times-file` en la CLI o usá `lomb_periodogram(source, low=1, high=5, points=81)` en Python. Si el registro es antiguo y carece de estos datos, proporcioná los tiempos efectivos del informe original. Se rechazan tiempos manuales que contradigan los guardados.
 
 Indicar una frecuencia nominal no corrige los intervalos desiguales entre muestras. Si el registro está marcado con `irregular_time_grid`, la PSD convencional y avanzada, los espectros cruzados y la STFT requieren interpolar primero sobre una rejilla uniforme. Para buscar componentes periódicas en observaciones reales se puede usar Lomb–Scargle con los tiempos de adquisición originales.

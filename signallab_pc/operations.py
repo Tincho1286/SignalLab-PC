@@ -251,7 +251,7 @@ def dft_length(x: Signal, length: int | None) -> int:
 def dft(x: Signal, length: int | None = None, *, centered: bool = False,
         phase_reference: str = 'record_offset') -> Signal:
     """DFT sin normalizar, con fase según los índices o las posiciones del registro."""
-    from .fourier_phase import DFT_REFERENCES, bin_frequency, dft_input_context, dft_values
+    from .fourier_phase import DFT_REFERENCES, bin_frequency, dft_input_context, dft_values, remember_real_input
     from .system_clock import complex_baseband_clock,spectrum_clock
 
     _discrete(x)
@@ -280,9 +280,11 @@ def dft(x: Signal, length: int | None = None, *, centered: bool = False,
         metadata['dft_input_context'] = context
     if centered:
         origin = bin_frequency(-(n//2), n)
-        return Signal(values, origin, 2*np.pi/n, "rad/muestra",
+        result = Signal(values, origin, 2*np.pi/n, "rad/muestra",
                       "DFT X[k]", "frequency", "", metadata)
-    return Signal(values, 0, 1, "bin k", "X[k]", "discrete", "", metadata)
+    else:
+        result = Signal(values, 0, 1, "bin k", "X[k]", "discrete", "", metadata)
+    return result if context else remember_real_input(x.values[:n], result)
 
 
 def is_centered_dft(X: Signal) -> bool:
@@ -291,7 +293,7 @@ def is_centered_dft(X: Signal) -> bool:
 
 def idft(X: Signal, *, restore_origin=False) -> Signal:
     """IDFT con división por N y restauración opcional de los índices de origen."""
-    from .fourier_phase import dft_reference, restore_dft_context
+    from .fourier_phase import dft_reference, restore_dft_context, restore_real_input
 
     n = X.values.size
     centered = is_centered_dft(X)
@@ -336,13 +338,15 @@ def idft(X: Signal, *, restore_origin=False) -> Signal:
             if restore_origin:origin=initial
         clock=source_meta.get('input_clock',{})
         if not isinstance(clock,dict):raise ValueError('El reloj de origen de la DFT no es válido.')
-        from .system_clock import complex_baseband_clock, reindex_clock
-        metadata.update(reindex_clock(clock, 0, n))
+        from .system_clock import complex_baseband_clock, indexed_clock
+        metadata.update(indexed_clock(clock, 0, n, source_count=source_meta.get('input_length')))
         metadata.update(complex_baseband_clock(clock,metadata.get('sample_rate_hz')))
         if context := restore_dft_context(X, origin, initial):
             metadata.update(context)
             if context['experimental']['representation'] == 'real':
                 values = values.real
+        else:
+            values = restore_real_input(X, values)
     return Signal(values,origin,1,'n','x_idft[n]','discrete',metadata=metadata)
 
 
