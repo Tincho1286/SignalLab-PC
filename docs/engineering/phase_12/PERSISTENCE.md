@@ -2,6 +2,20 @@
 
 [Fase 12](README.md) · [Sesiones e intercambio](../../file-formats.md)
 
+## Entrega de resultados y cambios simultáneos
+
+El lote temporal y el proyecto activo compartían el mismo catálogo después de confirmar la operación. Una edición posterior del lote podía modificar un proyecto ya guardado sin avanzar su revisión. Ahora cada uno conserva su propio catálogo y comparten únicamente los registros inmutables.
+
+Un cambio del proyecto desde una llamada de progreso o cancelación podía invalidar las comprobaciones de procedencia. La entrega vuelve a verificar la revisión antes de aplicar los cambios. Si hubo una edición durante la confirmación, se conserva esa edición y se rechaza la entrega en conflicto. Es posible volver a ejecutar la operación con el proyecto actualizado. Los enlaces históricos dentro de `calculated_data` también participan en la verificación de entradas al publicar resultados preparados.
+
+Al recuperar filtros antiguos sin período explícito, una observación irregular impide deducir una frecuencia uniforme, incluso si otra rama de la procedencia declara una Fs. Los sistemas con período propio mantienen su valor.
+
+En Windows pasaron 152 pruebas, incluidas la reapertura en JSON y SLPROJ, la conservación de cambios simultáneos, la cancelación y la recuperación de registros históricos. Con la raíz del proyecto, `tests` y `tools` en PYTHONPATH, el lote se reproduce con
+
+```text
+python -B -X utf8 -m unittest test_project_transactions test_project test_project_catalog test_project_workflows test_project_state_workflow test_math_project_archive test_math_historical_project test_project_multidisciplinary test_project_reporting test_matrix_workflow test_channel_exchange test_channels test_channel_edits test_health_exchange test_communications_storage test_adaptive_filter test_fixed_application test_state_application
+```
+
 ## Borradores de funciones por tramos
 
 Antes se guardaba la expresión generada a partir de las filas. Si una condición estaba incompleta, por ejemplo `n <`, la lectura sintáctica fallaba y la sesión recuperaba una cadena en lugar del editor por tramos. También se perdía el modo de edición de una expresión condicional escrita a mano.

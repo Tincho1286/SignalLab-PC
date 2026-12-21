@@ -152,6 +152,12 @@ class Project:
         self._revision += 1
         self.dirty = True
 
+    def _require_revision(self, expected):
+        # The RLock serializes other threads, but a callback in the current
+        # thread can run another project action before the outer commit.
+        if self._revision != expected:
+            raise ValueError('El proyecto cambió durante la operación. Revisá los datos y volvé a intentarlo.')
+
     def mark_saved(self, revision):
         """Clear the dirty flag only if this exact revision was saved."""
         with self._records_lock:
@@ -162,13 +168,17 @@ class Project:
     def stage_records(self, *, before_commit):
         """Stage additions together and serialize writers during the commit."""
         with self._records_lock:
+            revision = self._revision
             staged = Project()
             staged._records = self._records.copy()
             staged._verification_cache = {}
             yield staged
             before_commit()
             if staged._revision:
-                self._records = staged._records
+                self._require_revision(revision)
+                # The caller may retain and edit staged after the with block.
+                # Share immutable records only, never a writable catalog.
+                self._records = staged._records.copy()
                 self._mark_changed()
 
     def add(self,value,*,title=None,operation='',parents=(),tool=None,verification=None):
@@ -177,14 +187,19 @@ class Project:
         record=dict(id=uuid4().hex,kind=kind,title=title or getattr(value,'name','Cálculo'),
                     operation=operation,parents=parents,created=datetime.now(timezone.utc).isoformat(),data=data)
         record['tool']=deepcopy(tool) if tool else None
-        _validate_record(record, self._records)
         with self._records_lock:
+            revision = self._revision
+            _validate_record(record, self._records)
             if any(parent not in self._records for parent in parents):raise ValueError('Origen no registrado en el proyecto.')
             if verification is not None:
                 expected, parent_digests, checkpoint = verification
                 record['verified_provenance'] = {'schema': 1, 'content': expected, 'parents': list(parent_digests)}
                 cache = self._verification_cache if self._verification_cache is not None else {}
-                self._verify_record(record, checkpoint, cache)
+                def check_source():
+                    checkpoint()
+                    self._require_revision(revision)
+                self._verify_record(record, check_source, cache)
+            self._require_revision(revision)
             self._records[record['id']] = record
             self._mark_changed()
         return record['id']
@@ -254,8 +269,13 @@ class Project:
                     raise ValueError('La preparación reemplazó una entrada del proyecto.')
                 continue
             dependencies.update(parent for parent in record['parents'] if parent not in prepared)
+            # Historical calculations may refer to records outside parents.
+            if record['kind']=='calculation' and original:
+                dependencies.update(key for _,_,key in _calculated_references(
+                    record['data'].get('calculated_data')) if key in original)
             prepared[key] = record
         with self._records_lock:
+            revision = self._revision
             if self._records.keys() & prepared.keys():
                 raise ValueError('El proyecto ya contiene uno o más resultados preparados.')
             if any(parent not in original or not self._same_dependency(parent,original[parent])
@@ -263,6 +283,7 @@ class Project:
                 raise ValueError('Una entrada del cálculo cambió o ya no está en el proyecto.')
             before_commit()
             if prepared:
+                self._require_revision(revision)
                 self._records.update(prepared)
                 self._mark_changed()
     def _same_dependency(self,key,original):
@@ -342,15 +363,17 @@ class Project:
         """Remove a leaf only when no project record or saved workspace uses it."""
         with self._records_lock:
             checkpoint()
+            revision = self._revision
             if key not in self._records:
                 raise KeyError(key)
             if _contains_id(workspace,key,checkpoint):
                 raise ValueError('Un borrador o una hoja del escritorio conserva este resultado.')
-            for record in self._records.values():
+            for record in tuple(self._records.values()):
                 checkpoint()
                 if record['id']!=key and key in _dependencies(record):
                     raise ValueError('Otro resultado depende de este registro: '+record['title'])
             checkpoint()
+            self._require_revision(revision)
             del self._records[key]
             self._mark_changed()
 
@@ -578,6 +601,10 @@ class Project:
 
     def sample_period(self,key):
         """Recover a legacy clock only when explicit ancestor clocks agree."""
+        with self._records_lock:
+            return self._inherited_period(key)
+
+    def _inherited_period(self,key):
         import math
         seen = set()
         periods = set()
@@ -588,6 +615,8 @@ class Project:
                 continue
             seen.add(current)
             record = self._records[current]
+            if record['kind']=='signal' and record['data'].get('metadata',{}).get('irregular_time_grid'):
+                return None
             declared, period = _record_period(record)
             if not declared:
                 pending.extend(record['parents'])
@@ -714,6 +743,8 @@ def _record_period(record):
         return True, data.get('dt')
     if kind == 'signal':
         rate = data.get('metadata',{}).get('sample_rate_hz') if data['domain']=='discrete' else None
+        if isinstance(rate,bool):
+            return True, None
         try:
             period = 1/float(rate)
         except (ValueError,TypeError,ZeroDivisionError,OverflowError):
