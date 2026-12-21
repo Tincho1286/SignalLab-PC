@@ -6,6 +6,12 @@ La revisión del constructor comprueba la edición de entradas y etapas con Qt s
 
 La definición JSON sigue usando el esquema 1. El editor avisa si al reemplazar la definición se perderían ajustes locales de recepción. Al quitar la fuente activa se restablecen los parámetros locales. Los casos de recuperación incluyen cancelación, JSON truncado y un error de escritura simulado seguido de un guardado válido. La prueba de fuente virtual no configura receptores físicos ni inicia transmisiones.
 
+## Entrega de resultados de flujos finitos
+
+El cálculo prepara sus registros fuera del proyecto activo. La interfaz acepta el conjunto cuando sigue abierto el proyecto de origen y sus dependencias no cambiaron. Si se cancela desde el constructor después de calcular, pero antes de entregar, el proyecto queda intacto. Si cambia el proyecto, el constructor y la barra de estado indican que se descartó la ejecución. Las acciones de apertura, reproducción y acceso a TX comprueban que el resultado pertenezca al proyecto activo.
+
+Las pruebas de `tests/test_workflow_builder.py` controlan la entrega mediante la cola de eventos Qt. Simulan un fallo al iniciar el trabajo, un fallo dentro de la DFT y un rechazo al guardar el lote. Verifican que el editor se desbloquea, que se identifica la etapa que falló y que un nuevo intento termina correctamente. Una prueba adicional comprueba que solicitar una ejecución ausente conserva el borrador anterior. El control de TX solo se verifica en la ruta de rechazo, sin iniciar una transmisión.
+
 ## CIC, ganancia y fase
 
 La revisión `45120a0` mostraba la ganancia interna incluso al normalizar y el perfil espectral informaba ganancia unitaria aunque se desactivara la normalización. El informe conserva `gain` como ganancia del CIC y distingue la ganancia nominal de salida en `spectral_profile.gain_at_dc`. Para una entrada constante en régimen permanente, sin saturación de entrada ni pérdida del código final por aritmética modular, ambas coinciden cuando se deja sin normalizar.

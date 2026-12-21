@@ -712,6 +712,108 @@ class WorkflowBuilderTests(unittest.TestCase):
         self.assertIs(window._workflow_builder, self.editor)
         self.assertIsNotNone(self.editor.validate())
 
+    def finite_editor(self):
+        from signallab_pc.workbench import WorkbenchWindow
+        from signallab_pc.workflow_desktop import open_workflow_builder
+        self.inputs()
+        window = WorkbenchWindow(recovery_directory=self.enterContext(TemporaryDirectory()))
+        window.project = self.project
+        self.addCleanup(window.deleteLater)
+        self.editor = open_workflow_builder(window)
+        self.build_roundtrip()
+        return window
+
+    def test_queued_delivery_rejects_project_change_and_stale_actions(self):
+        window = self.finite_editor()
+        before = self.project.document()
+        replacement = Project()
+        queued = []
+        with patch.object(window,'_thread_pool',SimpleNamespace(start=queued.append)):
+            self.editor.run()
+            self.assertFalse(self.editor.execute.isEnabled())
+            queued.pop().run()
+            window.project = replacement
+            self.wait_for_workbench(window)
+        self.assertEqual(before,self.project.document())
+        self.assertEqual(replacement.headers(),[])
+        self.assertIsNone(self.editor._receipt_key)
+        self.assertIn('descartó',self.editor.status.text())
+        self.assertIn('descartó',window.statusBar().currentMessage())
+        with patch.object(window,'focus_result') as focus, patch.object(window,'open_tool') as open_tool, \
+             patch('signallab_pc.workflow_desktop.open_live_workflow') as replay:
+            self.editor.open_run_record(self.record)
+            self.editor.transmit_record(self.record)
+            self.editor.play_run_record(self.record)
+            focus.assert_not_called()
+            open_tool.assert_not_called()
+            replay.assert_not_called()
+        self.assertIn('proyecto activo cambió',self.editor.status.text())
+        window.project = self.project
+        self.editor.open_run_record('missing')
+        self.assertIn('ya no está',self.editor.status.text())
+
+    def test_local_stop_between_calculation_and_delivery_prevents_commit(self):
+        window = self.finite_editor()
+        before = self.project.document()
+        queued = []
+        with patch.object(window,'_thread_pool',SimpleNamespace(start=queued.append)):
+            self.editor.run()
+            queued.pop().run()
+            self.editor.stop_execution.click()
+            self.assertFalse(self.editor.stop_execution.isEnabled())
+            self.assertIn('Cancelación solicitada',self.editor.status.text())
+            self.wait_for_workbench(window)
+        self.assertEqual(before,self.project.document())
+        self.assertTrue(self.editor.execute.isEnabled())
+        self.assertIn('cancelada',self.editor.status.text())
+        self.assertIsNone(self.editor._receipt_key)
+
+    def test_all_failure_paths_unlock_the_editor_and_allow_a_retry(self):
+        window = self.finite_editor()
+        before = self.project.document()
+        def refuse(worker):
+            raise RuntimeError('Sin recursos para iniciar')
+        synchronous = SimpleNamespace(start=lambda worker:worker.run())
+        with patch('signallab_pc.runtime_diagnostics.report_error') as report:
+            with patch.object(window,'_thread_pool',SimpleNamespace(start=refuse)):
+                self.editor.run()
+                self.wait_for_workbench(window)
+                self.assertIn('Sin recursos',self.editor.status.text())
+                self.assertFalse(window.cancel_button.isEnabled())
+            with patch.object(window,'_thread_pool',synchronous):
+                with patch('signallab_pc.workflow_application._run_step',side_effect=ValueError('dato incompatible')):
+                    self.editor.run()
+                    self.wait_for_workbench(window)
+                self.assertEqual(self.editor.selection_name(),'dft_1')
+                self.assertIs(self.editor.tabs.currentWidget(),self.editor.stage_page)
+                self.assertIn('dato incompatible',self.editor.status.text())
+                with patch.object(self.project,'publish_prepared',side_effect=ValueError('La entrada cambió')):
+                    self.editor.run()
+                    self.wait_for_workbench(window)
+                self.assertIn('La entrada cambió',self.editor.status.text())
+                self.assertTrue(self.editor.execute.isEnabled())
+                self.assertEqual(self.project.document(),before)
+                self.assertEqual(report.call_count,3)
+                self.editor.run()
+                self.wait_for_workbench(window)
+        self.assertIsNotNone(self.editor._receipt_key)
+        self.assertIn('Ejecución completa',self.editor.status.text())
+
+    def test_missing_receipt_does_not_destroy_the_current_editor(self):
+        from signallab_pc.workflow_desktop import open_workflow_builder
+        from PySide6.QtWidgets import QMessageBox
+        window = self.finite_editor()
+        self.editor.sync_stage()
+        before = deepcopy(self.editor.draft.document)
+        self.assertEqual(before['steps'][-1]['parameters']['alignment'],'physical')
+        with patch.object(QMessageBox,'question',return_value=QMessageBox.StandardButton.Discard), \
+             patch.object(QMessageBox,'warning') as warning:
+            open_workflow_builder(window,'missing')
+        warning.assert_called_once()
+        self.assertIs(window._workflow_builder,self.editor)
+        self.assertEqual(self.editor.draft.document,before)
+        self.assertIsNotNone(self.editor.validate())
+
     def test_invalid_field_preserves_editor_and_names_stage(self):
         self.editor = WorkflowBuilder(self.host)
         self.editor.title.setText('FIR')

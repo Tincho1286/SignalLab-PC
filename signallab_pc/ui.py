@@ -40,6 +40,14 @@ class _OperationWorker(QRunnable):
         self.function = function
         self.cancel_event = threading.Event()
         self.signals = _WorkerSignals()
+        self.delivery_error = None
+
+    def fail(self, exc):
+        import traceback
+        self.input_failure = isinstance(exc, ValueError)
+        self.failure_type = type(exc)
+        self.failure_details = ''.join(traceback.format_exception(type(exc),exc,exc.__traceback__))
+        self.signals.failed.emit(self, str(exc))
 
     def run(self):
         from time import monotonic
@@ -64,11 +72,7 @@ class _OperationWorker(QRunnable):
             jobs.checkpoint()
             self.signals.finished.emit(self, result)
         except Exception as exc:
-            import traceback
-            self.input_failure = isinstance(exc, ValueError)
-            self.failure_type = type(exc)
-            self.failure_details=''.join(traceback.format_exception(type(exc),exc,exc.__traceback__))
-            self.signals.failed.emit(self, str(exc))
+            self.fail(exc)
         finally:
             jobs.clear()
 
@@ -689,7 +693,10 @@ class SignalLabWindow(QMainWindow):
         self.cancel_button.setVisible(True)
         self._workers.append(worker)
         self.statusBar().showMessage(message)
-        self._thread_pool.start(worker)
+        try:
+            self._thread_pool.start(worker)
+        except (RuntimeError, MemoryError, OSError) as exc:
+            worker.fail(exc)
         return worker
 
     def _cancel_operations(self):
@@ -718,7 +725,11 @@ class SignalLabWindow(QMainWindow):
             worker.on_success(result)
             count=len(getattr(self,'_last_calculation_notes',[]))
             self.statusBar().showMessage("Cálculo finalizado · Indeterminaciones levantadas: "+str(count)+". Ver informe." if count else "Cálculo finalizado.")
+        except jobs.OperationCancelled as exc:
+            worker.delivery_error = str(exc) or 'Se canceló la entrega del resultado.'
+            self.statusBar().showMessage(worker.delivery_error)
         except Exception as exc:
+            worker.delivery_error = str(exc) or 'No se pudo presentar el resultado.'
             import traceback
             from .runtime_diagnostics import report_error
             self.statusBar().showMessage('El cálculo terminó, pero no se pudo presentar el resultado.')

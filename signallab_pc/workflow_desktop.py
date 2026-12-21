@@ -130,17 +130,19 @@ def run_bound_workflow(window, project, definition, bindings, *, on_complete=Non
         return publish, perf_counter()-start
 
     def complete(result):
-        if window.project is project:
-            publish, elapsed = result
-            receipt=publish(project)
-            window.refresh_project()
-            if on_elapsed is not None:
-                on_elapsed(elapsed)
-            if on_complete is None:
-                window.focus_result(receipt.result_id)
-                window.set_calculation_elapsed(window.desktop_keys.active_page(), elapsed)
-            else:
-                on_complete(receipt)
+        if window.project is not project:
+            from .jobs import OperationCancelled
+            raise OperationCancelled('El proyecto activo cambió. Se descartó la ejecución sin guardar resultados.')
+        publish, elapsed = result
+        receipt=publish(project)
+        window.refresh_project()
+        if on_elapsed is not None:
+            on_elapsed(elapsed)
+        if on_complete is None:
+            window.focus_result(receipt.result_id)
+            window.set_calculation_elapsed(window.desktop_keys.active_page(), elapsed)
+        else:
+            on_complete(receipt)
 
     def progress(percentage):
         size = len(definition.steps)
@@ -199,13 +201,14 @@ def open_workflow_builder(window, key=None):
             return previous
         if not previous.confirm_replace():
             return
-        previous.discard()
     try:
         definition, bindings = (None, {}) if key is None else workflow_definition(window.project, key)
+        editor = WorkflowBuilder(window, definition, bindings, run_key=key)
     except (ValueError, OSError, MemoryError, KeyError) as exc:
         QMessageBox.warning(window, 'No se pudo editar el flujo', str(exc))
         return
-    editor = WorkflowBuilder(window, definition, bindings, run_key=key)
+    if previous is not None:
+        previous.discard()
     window._workflow_builder = editor
     editor.show()
     return editor

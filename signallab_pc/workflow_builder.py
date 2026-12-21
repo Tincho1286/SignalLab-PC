@@ -1314,7 +1314,9 @@ class WorkflowBuilder(QDialog):
 
     def on_job_finished(self, worker, _result):
         if worker is self._active_job:
-            if worker.cancel_event.is_set():
+            if worker.delivery_error:
+                self.status.setText(worker.delivery_error)
+            elif worker.cancel_event.is_set():
                 self.status.setText('Ejecución cancelada.')
             self.set_execution_locked(False)
 
@@ -1323,7 +1325,7 @@ class WorkflowBuilder(QDialog):
             self.status.setText('Ejecución cancelada.' if worker.cancel_event.is_set() else message)
             self.set_execution_locked(False)
             failed = re.search(r'Etapa ([A-Za-z_0-9]+)\.',message)
-            if failed:
+            if failed and not worker.cancel_event.is_set():
                 self.tabs.setCurrentWidget(self.stage_page)
                 self.select_canvas_block(failed[1])
                 self.mark_issues({failed[1]: message})
@@ -1404,11 +1406,22 @@ class WorkflowBuilder(QDialog):
             _button(bar,'Reproducir en vivo',lambda:self.play_run_record(record))
             _button(bar,'Transmitir resultado (TX)…',lambda:self.transmit_record(record))
 
+    def _available_result(self, key):
+        if self.window.project is not self.project:
+            self.status.setText('El proyecto activo cambió. Volvé a abrir el constructor desde ese proyecto.')
+            return False
+        try:
+            self.project.describe(key)
+        except KeyError:
+            self.status.setText('Este resultado ya no está en el proyecto.')
+            return False
+        return True
+
     def play_run_record(self,key):
         from .experimental_signal import SampleBlock, MAX_BLOCK_SAMPLES
         from .live_workflow import LiveWorkflow
         from .workflow_desktop import open_live_workflow
-        if self.window._workers:return
+        if self.window._workers or not self._available_result(key):return
         try:
             record=self.project.get(key);SampleBlock.from_signal(record,stop=1)
         except (ValueError,TypeError,KeyError) as error:
@@ -1416,12 +1429,14 @@ class WorkflowBuilder(QDialog):
         open_live_workflow(self,LiveWorkflow((),'registro','registro',MAX_BLOCK_SAMPLES),record=record)
 
     def transmit_record(self,key):
+        if not self._available_result(key):return
         route=ROUTES['sdr_capture',0]
         self.window.open_tool(route)
         self.hide()
         self.window.pages[route].panel.open_burst(key)
 
     def open_run_record(self, key):
+        if not self._available_result(key):return
         self.window.focus_result(key)
         self.hide()
 
