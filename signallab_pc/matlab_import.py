@@ -138,6 +138,18 @@ def _colon(args):
     return values.reshape(1,-1)
 
 
+def _checked_pair(a,b):
+    shape=np.broadcast_shapes(np.shape(a),np.shape(b))
+    ensure_working_set(math.prod(shape),live_arrays=8)
+
+
+def _operand(value):
+    # Arithmetic in numeric scripts defaults to double, including logical masks.
+    # Keep integer arrays intact when used directly as sample indices.
+    array=np.asarray(value)
+    return array.astype(float) if array.dtype.kind in 'biu' else value
+
+
 def expression(text,variables):
     text=text.strip()
     if text.startswith('['):
@@ -170,10 +182,14 @@ def expression(text,variables):
             if node.id in variables:return variables[node.id]
             if node.id in ('pi','i','j'):return np.pi if node.id=='pi' else 1j
             raise ValueError('Variable no definida: '+node.id)
-        if isinstance(node,ast.UnaryOp) and isinstance(node.op,(ast.USub,ast.UAdd)):return -run(node.operand) if isinstance(node.op,ast.USub) else run(node.operand)
+        if isinstance(node,ast.UnaryOp) and isinstance(node.op,(ast.USub,ast.UAdd)):
+            operand=run(node.operand)
+            if not isinstance(operand,int):operand=_operand(operand)
+            return -operand if isinstance(node.op,ast.USub) else operand
         if isinstance(node,ast.BinOp):
             a,b=run(node.left),run(node.right)
-            shape=np.broadcast_shapes(np.shape(a),np.shape(b));ensure_working_set(math.prod(shape),live_arrays=8)
+            _checked_pair(a,b)
+            a,b=_operand(a),_operand(b)
             if isinstance(node.op,ast.Add):return a+b
             if isinstance(node.op,ast.Sub):return a-b
             if isinstance(node.op,ast.MatMult):return a*b
@@ -193,6 +209,7 @@ def expression(text,variables):
                 return np.power(base,b)
         if isinstance(node,ast.Compare) and len(node.ops)==1:
             a,b=run(node.left),run(node.comparators[0]);op=node.ops[0]
+            _checked_pair(a,b)
             for cls,fn in [(ast.Lt,np.less),(ast.LtE,np.less_equal),(ast.Gt,np.greater),(ast.GtE,np.greater_equal),(ast.Eq,np.equal),(ast.NotEq,np.not_equal)]:
                 if isinstance(op,cls):return fn(a,b)
         if isinstance(node,ast.Call) and isinstance(node.func,ast.Name) and not node.keywords:
@@ -206,11 +223,16 @@ def expression(text,variables):
             from .hyperbolic import NUMERIC
             unary.update(NUMERIC)
             if name in unary and len(args)==1:return unary[name](*args)
-            if name=='complex' and len(args)==2:return np.asarray(args[0])+1j*np.asarray(args[1])
+            if name=='complex' and len(args)==2:
+                _checked_pair(*args)
+                if any(np.iscomplexobj(x) for x in args):raise ValueError('Las componentes I y Q deben ser reales.')
+                return np.asarray(args[0])+1j*np.asarray(args[1])
             if name=='linspace' and len(args) in (2,3):
                 n=100 if len(args)==2 else int(args[2]);ensure_working_set(n,live_arrays=6)
                 if n<0 or (len(args)==3 and n!=args[2]):raise ValueError('Cantidad de linspace no válida.')
-                return np.linspace(float(args[0]),float(args[1]),n).reshape(1,-1)
+                start,stop=(np.asarray(arg).item() for arg in args[:2])
+                if n==1:return np.asarray([[stop]])
+                return np.linspace(start,stop,n).reshape(1,-1)
             if name in ('zeros','ones') and len(args) in (1,2):
                 shape=tuple(int(a) for a in args)
                 if any(s<0 or s!=a for s,a in zip(shape,args)):raise ValueError('Tamaño de matriz no válido.')
@@ -295,8 +317,10 @@ def vector(array,column=0):
     array=np.asarray(array)
     if array.ndim>2:raise ValueError('Seleccioná un vector o una matriz de canales de dos dimensiones.')
     if array.size==0:raise ValueError('La variable seleccionada no contiene muestras.')
-    if array.ndim==0 or array.ndim==1 or 1 in array.shape:return array.reshape(-1)
-    if not 0<=column<array.shape[1]:raise ValueError('La columna seleccionada no existe.')
+    single=array.ndim<2 or 1 in array.shape
+    if isinstance(column,(bool,np.bool_)) or not isinstance(column,(int,np.integer)) or not 0<=column<(1 if single else array.shape[1]):
+        raise ValueError('La columna seleccionada no existe.')
+    if single:return array.reshape(-1)
     return array[:,column]
 
 
