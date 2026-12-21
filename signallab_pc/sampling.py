@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 from fractions import Fraction
 import math
+from numbers import Real
 
 import numpy as np
 from scipy.signal import fftconvolve
@@ -25,6 +26,18 @@ def positive_finite(value, label):
     if not math.isfinite(value) or value <= 0:
         raise ValueError(f"{label} debe ser real, finito y positivo.")
     return value
+
+
+def converter_quantity(value,label,*,allow_zero=False):
+    """Normalize physical quantities before computation and JSON export."""
+    if isinstance(value,bool) or not isinstance(value,(Real,Decimal)):
+        raise ValueError(f'{label} debe ser un número real.')
+    try:
+        number=float(value)
+    except OverflowError as exc:
+        raise ValueError(f'{label} excede el rango numérico.') from exc
+    if allow_zero and value==0:return 0.
+    return positive_finite(number,label)
 
 
 def sample_expression(expression, start, rate, count, name="x[n]"):

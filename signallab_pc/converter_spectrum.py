@@ -1,6 +1,7 @@
 """One-sided FFT measurements of converter noise and distortion."""
 
 from dataclasses import dataclass
+from fractions import Fraction
 import math
 
 import numpy as np
@@ -9,7 +10,7 @@ from scipy.signal import get_window
 from .execution import ExecutionContext
 from .model import Signal
 from .resources import ResourceLimitError
-from .sampling import positive_finite
+from .sampling import converter_quantity, positive_finite
 from .signal_semantics import require_temporal
 
 
@@ -29,19 +30,18 @@ class ConverterSpectrumRequest:
     full_scale_peak: float | None = None
 
     def __post_init__(self):
-        positive_finite(self.fundamental_hz,'Frecuencia fundamental')
-        if self.sample_rate_hz is not None:positive_finite(self.sample_rate_hz,'Fs')
+        for key,label in (('fundamental_hz','Frecuencia fundamental'),('sample_rate_hz','Fs'),
+                          ('noise_low_hz','Borde de ruido inferior'),('noise_high_hz','Borde de ruido superior'),
+                          ('full_scale_peak','Pico de escala completa')):
+            value=getattr(self,key)
+            if value is None and key not in ('fundamental_hz','noise_low_hz'):continue
+            object.__setattr__(self,key,converter_quantity(value,label,allow_zero=key=='noise_low_hz'))
         if self.window not in WINDOW_RADIUS:
             raise ValueError('Elegí una ventana admitida para las mediciones.')
         if type(self.harmonic_order) is not int or not 2<=self.harmonic_order<=64:
             raise ValueError('Medí hasta el armónico 2 a 64.')
         if self.tone_radius is not None and (type(self.tone_radius) is not int or not WINDOW_RADIUS[self.window]<=self.tone_radius<=32):
             raise ValueError('La cantidad de bins a cada lado debe cubrir el lóbulo de la ventana y no exceder 32.')
-        if not math.isfinite(self.noise_low_hz) or self.noise_low_hz<0:
-            raise ValueError('El borde inferior de ruido debe ser finito y no negativo.')
-        if self.noise_high_hz is not None:
-            positive_finite(self.noise_high_hz,'Borde de ruido superior')
-        if self.full_scale_peak is not None:positive_finite(self.full_scale_peak,'Pico de escala completa')
 
     def document(self):
         return {'fundamental_hz':self.fundamental_hz,'sample_rate_hz':self.sample_rate_hz,'window':self.window,
@@ -56,8 +56,9 @@ def _ratio(numerator,denominator):
     return {'db':10*(math.log10(numerator)-math.log10(denominator)),'status':'finite'}
 
 
-def _bins(omega,step,radius,limit):
-    index=math.floor(omega/step+.5)
+def _bins(position,radius,limit):
+    # For odd N the last positive bin is half a bin below Nyquist.
+    index=min(limit-1,math.floor(position+Fraction(1,2)))
     return np.arange(max(0,index-radius),min(limit,index+radius+1))
 
 
@@ -68,7 +69,8 @@ def _clock(source,requested):
         if requested is not None and not math.isclose(requested,known,rel_tol=1e-12,abs_tol=0):
             raise ValueError('La tasa para la FFT difiere de la registrada en la señal.')
         return known
-    if requested is None:raise ValueError('Indicá una frecuencia de muestreo para la FFT.')
+    if requested is None:
+        raise ValueError('Indicá una frecuencia de muestreo para la FFT.')
     return requested
 
 
@@ -111,11 +113,17 @@ def analyze_converter(source: Signal,request: ConverterSpectrumRequest,*,context
         power=abs(fft)**2/(count*window_square)
         power[1:-1 if count%2==0 else None]*=2
         frequencies=np.arange(len(power))*step
-        if count%2==0:frequencies[-1]=half
+        # Round the physical frequency once at each decision boundary.
+        # Multiplying a rounded df by k can lose an inclusive band edge.
+        spacing=Fraction(rate)/count
+        for edge in (request.noise_low_hz,upper,half):
+            nearest=min(len(power)-1,round(Fraction(edge)/spacing))
+            frequencies[nearest]=float(nearest*spacing)
         ctx.checkpoint()
         eligible=(frequencies>=request.noise_low_hz)&(frequencies<=upper)
         eligible[0]=False
-        fundamental_bins=_bins(fundamental,step,radius,len(power))
+        position=Fraction(fundamental)/spacing
+        fundamental_bins=_bins(position,radius,len(power))
         if not len(fundamental_bins) or not eligible[fundamental_bins].all():
             raise ValueError('La banda debe incluir el lóbulo completo del tono fundamental.')
         mask_fundamental=np.zeros(len(power),dtype=bool)
@@ -125,11 +133,11 @@ def analyze_converter(source: Signal,request: ConverterSpectrumRequest,*,context
         ambiguous=False
         for harmonic in range(2,request.harmonic_order+1):
             ctx.checkpoint()
-            # Work in turns to avoid overflow when folding high physical frequencies.
-            turns=(harmonic*(fundamental/rate))%1
-            freq=min(turns,1-turns)*rate
-            bins=_bins(freq,step,radius,len(power))
-            if freq/step<.5:
+            folded=(harmonic*position)%count
+            folded=min(folded,count-folded)
+            freq=float(folded*spacing)
+            bins=_bins(folded,radius,len(power))
+            if folded<.5:
                 status='folded_to_dc'
                 ambiguous=True
             elif np.any(mask_fundamental[bins]):
@@ -156,7 +164,7 @@ def analyze_converter(source: Signal,request: ConverterSpectrumRequest,*,context
         spur=spurs[int(np.argmax(power[spurs]))]
         dc_status={'db':None,'status':'unresolved_harmonics'}
         sinad=_ratio(ps,residual)
-        coherence=abs(fundamental/step-round(fundamental/step))<=1e-8
+        coherence=abs(position-round(position))<=1e-8
         relative_peak=(math.sqrt(2*ps)*(scale/request.full_scale_peak)
                        if request.full_scale_peak is not None else None)
         enob=(sinad['db']-1.76)/6.02 if (coherence and relative_peak is not None and .9<=relative_peak<=1.02
@@ -164,7 +172,7 @@ def analyze_converter(source: Signal,request: ConverterSpectrumRequest,*,context
         data={
             'schema':1,'kind':'converter-spectrum','request':request.document(),'sample_rate_hz':rate,
             'count':count,'frequency_spacing_hz':step,'window_coherent_gain':window_sum/count,
-            'enbw_bins':count*window_square/(window_sum**2),'enbw_hz':rate*window_square/(window_sum**2),
+            'enbw_bins':count*window_square/(window_sum**2),'enbw_hz':rate*(window_square/(window_sum**2)),
             'power_reference_scale':scale,'signal_power_scaled':ps,'noise_power_scaled':pn,'harmonic_power_scaled':ph,
             'residual_power_scaled':residual,'noise_band_hz':[request.noise_low_hz,upper],
             'fundamental_bins':fundamental_bins.tolist(),'harmonics':details,'noise_bins':int(noise.sum()),

@@ -1,5 +1,20 @@
 # Revisión científica de muestreo y reconstrucción
 
+## Potencia en banda y armónicos de convertidores
+
+En la revisión `d8a5d67`, con 88 muestras a 48 kHz y OSR 4, el estudio de sobremuestreo sumaba 22 componentes en vez de 23. Para x[n] = 0,0002 cos(πn/4) devolvía 9,99998 × 10⁻⁹ en lugar de 1,65911 × 10⁻⁸. El error aparecía al comparar las frecuencias redondeadas de los extremos con el ancho de banda. La selección bilateral ahora usa 2 OSR |k| ≤ N y cuenta Nyquist una sola vez. La prueba reconstruye la potencia con una suma directa de exponenciales y una ventana de Hann simétrica.
+
+En la FFT de convertidores, con 90 muestras a 48 kHz, el segundo armónico de 8 kHz podía quedar fuera de un límite inclusivo de 16 kHz. El producto del paso redondeado por 30 daba 16000,000000000002 Hz. Ahora se calcula la posición de los límites y el plegado a partir del reloj y la longitud de la FFT. Las pruebas incluyen ambos extremos, la frecuencia representable inmediatamente exterior, la última componente de una FFT impar y la distorsión conocida de −20 dB.
+
+La integración escala la densidad y el ancho del intervalo antes de reconstruir la potencia. Se contrasta con el error cuadrático constante de un modulador bipolar, con error exactamente nulo y con una potencia positiva inferior al rango de representación. El ancho de banda equivalente de ruido también evita productos intermedios fuera de rango.
+
+En Windows aprobaron 53 pruebas dirigidas. La medición local de los dos módulos cubrió 283 líneas ejecutables y 92 ramas. Esta medición no califica el resto del programa ni acredita Linux.
+
+```text
+python -B -X utf8 -m coverage run --branch --source=signallab_pc -m unittest test_converter_band_limits test_converter_models test_math_sampling_fourier test_phase07_boundaries
+python -B -X utf8 -m coverage report -m signallab_pc/oversampling.py signallab_pc/converter_spectrum.py
+```
+
 ## Reconstrucción sobre la rejilla
 
 En la revisión de partida `13006f6`, el inspector recuperaba la posición desde el tiempo absoluto con una operación distinta de la que construía la figura. Con inicio 0,3 s, tasa de 7 muestras/s y cinco subdivisiones por período, en uno de los saltos de ZOH la figura y la expresión exportada mostraban la tercera muestra y el inspector devolvía la segunda.

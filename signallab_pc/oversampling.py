@@ -13,7 +13,7 @@ from .fixed_point import cast
 from .model import Signal
 from .precision import Encoding
 from .resources import ResourceLimitError
-from .sampling import positive_finite
+from .sampling import converter_quantity, positive_finite
 from .signal_semantics import require_temporal
 from .system_clock import reindex_clock
 
@@ -43,8 +43,10 @@ class OversamplingRequest:
             raise ValueError('El cuantizador de este estudio admite hasta 64 bits y 52 fraccionarios.')
         if type(self.seed) is not int or not 0<=self.seed<2**64:
             raise ValueError('La semilla debe ser un entero sin signo de 64 bits.')
-        positive_finite(self.full_scale,'Nivel del modulador')
-        if self.sample_rate_hz is not None:positive_finite(self.sample_rate_hz,'Fs del registro')
+        for key,label in (('full_scale','Nivel del modulador'),('sample_rate_hz','Fs del registro')):
+            value=getattr(self,key)
+            if key=='sample_rate_hz' and value is None:continue
+            object.__setattr__(self,key,converter_quantity(value,label))
         if type(self.subtractive) is not bool or type(self.decimate) is not bool:
             raise ValueError('Indicá las opciones de sustracción y decimación.')
         if self.mode=='sigma_delta' and (self.distribution!='none' or self.subtractive):
@@ -88,7 +90,7 @@ def _dither(values,request,ctx):
 
 def _sigma_delta(values,request,ctx):
     level=request.full_scale
-    if np.max(abs(values),initial=0)/level>16:
+    if float(np.max(abs(values),initial=0))/level>16:
         raise ValueError('La entrada excede 16 veces el nivel bipolar. Ajustá el rango del modulador.')
     output=np.empty(len(values))
     state=last=0.0
@@ -111,6 +113,24 @@ class OversamplingResult:
     density: Signal
     decimated: Signal | None
     data: dict
+
+
+def _integrated_power(values,step):
+    # Scale both factors separately. Summing the raw density may overflow
+    # before multiplication by df, and tiny per-bin products may vanish.
+    peak=float(values.max(initial=0))
+    if not peak:return 0.
+    mantissa,exponent=math.frexp(peak)
+    spacing,shift=math.frexp(step)
+    with np.errstate(under='ignore'):
+        scaled=float(np.sum(values/peak))
+    try:
+        result=math.ldexp(scaled*mantissa*spacing,exponent+shift)
+    except OverflowError as exc:
+        raise FloatingPointError('La potencia integrada del error excede el rango numérico.') from exc
+    if result==0:
+        raise FloatingPointError('La potencia integrada del error es demasiado pequeña para representarla.')
+    return result
 
 
 def study_oversampling(source,request: OversamplingRequest,*,context=None):
@@ -142,17 +162,19 @@ def study_oversampling(source,request: OversamplingRequest,*,context=None):
         density=estimate_psd(PSDRequest(error,rate,method='periodogram',window='hann',remove_mean=False),ctx)
         power=density.values.real
         half=rate/(2*request.osr)
-        keep=abs(density.axis)<=half
-        inband=float(power[keep].sum()*density.step)
-        total=float(power.sum()*density.step)
-        if not math.isfinite(total) or not math.isfinite(inband):
-            raise FloatingPointError('La potencia integrada del error excede el rango numérico.')
+        # The shifted periodogram has k=0 at N//2. Compare 2*OSR*|k| <= N
+        # exactly, counting the unique Nyquist sample only once for OSR=1.
+        center=count//2
+        radius=count//(2*request.osr)
+        band=power[center-radius:center+radius+1]
+        total=_integrated_power(power,density.step)
+        inband=total if band.size==count else min(total,_integrated_power(band,density.step))
         decimated=None
         if request.decimate:
             decimated=resample(ResampleRequest(sampled,1,request.osr),ctx).signal
         improvement=10*(math.log10(total)-math.log10(inband)) if total and inband else None
         details.update(schema=1,kind='oversampling',request=request.document(),noise_band_hz=[-half,half],
-                       inband_error_power=inband,total_error_power=total,inband_bins=int(keep.sum()),
+                       inband_error_power=inband,total_error_power=total,inband_bins=int(band.size),
                        total_to_baseband_ratio_db=improvement,
                        effective_bit_difference=improvement/6.02 if improvement is not None else None,
                        dc_included=True)
