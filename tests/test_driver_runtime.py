@@ -118,7 +118,40 @@ while True:
             with self.assertRaises(DriverError) as denied:
                 client.call('unknown_operation')
             self.assertEqual(denied.exception.code,'protocol')
-        self.assertIsNotNone(client.process.poll())
+        self.assertEqual(client.process.poll(),0)
+
+    def test_shutdown_allows_finalizers_but_does_not_trust_a_stalled_exit(self):
+        with TemporaryDirectory() as folder:
+            root=Path(folder)
+            for stalled in (False,True):
+                marker=root/'released'
+                script=self.script(root,f'''
+from pathlib import Path
+import time
+from signallab_pc.assets.driver_wire import read_frame,write_frame,VERSION
+for operation in ('hello','shutdown'):
+    request,_=read_frame(sys.stdin.buffer)
+    assert request['operation']==operation
+    result={{'version':VERSION,'python':'fixture'}} if operation=='hello' else None
+    write_frame(sys.stdout.buffer,dict(version=VERSION,sequence=request['sequence'],ok=True,result=result))
+time.sleep({30 if stalled else .05})
+Path({str(marker)!r}).write_text('released')
+''')
+                with self.subTest(stalled=stalled):
+                    client=DriverClient(sys.executable,script=script)
+                    start=monotonic()
+                    client.close()
+                    client.close()
+                    self.assertLess(monotonic()-start,3)
+                    self.assertFalse(client.thread.is_alive())
+                    self.assertTrue(client.process.stdout.closed and client.process.stdin.closed)
+                    if stalled:
+                        self.assertNotEqual(client.process.returncode,0)
+                        self.assertFalse(marker.exists())
+                    else:
+                        self.assertEqual(client.process.returncode,0)
+                        self.assertEqual(marker.read_text(),'released')
+                        marker.unlink()
 
     def test_driver_interpreter_resolution_and_local_admission(self):
         from signallab_pc.driver_runtime import driver_python

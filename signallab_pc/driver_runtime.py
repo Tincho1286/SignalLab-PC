@@ -88,8 +88,8 @@ class DriverClient:
                     or not isinstance(hello['python'],str) or not 1<=len(hello['python'])<=128):
                 raise DriverError('protocol','El proceso de controladores usa otro protocolo.')
             self.runtime_version=hello.get('python')
-        except BaseException:
-            self._stop()
+        except BaseException as error:
+            self._stop(allow_exit=isinstance(error,DriverError) and error.code=='protocol')
             raise
 
     def __enter__(self):
@@ -156,7 +156,9 @@ class DriverClient:
                         or not isinstance(reply.get('message'),str) or len(reply['message'])>2048):
                     raise DriverError('protocol','Respuesta de error del controlador inválida.')
             except BaseException as error:
-                self._stop()
+                # A peer that sent a malformed reply may already be finalizing.
+                # Never delay cancellation or an expired read deadline.
+                self._stop(allow_exit=isinstance(error,DriverError) and error.code=='protocol')
                 if isinstance(error,TimeoutError):
                     raise DriverError('timeout',str(error)) from error
                 if isinstance(error,(EOFError,OSError,ValueError)):
@@ -171,17 +173,25 @@ class DriverClient:
     def close(self):
         if self.closed:
             return
+        acknowledged=False
         try:
             self.call('shutdown',timeout_ms=1000,cleanup=True)
+            acknowledged=True
         except Exception:
             pass
         finally:
-            self._stop()
+            self._stop(allow_exit=acknowledged)
 
-    def _stop(self):
+    def _stop(self, *, allow_exit=False):
         if self.closed:
             return
         self.closed=True
+        # The shutdown reply precedes the host's finally block and Python exit.
+        if allow_exit:
+            try:
+                self.process.wait(timeout=1)
+            except subprocess.TimeoutExpired:
+                pass
         if self.process.poll() is None:
             try:
                 self.process.terminate()
