@@ -110,11 +110,11 @@ def local_weight(weight, variable, position, order=0, *, removable=False):
                     or sp.simplify(lval-rval) != 0):
                 if level:
                     raise ValueError('El factor de Dirac no es suficientemente suave en su posición.')
-                raise ValueError('El peso del impulso es discontinuo o no finito en su posición.')
+                raise ValueError('El peso del impulso de Dirac es discontinuo o no finito en su posición.')
             if not level:
                 if not (removable and at.has(sp.nan, sp.zoo, sp.oo, -sp.oo)) and sp.simplify(rval-at) != 0:
-                    raise ValueError('El valor puntual del peso del impulso difiere del límite o es discontinuo.')
+                    raise ValueError('El valor puntual del peso del impulso de Dirac difiere del límite o es discontinuo.')
             derivatives.append(rval)
     except (TypeError, NotImplementedError, sp.PolynomialError) as exc:
-        raise ValueError('No se pudo comprobar la continuidad del peso del impulso.') from exc
+        raise ValueError('No se pudo comprobar la continuidad del peso del impulso de Dirac.') from exc
     return tuple(derivatives)
