@@ -103,9 +103,21 @@ def _calculated_references(value):
                     continue
             if ('dtype' in node and 'shape' in node) or set(node)=={'type','data'}:
                 continue
-            pending.extend(item for item in node.values() if isinstance(item,(dict,list)))
-        elif isinstance(node,list):
-            pending.extend(item for item in node if isinstance(item,(dict,list)))
+            pending.extend(item for item in node.values() if isinstance(item,(dict,list,tuple)))
+        elif isinstance(node,(list,tuple)):
+            pending.extend(item for item in node if isinstance(item,(dict,list,tuple)))
+
+
+def _check_calculated_links(record, known, previous):
+    """Resolve embedded links in their source catalog before IDs can be remapped."""
+    forward = False
+    if record['kind']=='calculation':
+        for _, _, key in _calculated_references(record['data'].get('calculated_data')):
+            if key not in known:
+                raise ValueError(f"El resultado {record['id']} contiene una referencia ausente del proyecto de origen.")
+            if key not in previous:
+                forward = True
+    return forward
 
 
 def _dependencies(record):
@@ -183,6 +195,8 @@ class Project:
 
     def add(self,value,*,title=None,operation='',parents=(),tool=None,verification=None):
         kind,data=encode(value, compact=True)
+        if (title is not None and not isinstance(title,str)) or not isinstance(operation,str):
+            raise ValueError('El título y la operación deben ser texto.')
         parents=list(dict.fromkeys(parents))
         record=dict(id=uuid4().hex,kind=kind,title=title or getattr(value,'name','Cálculo'),
                     operation=operation,parents=parents,created=datetime.now(timezone.utc).isoformat(),data=data)
@@ -191,6 +205,7 @@ class Project:
             revision = self._revision
             _validate_record(record, self._records)
             if any(parent not in self._records for parent in parents):raise ValueError('Origen no registrado en el proyecto.')
+            _check_calculated_links(record,self._records,self._records)
             if verification is not None:
                 expected, parent_digests, checkpoint = verification
                 record['verified_provenance'] = {'schema': 1, 'content': expected, 'parents': list(parent_digests)}
@@ -495,8 +510,12 @@ class Project:
         from .project_catalog import result_status
         info['status'],info['qualifiers']=result_status(data)
         result=data.get('result',{});request=data.get('request',{})
-        if isinstance(result,dict) and result.get('operation')=='signal_measures_expression' and request.get('expression'):
-            info.update(input_expression=request['expression'],input_variable='n' if result['domain']=='discrete' else 't',input_conditions=tuple(request.get('input_conditions',())))
+        if (isinstance(result,dict) and result.get('operation')=='signal_measures_expression'
+                and result.get('domain') in ('continuous','discrete') and isinstance(request,dict)
+                and isinstance(request.get('expression'),str) and request['expression'].strip()
+                and isinstance(conditions:=request.get('input_conditions',()),(list,tuple))
+                and all(isinstance(item,str) for item in conditions)):
+            info.update(input_expression=request['expression'],input_variable='n' if result['domain']=='discrete' else 't',input_conditions=tuple(conditions))
         return info
 
     def _typed_parent(self,record,entry,kind):
@@ -527,8 +546,11 @@ class Project:
                 role=f'{index}:{family}'
                 entries=groups.get(role)
                 if isinstance(entries,list) and len(entries)==model[family]:
-                    signals[role]=[self._typed_parent_description(record,value,'signal') for value in entries]
-        return signals
+                    channels=[self._typed_parent_description(record,value,'signal') for value in entries]
+                    # Preserve channel numbering even if only part of the group is usable.
+                    if any(channels):
+                        signals[role]=channels
+        return signals or None
 
     def expression(self,key):
         from .result_expressions import expression_result
@@ -644,7 +666,7 @@ class Project:
         if document.get('format')!='signallab-project' or type(version) is not int or version not in (1,2):raise ValueError('Proyecto SignalLab incompatible.')
         records=document.get('records')
         if not isinstance(records,list):raise ValueError('El proyecto no contiene una lista de objetos.')
-        staging={};ids=set()
+        staging={};ids=set();forward_links=False
         for record in records:
             if checkpoint is not None:
                 checkpoint()
@@ -675,8 +697,20 @@ class Project:
             elif isinstance(value, Transfer):
                 for name in ('domain','name'):
                     stored['data'][name] = getattr(value,name)
-            staging[record['id']] = stored
             _validate_record(stored, staging, checkpoint)
+            if _check_calculated_links(stored,ids,staging):
+                forward_links=True
+            staging[record['id']] = stored
+        if forward_links:
+            # Legacy embedded links may point ahead. Check the combined graph
+            # only when the serialized order does not already prove acyclicity.
+            from graphlib import TopologicalSorter, CycleError
+            graph=TopologicalSorter()
+            for key, stored in staging.items():
+                if checkpoint is not None:checkpoint()
+                graph.add(key,*_dependencies(stored))
+            try:graph.prepare()
+            except CycleError as exc:raise ValueError('La procedencia de los resultados contiene una referencia circular.') from exc
         project=cls()
         project._records=staging
         digests = {}
@@ -712,9 +746,8 @@ class Project:
             elif copied['kind'] == 'calculation':
                 changed = False
                 for node, field, identifier in _calculated_references(copied['data'].get('calculated_data')):
-                    if identifier in mapping:
-                        node[field] = mapping[identifier]
-                        changed = True
+                    node[field] = mapping[identifier]
+                    changed = True
                 if changed:
                     changed_digests[key] = encoded_digest('calculation', copied['data'], lambda: None)
             proof = copied.get('verified_provenance')

@@ -1,5 +1,15 @@
 # Interoperabilidad de expresiones y registros
 
+## Integridad al incorporar resultados
+
+Al importar un proyecto, SignalLab valida los identificadores incluidos en `calculated_data` contra los registros del archivo de origen. Antes, una referencia sin destino podía terminar apuntando a una señal ajena si su identificador coincidía con el de un registro abierto. Si falta un registro, el mensaje identifica el informe afectado y la importación se cancela antes de modificar el catálogo.
+
+Los informes históricos pueden aparecer antes que los registros a los que enlazan. En ese caso se comprueba que los vínculos internos y la procedencia explícita formen en conjunto un grafo sin ciclos. Se conservan los identificadores nuevos al importar solo un resultado con sus dependencias. Las tuplas de Python reciben el mismo tratamiento que las listas de JSON.
+
+Las mediciones incompletas conservan su informe sin inferir una variable temporal de un dominio desconocido. En Flujos, un grupo de trayectorias con entradas incompatibles mantiene la numeración de los canales válidos. Un grupo sin canales utilizables deja de ofrecerse como fuente.
+
+En Windows, las siete pruebas anteriores de `CatalogTransactions` en `622b17b` y las quince del conjunto ampliado se ejecutaron sobre el mismo código de proyecto, con el módulo ya importado y dos mediciones independientes de `ctrace`. Pasaron ambos conjuntos. Las líneas recorridas en `project.py` pasaron de 270 a 423 y las ramas de 121 a 220. La diferencia corresponde a esa clase de pruebas y puede incluir rutas que otras pruebas ya cubrían. La comprobación específica de sesiones, canales, almacenamiento y catálogo pasó 86 pruebas, incluidas las de transacciones.
+
 ## Importación numérica de MATLAB
 
 El lector de archivos `.m` conserva los índices enteros cuando se escribe un rango con inicio, paso y final enteros. Por ejemplo, `9007199254740993:9007199254740995` produce tres índices consecutivos. La conversión anterior a doble precisión redondeaba ambos extremos y producía cinco valores, algunos repetidos. Los rangos decimales siguen usando el cálculo de extremos con precisión flotante.

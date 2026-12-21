@@ -1,4 +1,5 @@
 """Regression tests for transaction boundaries, persisted links and inherited clocks."""
+import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
@@ -31,6 +32,69 @@ class CatalogTransactions(unittest.TestCase):
                 self.assertEqual(project.document(), self.live.document())
                 yield project
 
+    def test_import_cannot_resolve_dangling_links_against_the_open_project(self):
+        before = self.live.document()
+        revision = self.live.revision
+        external = Project()
+        original = external.add(Signal([98, 99]))
+        external.add({'calculated_data':{'channels':[{'record':original}]}})
+        document = external.document()
+        entry = document['records'][1]['data']['calculated_data']['channels']
+        with TemporaryDirectory() as folder:
+            path = Path(folder)/'import.json'
+            for field in ('record','result_id'):
+                entry[0] = {field:self.source}
+                path.write_text(json.dumps(document),encoding='utf-8')
+                with self.subTest(field=field):
+                    with self.assertRaisesRegex(ValueError, 'referencia|Referencia'):
+                        self.live.merge(path)
+                    self.assertEqual(self.live.document(),before)
+                    self.assertEqual(self.live.revision,revision)
+                    self.assertFalse(self.live.dirty)
+            entry[0] = {'record':original}
+            path.write_text(json.dumps(document),encoding='utf-8')
+            self.assertEqual(self.live.merge(path),2)
+        _, imported, report = self.live.headers()
+        target = self.live.get(report['id'])['calculated_data']['channels'][0]['record']
+        self.assertEqual(target,imported['id'])
+        self.assertEqual(self.live.get(target).values.tolist(),[98,99])
+
+    def test_nested_links_are_checked_before_publication_even_inside_tuples(self):
+        before = self.live.document()
+        for fields in ({'operation':False}, {'title':123}, {'parents':['missing']}):
+            with self.subTest(fields=fields), self.assertRaises(ValueError):
+                self.live.add({'energy':14},**fields)
+        with self.assertRaises(ValueError):
+            self.live.add({'calculated_data':({'record':'missing'},)})
+        self.assertEqual(self.live.document(),before)
+        self.assertFalse(self.live.dirty)
+        child = self.live.add({'calculated_data':({'result_id':self.source},)})
+        self.assertEqual(self.live.dependencies()[child],(self.source,))
+        with self.assertRaises(ValueError):
+            self.live.remove_unreferenced(self.source,workspace={})
+        other = Project()
+        ids = other.incorporate(self.live, root=child)
+        self.assertEqual(other.dependencies()[ids[child]],(ids[self.source],))
+
+    def test_historical_forward_link_is_remapped_but_combined_cycles_are_rejected(self):
+        history = Project()
+        first = history.add({'report':'Canales'})
+        last = history.add({'report':'Detalle'})
+        document = history.document()
+        document['schema_version'] = 1
+        a,b = document['records']
+        a['data']['calculated_data'] = {'result_id':last}
+        restored = Project.from_document(document)
+        ids = self.live.incorporate(restored,root=first)
+        self.assertEqual(self.live.dependencies()[ids[first]],(ids[last],))
+        b['parents'] = [first]
+        with self.assertRaisesRegex(ValueError,'circular'):
+            Project.from_document(document)
+        b['parents'] = []
+        b['data']['calculated_data'] = {'record':first}
+        with self.assertRaisesRegex(ValueError,'circular'):
+            Project.from_document(document)
+
     def test_retained_batch_cannot_mutate_a_saved_project_or_its_revision(self):
         with self.live.stage_records(before_commit=ready) as batch:
             child = batch.add({'energy':14}, parents=[self.source])
@@ -47,6 +111,111 @@ class CatalogTransactions(unittest.TestCase):
         self.assertEqual(len(batch.headers()),2)
         for project in self.reopened():
             self.assertEqual(project.get(child),{'energy':14})
+
+    def test_corrupt_imports_never_publish_the_valid_prefix(self):
+        original=self.live.document()
+        source=Project()
+        key=source.add(Signal([9,4]))
+        source.add({'energy':97},parents=[key])
+        cases=[None,{},dict(source.document(),schema_version=True),
+               dict(source.document(),records={})]
+        for fields in ({'id':key},{'kind':'unknown'},{'data':[]},{'operation':1},
+                       {'parents':[None]},{'kind':'signal','data':{}},
+                       {'verified_provenance':{'schema':1,'parents':[]}}):
+            doc=source.document()
+            doc['records'][-1].update(fields)
+            cases.append(doc)
+        with TemporaryDirectory() as folder:
+            path=Path(folder)/'broken.json'
+            for index,case in enumerate(cases):
+                path.write_text(json.dumps(case),encoding='utf-8')
+                with self.subTest(index=index):
+                    with self.assertRaises(ValueError):
+                        self.live.merge(path)
+                    self.assertEqual(self.live.document(),original)
+                    self.assertFalse(self.live.dirty)
+            path=path.with_suffix('.slproj')
+            session.save(path,source,session.empty_workspace())
+            self.assertEqual(self.live.merge(path),2)
+            self.assertEqual(self.live.get(self.live.headers()[-1]['id']),{'energy':97})
+
+    def test_empty_transactions_and_mutated_samples_leave_revision_clean(self):
+        from signallab_pc.project import decode
+        revision=self.live.revision
+        with self.live.stage_records(before_commit=ready) as batch:
+            batch.organize(self.source,title='Entrada')
+        with self.assertRaises(TypeError):
+            self.live.add('unsupported')
+        with self.assertRaises(ValueError):
+            decode('calculation', [])
+        bad=Signal([1,2])
+        bad.values[1]=float('nan')
+        with self.assertRaisesRegex(ValueError,'finitas'):
+            self.live.add(bad)
+        self.assertEqual(self.live.revision,revision)
+        self.assertFalse(self.live.dirty)
+
+    def test_channel_subset_keeps_calculation_ancestry_and_hides_source_channels(self):
+        report=self.live.add({'energy':14},parents=[self.source])
+        child=self.live.add(Signal([3,2,1]),parents=[report])
+        self.live.add(Signal([0]),title='Otro canal')
+        self.assertEqual(self.live.origin_count([child]),2)
+        subset=self.live.channel_selection([child])
+        self.assertEqual(subset.get(report),{'energy':14})
+        parent,selected=subset.channel_headers()
+        self.assertFalse(parent['view']['visible'])
+        self.assertTrue(selected['view']['selected'])
+        self.assertEqual(self.live.channel_headers()[0]['view'],{})
+        for invalid in ([],[child,child],[report]):
+            with self.assertRaises(ValueError):
+                self.live.channel_selection(invalid)
+        for project in self.reopened():
+            self.assertEqual(project.dependencies()[child],(report,))
+
+    def test_incomplete_measure_report_does_not_guess_a_time_variable(self):
+        result={'operation':'signal_measures_expression'}
+        for request, fields in ((None,{}),({'expression':'t'},{}),
+                                ({'expression':'x'}, {'domain':'frequency'}),
+                                ({'expression':'n','input_conditions':None},{'domain':'discrete'})):
+            with self.subTest(request=request):
+                record=self.live.add({'request':request,'result':{**result,**fields}})
+                self.assertNotIn('input_variable',self.live.describe(record))
+        for domain,variable in (('continuous','t'),('discrete','n')):
+            record=self.live.add({'request':{'expression':'exp(-a*'+variable+')','input_conditions':['a>0']},
+                                  'result':{**result,'domain':domain}})
+            info=self.live.describe(record)
+            self.assertEqual(info['input_variable'],variable)
+            self.assertEqual(info['input_conditions'],('a>0',))
+
+    def test_incomplete_simulations_cannot_supply_live_trajectory_inputs(self):
+        def verified(payload,parents):
+            proof=(encoded_digest('calculation',payload,ready),
+                   [self.live.record_digest(p,ready) for p in parents],ready)
+            return self.live.add(payload,parents=parents,verification=proof)
+        for fields in ({},{'kind':'state-simulation'},
+                       {'kind':'state-simulation','calculated_data':{'model':{'result_id':self.source}}}):
+            with self.subTest(simulation=fields):
+                simulation=self.live.add(fields,parents=[self.source])
+                key=verified({'calculated_data':{'simulation':{'result_id':simulation},
+                                                 'trajectories':{}}},[simulation])
+                self.assertNotEqual(self.live.describe(key).get('data_kind'),'state_trajectories')
+        model=self.live.add(StateModel([[.5]],[[1]],[[1]],[[0]],dt=.01))
+        simulation=self.live.add({'kind':'state-simulation','calculated_data':{'model':{'result_id':model}}},
+                                 parents=[model])
+        key=verified({'calculated_data':{'simulation':{'result_id':simulation},
+                       'trajectories':{'0:outputs':[{'result_id':model}]}}},[simulation,model])
+        self.assertNotEqual(self.live.describe(key).get('data_kind'),'state_trajectories')
+        from signallab_pc.state_workflow import accepts_source
+        dual=self.live.add(StateModel([[.5]],[[1]],[[1],[2]],[[0],[0]],dt=.01))
+        run=self.live.add({'kind':'state-simulation','calculated_data':{'model':{'result_id':dual}}},
+                          parents=[dual])
+        partial=verified({'calculated_data':{'simulation':{'result_id':run},
+                          'trajectories':{'0:outputs':[{'result_id':dual},{'result_id':self.source}]}}},
+                         [run,dual,self.source])
+        info=self.live.describe(partial)
+        for channel in (1,2):
+            options=dict(component=0,family='outputs',channel=channel)
+            self.assertEqual(accepts_source('state_trajectory',info,0,options),channel==2)
 
     def test_reentrant_edit_survives_and_only_the_conflicting_batch_is_discarded(self):
         def rename():
