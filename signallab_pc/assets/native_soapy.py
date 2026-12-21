@@ -51,7 +51,11 @@ def load_api():
                 search = os.add_dll_directory(str(directory))
                 # Load Pluto's libiio and its dependencies from the installer
                 # even when a different libiio is installed on the machine.
-                iio = ctypes.WinDLL(str(directory/'libiio.dll'),winmode=0x1100)
+                try:
+                    iio = ctypes.WinDLL(str(directory/'libiio.dll'),winmode=0x1100)
+                except BaseException:
+                    search.close()
+                    raise
                 _managed_windows_dlls = search, iio
         api=import_module('SoapySDR')
     except ModuleNotFoundError as error:
@@ -120,10 +124,19 @@ def device_arguments(api, address):
 
 def native_stream_format(device, direction, channel):
     try:
-        return device.getNativeStreamFormat(direction, channel)
+        response=device.getNativeStreamFormat(direction, channel)
     except TypeError as error:
         if 'fullScale' not in str(error) or not hasattr(device, 'this'):
             raise
+    else:
+        if (not isinstance(response,(tuple,list)) or len(response)!=2
+                or not isinstance(response[0],str) or not response[0]
+                or isinstance(response[1],bool)):
+            raise DriverError('configuration','El controlador no devolvió un formato y una escala I/Q válidos.')
+        try:
+            return response[0],float(response[1])
+        except (ValueError,TypeError,OverflowError) as error:
+            raise DriverError('configuration','El controlador devolvió una escala I/Q inválida.') from error
     # Some SWIG builds expose the C++ double& without an output typemap.
     # Resolve the already loaded Soapy library and use its C API with the same handle.
     import ctypes as ct
@@ -332,13 +345,42 @@ class NativeSoapy:
         self.rx_shared_limit = size
         self.rx_ring = ring
 
+    def _rx_header(self, result, samples):
+        """Check the actual count before exposing any part of a reusable buffer."""
+        try:
+            def integer(value):
+                if isinstance(value,bool) or getattr(getattr(value,'dtype',None),'kind',None)=='b':
+                    raise TypeError
+                return index(value)
+            count=integer(result.ret)
+            flags=integer(result.flags)
+            timestamp=integer(result.timeNs) if result.timeNs is not None else None
+        except (TypeError,ValueError,OverflowError,AttributeError) as error:
+            raise DriverError('response','Se esperaba un entero en la cabecera RX.') from error
+        if count>samples:
+            raise DriverError('response','El controlador informó más muestras que las solicitadas.')
+        if timestamp is not None and not -(2**63)<=timestamp<2**63:
+            raise DriverError('response','Marca de tiempo RX fuera de rango.')
+        if count>0 and flags & self.api.SOAPY_SDR_HAS_TIME and timestamp is None:
+            raise DriverError('response','Falta la marca de tiempo anunciada por el controlador RX.')
+        return {'ret':count,'flags':flags,'timeNs':timestamp}
+
     def read_rx_ring(self, args):
         samples, timeout = args['samples'], args['timeout_us']
         if (type(samples) is not int or not 1 <= samples <= MAX_SAMPLES
                 or type(timeout) is not int or not 1 <= timeout <= 5_000_000 or not self.active):
             raise ValueError('Lectura del anillo RX inválida.')
         result, offset = self._pluto_iio.read_ring(samples, timeout)
-        return {**vars(result), 'offset':offset, 'refill':self._pluto_iio.refill_statistics()}
+        header = self._rx_header(result,samples)
+        stride = self._pluto_iio.stride
+        slot = self._pluto_iio.buffer_samples * stride
+        if header['ret']>0:
+            if (type(offset) is not int or not 0<=offset<self.rx_shared_limit or offset%stride
+                    or offset%slot+header['ret']*stride>slot):
+                raise DriverError('response','El bloque RX excede su posición en el anillo.')
+        elif offset is not None:
+            raise DriverError('response','El controlador asignó memoria a una lectura sin muestras.')
+        return {**header, 'offset':offset, 'refill':self._pluto_iio.refill_statistics()}
 
     def read_rx_shared(self, args):
         samples = args['samples']
@@ -513,7 +555,10 @@ class NativeSoapy:
             raise ValueError('Lectura SDR inválida o flujo no activado.')
         if packed:
             result,payload = self._pluto_iio.read_packed(samples,timeout_us)
-            return vars(result),payload
+            header=self._rx_header(result,samples)
+            if len(payload)!=max(0,header['ret'])*self._pluto_iio.stride:
+                raise DriverError('response','El tamaño del bloque RX no coincide con las muestras recibidas.')
+            return header,payload
         import numpy as np
         if self.buffer is None or len(self.buffer)!=samples:
             self.buffer=np.empty(samples,dtype=np.complex64)
@@ -527,10 +572,8 @@ class NativeSoapy:
             self.rx_codes.fill(0)
         target = self.buffer if self.rx_codes is None else self.rx_codes.reshape(-1)
         result=self.device.readStream(self.stream,[target],samples,timeoutUs=timeout_us)
-        if isinstance(result.ret,(bool,np.bool_)):
-            raise DriverError('response','Conteo RX no entero.')
-        count=index(result.ret)
-        if count>samples:raise DriverError('response','El controlador informó más muestras que las solicitadas.')
+        header=self._rx_header(result,samples)
+        count=header['ret']
         if count>0 and self.rx_codes is not None:
             scale = 1/self.rx_scale
             if self.requested_rx_format == 'CS12':
@@ -546,11 +589,7 @@ class NativeSoapy:
         if count>0 and not np.isfinite(self.buffer[:count]).all():
             raise DriverError('response','El controlador no entregó todas las muestras finitas declaradas.')
         payload=self.buffer[:count].astype('<c8',copy=False).tobytes() if count>0 else b''
-        flags=index(result.flags)
-        timestamp=index(result.timeNs) if result.timeNs is not None else None
-        if timestamp is not None and not -(2**63)<=timestamp<2**63:
-            raise DriverError('response','Marca de tiempo RX fuera de rango.')
-        return {'ret':count,'flags':flags,'timeNs':timestamp},payload
+        return header,payload
 
     def write_tx(self,args,binary):
         if self.direction!='tx' or not self.active or self.tx is None or self.tx['started'] is None or self.tx['ended']:

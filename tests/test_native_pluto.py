@@ -338,6 +338,43 @@ class TezukaReceiveTests(TestCase):
             owner.close()
             owner.unlink()
 
+    def test_failed_ring_attachment_releases_mapping_and_allows_fallback(self):
+        from types import SimpleNamespace
+        from unittest.mock import Mock
+        from signallab_pc.sdr_isolation import _Device
+        self.device.open()
+        self.device.configure(SdrConfiguration(101e6,2.5e6,buffer_samples=2))
+        with patch.object(_Device,'enable_shared_rx',return_value=False):
+            self.device.start_rx()
+        remote=self.device.client.host.soapy
+        adapter=remote._pluto_iio
+        size=RX_RING_SLOTS*adapter.buffer_samples*adapter.stride
+        mapping=SimpleNamespace(size=size,close=Mock())
+        name='slrx_'+'a'*24
+        with (patch('multiprocessing.shared_memory.SharedMemory',return_value=mapping),
+              patch.object(adapter,'attach_refill_ring',side_effect=DriverError('stream','ring unavailable')),
+              self.assertRaisesRegex(DriverError,'ring unavailable')):
+            remote.open_rx_shared({'name':name,'size':size},ring=True)
+        mapping.close.assert_called_once()
+        self.assertIsNone(remote.rx_shared)
+        fallback=SimpleNamespace(size=4,close=Mock(),buf=bytearray(b'ABCD'))
+        with patch('multiprocessing.shared_memory.SharedMemory',return_value=fallback):
+            remote.open_rx_shared({'name':name,'size':4})
+        with self.assertRaises(ValueError):
+            remote.read_rx_shared({'samples':3,'timeout_us':1000})
+        read={'samples':1,'timeout_us':1000}
+        for count,content in ((2,b'1234'),(1,b'1'),(-1,b'12')):
+            reply=SimpleNamespace(ret=count,flags=0,timeNs=None)
+            with patch.object(adapter,'read_packed',return_value=(reply,content)),self.assertRaises(DriverError):
+                remote.read_rx_shared(read)
+            self.assertEqual(fallback.buf,b'ABCD')
+        timeout=SimpleNamespace(ret=-1,flags=0,timeNs=None)
+        with patch.object(adapter,'read_packed',return_value=(timeout,b'')):
+            self.assertEqual(remote.read_rx_shared(read)['ret'],-1)
+        self.assertEqual(fallback.buf,b'ABCD')
+        self.device.stop_rx()
+        fallback.close.assert_called_once()
+
     def test_shared_allocation_failure_falls_back_and_invalid_acknowledgement_stops_rx(self):
         self.device.open()
         request = SdrConfiguration(101e6,2.5e6,buffer_samples=2)

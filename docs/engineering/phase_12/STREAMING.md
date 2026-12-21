@@ -84,3 +84,15 @@ La planificación de intervalos físicos, conversión, filtrado por bloques y ST
 ```text
 python -B -X utf8 -m unittest test_workflow_observation_clock test_workflow_builder test_experimental_contracts test_experimental_workflow test_experimental_generation test_experimental_dsp test_experimental_time_frequency test_sdr_transmission test_sdr_acquisition
 ```
+
+## Recepción aislada y recuperación de errores
+
+Una lectura debe respetar la capacidad del bloque y los límites de memoria compartida. El adaptador comprueba el recuento, las banderas y la marca temporal antes de entregar muestras. Se ensayaron respuestas malformadas y se verificó que no sobrescribieran la memoria de destino.
+
+En el monitor con recuperación habilitada, dos segundos de desbordamientos sin datos después de recibir muestras válidas activan la reconexión. El primer bloque recuperado abre un segmento con pérdida desconocida. Si el cierre falla se conserva el error original y se evita abrir otra conexión. Una cancelación durante la configuración impide activar el nuevo flujo. Los fallos al leer las estadísticas finales ya no impiden el cierre de la cola ni reemplazan una grabación SigMF previa.
+
+En Windows pasaron 153 pruebas dirigidas con receptores simulados. Queda pendiente validar la reconexión con hardware real. La medición local combinada de líneas y ramas fue del 97 % en native_soapy y del 96 % en sdr_acquisition. Para repetir las pruebas con la raíz del proyecto y tests en PYTHONPATH se usa
+
+```text
+python -B -X utf8 -m unittest test_sdr_acquisition test_native_soapy test_native_pluto test_sdr_isolation_contracts test_sdr_adapters test_continuous_flow_monitors test_live_workflow test_sigmf_storage
+```

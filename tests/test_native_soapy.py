@@ -6,7 +6,7 @@ from io import BytesIO
 import struct
 from types import SimpleNamespace
 from unittest import TestCase
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import numpy as np
 
@@ -175,6 +175,106 @@ class NativeSoapyTests(TestCase):
                   patch.object(ct,'CDLL',return_value=library)):
                 self.assertEqual(native_soapy.native_stream_format(SwigDevice(),1,2),('CS16',2048.))
                 library.SoapySDR_free.assert_called_with(ct.addressof(pcm))
+
+    def test_native_query_rejects_ambiguous_or_unavailable_full_scale(self):
+        read=Mock()
+        device=SimpleNamespace(getNativeStreamFormat=read)
+        for invalid in (None,('CS16',),('',12),('CS16',True),('CS16','bad')):
+            read.return_value=invalid
+            with self.subTest(response=invalid), self.assertRaises(DriverError):
+                native_soapy.native_stream_format(device,1,0)
+        read.side_effect=TypeError('other binding error')
+        with self.assertRaisesRegex(TypeError,'other binding'):
+            native_soapy.native_stream_format(device,1,0)
+        device.this=123
+        read.side_effect=TypeError('fullScale')
+        kernel=SimpleNamespace(GetModuleHandleW=Mock(return_value=0))
+        with (patch.object(native_soapy.sys,'platform','win32'),
+              patch.object(ct,'WinDLL',return_value=kernel,create=True),
+              self.assertRaisesRegex(DriverError,'escala')):
+            native_soapy.native_stream_format(device,1,0)
+        library=SimpleNamespace(SoapySDRDevice_getNativeStreamFormat=Mock(return_value=0),SoapySDR_free=Mock())
+        with (patch.object(native_soapy.sys,'platform','linux'),
+              patch.object(native_soapy.os,'RTLD_NOLOAD',4,create=True),
+              patch.object(ct,'CDLL',return_value=library), self.assertRaisesRegex(DriverError,'formato')):
+            native_soapy.native_stream_format(device,1,0)
+        library.SoapySDR_free.assert_not_called()
+
+    def test_managed_runtime_search_is_local_and_released_on_load_error(self):
+        from pathlib import Path
+        root=Path(native_soapy.sys.executable).resolve().parent
+        key='SIGNALLAB_MANAGED_SDR_RUNTIME'
+        with (patch.object(native_soapy,'_managed_windows_dlls',None),
+              patch.object(native_soapy.sys,'platform','win32'),
+              patch.dict(native_soapy.os.environ,{key:str(root/'another')}),
+              patch.object(native_soapy,'import_module',return_value=self.api),
+              patch.object(native_soapy.os,'add_dll_directory',create=True) as search,
+              patch.object(ct,'WinDLL',create=True) as dll):
+            self.assertIs(native_soapy.load_api(),self.api)
+            search.assert_not_called()
+            native_soapy.os.environ[key]=str(root)
+            dll.side_effect=OSError('missing libiio')
+            with self.assertRaisesRegex(DriverError,'missing libiio'):
+                native_soapy.load_api()
+            search.return_value.close.assert_called_once()
+            dll.side_effect=None
+            self.assertIs(native_soapy.load_api(),self.api)
+            dll.assert_called_with(str(root/'Library/bin/libiio.dll'),winmode=0x1100)
+            self.assertIs(native_soapy.load_api(),self.api)
+            self.assertEqual(search.call_count,2)
+
+    def test_runtime_probe_checks_null_device_without_hardware(self):
+        api=self.api
+        api.listModules=lambda:['bundle']
+        api.loadModule=lambda path:'bad module'
+        with self.assertRaisesRegex(DriverError,'bad module'):
+            native_soapy.runtime_probe(api)
+        api.loadModule=lambda path:''
+        api.getLoaderResult=lambda path:dict.fromkeys(('rtlsdr','plutosdr','remote','hackrf'),'')
+        api.KwargsFromString=lambda raw:{}
+        api.Device=Mock()
+        null=api.Device.return_value
+        null.getDriverKey.return_value='wrong'
+        with self.assertRaisesRegex(DriverError,'clave'):
+            native_soapy.runtime_probe(api)
+        api.Device.assert_called_once_with({'driver':'null'})
+        null.getDriverKey.return_value='null'
+        null.getNativeStreamFormat.return_value=('CS16',0.)
+        with self.assertRaisesRegex(DriverError,'escala'):
+            native_soapy.runtime_probe(api)
+        null.getNativeStreamFormat.return_value=('CS16',2048.)
+        with patch('signallab_pc.assets.native_pluto._libraries'):
+            self.assertEqual(native_soapy.runtime_probe(api)['soapy'],api.getLibVersion())
+
+    def test_invalid_routes_and_receive_controls_are_not_applied(self):
+        for channel in (0,1):
+            with self.assertRaises(DriverError):
+                self.call('setRxGainControlMode',1,channel,'fast_attack')
+        self.host.close()
+        for address in ({'driver':'rtlsdr','signallab_second_rx':'1'},
+                        {'driver':'rtlsdr','signallab_pluto_tx':'1'},
+                        {'driver':'plutosdr','uri':'ip:fixture','signallab_second_rx':'1','signallab_rx_format':'CS12'}):
+            with self.subTest(address=address),self.assertRaises((DriverError,ValueError)):
+                self.host.dispatch('soapy_open',{'address':address},b'')
+            self.assertIsNone(self.host.device)
+        with patch.object(self.api,'Device',side_effect=RuntimeError('device busy')), self.assertRaisesRegex(RuntimeError,'device busy'):
+            self.host.dispatch('soapy_open',{'address':{'driver':'fixture'}},b'')
+
+    def test_partial_rx_checks_timestamp_flags_and_count_before_returning_data(self):
+        self.call('setupStream',1,'CF32',[0])
+        self.call('activateStream','rx')
+        read={'samples':4,'timeout_us':1000}
+        self.host.dispatch('soapy_read',read,b'')
+        for count,flags,ns in ((1.2,0,None),(np.bool_(True),0,None),(1,False,None),
+                               (1,4,None),(1,4,True),(1,4,2**63),(1,4,-2**63-1)):
+            with (self.subTest(fields=(count,flags,ns)),
+                  patch.object(self.device,'readStream',return_value=SimpleNamespace(ret=count,flags=flags,timeNs=ns)),
+                  self.assertRaises(DriverError) as error):
+                self.host.dispatch('soapy_read',read,b'')
+            self.assertEqual(error.exception.code,'response')
+        header,payload=self.host.dispatch('soapy_read',read,b'')
+        self.assertEqual(header['ret'],2)
+        self.assertEqual(len(payload),16)
 
     def test_detected_rtl_reports_usb_claim_and_serial_problems_at_open(self):
         self.host.close()

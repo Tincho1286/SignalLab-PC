@@ -581,6 +581,10 @@ def _run_receiver(device, request, options, queue, stop, ctx, outcome, memory_li
         outcome['target'] = target
         if memory_limit is not None and target > memory_limit:
             raise ResourceLimitError('La adquisición supera 4.194.304 muestras. Elegí grabación en SigMF.')
+        ctx.checkpoint()
+        if stop.is_set():
+            outcome['reason'] = 'user_stop'
+            return
         device.start_rx(execution=ctx)
         outcome['input_encoding'] = getattr(device,'input_encoding',None)
         first_sample_deadline = (None if options.first_sample_timeout_s is None
@@ -594,16 +598,24 @@ def _run_receiver(device, request, options, queue, stop, ctx, outcome, memory_li
             for attempt in range(3):
                 ctx.checkpoint()
                 if stop.is_set():return False
-                try:
-                    device.close()
-                except Exception:
-                    pass
-                opened=False
+                if opened:
+                    try:
+                        device.close()
+                    except Exception as close_error:
+                        failure.add_note(f'No se pudo cerrar el receptor para reconectar: {close_error}')
+                        raise failure from close_error
+                    opened=False
                 if stop.wait(.15*(attempt+1)):return False
+                ctx.checkpoint()
                 try:
                     device.open();opened=True
-                    outcome['configuration']=configure_request()
+                    ctx.checkpoint()
+                    if stop.is_set():return False
+                    configured=configure_request()
+                    ctx.checkpoint()
+                    if stop.is_set():return False
                     device.start_rx(execution=ctx)
+                    outcome['configuration']=configured
                     outcome['input_encoding']=getattr(device,'input_encoding',None)
                     resume_pending=True
                     outcome['recoveries']=outcome.get('recoveries',0)+1
@@ -628,22 +640,24 @@ def _run_receiver(device, request, options, queue, stop, ctx, outcome, memory_li
                 timeout = max(1, min(timeout, math.ceil(1000*remaining_s)))
             try:
                 block = device.read(timeout_ms=timeout, execution=ctx)
-            except TimeoutError:
-                if recovery_enabled and count and monotonic()-last_sample>=2.:
-                    if recovered_without_samples>=3:
-                        raise SdrError('timeout','El SDR no volvió a entregar muestras después de tres recuperaciones.')
-                    if not recover(SdrError('timeout','El receptor dejó de entregar muestras.')):break
-                    recovered_without_samples+=1
+            except (TimeoutError,SdrError) as error:
+                # A single overflow is recorded by the adapter. Repeated
+                # overflows without a single usable block are a stalled RX.
+                if isinstance(error,TimeoutError) or error.code=='overrun':
+                    if not recovery_enabled or not count or monotonic()-last_sample<2.:
+                        continue
+                    failure=SdrError('timeout','El receptor dejó de entregar muestras.')
+                elif (recovery_enabled and (count or error.code=='clock_changed')
+                      and error.code in ('timeout','disconnected','stream','driver','clock_changed')):
+                    failure=error
+                else:
+                    raise
+                if recovered_without_samples>=3:
+                    failure.add_note('El SDR no volvió a entregar muestras después de tres recuperaciones.')
+                    raise failure
+                if not recover(failure):break
+                recovered_without_samples+=1
                 continue
-            except SdrError as error:
-                if error.code == 'overrun':
-                    continue
-                if recovery_enabled and (count or error.code=='clock_changed') and error.code in ('timeout','disconnected','stream','driver','clock_changed'):
-                    if recovered_without_samples>=3:raise
-                    if not recover(error):break
-                    recovered_without_samples+=1
-                    continue
-                raise
             if block is None:
                 outcome['reason'] = 'source_end'
                 break
@@ -684,16 +698,30 @@ def _run_receiver(device, request, options, queue, stop, ctx, outcome, memory_li
     except Exception as error:
         outcome['error'] = error
     finally:
-        if opened:
+        def report_error(stage, error):
+            if 'error' in outcome:
+                outcome['error'].add_note(f'{stage}: {error}')
+            else:
+                outcome['error'] = error
+        try:
+            if opened:
+                try:
+                    if (measure := getattr(device, 'rx_refill_statistics', None)) is not None:
+                        outcome['rx_refill'] = measure()
+                except Exception as error:
+                    report_error('Estadísticas RX',error)
+                finally:
+                    try:
+                        device.close()
+                    except Exception as error:
+                        report_error('Cierre del SDR',error)
             try:
-                if (measure := getattr(device, 'rx_refill_statistics', None)) is not None:
-                    outcome['rx_refill'] = measure()
-                device.close()
+                outcome['telemetry'] = device.telemetry
             except Exception as error:
-                outcome.setdefault('error', error)
-        outcome['telemetry'] = device.telemetry
-        outcome['elapsed_s'] = monotonic()-began
-        queue.close()
+                report_error('Telemetría final',error)
+            outcome['elapsed_s'] = monotonic()-began
+        finally:
+            queue.close()
 
 
 def _receive(queue, stop, options, ctx):

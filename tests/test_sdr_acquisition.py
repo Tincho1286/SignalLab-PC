@@ -78,6 +78,127 @@ class AcquisitionTests(unittest.TestCase):
         self.plan = GeneratorPlan('tone', 8192., 1024, amplitude=.5, frequency_hz=1024, center_hz=433e6, first_index=-16)
         self.config = SdrConfiguration(433e6, 8192., buffer_samples=128)
 
+    def test_statistics_failure_closes_receiver_and_preserves_recording(self):
+        block = SampleBlock([1,2j],0,ExperimentalContext(ExperimentalClock(8192.)))
+        settings = AcquisitionOptions(samples=2)
+        with TemporaryDirectory() as folder:
+            path = Path(folder)/'original.sigmf'
+            capture = dict(path=path,encoding=IQEncoding('cf32_le'))
+            acquire(ScriptedReceiver((block,)),self.config,settings,**capture)
+            before = path.read_bytes()
+            receiver = ScriptedReceiver((replace(block,values=np.array([3,4j])),))
+            def failed_stats():
+                raise SdrError('driver','refill failed')
+            receiver.rx_refill_statistics = failed_stats
+            with self.assertRaisesRegex(SdrError,'refill failed'):
+                acquire(receiver,self.config,settings,**capture)
+            self.assertEqual(receiver.telemetry.state,'closed')
+            self.assertEqual(path.read_bytes(),before)
+            self.assertEqual(list(Path(folder).iterdir()),[path])
+
+    def test_final_telemetry_does_not_strand_consumer_or_hide_first_error(self):
+        class BrokenTelemetry(ScriptedReceiver):
+            def __getattribute__(self,name):
+                if name=='telemetry' and self.opens and self.closed:
+                    raise SdrError('driver','telemetry unavailable')
+                return super().__getattribute__(name)
+            closed=False
+            def close(self):
+                self.closed=True
+        for error in (None,SdrError('configuration','original error')):
+            receiver=BrokenTelemetry((error,))
+            with self.subTest(error=error),self.assertRaises(SdrError) as fault:
+                acquire(receiver,self.config,AcquisitionOptions(maximum_wall_s=.5),monitor=True)
+            self.assertTrue(receiver.closed)
+            if error:
+                self.assertIs(fault.exception,error)
+                self.assertIn('telemetry unavailable',str(error.__notes__))
+            else:
+                self.assertIn('telemetry unavailable',str(fault.exception))
+
+    def test_recovery_never_reopens_when_close_fails(self):
+        class FailedClose(ScriptedReceiver):
+            def close(self):
+                raise RuntimeError('handle busy')
+        block=SampleBlock([1,2j],0,ExperimentalContext(ExperimentalClock(8192.)))
+        fault=SdrError('disconnected','link lost')
+        receiver=FailedClose((block,fault,None))
+        with self.assertRaises(SdrError) as caught:
+            acquire(receiver,self.config,AcquisitionOptions(maximum_wall_s=None),monitor=True)
+        self.assertIs(caught.exception,fault)
+        self.assertIn('handle busy',str(fault.__notes__))
+        self.assertEqual((receiver.opens,receiver.starts),(1,1))
+
+    def test_overrun_recovery_depends_on_time_without_valid_samples(self):
+        class OverrunSource(ScriptedReceiver):
+            def read(self,**kwargs):
+                try:
+                    return super().read(**kwargs)
+                except SdrError:
+                    self.elapsed+=1.1
+                    raise
+        block=SampleBlock([1,2j],0,ExperimentalContext(ExperimentalClock(8192.)))
+        overflow=SdrError('overrun','overflow')
+        stop=Event()
+        receiver=OverrunSource((block,overflow,overflow,block,None))
+        blocks=[]
+        with patch.object(stop,'wait',return_value=False), patch(
+                'signallab_pc.sdr_acquisition.monotonic',side_effect=lambda:receiver.elapsed):
+            result=acquire(receiver,self.config,AcquisitionOptions(maximum_wall_s=None),
+                           monitor=True,on_block=blocks.append,stop=stop)
+        self.assertEqual((receiver.opens,result.recoveries),(2,1))
+        self.assertEqual(blocks[1].discontinuity,'restart')
+        self.assertIsNone(blocks[1].lost_before)
+        self.assertEqual(result.continuity.received_samples,4)
+
+    def test_stop_while_configuring_does_not_activate_or_publish_unstarted_rate(self):
+        sample=SampleBlock([1,2j],0,ExperimentalContext(ExperimentalClock(8192.)))
+        for stage in ('initial','open','configure','cancel'):
+            stop,cancel=Event(),Event()
+            class StoppingSource(ScriptedReceiver):
+                def open(self):
+                    super().open()
+                    if stage=='open' and self.opens==2:stop.set()
+                def configure(self,request):
+                    result=super().configure(request)
+                    if stage=='initial' or stage=='configure' and self.opens==2:stop.set()
+                    if stage=='cancel' and self.opens==2:cancel.set()
+                    return result
+            receiver=StoppingSource((sample,SdrError('clock_changed','rate')),rates=(8192.,2048.))
+            def run():
+                return acquire(receiver,self.config,AcquisitionOptions(maximum_wall_s=None,follow_device_rate=True),
+                               monitor=True,stop=stop,execution=ExecutionContext(cancel=cancel))
+            with self.subTest(stage=stage),patch.object(stop,'wait',return_value=False):
+                if stage=='cancel':
+                    with self.assertRaises(OperationCancelled):
+                        run()
+                else:
+                    result=run()
+                    self.assertEqual(result.finish_reason,'user_stop')
+                    self.assertEqual(result.configuration.effective.sample_rate_hz,8192.)
+                    self.assertEqual(result.recoveries,0)
+                self.assertEqual(receiver.starts,0 if stage=='initial' else 1)
+                self.assertEqual(receiver.telemetry.state,'closed')
+
+    def test_invalid_recorder_or_monitor_options_do_not_open_hardware(self):
+        receiver=ScriptedReceiver(())
+        for options,kwargs in [
+            (AcquisitionOptions(samples=1),dict(monitor=1)),
+            (AcquisitionOptions(samples=1),dict(on_block='invalid')),
+            (AcquisitionOptions(),dict(monitor=True,path='unused.sigmf')),
+            (AcquisitionOptions(maximum_wall_s=None,samples=5),{}),
+        ]:
+            with self.subTest(kwargs=kwargs),self.assertRaises((TypeError,ValueError)):
+                acquire(receiver,self.config,options,**kwargs)
+        self.assertEqual(receiver.opens,0)
+        spectrum=StreamingSpectrumPlan(4096,0,4096)
+        for option in ('automatic_fft','full_live_spectrum'):
+            with self.assertRaises(TypeError):
+                DisplayOptions(spectrum,**{option:1})
+        for automatic in (True,False):
+            display=DisplayOptions(spectrum,automatic_fft=automatic)
+            self.assertIs(display.spectrum_for_rate(8192.),spectrum)
+
     def test_live_hardware_recovers_with_new_effective_clock_and_unknown_discontinuity(self):
         initial = ExperimentalContext(ExperimentalClock(8192.))
         reduced = ExperimentalContext(ExperimentalClock(2048., anchor_time_s=.5, source='hardware'))
