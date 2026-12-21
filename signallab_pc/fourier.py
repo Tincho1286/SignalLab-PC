@@ -278,6 +278,8 @@ def psd_sample_rate(requested, recorded):
 def spectral_density(x, rate, *, method="welch", segment=256, overlap=128,
                      window="hann", beta=5.0, remove_mean=False):
     _discrete(x)
+    from .system_clock import require_uniform_grid
+    require_uniform_grid(x.metadata)
     rate = psd_sample_rate(rate, x.metadata.get('sample_rate_hz'))
     if method not in {"welch", "bartlett", "periodogram", "legacy"}:
         raise ValueError("Estimador desconocido.")

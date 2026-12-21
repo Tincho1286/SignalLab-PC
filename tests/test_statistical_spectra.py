@@ -26,6 +26,25 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class SpectralConfidenceTests(unittest.TestCase):
+    def test_nominal_rate_cannot_override_explicit_times_for_uniform_estimators(self):
+        from signallab_pc import fourier, stft_tools
+        times = np.arange(64)/16 + .015*np.sin(np.arange(64))
+        x = Signal(np.cos(math.tau*3*times), metadata={'irregular_time_grid': True})
+        y = Signal(np.ones(64))
+        for operation in (
+            lambda: estimate_psd(PSDRequest(x, rate=16, segment=16, overlap=8)),
+            lambda: fourier.spectral_density(x, 16, method='periodogram'),
+            lambda: advanced_density(x, method='blackman_tukey', rate=16),
+            lambda: cross_spectra(x, y, rate=16),
+            lambda: cross_spectra(y, x, rate=16),
+            lambda: stft_tools.analyze(x, 16, 8, 16, 'hann'),
+        ):
+            with self.subTest(operation=operation), self.assertRaisesRegex(ValueError, 'rejilla uniforme'):
+                operation()
+        curve = lomb_periodogram(x, times, low=1, high=5, points=81)
+        self.assertAlmostEqual(curve.axis[np.argmax(curve.values.real)], 3.)
+        self.assertAlmostEqual(curve.values.real.max(), 1.)
+
     def test_rectangular_real_bins_have_the_correct_chi_square_law(self):
         source = Signal([1,2,3,-1,4,0,1,2],metadata={'sample_rate_hz':16,'amplitude_units':'V'})
         for sides, expected in [('two-sided',[2,4,2,4]),('one-sided',[2,4,2])]:

@@ -58,7 +58,8 @@ PHASE_REFERENCE='local segment index starts at zero'
 
 
 def analysis_clock(metadata,count):
-    from .system_clock import reindex_clock
+    from .system_clock import reindex_clock, require_uniform_grid
+    require_uniform_grid(metadata)
     clock=reindex_clock(metadata,0,count)
     clock.pop('time_mapping',None)
     return clock

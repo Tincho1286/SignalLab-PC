@@ -15,7 +15,7 @@ from .model import Signal
 from .operation_provenance import content_digest, settings_digest, verify_inputs
 from .spectral_scaling import bounded, centered_bounded, restore_scale
 from .stochastic_covariance import _align
-from .system_clock import common_rate, validate_clock_group
+from .system_clock import common_rate, validate_clock_group, require_uniform_grid
 from .window_signals import generate_window
 
 
@@ -88,6 +88,8 @@ def cross_spectra(first, second, *, rate=None, segment=None, overlap=None, windo
                   remove_mean=False, execution=None, keep_scaled=False):
     """Bilateral Welch products with Sxy = average(X conj(Y))."""
     start,end,_ = _align((first,second))
+    for signal in (first, second):
+        require_uniform_grid(signal.metadata)
     recorded = common_rate(first,second)
     rate = real(recorded if rate is None else rate,'Frecuencia de muestreo (Hz)',positive=True)
     validate_clock_group((first,second), analysis_rate=rate)
@@ -216,6 +218,7 @@ def advanced_density(source, *, method, rate=None, nfft=None, max_lag=None,
                      bandwidth=None, tapers=None, order=None, remove_mean=False, execution=None):
     """Calibrated bilateral density by lag window, DPSS average or an AR model."""
     _align((source,))
+    require_uniform_grid(source.metadata)
     if method not in ADVANCED_PSD:
         raise ValueError('Estimador estadístico de PSD desconocido.')
     fs=common_rate(source)

@@ -320,6 +320,8 @@ def estimate_psd(request: PSDRequest, execution: ExecutionContext | None = None)
     ctx = execution or ExecutionContext()
     ctx.checkpoint(0)
     source = request.signal
+    from .system_clock import require_uniform_grid
+    require_uniform_grid(source.metadata)
     rate = fourier.psd_sample_rate(request.rate, source.metadata.get('sample_rate_hz'))
     if request.sidedness not in {'two-sided', 'one-sided'}:
         raise ValueError('Elegí una PSD unilateral o bilateral.')

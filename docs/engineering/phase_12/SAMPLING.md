@@ -1,5 +1,11 @@
 # Revisión científica de muestreo y reconstrucción
 
+## Espectros con tiempos de adquisición explícitos
+
+Indicar una frecuencia nominal no corrige los intervalos desiguales entre muestras. Si el registro está marcado con `irregular_time_grid`, la PSD convencional y avanzada, los espectros cruzados y la STFT requieren interpolar primero sobre una rejilla uniforme. Para buscar componentes periódicas en observaciones reales se puede usar Lomb–Scargle con los tiempos de adquisición originales.
+
+La prueba `test_nominal_rate_cannot_override_explicit_times_for_uniform_estimators` usa 64 observaciones de un coseno de 3 Hz con una desviación temporal sinusoidal de 15 ms. Verifica el rechazo de seis rutas incompatibles, incluidos ambos órdenes del espectro cruzado. Lomb–Scargle encuentra el máximo a 3 Hz con potencia normalizada unitaria.
+
 ## Interpolación y sincronización de modelos
 
 En `a8c7ac3` la interpolación de [10³⁰⁰, −2·10³⁰⁰] con tres subdivisiones producía 7,435·10²⁸³ en el primer cruce, mientras que el inspector calculaba cero. En un ADC ideal sin apertura, la interpolación entre −10³⁰⁸ y 10³⁰⁸ podía fallar incluso en el punto medio. El cálculo compartido usa las dos distancias a los extremos y recupera con aritmética racional las cancelaciones sensibles y los productos fuera de rango. Para amplitudes cercanas de igual signo se interpola desde el extremo más próximo. El algoritmo conserva el residuo distinto de cero en el vecino representable de un cruce.
