@@ -8,6 +8,12 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 
+def _require(condition, check):
+    """Run diagnostics even when the interpreter strips assert statements."""
+    if not condition:
+        raise RuntimeError(f'Falló la comprobación de {check}.')
+
+
 def _check_project_workflow(directory):
     import numpy as np
     from . import session
@@ -32,9 +38,9 @@ def _check_project_workflow(directory):
     np.testing.assert_allclose(reopened.get(replay.outputs['spectrum']).values, [-1, -1j, 1, 1j], atol=1e-14)
     restored = reopened.get(replay.outputs['restored'])
     np.testing.assert_allclose(restored.values, [1, 0, 0, 0], atol=1e-14)
-    assert restored.origin == -1 and all(restored.metadata[key] == value for key, value in clock.items())
+    _require(restored.origin == -1 and all(restored.metadata[key] == value for key, value in clock.items()), 'reloj del flujo reconstruido')
     report = build_report(reopened, replay.result_id, figures=False)
-    assert report['root'] == replay.result_id and report['omitted_records'] == 0
+    _require(report['root'] == replay.result_id and report['omitted_records'] == 0, 'procedencia del informe')
 
 
 def _check_signal_exchange(directory):
@@ -55,7 +61,7 @@ def _check_signal_exchange(directory):
     restored = load_binary_signal(binary_path)
     np.testing.assert_array_equal(restored.axis, [-2, -1, 0])
     np.testing.assert_array_equal(restored.values, signal.values)
-    assert restored.metadata == signal.metadata
+    _require(restored.metadata == signal.metadata, 'metadatos del archivo binario')
 
 
 def _check_experimental_support(directory):
@@ -82,14 +88,14 @@ def _check_experimental_support(directory):
     dwt=decompose_wavelet(source,wavelet='haar',level=2)
     np.testing.assert_allclose(reconstruct_wavelet(dwt).values,expected,atol=1e-14)
     cwt=analyze_cwt(source,[4.,8.,16.])
-    assert cwt.coefficients.shape==(3,64) and np.isfinite(cwt.coefficients).all()
+    _require(cwt.coefficients.shape==(3,64) and np.isfinite(cwt.coefficients).all(), 'coeficientes de wavelet')
     filtered=convert_record(source,ConversionPlan('ddc',8.,PolyphasePlan(1,2,[1.])),block_size=7)
     np.testing.assert_allclose(filtered.values,.5,atol=1e-14)
     path=directory/'packaged-experiment.sigmf'
     receipt=acquire(VirtualSdr(source),SdrConfiguration(100.,64.,buffer_samples=7),
                     AcquisitionOptions(samples=64),path=path,encoding=IQEncoding('cf64_le'))
     reopened=open_sigmf(path)
-    assert receipt.reference==reopened.reference() and receipt.continuity.received_samples==64
+    _require(receipt.reference==reopened.reference() and receipt.continuity.received_samples==64, 'continuidad de captura SigMF')
     # Verify that the exact frozen executable can own and release the local
     # RX mapping, including the multiprocessing resource tracker on POSIX.
     from multiprocessing.shared_memory import SharedMemory
@@ -98,7 +104,7 @@ def _check_experimental_support(directory):
         attached=SharedMemory(name=owner.name,create=False,track=False)
         try:
             owner.buf[:4]=b'IQRX'
-            assert bytes(attached.buf[:4])==b'IQRX'
+            _require(bytes(attached.buf[:4])==b'IQRX', 'memoria compartida I/Q')
         finally:
             attached.close()
     finally:
@@ -106,17 +112,17 @@ def _check_experimental_support(directory):
         owner.unlink()
     np.testing.assert_array_equal(reopened.read_signal().values,source.values)
     scope=read_scope(ScopeRequest())
-    assert scope.simulated
+    _require(scope.simulated, 'osciloscopio simulado')
     np.testing.assert_allclose(scope.signal.values,.125+.0025*np.array([0,100,-100,10,13,250]))
-    assert not any(module in sys.modules for module in ('SoapySDR','pyvisa','adi','iio','uhd'))
+    _require(not any(module in sys.modules for module in ('SoapySDR','pyvisa','adi','iio','uhd')), 'aislamiento de controladores')
     try:
         discover_isolated_soapy(python=str(directory/'no-driver-runtime'))
     except SdrError as error:
-        assert error.code=='configuration'
+        _require(error.code=='configuration', 'rechazo de configuración SDR')
     else:
         raise AssertionError('The unavailable external runtime was accepted.')
     assets=Path(__file__).with_name('assets')
-    assert all((assets/name).is_file() for name in ('driver_host.py','driver_wire.py','native_soapy.py','native_visa.py'))
+    _require(all((assets/name).is_file() for name in ('driver_host.py','driver_wire.py','native_soapy.py','native_visa.py')), 'archivos del controlador')
 
 
 def check_update_transport(destination):
@@ -198,21 +204,21 @@ def _run(destination, profile):
         np.testing.assert_allclose(bilinear(Transfer([1], [1, 1], "analog"), 1).a, [1, -1/3])
         report["checks"]["bilinear"] = True
         t = sympy.Symbol("t")
-        assert sympy.integrate(t, (t, 0, 1)) == sympy.Rational(1, 2)
+        _require(sympy.integrate(t, (t, 0, 1)) == sympy.Rational(1, 2), 'integral exacta de t entre 0 y 1')
         # CPython imports this stdlib helper from native big-integer code;
         # the explicit import is also visible to PyInstaller's dependency scan.
         if sys.version_info >= (3,12):
             import _pylong
-            assert _pylong is not None
-            assert int(str(10**2000+123)) == 10**2000+123
+            _require(_pylong is not None, 'soporte de enteros largos')
+            _require(int(str(10**2000+123)) == 10**2000+123, 'conversión de enteros largos')
         from .symbolic_process import run_request
         tones=run_request(dict(operation='dtft_expression',expression='sin(pi*n/16+pi/6)+cos(16*pi*n/3+pi/3)+cos(32*pi*n/3+pi/4)',lower='-oo',upper='oo'))
-        assert tones['evaluated'] and tones['method']=='periodic_spectrum'
+        _require(tones['evaluated'] and tones['method']=='periodic_spectrum', 'espectro periódico')
         report['checks']['exact_fourier_runtime'] = True
         report["checks"]["symbolic_runtime"] = True
         from .update_manifest import public_key
         from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
-        assert len(public_key()) == 32
+        _require(len(public_key()) == 32, 'longitud de clave pública')
         update_key = Ed25519PrivateKey.generate()
         update_key.public_key().verify(update_key.sign(b'packaged-update-check'), b'packaged-update-check')
         report['checks']['packaged_update_verification'] = True
@@ -230,10 +236,10 @@ def _run(destination, profile):
         QSettings.setPath(QSettings.Format.IniFormat, QSettings.Scope.UserScope, str(profile))
         window = ToolboxWindow(recovery_directory=profile / 'recovery')
         window.sessions.timer.stop()
-        assert window.category == 'Inicio'
+        _require(window.category == 'Inicio', 'inicio del escritorio')
         item=ROUTES['state_space','simulation']
         window.open_tool(item)
-        assert window.current_operation==item
+        _require(window.current_operation==item, 'navegación a espacio de estados')
         panel=window.pages[tuple(item)].panel
         model=panel.read_model()
         time,output,states=model.simulate(np.ones(11),step=.1)
@@ -243,7 +249,7 @@ def _run(destination, profile):
         restored=window.project.get(key)
         np.testing.assert_allclose(restored.A,model.A)
         panel.figure.clear();axis=panel.figure.add_subplot(111);axis.plot(time,output.real);panel.canvas.draw();app.processEvents()
-        assert ('avif' in panel.canvas.get_supported_filetypes()) == features.check_module('avif')
+        _require(('avif' in panel.canvas.get_supported_filetypes()) == features.check_module('avif'), 'compatibilidad AVIF')
         from io import BytesIO
         from PIL import Image
         for image_format in ('png', 'jpeg', 'tiff', 'webp'):
@@ -252,7 +258,7 @@ def _run(destination, profile):
                 output_image.seek(0)
                 with Image.open(output_image) as image:
                     image.load()
-                    assert image.format == image_format.upper() and min(image.size) > 0
+                    _require(image.format == image_format.upper() and min(image.size) > 0, 'formato y tamaño de imagen')
         delay=StateModel.from_transfer(Transfer([0,1],[1]),.1)
         np.testing.assert_allclose(delay.simulate([1,2,3])[1][:,0],[0,1,2])
         np.testing.assert_allclose(delay.to_transfer().response([.2,1]),np.exp(-1j*np.array([.2,1])),atol=1e-13)
@@ -287,12 +293,12 @@ def _run(destination, profile):
             session.save(archive, project, {**session.empty_workspace(), 'cas': sheet})
             copy, saved = session.load(archive)
             restored = prepare_worksheet(saved['cas'], copy)
-            assert restored['state'] == state and restored['input'] == 'a+'
-            assert restored['entries'][0]['result_id'] == result_id
+            _require(restored['state'] == state and restored['input'] == 'a+', 'borrador y variables CAS')
+            _require(restored['entries'][0]['result_id'] == result_id, 'enlace de resultados CAS')
             from .communications_experiment import ExperimentSpec, run_experiment
             from .communications_storage import load_experiment, save_experiment
             link = run_experiment(ExperimentSpec(bit_count=120, eb_n0_db=None))
-            assert link.metrics.ber.errors == 0 and link.metrics.ber.evaluated == 120
+            _require(link.metrics.ber.errors == 0 and link.metrics.ber.evaluated == 120, 'BER del enlace sin ruido')
             link_path = Path(directory)/'communications.slproj'
             link_id = save_experiment(link_path, link)
             link_project, _ = session.load(link_path)
@@ -324,7 +330,7 @@ def _run(destination, profile):
             for key, expected in zip(ids, records, strict=True):
                 actual = reloaded.get(key)
                 np.testing.assert_array_equal(actual.values, expected.values)
-                assert actual.metadata == expected.metadata
+                _require(actual.metadata == expected.metadata, 'metadatos recuperados')
             from .rf_application import RFRequest, run_rf, store_rf
             from .rf_storage import load_network
             from .touchstone import read_touchstone, write_touchstone
@@ -353,13 +359,13 @@ def _run(destination, profile):
             exact = run_fixed(FixedRequest('convert', word, value=Fraction(5, 32)))
             exact_path = Path(directory)/'fixed-dsp.bin'
             export_embedded(exact_path, bundle_from_calculation(exact.document()))
-            assert import_embedded(exact_path).vectors[0].codes == (2,)
+            _require(import_embedded(exact_path).vectors[0].codes == (2,), 'redondeo de punto fijo')
             report['checks']['packaged_embedded_dsp']=True
             from .matrix_application import MatrixRequest,run_matrix
             from .transform_numeric import inverse_laplace_numeric
 
             inverse=inverse_laplace_numeric(Transfer([1],[1,2],'analog'),[.1,.2])
-            assert inverse.converged.all()
+            _require(inverse.converged.all(), 'convergencia de Laplace')
             np.testing.assert_allclose(inverse.values,np.exp(-2*np.array([.1,.2])),atol=1e-12)
             linear=run_matrix(MatrixRequest('solve',[[2,0],[0,3]],[2,6]))
             np.testing.assert_allclose(linear.study.arrays['solution'].ravel(),[1,2],atol=1e-12)
@@ -372,7 +378,7 @@ def _run(destination, profile):
             report['checks']['packaged_signal_exchange']=True
         rf_item=ROUTES['rf','network']
         window.open_tool(rf_item)
-        assert window.pages[rf_item].panel.mode.findData('renormalize')>=0
+        _require(window.pages[rf_item].panel.mode.findData('renormalize')>=0, 'renormalización de puertos')
         report['checks']['packaged_rf_workbench']=True
         from .library_catalog import guided_example_records
         from .library_actions import apply_example
@@ -383,42 +389,42 @@ def _run(destination, profile):
         grid,matrix=rf_panel.network_matrices.definition()
         np.testing.assert_array_equal(grid,[1e8])
         np.testing.assert_array_equal(matrix[0][1][0],[.8,0])
-        assert window.project.headers()==before
+        _require(window.project.headers()==before, 'integridad del proyecto al abrir ejemplos')
         window.show_tool_help(rf_item)
-        assert window.pages['menu','Biblioteca'].guide_context.operation.key=='definir'
+        _require(window.pages['menu','Biblioteca'].guide_context.operation.key=='definir', 'guía de red RF')
         report['checks']['packaged_contextual_help_and_examples']=True
         converter_item = ROUTES['converter', 0]
         example = next(record for record in guided_example_records() if record['id']=='adc-dac-escalones')
         apply_example(window, example)
         window.show_tool_help(converter_item)
-        assert window.pages['menu','Biblioteca'].guide_context.operation.key=='adc-registro'
+        _require(window.pages['menu','Biblioteca'].guide_context.operation.key=='adc-registro', 'guía de conversión ADC')
         report['checks']['packaged_converter_help']=True
         numeric_item=ROUTES['transform_numeric','z']
         example=next(record for record in guided_example_records() if record['id']=='z-inversa-roc-interior-numero')
         apply_example(window,example)
         window.show_tool_help(numeric_item)
-        assert window.pages['menu','Biblioteca'].guide_context.operation.key=='transform-invert'
+        _require(window.pages['menu','Biblioteca'].guide_context.operation.key=='transform-invert', 'guía de transformada inversa')
         report['checks']['packaged_numerical_help']=True
         from .workflow_examples import HELP_ARTICLE, ROOT as study_data, definition as study_definition, sections as studies
         window.show_workflow_help()
         library = window.pages['menu','Biblioteca']
-        assert library.selected_article_id == HELP_ARTICLE
+        _require(library.selected_article_id == HELP_ARTICLE, 'selección de ayuda de Flujos')
         for study in studies():
-            assert bool(study_definition(study['study']).inputs) == study['study_bindings']
+            _require(bool(study_definition(study['study']).inputs) == study['study_bindings'], 'entradas de ejemplo de Flujos')
             library.select_article(study['article_id'])
-            assert library.selected_study == study['study']
-        assert read_touchstone(study_data / 'rf-attenuator.s2p').nports == 2
+            _require(library.selected_study == study['study'], 'selección de estudio')
+        _require(read_touchstone(study_data / 'rf-attenuator.s2p').nports == 2, 'red Touchstone de dos puertos')
         report['checks']['packaged_workflow_library']=True
         probability_item = ROUTES['random', 'generate']
         window.open_tool(probability_item)
         app.processEvents()
         selector = window.pages[probability_item].panel.distribution
-        assert selector.findData('poisson') >= 0 and selector.findData('complex_vector') >= 0
+        _require(selector.findData('poisson') >= 0 and selector.findData('complex_vector') >= 0, 'distribuciones disponibles')
         report['checks']['packaged_probability_and_project'] = True
         communications_item = ROUTES['communications', 'link']
         window.open_tool(communications_item)
         app.processEvents()
-        assert window.pages[communications_item].panel.mode == 'link'
+        _require(window.pages[communications_item].panel.mode == 'link', 'enlace de comunicaciones')
         report['checks']['packaged_communications_link_and_project'] = True
         report['checks']['packaged_channel_chain'] = True
         report['checks']['bounded_mat_worker_and_scientific_project'] = True
@@ -432,23 +438,26 @@ def _run(destination, profile):
         from .plot_view import open_result_plot
         open_result_plot(page.output,window)
         app.processEvents()
-        assert page.output.canvas.isVisible() and page.output.canvas.figure.axes
-        assert window.stack.currentWidget().active_page is page
+        _require(page.output.canvas.isVisible() and page.output.canvas.figure.axes, 'gráfico de muestreo')
+        _require(window.stack.currentWidget().active_page is page, 'página activa de muestreo')
         picker=ProjectPicker(window,'signal',domains=['discrete']);picker.search.setText('Muestrear')
-        assert len(picker.visible)==1 and picker.selected_id
-        picker.accept_selection();assert picker.result()==1
+        _require(len(picker.visible)==1 and picker.selected_id, 'búsqueda de resultados')
+        picker.accept_selection()
+        _require(picker.result()==1, 'selección de resultado')
         original='Resultado\n\n'+json.dumps({'operation':'sampling','samples':101})
-        formatted=ReportView();formatted.setPlainText(original);assert formatted.toPlainText()==original
+        formatted=ReportView()
+        formatted.setPlainText(original)
+        _require(formatted.toPlainText()==original, 'texto del informe')
         report['checks']['sampling_plot_and_report_layout'] = True
         report['checks']['project_picker_search_and_selection'] = True
         report['checks']['formatted_report_preserves_text'] = True
         measure=run_request({'operation':'signal_measures_expression','expression':'exp(-abs(t))','domain':'continuous','mode':'global'})
-        assert measure['energy']['exact']=='1' and measure['mean_square']['exact']=='0'
+        _require(measure['energy']['exact']=='1' and measure['mean_square']['exact']=='0', 'energía y potencia exactas')
         sampled=run_request({'operation':'signal_measures_window','expression':'1+i*n','domain':'discrete','start':'-1','stop':'2'})
-        assert sampled['energy']==10 and len(sampled['samples'])==4
+        _require(sampled['energy']==10 and len(sampled['samples'])==4, 'energía de cuatro muestras')
         measure_item=ROUTES['expression_measures','global']
         window.open_tool(measure_item);app.processEvents()
-        assert window.pages[tuple(measure_item)].panel.expression.text()=='exp(-abs(t))'
+        _require(window.pages[tuple(measure_item)].panel.expression.text()=='exp(-abs(t))', 'expresión de medidas')
         report['checks']['packaged_symbolic_measures_and_window'] = True
         report['checks']['expression_measure_menu'] = True
         window.hide();window.deleteLater()

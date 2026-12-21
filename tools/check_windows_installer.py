@@ -10,9 +10,12 @@ import uuid
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from signallab_pc.update_manifest import version_tuple
+from tools.diagnostic_contract import validate_diagnostic
 
 
 def main():
+    if not __debug__:
+        raise RuntimeError('Installer verification requires Python assertions enabled.')
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--iscc', type=Path, required=True)
     parser.add_argument('--installer', type=Path, required=True)
@@ -50,10 +53,8 @@ def main():
         subprocess.run([str(args.installer.resolve()), '/VERYSILENT', '/SP-', '/SUPPRESSMSGBOXES', '/NORESTART', '/NOLAUNCH', '/DIR=' + str(real)], check=True, timeout=180)
         packaged = work / 'real-packaged-check.json'
         subprocess.run([str(real / 'SignalLab-PC.exe'), '--self-check', str(packaged)], check=True, timeout=180)
-        proof = json.loads(packaged.read_text()); assert proof['ok'] and proof['frozen'] and all(proof['checks'].values())
-        assert proof['checks']['packaged_update_verification']
-        if version_tuple(proof['version']) >= (2,8,1):
-            assert proof['checks']['packaged_sdr_runtime']
+        proof = json.loads(packaged.read_text(encoding='utf-8'))
+        validate_diagnostic(proof, require_sdr=version_tuple(proof['version']) >= (2,8,1))
         before = (real / 'SignalLab-PC.exe').read_bytes()
         older = subprocess.run([str(args.iscc), '/DAppVersion=0.0.1', '/DPayloadDir=' + str(payload),
             '/DOutputDir=' + str(work), str(ROOT / 'packaging/windows-installer.iss')], capture_output=True, text=True)

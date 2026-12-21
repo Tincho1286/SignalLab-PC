@@ -12,6 +12,7 @@ from tempfile import TemporaryDirectory
 from inspect_packaged_runtimes import PINNED_QT_VERSION, inspect_binary, portable_executable, require_pinned_qt
 from check_python_runtime import require_pinned_python
 from build_pillow_runtime import prepare_pillow
+from diagnostic_contract import validate_diagnostic
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -50,8 +51,8 @@ def main():
         diagnostics = json.loads(report.read_text(encoding='utf-8')) if report.exists() else {}
         args.output.write_text(json.dumps({'executable_check': diagnostics, 'runtime': inventory['runtime'],
                                           'sha256': checksum, 'filename': package.name}, indent=2)+'\n', encoding='utf-8')
-        return int(check.returncode != 0 or not diagnostics.get('ok') or not diagnostics.get('frozen')
-                   or not diagnostics.get('checks') or not all(diagnostics['checks'].values())
+        validate_diagnostic(diagnostics)
+        return int(check.returncode != 0
                    or inventory['runtime']['python']['version'] != expected_python
                    or diagnostics.get('runtime', {}).get('python') != expected_python
                    or diagnostics.get('runtime', {}).get('pillow_jpeg2000') is not False

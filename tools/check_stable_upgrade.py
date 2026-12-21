@@ -8,11 +8,14 @@ import sys
 from urllib.request import urlopen
 
 from signallab_pc.installations import installed, start_update
+from tools.diagnostic_contract import validate_diagnostic
 from signallab_pc.update_download import download, file_hash
 from signallab_pc.update_manifest import MAX_MANIFEST, REPOSITORY, UpdateError, decode, strict_json, timestamp, verify_manifest
 
 
 def verify_upgrade(candidate, asset, folder, *, fixture_version='2.0.0', fixture_channel='stable'):
+    if not __debug__:
+        raise RuntimeError('Upgrade verification requires Python assertions enabled.')
     if os.environ.get('GITHUB_ACTIONS') != 'true':
         raise RuntimeError('La instalación de auditoría se ejecuta en el runner descartable de GitHub.')
     folder = Path(folder)
@@ -85,7 +88,9 @@ def verify_upgrade(candidate, asset, folder, *, fixture_version='2.0.0', fixture
         check = folder/'updated-app.json'
         subprocess.run([str(executable), '--self-check', str(check)], env=env, check=True, timeout=180)
         diagnostic = strict_json(check.read_bytes())
-        assert diagnostic['ok'] and diagnostic['frozen']
+        validate_diagnostic(diagnostic, require_sdr=True)
+        if diagnostic['version'] != after.version:
+            raise ValueError('El diagnóstico pertenece a otra versión de la aplicación.')
         receipt = {'from': fixture_version, 'to': after.version,
                 'candidate_sha256': asset.sha256, 'session_preserved': True,
                 'corrupt_download_rejected': True, 'native_handoff': True, 'in_place': True}

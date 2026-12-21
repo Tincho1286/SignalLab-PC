@@ -9,9 +9,12 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from signallab_pc.update_manifest import version_tuple
+from tools.diagnostic_contract import validate_diagnostic
 
 
 def main():
+    if not __debug__:
+        raise RuntimeError('Installer verification requires Python assertions enabled.')
     parser = argparse.ArgumentParser(description=__doc__); parser.add_argument('installer', type=Path)
     args = parser.parse_args()
     if sys.platform != 'linux': raise SystemExit('Run on native Linux.')
@@ -27,10 +30,8 @@ def main():
         binary = root / 'current/SignalLab-PC'; assert binary.is_file()
         check = home / 'packaged-check.json'
         subprocess.run([str(binary), '--self-check', str(check)], env=env, check=True, timeout=180)
-        proof = json.loads(check.read_text()); assert proof['ok'] and proof['frozen'] and all(proof['checks'].values())
-        assert proof['checks']['packaged_update_verification']
-        if version_tuple(proof['version']) >= (2,8,1):
-            assert proof['checks']['packaged_sdr_runtime']
+        proof = json.loads(check.read_text(encoding='utf-8'))
+        validate_diagnostic(proof, require_sdr=version_tuple(proof['version']) >= (2,8,1))
         subprocess.run(command, env=env, check=True, timeout=180)
         assert settings.read_text() == '{"theme":"keep"}'
         note = root / 'my-notes.txt'; note.write_text('keep user file')
