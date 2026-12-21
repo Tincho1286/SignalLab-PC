@@ -18,6 +18,38 @@ from signallab_pc import plot_inspection as inspection
 
 
 class Samples(unittest.TestCase):
+    def test_hold_does_not_anticipate_the_next_sample(self):
+        source=Signal([2,9,-4],0,domain='continuous',step=1,
+                      metadata={'operation':'reconstruction','method':'zoh'})
+        trace=self.trace(source.axis,source.values.real,source,'real')
+        self.assertEqual(trace.point(.99)[:2],(.99,2))
+        self.assertEqual(trace.point(1)[:2],(1,9))
+        self.assertIsNone(trace.point(-.01))
+
+    def test_step_readings_follow_the_drawn_plateau_in_both_directions(self):
+        for order in (1,-1):
+            for style,expected in [('mid',3),('post',3 if order==1 else 7),
+                                   ('pre',7 if order==1 else 3)]:
+                figure=Figure()
+                axis=figure.subplots()
+                axis.step([1,100][::order],[3,7][::order],where=style,label='PSD')
+                axis.set_xscale('log')
+                trace=collect(figure)[0]
+                self.assertEqual(trace.point(30)[:2],(30,expected))
+                self.assertEqual(trace.point(100)[1],7)
+
+    def test_delay_reads_the_nearest_original_frequency_on_log_axes(self):
+        from signallab_pc.signal_figure import draw_delay
+        source=Signal(np.exp(-.2j*np.arange(5)),1,step=9,domain='continuous')
+        figure=Figure()
+        axis=figure.subplots()
+        draw_delay(axis,source.axis[::2],slice(None,None,2),source)
+        axis.set_xscale('log')
+        trace=collect(figure)[0]
+        self.assertEqual(trace.point(4)[0],10)
+        self.assertAlmostEqual(trace.point(4)[1],.2/9)
+        self.assertTrue(np.isnan(trace.point(1)[1]))
+
     def trace(self,x,y,source=None,component='real'):
         figure=Figure();axis=figure.add_subplot(111);plot_samples(axis,x,y,discrete=source is not None and source.domain=='discrete',source=source,component=component,label='x')
         return collect(figure)[0]

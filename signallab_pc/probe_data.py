@@ -85,6 +85,22 @@ class Trace:
         return coordinate, float(value)
 
     def point(self,x,y=None):
+        # Holds retain all their vertices. Resolve the plateau before looking
+        # up a nearby sample, which could belong to the next time interval.
+        if not self.spatial and self._step_style.startswith('steps') and self.valid.size>1:
+            if not self.sorted_x[0]<=x<=self.sorted_x[-1]:return None
+            if self._step_style=='steps-mid':
+                right=int(np.searchsorted(self.sorted_x,x))
+                left=max(0,right-1)
+                # Matplotlib constructs the midpoint in data coordinates.
+                midpoint=self.sorted_x[left]*.5+self.sorted_x[right]*.5
+                where=left if x<midpoint else right
+            elif (self._step_style=='steps-post') != self._descending:
+                where=int(np.searchsorted(self.sorted_x,x,side='right'))-1
+            else:
+                where=int(np.searchsorted(self.sorted_x,x,side='left'))
+            index=int(self.valid[where])
+            return x,float(self.y[index]),index
         curve=getattr(self.artist,'_signallab_probe_curve',None)
         if curve is not None:
             coordinates,values=curve
@@ -123,6 +139,11 @@ class Trace:
                 return (float(origin),float(values[0])) if self.single_x_hit(origin,x) else None
             if not min(origin,end)<=x<=max(origin,end):return None
             index=min(max(int(np.floor((x-origin)/step+.5)),0),len(values)-1)
+            if self.axis.get_xscale()!='linear':
+                neighbors=range(max(0,index-1),min(len(values),index+2))
+                coordinates=[origin+step*row for row in neighbors]
+                pixels=self.axis.xaxis.get_transform().transform(np.array([*coordinates,x]))
+                index=neighbors.start+int(np.argmin(abs(pixels[:-1]-pixels[-1])))
             return float(origin+index*step),float(values[index])
         if not self.valid.size:return None
         if self.spatial:
@@ -133,12 +154,6 @@ class Trace:
         else:
             if self.valid.size==1 and not self.single_x_hit(self.sorted_x[0],x):return None
             if self.valid.size>1 and not self.sorted_x[0]<=x<=self.sorted_x[-1]:return None
-            if self._step_style=='steps-post':
-                if not self.sorted_x[0]<=x<=self.sorted_x[-1]:return None
-                where=(int(np.searchsorted(self.sorted_x,x,side='left')) if self._descending else
-                       int(np.searchsorted(self.sorted_x,x,side='right'))-1)
-                index=self.valid[max(0,where)]
-                return x,float(self.y[index]),int(index)
             where=int(np.searchsorted(self.sorted_x,x))
             nearest=self.nearest_x(self.sorted_x,where,float,x)
             index=self.valid[nearest]
