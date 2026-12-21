@@ -247,8 +247,8 @@
         ]
       ],
       "procedure": "Elegí Directa y Expresión x[n]. Escribí la fórmula y revisá los extremos. Calculá. Usá Expresión y condiciones para leer la fórmula y el dominio antes de reutilizarla.",
-      "reading": "Leé la rama que va acompañada de su condición. La directa puede mostrar una forma cerrada en la ROC y la suma original fuera de ella. Si no hay una rama cerrada, el informe indica que el cálculo sigue pendiente. Si aparece una DTFT disponible con ROC vacía, representa un espectro definido sobre la frecuencia angular bajo su propia convención.",
-      "limits": "Para obtener la DTFT como X(eʲω) por sustitución ordinaria, el círculo unitario debe pertenecer a la ROC. Una sinc bilateral puede tener DTFT con ROC Z vacía. Comprobá la ROC antes de evaluar una expresión algebraica de X(z). La extensión a z=0 requiere que la secuencia sea nula en todos los índices positivos.",
+      "reading": "Leé cada expresión junto con su región de convergencia (ROC). Si las dos colas de la señal exigen radios incompatibles, la suma carece de un anillo abierto de convergencia. Aun así puede existir un espectro sobre el círculo unitario. El informe lo muestra como DTFT y señala en qué frecuencias es válido.",
+      "limits": "Si la ROC contiene el círculo unitario, podés evaluar X(z) en z = exp(jω). En la frontera hay que estudiar la serie por separado. Probá 1/(1+abs(n))^2 entre -oo y oo. Su DTFT converge en todas las frecuencias. Al quitar el cuadrado, la suma diverge en ω = 0 y en sus repeticiones cada 2π. Para incluir z = 0, todas las muestras de índice positivo deben ser nulas.",
       "example": "Cargá (1/2)^n con primero 0 y último oo. La suma es geométrica y devuelve z/(z−1/2), con |z|>1/2. Repetí con último 1. Quedan dos términos, 1+z⁻¹/2, válidos en z finito no nulo."
     },
     {

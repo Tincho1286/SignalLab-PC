@@ -1,5 +1,20 @@
 # Calificación matemática de transformadas
 
+## Convergencia sobre el círculo unitario
+
+Las herramientas Z y DTFT comparten la comprobación de convergencia de las series de potencias recíprocas. La ausencia de un anillo abierto de convergencia de Z no descarta una serie convergente sobre el círculo unitario. El informe, el CAS y la vista de frecuencia conservan las restricciones de la serie. Para las colas en las que el cociente de muestras sucesivas en dirección al infinito tiene límite de módulo mayor que uno, la DTFT ordinaria diverge. El caso de módulo uno requiere otro criterio.
+
+| Secuencia bilateral | Comprobación independiente |
+| --- | --- |
+| `1/(1+abs(n))` | La serie armónica diverge en múltiplos de 2π. En π, la serie alternada da 2 ln(2) − 1. |
+| `1/(1+abs(n))^2` | En cero, la suma de los recíprocos de cuadrados da π²/3 − 1. En π da π²/6 − 1. |
+
+La evaluación vectorial usa el logaritmo y la función de Spence para los polilogaritmos de orden uno y dos. Cerca de cero utiliza nueve términos de la serie para evitar la pérdida de precisión al calcular 1 − z. Los otros órdenes mantienen la evaluación de precisión extendida. Cuando la derivada incluye un término singular en una resonancia, se conserva la respuesta y se deja el retardo sin determinar en ese punto.
+
+En una ejecución local de Windows, analizar la segunda señal en 4097 frecuencias entre −π y π tomó 1,14 s una vez calculada Z. La referencia sumó los índices desde −262144 hasta 262144 agrupándolos por residuo módulo 4096 antes de la FFT. La diferencia máxima de 7,629351 × 10⁻⁶ quedó dentro de la cota de ambas colas, 2/262144. El tiempo corresponde a una medición puntual. La prueba de regresión controla la exactitud sin imponer ese tiempo al equipo.
+
+Para repetir las comprobaciones de transferencia entre herramientas, ejecutar `python -m unittest discover -s tests -p test_z_fourier_boundary.py`.
+
 ## Límites laterales y productos con distribuciones
 
 En las ramas de una función por tramos, evaluar la condición en el extremo podía devolver el mismo valor para ambos límites. En la aproximación lateral se usa una distancia positiva $h$ y se selecciona la expresión vigente al acercarse por $a-h$ o $a+h$. Si no se puede determinar el tramo, se informa la limitación. Para completar indeterminaciones continuas se exige un valor común finito. Una oscilación acotada sin límite queda excluida.

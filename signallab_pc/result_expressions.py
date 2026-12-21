@@ -62,7 +62,8 @@ def expression_result(value):
         boundary=result.get('boundary_dtft') or result.get('boundary_fourier')
         if isinstance(boundary,str) and boundary.strip():
             units='rad/muestra' if result.get('boundary_dtft') else 'rad/s'
-            return ExpressionResult(boundary,'w',tuple(str(result[k]) for k in ('roc','scope') if result.get(k)),units,distribution=bool(result.get('boundary_distribution')) or distribution_source(boundary))
+            notes=tuple(str(result[k]) for k in ('roc','scope','boundary_frequency_condition') if result.get(k) not in (None,'','True'))
+            return ExpressionResult(boundary,'w',notes,units,distribution=bool(result.get('boundary_distribution')) or distribution_source(boundary))
         return None
     branches=result.get('branches',[])
     if not isinstance(branches,(list,tuple)) or len(branches)>1 or (branches and not isinstance(branches[0],dict)):

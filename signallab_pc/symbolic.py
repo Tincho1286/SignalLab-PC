@@ -319,16 +319,19 @@ def _execute(request):
             result=sp.simplify(pair['result'].subs(Z,sp.exp(sp.I*W)))
             return attach({'operation':'dtft_expression','result':str(result),'condition':'True','output_variable':'w','evaluated':not result.has(sp.Sum,sp.oo,sp.zoo,sp.nan),'method':'shared_discrete_pairs','frequency_units':'rad/muestra','convention':'X(w) = sum x[n] exp(-i*w*n); w is 2*pi-periodic','scope':'Se usa la misma secuencia de índices enteros que en Z, incluyendo sus valores por continuidad. La evaluación z=exp(i*w) se aplica sólo cuando las condiciones calculadas permiten todo el círculo unitario.'},definition,exact=result)
         if pair is not None:
-            # The table already certified the boundary test. Substitution
-            # evaluates radial comparisons without solving the off-resonance
-            # equalities between exact complex exponentials.
-            condition=pair['boundary_condition'].subs(Z,sp.exp(sp.I*W))
-            if condition is not sp.false:
-                result=sp.simplify(pair['boundary_result'].subs(Z,sp.exp(sp.I*W)))
-                if not result.has(sp.Sum,sp.oo,sp.zoo,sp.nan):
-                    return attach({'operation':'dtft_expression','result':str(result),'condition':str(condition),'output_variable':'w','evaluated':True,'method':'certified_boundary_pairs','frequency_units':'rad/muestra',
-                        'convention':'X(w) = sum x[n] exp(-i*w*n); w is 2*pi-periodic',
-                        'scope':'La convergencia sobre el círculo unitario se comprueba por separado de la ROC abierta de Z. Las potencias recíprocas utilizan convergencia absoluta o el criterio de Dirichlet fuera de las frecuencias resonantes indicadas. No se sustituye z=exp(i*w) sin comprobar la convergencia de la serie ordinaria.'},definition,exact=result,condition=condition)
+            from .z_direct_pairs import ordinary_boundary,growing_tail
+            boundary=ordinary_boundary(pair,W)
+            if boundary is not None:
+                result,condition=boundary
+                return attach({'operation':'dtft_expression','result':str(result),'condition':str(condition),'output_variable':'w','evaluated':True,'method':'certified_boundary_pairs','frequency_units':'rad/muestra',
+                    'convention':'X(w) = sum x[n] exp(-i*w*n); w is 2*pi-periodic',
+                    'scope':'La convergencia sobre el círculo unitario se comprueba por separado de la ROC abierta de Z. Las potencias recíprocas utilizan convergencia absoluta o el criterio de Dirichlet fuera de las frecuencias resonantes indicadas. No se sustituye z=exp(i*w) sin comprobar la convergencia de la serie ordinaria.'},definition,exact=result,condition=condition)
+            if not pair['periodic_tail'] and growing_tail(value,lower,upper):
+                series=sp.Sum(value*sp.exp(-sp.I*W*N),(N,lower,upper))
+                return attach({'operation':'dtft_expression','result':str(series),'condition':'False','evaluated':False,
+                    'output_variable':'w','frequency_units':'rad/muestra','method':'divergent_tail',
+                    'convention':'X(w) = sum x[n] exp(-i*w*n)',
+                    'scope':'La DTFT ordinaria diverge. En uno de los extremos las muestras crecen en módulo. El factor exponencial tiene módulo uno y los sumandos no tienden a cero para ninguna frecuencia real.'},definition)
             if pair['periodic_tail']:
                 series=sp.Sum(value*sp.exp(-sp.I*W*N),(N,lower,upper))
                 return attach({'operation':'dtft_expression','result':str(series),'condition':'False','evaluated':False,

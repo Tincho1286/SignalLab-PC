@@ -91,6 +91,12 @@ def direct(request):
                 if boundary is None and pair['periodic_tail']:
                     from .periodic_generalized import discrete_spectrum
                     boundary=discrete_spectrum(expression,N,W,Z,lower,upper)
+                if boundary is None:
+                    from .z_direct_pairs import ordinary_boundary
+                    ordinary=ordinary_boundary(pair,W)
+                    if ordinary is not None:
+                        boundary,validity=ordinary
+                        answer['boundary_frequency_condition']=str(validity)
                 if boundary is not None:
                     answer['boundary_dtft']=str(boundary)
                     if boundary.has(ImpulseTrain,sp.DiracDelta,PVCot):answer['boundary_distribution']=True

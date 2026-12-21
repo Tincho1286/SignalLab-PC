@@ -20,12 +20,36 @@ class ExpressionSystem:
         return dict(format='signallab-expression-system',version=1,expression=self.expression,domain=self.domain,frequency_expression=self.frequency_expression,definition_kind=self.definition_kind,condition=self.condition,interpretation=self.interpretation,sample_period_s=self.sample_period_s)
 
 
+def _polylog_array(order, argument):
+    """Li₁ and Li₂ for reciprocal tails. Use arbitrary precision elsewhere."""
+    if np.ndim(order):
+        raise TypeError('El orden variable requiere evaluación punto a punto.')
+    z=np.asarray(argument,dtype=complex)
+    if order==1:
+        result=-np.log(1-z)
+    elif order==2:
+        from scipy.special import spence
+        result=spence(1-z)
+    else:
+        raise TypeError('Se requiere evaluación de precisión extendida.')
+    # Both functions take 1-z. Near zero that subtraction loses digits.
+    small=np.abs(z)<0.01
+    if np.any(small):
+        v=z[small]
+        series=np.zeros_like(v)
+        for k in range(9,0,-1):
+            series=v*(series+1/k**order)
+        result=np.asarray(result)
+        result[small]=series
+    return result
+
+
 def _sample(value,omega,repair=False,eligible=None,extensions=None,role='H'):
     from .symbolic import W
     value=value.xreplace({sp.zoo:sp.nan,sp.oo:sp.nan,-sp.oo:sp.nan})
     try:
         from .hyperbolic import NUMERIC
-        function=sp.lambdify(W,value,modules=[NUMERIC,{'sqrt':np.emath.sqrt,'log':np.emath.log},'scipy','numpy'])
+        function=sp.lambdify(W,value,modules=[NUMERIC,{'sqrt':np.emath.sqrt,'log':np.emath.log,'polylog':_polylog_array},'scipy','numpy'])
         with np.errstate(all='ignore'):result=function(omega)
         result=np.broadcast_to(np.asarray(result,dtype=complex),omega.shape).copy()
     except (NameError,TypeError):
@@ -271,8 +295,19 @@ def analyze_expression(exact,request,omega,*,period=None,logarithmic=False,margi
     extensions=[]
     response=_sample(frequency,omega,repair=True,eligible=eligible,extensions=extensions);response[~eligible|~np.isfinite(response)]=complex(np.nan,np.nan)
     derivative,jumps=smooth_frequency_derivative(frequency,omega)
+    # Differentiating a convergent reciprocal-square series can introduce
+    # Li₁(1). Keep H at the resonance, but don't invent an ordinary slope
+    # there by extending a singular derivative across the branch point.
+    slope_eligible=eligible.copy()
+    for term in derivative.atoms(sp.polylog,sp.lerchphi):
+        if term.func==sp.polylog:
+            order,argument=term.args
+        else:
+            argument,order,_=term.args
+        if order==1:
+            slope_eligible&=_condition_mask(sp.Ne(argument,1),omega)
     with np.errstate(all='ignore'):
-        slope = _sample(derivative, omega, repair=True, eligible=eligible, extensions=extensions, role='dH/dω')
+        slope = _sample(derivative, omega, repair=True, eligible=slope_eligible, extensions=extensions, role='dH/dω')
         scale = np.maximum(abs(response.real), abs(response.imag))
         normalized_response = response.real/scale + 1j*(response.imag/scale)
         normalized_slope = slope.real/scale + 1j*(slope.imag/scale)
@@ -280,7 +315,7 @@ def analyze_expression(exact,request,omega,*,period=None,logarithmic=False,margi
     magnitude, db = response_magnitudes(response)
     valid = eligible & np.isfinite(response) & (response != 0)
     from .frequency_phase import principal_phase
-    delay = np.where(valid & ~jumps & np.isfinite(delay), delay, np.nan)
+    delay = np.where(valid & slope_eligible & ~jumps & np.isfinite(delay), delay, np.nan)
     # Arbitrary expressions can wind between any pair of sampled frequencies.
     # Without a factorization, the principal angle is the defined quantity.
     phase = principal_phase(response)

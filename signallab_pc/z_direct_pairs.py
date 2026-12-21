@@ -197,6 +197,39 @@ def exclude_origin_pole(expression, condition):
     return condition
 
 
+def ordinary_boundary(pair, frequency):
+    """Evaluate a table pair only where the ordinary series was certified."""
+    unit = sp.exp(sp.I*frequency)
+    condition = pair['boundary_condition'].subs(Z,unit)
+    if condition is sp.false:
+        return None
+    result = sp.simplify(pair['boundary_result'].subs(Z,unit))
+    if result.has(sp.Sum,sp.oo,-sp.oo,sp.zoo,sp.nan):
+        return None
+    return result,condition
+
+
+def growing_tail(expression,lower,upper):
+    """Prove divergence from a strict ratio test on the combined samples."""
+    for value,lo,hi in pieces(expression,lower,upper) or ():
+        if value == 0 or value.free_symbols != {N} or (lo.is_finite and hi.is_finite):
+            continue
+        for edge,direction in ((hi,1),(lo,-1)):
+            if edge.is_finite:
+                continue
+            checkpoint()
+            term = value if direction == 1 else value.subs(N,-N)
+            ratio = sp.hypersimp(term,N)
+            if ratio is None:
+                continue
+            # A rational quotient has a well-defined limit. Only strict
+            # growth is decisive here. Unit ratios include convergent tails.
+            limit = sp.limit(ratio,N,sp.oo)
+            if (sp.Abs(limit)>1) is sp.true:
+                return True
+    return False
+
+
 def direct_pairs(expression,lower,upper):
     parts=pieces(expression,lower,upper)
     if parts is None:return None

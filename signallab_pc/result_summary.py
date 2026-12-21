@@ -504,7 +504,13 @@ def transform_summary(request,result):
         sections.append(Section('Cálculo pendiente',paragraphs=['Quedaron términos sin resolver en la expresión.']))
     if result.get('boundary_dtft'):
         boundary='X(exp(i*w)) = '+result['boundary_dtft']
-        sections.append(Section('Transformada de Fourier (DTFT)',paragraphs=['La DTFT existe aunque la transformada Z carece de una ROC abierta. Su período es 2π y en los saltos toma el promedio de los límites laterales.'],formulas=[Formula(boundary,boundary)]))
+        validity=result.get('boundary_frequency_condition','True')
+        rows=[] if validity=='True' else [('Válida cuando',validity)]
+        explanation=('El espectro contiene distribuciones. Los impulsos representan áreas en frecuencia.'
+                     if result.get('boundary_distribution') else
+                     'La serie converge sobre el círculo unitario fuera de las resonancias excluidas por la condición.'
+                     if rows else 'El espectro es periódico en 2π. La convergencia sobre el círculo unitario se estudia por separado de la ROC abierta.')
+        sections.append(Section('Transformada de Fourier (DTFT)',rows=rows,paragraphs=[explanation],formulas=[Formula(boundary,boundary)]))
     elif result.get('boundary_fourier'):
         boundary='X(w) = '+result['boundary_fourier']
         sections.append(Section('Espectro de Fourier continuo',paragraphs=['La señal periódica tiene un espectro de líneas que podés reutilizar en Fourier inversa.'],formulas=[Formula(boundary,boundary)]))
