@@ -10,13 +10,37 @@ from unittest.mock import patch
 from check_documentation_links import audit
 from check_quality_gate_11 import cumulative_upgrade_fixture
 from check_quality_gate_12 import REVIEWS, evaluate, verify_reviews
+from phase12_milestone import coverage_eligible
 
 
 CANDIDATE = 'a'*40
 RC = '3.0.0-rc.1'
 
 
+def rc_coverage():
+    return dict(commit=CANDIDATE,passed=False,same_suite=True,same_source_snapshot=True,
+                same_file_denominators=True,platforms={
+                    runner:{'suite_tests':10,'global':{'branches':dict(covered=90000,total=100000)}}
+                    for runner in ('windows-2022','ubuntu-22.04')})
+
+
 class Phase12QualityGate(unittest.TestCase):
+    def test_rc1_threshold_is_per_platform_exact_and_does_not_close_the_phase(self):
+        report=rc_coverage()
+        self.assertTrue(coverage_eligible(report,CANDIDATE,RC))
+        self.assertFalse(coverage_eligible(report,CANDIDATE,'3.0.0-rc.2'))
+        self.assertFalse(coverage_eligible(report,CANDIDATE,'3.0.0'))
+        self.assertFalse(coverage_eligible(report,'f'*40,RC))
+        for key in ('same_suite','same_source_snapshot','same_file_denominators'):
+            self.assertFalse(coverage_eligible(report | {key:False},CANDIDATE,RC))
+        for runner in report['platforms']:
+            for covered,total in ((89999,100000),(100001,100000),(0,0),(True,1),(90000,99999)):
+                inconsistent=rc_coverage()
+                inconsistent['platforms'][runner]['global']['branches']=dict(covered=covered,total=total)
+                self.assertFalse(coverage_eligible(inconsistent,CANDIDATE,RC))
+            missing=rc_coverage()
+            del missing['platforms'][runner]
+            self.assertFalse(coverage_eligible(missing,CANDIDATE,RC))
     def test_review_evidence_is_bound_to_the_release_and_its_files(self):
         with TemporaryDirectory() as folder:
             root = Path(folder)
@@ -50,7 +74,7 @@ class Phase12QualityGate(unittest.TestCase):
                          physical_qualification='pending',platforms={},combined_native_coverage={})
         reviews = {name:{'passed':True} for name in REVIEWS}
         with (patch('check_quality_gate_12.evaluate_cumulative',return_value=inherited) as previous,
-              patch('check_quality_gate_12.coverage_evidence',return_value={'passed':True}),
+              patch('check_quality_gate_12.coverage_evidence',return_value=rc_coverage()),
               patch('check_quality_gate_12.audit_links',return_value={'passed':True}),
               patch('check_quality_gate_12.verify_reviews',return_value=reviews) as check):
             self.assertTrue(evaluate(Path('.'),CANDIDATE,RC)['automated_passed'])

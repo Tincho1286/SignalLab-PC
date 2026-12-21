@@ -9,6 +9,7 @@ import re
 from check_documentation_links import audit as audit_links
 from check_engineering_baseline import clean_revision
 from check_phase12_coverage import evaluate as evaluate_coverage
+from phase12_milestone import FIRST_RC, coverage_eligible
 from check_python_runtime import require_pinned_python
 from check_quality_gate_02c import PLATFORMS
 from check_quality_gate_11 import evaluate as evaluate_cumulative, phase_twelve_version
@@ -81,7 +82,7 @@ def evaluate(folder, candidate, version, *, review=None):
     reviews = verify_reviews(review,candidate,version)
     checks = {
         'cumulative': inherited['automated_passed'] is True,
-        'coverage_and_suite': coverage['passed'] is True,
+        'coverage_and_suite': coverage_eligible(coverage,candidate,version),
         'internal_links': links['passed'] is True,
     }
     technical = all(checks.values())
@@ -103,6 +104,9 @@ def write_report(folder, report):
     labels = {'cumulative':'Controles acumulativos', 'coverage_and_suite':'Cobertura y suite integral',
               'internal_links':'Enlaces internos'}
     verdict = 'Aprobado' if report['automated_passed'] else 'Pendiente'
+    if report['version']==FIRST_RC:
+        labels['coverage_and_suite']='Suite integral y ramas globales ≥ 90 % por plataforma (solo RC1)'
+        verdict += ' para RC1. El cierre de Fase 12 conserva los objetivos del 99 %.'
     lines = ['# Quality Gate · Fase 12','',f'{report["version"]} · `{report["commit"]}`','',verdict,'',
              '| Control | Resultado |','| --- | --- |']
     for name, passed in report['checks'].items():

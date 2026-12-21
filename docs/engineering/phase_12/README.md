@@ -1,5 +1,11 @@
 # Fase 12 · Final Engineering Consolidation & Qualification
 
+## Primera candidata a 3.0
+
+La autorización para publicar la primera candidata en Preview está condicionada a alcanzar un 90 % de cobertura global de ramas. Su identificador en los paquetes y en el actualizador es `3.0.0-rc.1`. La comparación usa los recuentos enteros de Windows y Linux por separado. Ambos informes deben corresponder al mismo commit limpio, inventario y conjunto de pruebas aprobadas. El publicador vuelve a comprobar los recuentos antes de admitir los paquetes.
+
+Siguen vigentes las comprobaciones acumulativas, las cinco revisiones con evidencia, la integridad de los paquetes y la firma del manifiesto. El informe de cobertura conserva los objetivos del 99 % y sus brechas, aunque el umbral específico de RC1 se haya alcanzado. La primera candidata no cierra la Fase 12 ni reemplaza la distribución LTS.
+
 [Guía de canales, comparación de sistemas y espectrogramas](CHANNELS.md) · [Evidencias de la auditoría complementaria](AUDIT.md)
 
 [Diagnóstico de Windows sobre d038042](DIAGNOSTICO_WINDOWS_D038042.md) · [Medición anterior sobre d778ecd](DIAGNOSTICO_WINDOWS_D778ECD.md)

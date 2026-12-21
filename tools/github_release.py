@@ -34,12 +34,13 @@ def validate_publication_files(tag, target, channel, paths, gate):
     if required_phase is None and gate.get('phase') in {*phase_by_family.values(),'12'}:
         raise ValueError('El Quality Gate corresponde a otra familia de versiones Preview.')
     if required_phase == '12':
+        from tools.phase12_milestone import coverage_eligible
         checks = gate.get('checks',{})
         reviews = gate.get('reviews',{})
         coverage = gate.get('coverage',{})
         required = {'security','persistence','library','public_documentation','documented_examples'}
         if (checks != {'cumulative':True,'coverage_and_suite':True,'internal_links':True}
-                or not isinstance(coverage,dict) or coverage.get('commit') != target or coverage.get('passed') is not True
+                or not coverage_eligible(coverage,target,version)
                 or not isinstance(reviews,dict) or reviews.keys() != required
                 or any(not isinstance(row,dict) or row.get('passed') is not True or not row.get('evidence')
                        for row in reviews.values())):
