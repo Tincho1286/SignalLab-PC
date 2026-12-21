@@ -540,9 +540,11 @@ class NativeSoapy:
                 self.active=code==0
                 return code
             if method=='deactivateStream':
+                # Stop accepting samples immediately. If the device cannot
+                # confirm shutdown, closeStream still has to retry it.
+                self.active=False
                 code=int(device.deactivateStream(self.stream))
                 if code==0:
-                    self.active=False
                     self.activation_attempted=False
                 return code
             self._close_stream()

@@ -89,6 +89,8 @@ class PackedPlutoRx:
         self.packed_format = packed
         self.stride = 2 if packed else 4
         self.route = None
+        self.applied_route = None
+        self.rx_mode = None
         self.switch_input = False
         self.iio,self.ad9361 = _libraries() if libraries is None else libraries
         self.context = self.iio.iio_create_context_from_uri(uri.encode('ascii'))
@@ -147,6 +149,7 @@ class PackedPlutoRx:
         if sky:
             try:
                 mode = self._read_debug(RX_MODE)
+                self.rx_mode = mode
             except DriverError:
                 if required and not (second and all(lanes)):
                     raise
@@ -182,12 +185,21 @@ class PackedPlutoRx:
             raise DriverError('configuration','El Pluto no confirmó la conmutación de entrada RF.')
 
     def _select_route(self, channel):
+        if self.rx_mode is not None and self._read_debug(RX_MODE) != self.rx_mode:
+            raise DriverError('configuration','El Pluto cambió de modo RX. Volvé a detectar los canales.')
         if not self.switch_input:
             return
         # Same bounded RX port switch as Tezuka's switch_rfinput.sh in 1R1T.
+        current = self._read_debug(RX_INPUT), self._read_rx_register() & RX_ENABLE_MASK
+        if self.applied_route is not None and current != self.applied_route:
+            raise DriverError('configuration','La entrada RX cambió fuera de SignalLab. Volvé a abrir el equipo.')
         if self.route is None:
-            self.route = self._read_debug(RX_INPUT), self._read_rx_register() & RX_ENABLE_MASK
-        self._write_route(channel + 1, 0x40 << channel)
+            self.route = current
+        target = channel + 1, 0x40 << channel
+        if target != current:
+            self.applied_route = None
+            self._write_route(*target)
+        self.applied_route = target
 
     def _timeout(self, milliseconds):
         if milliseconds!=self.timeout_ms:
@@ -262,9 +274,13 @@ class PackedPlutoRx:
     def _size_buffer(self, rate):
         # Each refill covers about 25 ms, also when the dashboard already has
         # the requested sample rate and configuring RX never calls setSampleRate.
+        if not 0 < rate <= 61.44e6:
+            raise DriverError('configuration','La tasa RX informada por el Pluto está fuera del intervalo admitido.')
         self.buffer_samples = max(BLOCK_SAMPLES,4096*ceil(rate/(40*4096)))
 
     def setupStream(self,direction,fmt,channels):
+        if self.buffer:
+            raise DriverError('stream','Detené la recepción antes de cambiar el canal RX.')
         if direction!=self.soapy.SOAPY_SDR_RX or fmt!='CF32' or len(channels)!=1 or not 0<=channels[0]<len(self.lanes):
             raise DriverError('configuration','Elegí una entrada RX disponible en el Pluto.')
         self.selected_channel = channels[0]
@@ -278,6 +294,8 @@ class PackedPlutoRx:
         return dict(channel=self.selected_channel,mode=mode)
 
     def activateStream(self,stream):
+        if self.buffer:
+            raise DriverError('stream','Ya hay un búfer RX activo.')
         for index in range(self.iio.iio_device_get_channels_count(self.rx)):
             self.iio.iio_channel_disable(self.iio.iio_device_get_channel(self.rx,index))
         self._select_route(self.selected_channel)
@@ -291,9 +309,10 @@ class PackedPlutoRx:
         self.stream_rate=self.getSampleRate()
         self.refill_bytes = self.refill_ns = self.refill_wait_ns = 0
         self._size_buffer(self.stream_rate)
-        self.buffer = self.iio.iio_device_create_buffer(self.rx,self.buffer_samples,False)
-        if not self.buffer:
+        buffer = self.iio.iio_device_create_buffer(self.rx,self.buffer_samples,False)
+        if not buffer:
             raise DriverError('stream','No se pudo activar el búfer RX del Pluto.')
+        self.buffer = buffer
         return 0
 
     def readStream(self, stream, buffers, count, *, timeoutUs):
@@ -315,12 +334,18 @@ class PackedPlutoRx:
     def attach_refill_ring(self, mapping):
         if self.buffer is None or self.reader is not None or self.shared_refills is not None:
             raise DriverError('protocol','La memoria RX debe prepararse antes de la primera lectura.')
+        view = mapping.buf
+        if (view.nbytes < RX_RING_SLOTS*self.buffer_samples*self.stride
+                or view.readonly or not view.c_contiguous):
+            raise DriverError('protocol','La memoria del anillo RX es insuficiente o de solo lectura.')
         self.shared_refills = mapping
         self.free_slots = Queue(maxsize=RX_RING_SLOTS)
         for slot in range(RX_RING_SLOTS):
             self.free_slots.put_nowait(slot)
 
     def read_ring(self, count, timeout_us):
+        if self.shared_refills is None:
+            raise DriverError('protocol','No se preparó el anillo RX.')
         result, start, _ = self._read_span(count, timeout_us)
         # Release a slot only on a subsequent request, after the client has
         # decoded the last reply for that slot.
@@ -328,6 +353,10 @@ class PackedPlutoRx:
         return result, offset
 
     def _read_span(self, count, timeout_us):
+        if not self.buffer:
+            raise DriverError('stream','Iniciá la recepción antes de leer muestras del Pluto.')
+        if type(count) is not int or count <= 0 or type(timeout_us) is not int or timeout_us < 0:
+            raise DriverError('protocol','Cantidad de muestras o plazo de lectura inválido.')
         if self.offset == self.pending_bytes:
             if self.pending_slot is not None:
                 self.free_slots.put_nowait(self.pending_slot)
@@ -441,8 +470,11 @@ class PackedPlutoRx:
         if self.context:
             try:
                 self.deactivateStream(None)
-                if self.route is not None:
-                    self._write_route(*self.route)
+                if self.route is not None and self.rx_mode == self._read_debug(RX_MODE):
+                    current = self._read_debug(RX_INPUT), self._read_rx_register() & RX_ENABLE_MASK
+                    # Roll back an incomplete switch. Respect a later external selection.
+                    if current != self.route and self.applied_route in (None,current):
+                        self._write_route(*self.route)
             finally:
                 self.iio.iio_context_destroy(self.context)
                 self.context=None
@@ -497,10 +529,9 @@ class PlutoTxSwitch:
 
     def restore(self):
         if self.original is not None:
-            original,self.original=self.original,None
-            self.selected=None
             self.check_mode()
-            self.write(*original)
+            self.write(*self.original)
+            self.original=self.selected=None
 
 
 class PlutoIioTx:
@@ -604,7 +635,7 @@ class PlutoIioTx:
             raise DriverError('configuration','El Pluto no confirmó el estado de su oscilador TX.')
 
     def prepare_burst(self, channel, buffer_samples):
-        if self.armed or not 0<=channel<len(self.lanes) or self._read_debug(RX_MODE)!=self.mode:
+        if self.selected is not None or not 0<=channel<len(self.lanes) or self._read_debug(RX_MODE)!=self.mode:
             raise DriverError('configuration','Volvé a verificar y autorizar una salida TX del Pluto.')
         self._power(False)
         self.buffer_samples = min(8192,buffer_samples)
@@ -630,6 +661,8 @@ class PlutoIioTx:
     def getStreamMTU(self,stream):return self.buffer_samples
 
     def activateStream(self,stream):
+        if not self.armed or self.selected is None or self.buffer:
+            raise DriverError('configuration','Se requiere una salida TX autorizada y sin otro búfer activo.')
         if self._read_debug(RX_MODE)!=self.mode:
             raise DriverError('configuration','Cambió el modo del Pluto antes de activar TX.')
         if self.switch is not None:
@@ -640,9 +673,10 @@ class PlutoIioTx:
             self.iio.iio_channel_enable(lane)
         if self.iio.iio_device_get_sample_size(self.dac)!=4:
             raise DriverError('configuration','El DAC del Pluto no confirmó un canal intercalado de 16 bits I/Q.')
-        self.buffer = self.iio.iio_device_create_buffer(self.dac,self.buffer_samples,False)
-        if not self.buffer:
+        buffer = self.iio.iio_device_create_buffer(self.dac,self.buffer_samples,False)
+        if not buffer:
             raise DriverError('stream','No se pudo abrir el búfer TX no cíclico.')
+        self.buffer = buffer
         start = self.iio.iio_buffer_start(self.buffer)
         first = tuple(self.iio.iio_buffer_first(self.buffer,lane) for lane in self.lanes[self.selected])
         if not start or first != (start,start+2) or self.iio.iio_buffer_step(self.buffer)!=4:
@@ -653,13 +687,16 @@ class PlutoIioTx:
     def writeStream(self,stream,buffers,count,*,flags,timeoutUs):
         import numpy as np
 
-        if not self.buffer or not 1<=count<=self.buffer_samples:
+        if not self.armed or not self.buffer or not 1<=count<=self.buffer_samples:
             raise DriverError('stream','No hay un búfer TX válido para las muestras autorizadas.')
         samples = buffers[0][:count]
         packed = np.empty((count,2),dtype='<i2')
         packed[:,0] = np.trunc(samples.real * np.float32(32767.998))
         packed[:,1] = np.trunc(samples.imag * np.float32(32767.998))
-        ct.memmove(self.iio.iio_buffer_start(self.buffer),packed.ctypes.data,packed.nbytes)
+        address = self.iio.iio_buffer_start(self.buffer)
+        if not address:
+            raise DriverError('response','El búfer TX dejó de estar disponible.')
+        ct.memmove(address,packed.ctypes.data,packed.nbytes)
         self._timeout(max(1,ceil(timeoutUs/1000)))
         written = self._check(self.iio.iio_buffer_push_partial(self.buffer,count),'Enviar el bloque TX de I/Q')
         if written != packed.nbytes:
@@ -667,8 +704,11 @@ class PlutoIioTx:
         return SimpleNamespace(ret=count)
 
     def deactivateStream(self,stream):
-        if not self.armed:
+        if self.selected is None:
             return 0
+        # Revoke authorization even if shutdown fails. Keep the lane until
+        # power-down and restoration succeed so close() can retry cleanup.
+        self.armed = False
         try:
             self._timeout(900)
             self._power(False)
@@ -676,13 +716,11 @@ class PlutoIioTx:
             if self.buffer:
                 self.iio.iio_buffer_destroy(self.buffer)
                 self.buffer = None
-            if self.selected is not None:
-                for lane in self.lanes[self.selected]:
-                    self.iio.iio_channel_disable(lane)
+            for lane in self.lanes[self.selected]:
+                self.iio.iio_channel_disable(lane)
         if self.switch is not None:
             self.switch.restore()
         self.selected = None
-        self.armed = False
         return 0
 
     def closeStream(self,stream):

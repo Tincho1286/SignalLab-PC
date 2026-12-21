@@ -503,6 +503,59 @@ class NativeSoapyTests(TestCase):
                 self.assertIsNone(self.host.stream)
         self.assertFalse(self.device.writes)
 
+    def test_failed_stop_blocks_further_io_even_if_the_driver_requires_a_retry(self):
+        for direction,token in ((0,'tx'),(1,'rx')):
+            if token=='tx':
+                self.prepare_tx()
+            else:
+                self.call('setupStream',direction,'CF32',[0])
+            self.call('activateStream',token)
+            with patch.object(self.device,'deactivateStream',side_effect=[-1,RuntimeError('lost'),0]) as stop:
+                self.assertEqual(self.call('deactivateStream',token),-1)
+                self.assertFalse(self.host.active)
+                with self.assertRaises(RuntimeError):
+                    self.call('deactivateStream',token)
+                with self.assertRaises(DriverError):
+                    self.call('activateStream',token)
+                if token=='tx':
+                    with self.assertRaises(DriverError):
+                        self.native_write([.1])
+                    self.assertFalse(self.device.writes)
+                else:
+                    with self.assertRaises(ValueError):
+                        self.host.read(2,1000)
+                self.call('closeStream',token)
+                self.assertEqual(stop.call_count,3)
+            if token=='tx':
+                self.host.dispatch('soapy_tx_disarm',{},b'')
+
+    def test_tx_rejects_receive_only_agc_and_does_not_require_optional_bandwidth(self):
+        with self.assertRaisesRegex(ValueError,'explícita'):
+            self.arm(configuration=dict(self.config,agc_mode='fast_attack'))
+        self.arm(configuration=dict(self.config,bandwidth_hz=None,antenna=None))
+        self.call('setupStream',0,'CF32',[0])
+        with patch.object(self.device,'getBandwidth',side_effect=AssertionError('unexpected query')):
+            self.call('activateStream','tx')
+        with patch.object(self.device,'writeStream',return_value=SimpleNamespace(ret=np.bool_(True))), \
+             self.assertRaisesRegex(DriverError,'no entero'):
+            self.native_write([.25])
+        self.assertEqual(self.host.tx['sent'],0)
+        self.host.close()
+
+    def test_optional_direct_pluto_falls_back_and_checks_the_native_full_scale(self):
+        self.host.close()
+        address={'driver':'plutosdr','uri':'ip:radio.invalid','signallab_rx_format':'CS16',
+                 'signallab_pluto_iio':'1'}
+        with patch('signallab_pc.assets.native_pluto._libraries',side_effect=DriverError('missing_driver','IIO')):
+            self.host.dispatch('soapy_open',{'address':address},b'')
+        self.assertIsInstance(self.host.device,Device)
+        with patch.object(self.host.device,'getStreamFormats',return_value=['CS16']), \
+             patch.object(self.host.device,'getNativeStreamFormat',return_value=('CS16',0.),create=True), \
+             self.assertRaisesRegex(DriverError,'escala'):
+            self.call('setupStream',1,'CF32',[0])
+        self.assertIsNone(self.host.stream)
+        self.host.close()
+
     def test_tx_scoped_write_flags_limits_deadline_and_replay_denied(self):
         self.prepare_tx()
         with self.assertRaises(DriverError):self.native_write([.5])
