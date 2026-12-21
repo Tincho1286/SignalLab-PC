@@ -67,6 +67,20 @@ Los riesgos principales son una cobertura aparente por cambios de medición, dif
 
 El cierre requiere que el mismo candidato en Windows y Linux supere los seis umbrales, la suite obligatoria y el Quality Gate 12. También requiere los cinco dictámenes favorables, la validación del candidato por el propietario y una publicación estable aprobada y verificada. El canal Preview admite candidatos `3.0.0-rc.N` después de aprobar el Quality Gate. La 2.0.0 conserva su condición de LTS. [Política de entregas](../RELEASE_POLICY.md)
 
+## Instalación y recuperación en Linux
+
+La prueba de transición recorre 2.9.10, los candidatos 3.0.0-rc.1, rc.9 y rc.10 y la versión final en un directorio temporal. El instalador compara la versión completa del recibo con la del directorio. Antes se descartaban los sufijos de candidato al reconocer las carpetas administradas, lo que impedía actualizar o quitar un RC. Al reinstalar se cotejan también los archivos auxiliares. Una versión incompleta o alterada detiene la operación.
+
+Si falla la activación, la recuperación del recibo y del enlace de respaldo se ejecuta aunque falle la restauración del acceso del escritorio. Las pruebas cubren el reintento, el rechazo de retrocesos y la conservación de archivos ajenos.
+
+En Windows, las 22 pruebas de `test_linux_upgrade` utilizan archivos temporales reales y simulan las operaciones de enlaces POSIX. La medición local de `linux_installation.py` registró 235 de 235 líneas y 112 de 112 ramas. También aprobaron 17 pruebas de política de versiones y del Quality Gate. Para reproducir el lote desde la raíz del proyecto se puede ejecutar el siguiente comando.
+
+```text
+python -B -m unittest discover -s tests -p test_linux_upgrade.py
+```
+
+En Linux el mismo lote usa enlaces nativos. Sigue pendiente su ejecución en ese sistema, junto con el ensayo de los paquetes reales sobre el candidato común. Esta medición parcial no actualiza la cobertura integral.
+
 ## Evaluar el candidato
 
 La opción `phase_12` del workflow **Mathematics** reúne los controles acumulativos, la cobertura de líneas, ramas y funciones y la evidencia de empaquetado y actualización de Windows y Linux. Se ejecuta desde `main` con un candidato Preview `3.0.0-rc.N`. Para el primer candidato se comprueba la actualización desde 2.9.10 Preview. Los candidatos siguientes comprueban el salto desde el RC anterior.
