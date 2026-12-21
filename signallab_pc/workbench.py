@@ -986,8 +986,6 @@ class WorkbenchWindow(ToolboxWindow):
         if item[1]=='fir_window':
             self.open_tool(item)
             return self.pages[tuple(item)].panel.receive_definition(self.project.get(key) if key else value,key)
-        if item[1]=='signal_product' or item[1:3]==('basic','sum'):
-            self.open_tool(item);self.pages[tuple(item)].panel.domain.setCurrentIndex(0 if value.domain=='discrete' else 1)
         if item[1]=='signal_editor':
             self.open_tool(item)
             return self.pages[tuple(item)].panel.receive(value,key)

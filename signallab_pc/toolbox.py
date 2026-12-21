@@ -1727,11 +1727,16 @@ class ToolboxWindow(SignalLabWindow):
             panel=page.panel
             panel.domain.setCurrentIndex(1 if value.domain=='discrete' else 0)
             panel.stimulus.setCurrentIndex(2)
-        fields=[field for field in page.findChildren(LocalInput)
-                if _available_signal_input(field,page) and (
-                    field.kind in ('import',value.domain)
-                    or (getattr(field,'dft_input',False) and ops.is_centered_dft(value))
-                    or value.data_kind in getattr(field,'cross_domain_kinds',()))]
+        pair = item[1]=='signal_product' or item[1:3]==('basic','sum')
+        if pair:
+            # The target domain can be hidden. Keep the current draft visible until acceptance.
+            fields = page.panel.inputs[('discrete','continuous').index(value.domain)]
+        else:
+            fields=[field for field in page.findChildren(LocalInput)
+                    if _available_signal_input(field,page) and (
+                        field.kind in ('import',value.domain)
+                        or (getattr(field,'dft_input',False) and ops.is_centered_dft(value))
+                        or value.data_kind in getattr(field,'cross_domain_kinds',()))]
         if not fields:return
         target=fields[0]
         if len(fields)>1:
@@ -1741,6 +1746,7 @@ class ToolboxWindow(SignalLabWindow):
             target=fields[choices.index(chosen)]
         if key is None:key=self.publish(value,operation='Resultado enviado a otra herramienta')
         target.set_source(self.project.get(key),key)
+        if pair:page.panel.show_source(target)
         self.statusBar().showMessage('Señal cargada en '+target.title()+'. Revisá los parámetros y calculá.')
         return target
     def export_transfer(self,value):

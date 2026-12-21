@@ -11,6 +11,57 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class WorkbenchResultContracts(DesktopSessionFixture):
+    def test_cross_domain_pair_handoff_changes_domain_only_after_acceptance(self):
+        window = self.window()
+        source = Signal([2, 3, 4], -1, name='Registro')
+        key = window.publish(source, operation='Registro')
+        for identity in (('basic', 'sum'), ('signal_product', 0)):
+            with self.subTest(operation=identity):
+                route = ROUTES[identity]
+                window.open_tool(route)
+                panel = window.pages[route].panel
+                panel.domain.setCurrentIndex(1)
+                panel.input_tabs[1].setCurrentIndex(1)
+                panel.second.expression.setText('cos(3*t)')
+                window.focus_result(key)
+                with patch.object(QInputDialog, 'getItem', return_value=('', False)):
+                    window.send_signal(source, key, route)
+                self.assertEqual(panel.domain.currentIndex(), 1)
+                self.assertEqual(panel.input_tabs[1].currentIndex(), 1)
+                self.assertEqual(panel.second.expression.text(), 'cos(3*t)')
+                self.assertIsNone(panel.inputs[0][1].reference_id)
+                with patch.object(QInputDialog, 'getItem', side_effect=lambda *a: (a[3][1], True)):
+                    window.send_signal(source, key, route)
+                self.assertEqual(panel.domain.currentIndex(), 0)
+                self.assertEqual(panel.input_tabs[0].currentIndex(), 1)
+                self.assertEqual(panel.second.reference_id, key)
+                self.assertEqual(panel.inputs[1][1].expression.text(), 'cos(3*t)')
+
+    def test_unregistered_continuous_pair_is_saved_only_on_acceptance(self):
+        window = self.window()
+        route = ROUTES['basic', 'sum']
+        window.open_tool(route)
+        panel = window.pages[route].panel
+        x = Signal([1, 3, 5], -.25, .25, 's', 'x', 'continuous')
+        y = Signal([4, 6, 8], -.25, .25, 's', 'y', 'continuous')
+        before = window.project.headers('signal')
+        with patch.object(QInputDialog, 'getItem', return_value=('', False)):
+            window.send_signal(x, None, route)
+        self.assertEqual(window.project.headers('signal'), before)
+        self.assertEqual(panel.domain.currentIndex(), 0)
+        for index, value in enumerate((x, y)):
+            with patch.object(QInputDialog, 'getItem', side_effect=lambda *a: (a[3][index], True)):
+                window.send_signal(value, None, route)
+            self.assertEqual(panel.domain.currentIndex(), 1)
+            self.assertEqual(panel.input_tabs[1].currentIndex(), index)
+        inputs = window.project.headers('signal')[len(before):]
+        self.assertEqual(len(inputs), 2)
+        window.calculate_active()
+        self.wait_for_calculation(window)
+        np.testing.assert_array_equal(panel.result.values, [5, 9, 13])
+        self.assertEqual((panel.result.origin, panel.result.step), (-.25, .25))
+        self.assertEqual(window.project.headers('signal')[-1]['parents'], [r['id'] for r in inputs])
+
     def test_hidden_catalog_defers_publication_refresh_until_opened(self):
         window = self.window()
         window.show()
