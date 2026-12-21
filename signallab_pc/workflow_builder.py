@@ -279,6 +279,7 @@ class WorkflowBuilder(QDialog):
         self.validation_timer.timeout.connect(self.validate_diagram)
         self.rebuild_stages(0)
         self.select_continuous_source()
+        self._remember_live_setup()
         self.render_run_results()
         rect = self.screen().availableGeometry()
         self.resize(min(1280, rect.width() - 24), min(820, rect.height() - 36))
@@ -305,20 +306,28 @@ class WorkflowBuilder(QDialog):
         _button(source_bar,'Añadir reproducción',lambda:self.add_live_input('record'))
         return panel
 
+    def _remember_live_setup(self):
+        # Local receiver settings are intentionally not part of the portable definition.
+        self._initial_live_setup = (self.live_source,dict(self.live_settings))
+
     def confirm_replace(self):
         if self._active_job is not None:
             self.status.setText('Esperá o cancelá la ejecución antes de cambiar de flujo.')
             return False
+        local_changes = (self.live_source,self.live_settings) != self._initial_live_setup
         try:
             self.sync_stage()
         except ValueError:
             changed = True
         else:
             changed = self.draft.document != self.saved_document or self.draft.bindings != self.saved_bindings
-        if not changed:
+        if not changed and not local_changes:
             return True
+        message = 'Si continuás, se van a perder los cambios de esta edición.' if changed else ''
+        if local_changes:
+            message += '\nLa configuración local de la fuente en vivo se descartará. El JSON solo guarda la definición del flujo.'
         answer = QMessageBox.question(self, 'Cambios en el flujo',
-                                      'Si continuás, se van a perder los cambios de esta edición.',
+                                      message.strip(),
                                       QMessageBox.StandardButton.Discard | QMessageBox.StandardButton.Cancel,
                                       QMessageBox.StandardButton.Cancel)
         return answer == QMessageBox.StandardButton.Discard
@@ -385,6 +394,7 @@ class WorkflowBuilder(QDialog):
         self.tabs.setCurrentWidget(self.stage_page)
         self.rebuild_stages(0,positions={})
         self.select_continuous_source()
+        self._remember_live_setup()
         self.canvas.resetTransform()
         self.canvas.horizontalScrollBar().setValue(self.canvas.horizontalScrollBar().minimum())
         self.canvas.verticalScrollBar().setValue(self.canvas.verticalScrollBar().minimum())
@@ -427,7 +437,7 @@ class WorkflowBuilder(QDialog):
             return
         self.saved_document = deepcopy(self.draft.document)
         self.saved_bindings = dict(self.draft.bindings)
-        self.status.setText('Definición guardada. Asigná los registros al abrirla en otro proyecto.')
+        self.status.setText('Definición guardada. Al abrirla, volvé a asignar los registros y a configurar el receptor.')
 
     def sync_stage(self):
         self.draft.document['title'] = self.title.text()
@@ -589,6 +599,7 @@ class WorkflowBuilder(QDialog):
             if stage['operation']=='exp_generate':
                 _button(_bar(layout),'Reproducir el registro del generador',lambda:self.set_live_source(stage['id'],'generator'))
             primary=QCheckBox('Incluir entre las salidas principales')
+            primary.setProperty('workflowOutput',stage['id'])
             primary.setChecked(stage['id'] in self.draft.outputs)
             primary.toggled.connect(lambda checked,name=stage['id']:self.set_output(name,checked))
             layout.addWidget(primary)
@@ -768,6 +779,9 @@ class WorkflowBuilder(QDialog):
         except ValueError as exc:
             self.status.setText(str(exc))
             return False
+        if self._live_output_explicit and self.live_output.currentText() == name:
+            with QSignalBlocker(self.live_output):
+                self.live_output.setItemText(self.live_output.currentIndex(), value.strip())
         return True
 
     def rename_stage_at_selection(self):
@@ -816,6 +830,8 @@ class WorkflowBuilder(QDialog):
         self.status.setText('Etapa quitada. Revisá las entradas de las etapas que dependían de ella.')
 
     def add_input(self):
+        if self._active_job is not None or not self.try_sync():
+            return
         try:
             name = self.draft.add_input()
         except ValueError as exc:
@@ -827,10 +843,12 @@ class WorkflowBuilder(QDialog):
             self.refresh_inputs()
             self.mount_stage(self.stage_index)
         self.refresh_canvas()
+        return name
 
     def _edit_input(self, name, *, remove=False):
-        if self._active_job is not None or name not in self.draft.inputs:
+        if self._active_job is not None or name not in self.draft.inputs or not self.try_sync():
             return
+        positions = self.canvas.positions()
         if remove:
             self.draft.remove_input(name)
             if self.selected_input == name:
@@ -844,6 +862,8 @@ class WorkflowBuilder(QDialog):
             old = self.draft.inputs.index(name)
             if not self.rename(name):
                 return
+            if name in positions:
+                positions[self.draft.inputs[old]] = positions.pop(name)
             if self.reference_network == name:
                 self.reference_network = self.draft.inputs[old]
             if self.live_source and self.live_source[0]==name:
@@ -852,7 +872,7 @@ class WorkflowBuilder(QDialog):
                 self.selected_input = self.draft.inputs[old]
         self.refresh_inputs()
         self.mount_stage(self.stage_index)
-        self.refresh_canvas()
+        self.refresh_canvas(positions=positions)
 
     def constraints(self, name):
         for step in self.draft.steps:
@@ -1032,14 +1052,16 @@ class WorkflowBuilder(QDialog):
         if self.live_source:
             self.status.setText('Ya hay una fuente en vivo. Seleccioná ese bloque para cambiar su equipo y configuración.')
             self.select_canvas_block(self.live_source[0]);return
-        self.add_input()
-        if self.selected_input is not None:
-            self.set_live_source(self.selected_input,kind)
+        name = self.add_input()
+        if name is not None:
+            self.set_live_source(name,kind)
 
     def set_live_source(self,name,kind,*,refresh=True):
         if kind is None:
             if self.live_source and self.live_source[0]==name:
                 self.live_source = None
+                self.live_settings = default_settings()
+                self._live_output_explicit = False
         else:
             if self.live_source and self.live_source[0]!=name:self.live_settings=default_settings()
             self.live_source = (name,kind)
@@ -1074,6 +1096,7 @@ class WorkflowBuilder(QDialog):
         for stage in self.draft.steps:
             name = stage['id']
             check = QCheckBox(f'{name} · {CATALOG[stage["operation"]].result}')
+            check.setProperty('workflowOutput',name)
             check.setChecked(name in self.draft.outputs)
             check.toggled.connect(lambda checked, label=name: self.set_output(label, checked))
             box.addWidget(check)
@@ -1081,10 +1104,18 @@ class WorkflowBuilder(QDialog):
         self.output_page.setWidget(view)
 
     def set_output(self, name, checked):
-        if checked:
+        if self.stage_index_for(name) < 0:
+            return
+        if checked and name not in self.draft.outputs:
             self.draft.outputs.append(name)
-        else:
+        elif not checked and name in self.draft.outputs:
             self.draft.outputs.remove(name)
+        for panel in (self.stage_detail.widget(), self.output_page.widget()):
+            if panel is not None:
+                for control in panel.findChildren(QCheckBox):
+                    if control.property('workflowOutput') == name:
+                        with QSignalBlocker(control):
+                            control.setChecked(checked)
         self.refresh_canvas()
 
     def validate_diagram(self):
@@ -1416,6 +1447,7 @@ class WorkflowBuilder(QDialog):
                 steps=[dict(id='mezcla',operation='exp_convert',inputs=['sdr'],
                             parameters={'mode':'ddc','offset_hz':6000.,'up':1,'down':2})])))
             self.set_live_source('sdr','virtual',refresh=False)
+            self._remember_live_setup()
             self.tabs.setCurrentWidget(self.live_page)
             self.refresh_live_inputs()
             self.status.setText('El SDR virtual recibe ruido I/Q. Iniciá el flujo para trasladar la banda 6 kHz y reducir Fs a 24 kHz.')

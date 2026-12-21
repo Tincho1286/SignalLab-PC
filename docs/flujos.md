@@ -16,6 +16,12 @@ Usá **Flujos** para repetir un conjunto de operaciones y conservar la relación
 
 La posición de un bloque en pantalla ayuda a leer el diagrama. Las conexiones definen las dependencias y determinan qué datos necesita cada etapa antes de ejecutarse. Si la validación informa que un registro carece de tasa de muestreo, cargá un registro con reloj o definí la tasa mediante la herramienta que corresponda. Los filtros que ya tienen un reloj declarado deben recibir muestras con un reloj compatible.
 
+### Comparar dos configuraciones sin rehacer el diagrama
+
+Seleccioná un filtro y pulsá **Duplicar**. La copia usa las mismas entradas y conserva los parámetros iniciales del original. Renombrá las dos etapas, por ejemplo `paso_1` y `paso_2`, y cambiá la frecuencia de corte de la segunda. Conectá cada salida a su propio visor para comparar ambas respuestas con la misma señal.
+
+Para destacar un resultado en el informe, marcá **Incluir entre las salidas principales** en las propiedades del bloque. Podés revisar y cambiar esa misma selección en **Salidas**. Si un campo contiene un valor inválido, corregilo antes de cambiar de etapa. El editor conserva lo que escribiste.
+
 ## Flujo finito o en vivo
 
 | Modalidad | Entradas | Ejecución y salida |
@@ -46,4 +52,6 @@ Para conectar una fuente física en un estudio diferente, agregá **SDR RX** y c
 
 ## Guardar y compartir
 
-**Guardar JSON…** conserva el diagrama y los parámetros de sus etapas. Para trasladar un estudio con sus registros, asignaciones y salidas, guardá también el proyecto completo. Si falla una etapa, revisá su diagnóstico y sus entradas antes de reintentar. Al cambiar una fuente, verificá el tipo, las unidades y el reloj de las nuevas muestras. [Sesiones e intercambio](file-formats.md)
+**Guardar JSON…** conserva los nombres de las entradas, los bloques, sus parámetros, las conexiones y las salidas principales. Al abrir ese archivo se vuelve a distribuir el diagrama. Asigná los registros del proyecto y, si usás un receptor, configurá el equipo local. La dirección de red del receptor y la ruta local de reproducción quedan fuera de la definición.
+
+Para trasladar un estudio ya ejecutado con sus registros y resultados, guardá también el proyecto completo. Al cambiar una fuente, verificá el tipo, las unidades y el reloj de las nuevas muestras. [Sesiones e intercambio](file-formats.md)

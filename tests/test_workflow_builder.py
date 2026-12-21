@@ -725,3 +725,165 @@ class WorkflowBuilderTests(unittest.TestCase):
         field.setText('2^6+1')
         definition, _ = self.editor.validate()
         self.assertEqual(definition.steps[0].options['taps'], 65)
+
+    def test_invalid_parameter_does_not_insert_a_source_or_change_the_selected_stage(self):
+        self.editor = editor = WorkflowBuilder(self.host)
+        editor.title.setText('Filtro en edición')
+        editor.insert_operation('design_fir')
+        editor.insert_operation('measure')
+        editor.select_canvas_block('design_fir_1')
+        field = next(item for item in editor.stage_detail.widget().findChildren(QLineEdit)
+                     if item.accessibleName() == 'Longitud FIR (coeficientes)')
+        field.setText('pi')
+        before = deepcopy(editor.draft.document)
+        editor.add_input()
+        editor.add_live_input('virtual')
+        editor.duplicate_stage_at_selection()
+        editor.select_canvas_block('measure_1')
+        editor.tabs.setCurrentWidget(editor.output_page)
+        self.assertEqual(editor.draft.document, before)
+        self.assertIsNone(editor.live_source)
+        self.assertEqual(editor.selection_name(), 'design_fir_1')
+        self.assertEqual(editor.stages.currentRow(), 0)
+        self.assertIs(editor.tabs.currentWidget(), editor.stage_page)
+        self.assertEqual(field.text(), 'pi')
+        field.setText('2^6+1')
+        editor.add_input()
+        self.assertEqual(editor.draft.inputs, ['entrada_1'])
+        self.assertEqual(editor.draft.steps[0]['parameters']['taps'], 65)
+
+    def test_output_selection_in_both_tabs_stays_consistent_through_duplicate_and_rename(self):
+        from PySide6.QtWidgets import QCheckBox
+        self.editor = editor = WorkflowBuilder(self.host)
+        editor.title.setText('Dos filtros')
+        editor.insert_operation('design_fir')
+        primary = next(box for box in editor.stage_detail.widget().findChildren(QCheckBox)
+                       if 'salidas principales' in box.text())
+        editor.tabs.setCurrentWidget(editor.output_page)
+        check = editor.output_page.widget().findChild(QCheckBox)
+        self.assertTrue(check.isChecked())
+        check.click()
+        self.assertFalse(primary.isChecked())
+        editor.tabs.setCurrentWidget(editor.stage_page)
+        primary.click()
+        self.assertTrue(check.isChecked())
+        editor.duplicate_stage_at_selection()
+        self.assertEqual(editor.draft.outputs, ['design_fir_1','design_fir_2'])
+        with patch('signallab_pc.workflow_builder.QInputDialog.getText',return_value=('alternativo',True)):
+            editor.rename_stage_at_selection()
+        editor.tabs.setCurrentWidget(editor.output_page)
+        boxes = editor.output_page.widget().findChildren(QCheckBox)
+        self.assertEqual([box.text().split(' · ')[0] for box in boxes], ['design_fir_1','alternativo'])
+        boxes[0].click()
+        self.assertEqual(editor.draft.definition().document()['outputs'], ['alternativo'])
+        editor.tabs.setCurrentWidget(editor.stage_page)
+        editor.move_stage(-1)
+        self.assertEqual(editor.draft.steps[0]['id'],'alternativo')
+        self.assertEqual(editor.draft.outputs,['alternativo'])
+
+    def test_renaming_a_moved_input_keeps_wires_position_binding_and_live_selection(self):
+        from PySide6.QtCore import QPointF
+        self.inputs()
+        self.editor = editor = WorkflowBuilder(self.host)
+        editor.title.setText('Señal y referencia')
+        editor.add_input()
+        editor.assign('entrada_1',self.record)
+        editor.insert_operation('dft')
+        editor.connect_blocks('entrada_1','dft_1',0)
+        editor.select_canvas_block('entrada_1')
+        editor.set_live_source('entrada_1','record',refresh=False)
+        point = QPointF(90,345)
+        editor.canvas.nodes['entrada_1'].setPos(point)
+        for answer in [('cancelado',False),('dft_1',True),('entrada con espacios',True)]:
+            with patch('signallab_pc.workflow_builder.QInputDialog.getText',return_value=answer):
+                editor._edit_input('entrada_1')
+            self.assertEqual(editor.draft.inputs,['entrada_1'])
+            self.assertEqual(editor.canvas.positions()['entrada_1'],point)
+        with patch('signallab_pc.workflow_builder.QInputDialog.getText',return_value=('muestras',True)):
+            editor._edit_input('entrada_1')
+        self.assertEqual(editor.canvas.positions()['muestras'],point)
+        self.assertEqual(editor.draft.bindings,{'muestras':self.record})
+        self.assertEqual(editor.draft.steps[0]['inputs'],['muestras'])
+        self.assertEqual(editor.live_source,('muestras','record'))
+        self.assertEqual(editor.selected_input,'muestras')
+        editor.remove_selection()
+        self.assertIsNone(editor.live_source)
+        self.assertEqual(editor.draft.steps[0]['inputs'],[''])
+        self.assertEqual(editor.draft.bindings,{})
+        self.assertNotIn('muestras',editor.canvas.nodes)
+
+    def test_live_setup_is_local_and_removing_a_source_forgets_its_settings(self):
+        from PySide6.QtWidgets import QMessageBox
+        self.editor = editor = WorkflowBuilder(self.host)
+        editor.open_live_example()
+        editor.live_settings['rate'] = '96000'
+        editor.live_settings['remote_host'] = 'example.invalid'
+        with patch.object(QMessageBox,'question',return_value=QMessageBox.StandardButton.Cancel) as question:
+            self.assertFalse(editor.confirm_replace())
+            question.assert_called_once()
+            self.assertIn('fuente en vivo',question.call_args.args[2])
+        with TemporaryDirectory() as directory:
+            path = Path(directory)/'definicion.json'
+            with patch('signallab_pc.workflow_builder.QFileDialog.getSaveFileName',return_value=(str(path),'')):
+                editor.save_file()
+            saved = path.read_text(encoding='utf-8')
+            self.assertNotIn('example.invalid',saved)
+            self.assertNotIn('96000',saved)
+            self.assertEqual(WorkflowDefinition(json.loads(saved)).document(),editor.draft.definition().document())
+        editor._edit_input('sdr',remove=True)
+        self.assertIsNone(editor.live_source)
+        self.assertEqual(editor.live_settings['remote_host'],'')
+        self.assertEqual(editor.live_settings['rate'],'48000')
+
+    def test_explicit_monitor_follows_rename_instead_of_switching_to_last_output(self):
+        self.editor = editor = WorkflowBuilder(self.host)
+        editor.open_live_example()
+        editor.tabs.setCurrentWidget(editor.stage_page)
+        editor.select_canvas_block('mezcla')
+        editor.duplicate_stage_at_selection()
+        editor.refresh_live_inputs()
+        editor.live_output.setCurrentText('mezcla')
+        editor.select_live_output()
+        editor.select_canvas_block('mezcla')
+        with patch('signallab_pc.workflow_builder.QInputDialog.getText',return_value=('banda',True)):
+            editor.rename_stage_at_selection()
+        editor.refresh_live_inputs()
+        self.assertEqual(editor.live_output.currentText(),'banda')
+        self.assertIn('banda',editor.live_path.text())
+
+    def test_failed_open_cancelled_save_and_failed_write_leave_the_draft_recoverable(self):
+        from PySide6.QtWidgets import QFileDialog, QMessageBox
+        self.editor = editor = WorkflowBuilder(self.host)
+        editor.title.setText('Filtro de prueba')
+        editor.insert_operation('design_fir')
+        editor.sync_stage()
+        before = deepcopy(editor.draft.document)
+        saved = deepcopy(editor.saved_document)
+        with TemporaryDirectory() as folder:
+            path = Path(folder)/'document.json'
+            path.write_text('{',encoding='utf-8')
+            with patch.object(QFileDialog,'getOpenFileName',return_value=(str(path),'')), \
+                 patch.object(QMessageBox,'question') as prompt:
+                editor.open_file()
+                prompt.assert_not_called()
+            self.assertEqual(editor.draft.document,before)
+            self.assertEqual(editor.saved_document,saved)
+            with patch.object(QFileDialog,'getSaveFileName',return_value=('','')):
+                editor.save_file()
+            self.assertEqual(editor.saved_document,saved)
+            with patch.object(QFileDialog,'getSaveFileName',return_value=(str(path),'')):
+                with patch('signallab_pc.workflow_builder.write_text',side_effect=OSError('Sin espacio')):
+                    editor.save_file()
+                self.assertEqual(editor.status.text(),'Sin espacio')
+                self.assertEqual(path.read_bytes(),b'{')
+                self.assertEqual(editor.saved_document,saved)
+                editor.save_file()
+            self.assertEqual(editor.saved_document,before)
+            self.assertEqual(WorkflowDefinition(read_json(path)).document(),editor.draft.definition().document())
+            editor.title.setText('Otro nombre')
+            with patch.object(QFileDialog,'getOpenFileName',return_value=(str(path),'')), \
+                 patch.object(QMessageBox,'question',return_value=QMessageBox.StandardButton.Cancel):
+                editor.open_file()
+            self.assertEqual(editor.title.text(),'Otro nombre')
+            self.assertEqual(editor.draft.document['title'],'Otro nombre')
+            self.assertEqual(editor.saved_document,before)

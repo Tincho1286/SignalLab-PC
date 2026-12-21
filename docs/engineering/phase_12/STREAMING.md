@@ -1,5 +1,11 @@
 # Recepción, continuidad y visores en vivo
 
+## Edición de flujos y recuperación
+
+La revisión del constructor comprueba la edición de entradas y etapas con Qt sin pantalla física. Las pruebas de `tests/test_workflow_builder.py` verifican que un parámetro inválido impide agregar una fuente o cambiar de bloque sin perder el texto. También verifican que renombrar conserva conexiones, posición, registro asignado y monitor seleccionado durante la edición. Las casillas de salida del diagrama y de la pestaña Salidas permanecen sincronizadas.
+
+La definición JSON sigue usando el esquema 1. El editor avisa si al reemplazar la definición se perderían ajustes locales de recepción. Al quitar la fuente activa se restablecen los parámetros locales. Los casos de recuperación incluyen cancelación, JSON truncado y un error de escritura simulado seguido de un guardado válido. La prueba de fuente virtual no configura receptores físicos ni inicia transmisiones.
+
 ## CIC, ganancia y fase
 
 La revisión `45120a0` mostraba la ganancia interna incluso al normalizar y el perfil espectral informaba ganancia unitaria aunque se desactivara la normalización. El informe conserva `gain` como ganancia del CIC y distingue la ganancia nominal de salida en `spectral_profile.gain_at_dc`. Para una entrada constante en régimen permanente, sin saturación de entrada ni pérdida del código final por aritmética modular, ambas coinciden cuando se deja sin normalizar.
