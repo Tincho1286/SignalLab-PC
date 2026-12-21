@@ -4,6 +4,51 @@ from signallab_pc.cas_engine import calculate,empty_state,restore
 
 
 class CasWorksheetTests(unittest.TestCase):
+    def test_equations_retain_both_sides_across_history_and_reopening(self):
+        import json
+        x=sp.Symbol('x')
+        for source,constructor,left,right in [
+            ('x=x',sp.Eq,x,x),('x+1=x+2',sp.Eq,x+1,x+2),('x!=x',sp.Ne,x,x),
+            ('1<2',sp.Lt,1,2),('2<=1',sp.Le,2,1),('2>1',sp.Gt,2,1),('2>=3',sp.Ge,2,3)]:
+            with self.subTest(source=source):
+                answer=calculate(dict(source=source,cell=1))
+                reopened=json.loads(json.dumps(answer['state']))
+                for ref in ('ans','r1'):
+                    recalled=calculate(dict(source=ref,cell=2,state=reopened))
+                    self.assertEqual(recalled['text'],answer['text'])
+                    value=restore(recalled['state']['results']['2'])
+                    self.assertIs(value.func,constructor)
+                    self.assertEqual(value.args,(left,right))
+
+    def test_stored_equations_remain_solvable_and_distinct_from_truth_values(self):
+        self.run_cas('identity:=x=x')
+        self.assertEqual(self.run_cas('solve(identity,x)'),sp.S.Complexes)
+        self.run_cas('x+1=x+2')
+        self.assertEqual(self.run_cas('solve(r3,x)'),sp.EmptySet)
+        equations=self.run_cas('approx([1=2,2=1],6)')
+        self.assertEqual([(float(eq.lhs),float(eq.rhs)) for eq in equations],[(1.,2.),(2.,1.)])
+        self.assertEqual(self.run_cas('[True,False]'),[sp.true,sp.false])
+
+    def test_substitutions_check_evaluated_keys_and_recover_after_conflict(self):
+        self.run_cas('x+y')
+        for source in ('subst(ans,{x:2,x:7})','{1:2,2/2:7}','{x:2,x+0:7}'):
+            with self.subTest(source=source),self.assertRaisesRegex(ValueError,'repetidas'):
+                self.run_cas(source)
+        with self.assertRaisesRegex(ValueError,'inmutable'):
+            self.run_cas('{[1]:2}')
+        self.assertEqual(self.state['ans'],1)
+        self.assertEqual(self.run_cas('subst(ans,{x:2,y:7})'),9)
+
+    def test_malformed_state_cannot_silently_replace_math_keys(self):
+        with self.assertRaisesRegex(ValueError,'reemplazo'):
+            restore('{**{}}')
+        with self.assertRaisesRegex(ValueError,'repetidas'):
+            restore('{Integer(1):Integer(3),Rational(2,2):Integer(4)}')
+        for source in ('1e9999', 'Float("oops")', 'Symbol("a.b")', 'Symbol("x",real=2)',
+                       'Integer(2, evaluate=False)', 'Integer(2).real', 'unavailable(Integer(1))'):
+            with self.subTest(source=source),self.assertRaises(ValueError):
+                restore(source)
+
     def setUp(self):self.state=empty_state();self.cell=0
     def run_cas(self,source):
         self.cell+=1;result=calculate({'source':source,'cell':self.cell,'state':self.state});self.state=result['state'];return restore(self.state['results'][str(self.cell)])

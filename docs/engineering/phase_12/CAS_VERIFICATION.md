@@ -2,6 +2,14 @@
 
 La [matriz de Fase 11](../phase_11/CAS_VERIFICATION.md) conserva las referencias históricas. Este suplemento identifica casos adicionales. El inventario indica qué pruebas consultar. Para saber si una revisión aprueba hay que ejecutar las pruebas sobre esa revisión.
 
+## Historial de ecuaciones y sustitución
+
+El intérprete conserva las relaciones sin evaluarlas al ingresarlas. El texto de almacenamiento de SymPy omite esa decisión. Al reconstruir una celda, una expresión como `x+1=x+2` se convertía en un booleano y dejaba de estar disponible como ecuación. Ahora se conservan los dos miembros con su operador al recuperar una igualdad, una desigualdad o una comparación. Los valores booleanos explícitos siguen siendo booleanos. Una hoja que solo retenga el booleano ya evaluado carece de información para reconstruir los operandos.
+
+En `subst(x+y,{x:2,x:7})` el segundo valor reemplazaba al primero sin aviso. El CAS ahora comprueba que las claves sean distintas después de evaluarlas, tanto al leer una expresión como al recuperar valores. La misma comprobación detecta la colisión entre 1 y 2/2. El error deja disponible la última respuesta para corregir la sustitución.
+
+Las pruebas de `test_cas_worksheet` verifican el paso por JSON, las referencias `ans` y `r1`, ecuaciones dentro de listas, aproximación y resolución de identidades y contradicciones. Las pruebas de `test_cas_numerical_handoff` cubren la [conversión a herramientas numéricas](PERFORMANCE.md), los cambios de dominio, las referencias de proyecto, la cancelación y la independencia de las matrices recuperadas.
+
 ## Ejemplos ejecutables de la Biblioteca
 
 `tests/test_cas_library_examples.py` lee las 77 fichas de `assets/library/cas.json` y ejecuta 131 celdas. Cada ficha comienza con una hoja vacía. Dentro de la ficha se mantiene el orden de los ejemplos para poder comprobar asignaciones, referencias al resultado anterior y liberación de variables.

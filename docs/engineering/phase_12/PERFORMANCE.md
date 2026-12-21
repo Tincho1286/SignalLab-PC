@@ -2,6 +2,22 @@
 
 [Fase 12](README.md) · [Compatibilidad de proyectos](PERSISTENCE.md)
 
+## Paso del CAS a cálculo numérico
+
+Al cargar una respuesta y volver a usarla en un cálculo, el proceso aislado repetía la conversión. Incluso una expresión escalar cargaba los motores de resolución de matrices, filtros y estadística. La conversión escalar ahora carga únicamente sus dependencias y la primera validación sigue ejecutándose en un proceso cancelable.
+
+El proceso que solicita la conversión conserva hasta 32 pares de solicitud y respuesta, con un máximo de 64 KiB por par. El límite de 2 MiB corresponde a los datos serializados. El contenedor, las copias temporales y la memoria del proceso aislado se contabilizan aparte. Las entradas más antiguas por uso se descartan primero. La clave incluye la expresión, el destino, las restricciones de dominio, la información de procedencia que usa la conversión y el presupuesto de memoria. Una respuesta recuperada se decodifica de nuevo para que las matrices y las condiciones sean independientes. El cálculo de destino y la verificación de los registros del proyecto se repiten en cada uso.
+
+Medición local de Windows con CPython 3.14.10 y un hilo de BLAS y OMP. Se midió la primera conversión de cada respuesta y la mediana de las tres repeticiones en el mismo proceso. La creación de la celda y la ejecución del cálculo de destino quedan fuera del tiempo medido.
+
+| Entrada | Fase 11 primera (ms) | Fase 12 primera (ms) | Fase 11 repetida (ms) | Fase 12 repetida (ms) |
+| --- | ---: | ---: | ---: | ---: |
+| x² + 1 | 2.875,20 | 1.866,49 | 2.893,18 | 0,064 |
+| Matriz [[2, 1], [0, 3]] | 2.741,54 | 2.344,86 | 2.808,73 | 0,097 |
+| 1/(x − 2) | Rechazada | 1.854,02 | Sin medición | 0,073 |
+
+Para comparar, ejecutar el mismo archivo `tools/profile_cas_conversion.py` con `--common` desde la raíz de cada revisión, usando la ruta absoluta del archivo de Fase 12. La revisión histórica es `fc82e6404cb778bd4eaca04dea4cb3571b52d995`. Sin esa opción se comprueba también la exclusión de x = 2 y se evalúa la función a ambos lados. La versión histórica rechazó esa condición de dominio. Hubo otras tareas activas durante la comparación. Los valores son observaciones de este equipo, sin garantía de latencia en otros sistemas.
+
 ## Conversión CIC con entrada I2Q14
 
 Se midió la cadena completa de cálculo con 16.384 valores reales de distribución normal de media cero y desviación 0,5, generados por `np.random.default_rng(9)`. Se usaron 48 kHz, factor 4, tres etapas, retardo diferencial 1, fase 1, normalización activa, redondeo al par más cercano y bloques de 1.024 entradas. Se conservó el mismo código de salida y se registró una muestra saturada en ambas direcciones.

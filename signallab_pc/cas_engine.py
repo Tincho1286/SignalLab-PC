@@ -75,6 +75,23 @@ HEADS['TupleArg']=TupleArg
 HEADS['NonElementaryIntegral']=NonElementaryIntegral
 
 
+def _read_mapping(node, visit):
+    """Validate keys after mathematical evaluation, before any value is lost."""
+    result={}
+    for key,item in zip(node.keys,node.values):
+        if key is None:
+            raise ValueError('Escribí cada reemplazo como clave: valor.')
+        name=visit(key)
+        try:
+            repeated=name in result
+        except TypeError as exc:
+            raise ValueError('La clave debe ser inmutable. Usá un símbolo o un número.') from exc
+        if repeated:
+            raise ValueError('Hay claves matemáticas repetidas. Asigná un único valor a cada clave.')
+        result[name]=visit(item)
+    return result
+
+
 def restore(source):
     tree=ast.parse(source,mode='eval');ensure_working_set(sum(1 for _ in ast.walk(tree)),bytes_per_sample=512,live_arrays=4)
     def visit(node):
@@ -84,7 +101,7 @@ def restore(source):
         if isinstance(node,ast.UnaryOp) and isinstance(node.op,ast.USub):return -visit(node.operand)
         if isinstance(node,(ast.List,ast.Tuple)):
             values=[visit(item) for item in node.elts];return values if isinstance(node,ast.List) else tuple(values)
-        if isinstance(node,ast.Dict):return {visit(k):visit(v) for k,v in zip(node.keys,node.values)}
+        if isinstance(node,ast.Dict):return _read_mapping(node,visit)
         if isinstance(node,ast.Name):
             if node.id in SERIALIZED_CONSTANTS:return SERIALIZED_CONSTANTS[node.id]
             if node.id.lower() in CONSTANTS:return CONSTANTS[node.id.lower()]
@@ -102,7 +119,12 @@ def restore(source):
             fn=HEADS.get(node.func.id) if isinstance(node.func,ast.Name) else visit(node.func)
             if fn is None or not (isinstance(node.func,ast.Name) or isinstance(fn,FunctionClass)):raise ValueError('Constructor simbólico no disponible.')
             if node.keywords:raise ValueError('Estado simbólico inválido.')
-            return fn(*[visit(arg) for arg in node.args])
+            args=[visit(arg) for arg in node.args]
+            # srepr omits evaluate=False. Replaying an equation must not
+            # collapse its two sides into a truth value on worksheet reload.
+            if fn in (sp.Eq,sp.Ne,sp.Lt,sp.Le,sp.Gt,sp.Ge):
+                return fn(*args,evaluate=False)
+            return fn(*args)
         raise ValueError('El estado contiene una construcción no matemática.')
     return visit(tree.body)
 
@@ -336,7 +358,7 @@ class Calculator:
                 values=[visit(v) for v in node.elts]
                 if isinstance(node,ast.Set):return sp.FiniteSet(*values)
                 return tuple(values) if isinstance(node,ast.Tuple) else values
-            if isinstance(node,ast.Dict):return {visit(k):visit(v) for k,v in zip(node.keys,node.values)}
+            if isinstance(node,ast.Dict):return _read_mapping(node,visit)
             if isinstance(node,ast.BoolOp):return (sp.And if isinstance(node.op,ast.And) else sp.Or)(*[visit(v) for v in node.values])
             if isinstance(node,ast.Compare):
                 operands=[node.left,*node.comparators];comparators={ast.Eq:sp.Eq,ast.NotEq:sp.Ne,ast.Lt:sp.Lt,ast.LtE:sp.Le,ast.Gt:sp.Gt,ast.GtE:sp.Ge}

@@ -1,7 +1,10 @@
 """Validated conversion and provenance between CAS and the numerical engines."""
 
+from collections import OrderedDict
 from dataclasses import asdict, dataclass, replace
+import json
 import math
+from threading import Lock
 
 import numpy as np
 import sympy as sp
@@ -11,17 +14,21 @@ from .cas_engine import restore
 from .cas_result_status import UNAVAILABLE_FOR_REUSE
 from .execution import ExecutionContext
 from .expression_dialects import to_numeric
-from .matrix_application import MatrixRequest,run_matrix
 from .matrix_document import decode_pairs,encode_pairs
 from .numeric_formula import MAX_FORMULA_LENGTH, compile_numeric_formula
-from .numerical_application import NumericalRequest,_bound,run_numerical
-from .numerical_linear import MAX_DIMENSION
-from .operation_provenance import encoded_digest
 
 
 _SCALAR_OPERATIONS={'differentiate','integrate','root'}
 _MAX_SCALAR_SOURCE=16*MAX_FORMULA_LENGTH
 _MAX_MATRIX_SOURCE=2*1024**2
+
+# Cache only small, successful wire conversions. Project records, proofs and
+# numerical executions are always read or computed anew. Store immutable bytes
+# so that callers cannot mutate another worksheet's intervals or metadata.
+_CONVERSION_LIMIT = 32
+_PAIR_BYTES = 64 * 1024
+_conversions = OrderedDict()
+_conversion_lock = Lock()
 
 
 def cas_answer(project,key):
@@ -219,6 +226,7 @@ def _scalar_input(answer,*,allow_equation=False):
 
 
 def _matrix_input(answer, *, context=None):
+    from .numerical_linear import MAX_DIMENSION
     ctx=context or ExecutionContext()
     value,condition=_read(answer,limit=_MAX_MATRIX_SOURCE)
     if (not isinstance(value,sp.MatrixBase) or not 1<=value.rows<=MAX_DIMENSION
@@ -264,7 +272,32 @@ def _convert(answer,kind,context,**settings):
             'notices','assumptions','coordinate_variable','frequency_units','system_context')
     relevant={name:answer[name] for name in fields if name in answer}
     request={'operation':'cas_numeric_input','kind':kind,'answer':relevant,'max_work_bytes':ctx.max_work_bytes,**settings}
-    return run_request(request,check=ctx.checkpoint)
+    ctx.checkpoint()
+    encoded=relevant.get('encoded_value')
+    if not isinstance(encoded,str) or len(encoded)>_PAIR_BYTES:
+        return run_request(request,check=ctx.checkpoint)
+    key=json.dumps(request,separators=(',',':')).encode('ascii')
+    if len(key)>_PAIR_BYTES:
+        return run_request(request,check=ctx.checkpoint)
+    with _conversion_lock:
+        cached=_conversions.get(key)
+        if cached is not None:
+            _conversions.move_to_end(key)
+    if cached is not None:
+        result=json.loads(cached)
+        ctx.checkpoint()
+        return result
+    result=run_request(json.loads(key),check=ctx.checkpoint)
+    ctx.checkpoint()
+    if 'calculation_notes' not in result and len(result.get('matrix',()))<=256:
+        payload=json.dumps(result,separators=(',',':')).encode('ascii')
+        if len(key)+len(payload)<=_PAIR_BYTES:
+            with _conversion_lock:
+                _conversions[key]=payload
+                _conversions.move_to_end(key)
+                if len(_conversions)>_CONVERSION_LIMIT:
+                    _conversions.popitem(last=False)
+    return result
 
 
 def scalar_input(answer,*,allow_equation=False,context=None):
@@ -276,10 +309,12 @@ def scalar_input(answer,*,allow_equation=False,context=None):
 
 
 def matrix_input(answer,*,context=None):
+    from .numerical_linear import MAX_DIMENSION
     return decode_pairs(_convert(answer,'matrix',context)['matrix'],MAX_DIMENSION)
 
 
 def _with_context(execution, sources, context):
+    from .operation_provenance import encoded_digest
     scalar=sources.get('expression')
     if scalar:
         variable=scalar['variable']
@@ -292,6 +327,7 @@ def _with_context(execution, sources, context):
 
 
 def run_cas_matrix(project, request, sources, *, context=None):
+    from .matrix_application import MatrixRequest,run_matrix
     ctx=context or ExecutionContext()
     inputs={}
     arrays={}
@@ -315,6 +351,7 @@ def run_cas_matrix(project, request, sources, *, context=None):
 
 
 def run_cas_scalar(project, key, request, *, context=None):
+    from .numerical_application import NumericalRequest,_bound,run_numerical
     ctx=context or ExecutionContext()
     operation=request.operation if isinstance(request,NumericalRequest) else request['operation']
     if operation not in _SCALAR_OPERATIONS:

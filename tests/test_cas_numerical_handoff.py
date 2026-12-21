@@ -27,6 +27,69 @@ def calculate_record(project, expression, state=None, cell=1):
 
 
 class CasNumericalHandoffTests(unittest.TestCase):
+    def test_conversion_cache_preserves_conditions_precision_and_cancellation(self):
+        from threading import Event
+        from unittest.mock import patch
+        from collections import OrderedDict
+        from signallab_pc.execution import ExecutionContext
+        from signallab_pc.jobs import OperationCancelled
+        _,answer,_=calculate_record(Project(),'1/(x-2)')
+        def convert(request,*,check):
+            check()
+            return convert_worker_input(request)
+        with patch('signallab_pc.cas_numerical._conversions', OrderedDict()), \
+             patch('signallab_pc.symbolic_process.run_request',side_effect=convert) as worker:
+            first=scalar_input(answer)
+            first.metadata['conditions'].append('local')
+            second=scalar_input(answer)
+            self.assertNotIn('local',second.metadata['conditions'])
+            self.assertEqual(second.intervals,((-math.inf,math.nextafter(2,-math.inf)),
+                                               (math.nextafter(2,math.inf),math.inf)))
+            cancel=Event()
+            cancel.set()
+            with self.assertRaises(OperationCancelled):
+                scalar_input(answer,context=ExecutionContext(cancel=cancel))
+            self.assertEqual(worker.call_count,1)
+            scalar_input(answer,allow_equation=True)
+            scalar_input(answer,context=ExecutionContext(max_work_bytes=1024**2))
+            scalar_input(dict(answer,assumptions=[['x','real']]))
+            restricted=scalar_input(dict(answer,domain_condition="StrictGreaterThan(Symbol('x'), Integer(3))"))
+            self.assertEqual(restricted.intervals,((math.nextafter(3,math.inf),math.inf),))
+            self.assertEqual(worker.call_count,5)
+
+    def test_only_successful_conversions_are_reused_and_eviction_is_bounded(self):
+        from collections import OrderedDict
+        from unittest.mock import patch
+        _,answer,_=calculate_record(Project(),'x+1')
+        entries=OrderedDict()
+        def convert(request,*,check):
+            if worker.call_count==1:
+                raise RuntimeError('interrupted')
+            return convert_worker_input(request)
+        with patch('signallab_pc.cas_numerical._conversions',entries), \
+             patch('signallab_pc.symbolic_process.run_request',side_effect=convert) as worker:
+            with self.assertRaises(RuntimeError):
+                scalar_input(answer)
+            self.assertFalse(entries)
+            for i in range(35):
+                result=scalar_input(dict(answer,notices=[str(i)]))
+                self.assertEqual(result.metadata['conditions'],[str(i)])
+            self.assertEqual(len(entries),32)
+            scalar_input(dict(answer,notices=['34']))
+            self.assertEqual(worker.call_count,36)
+            scalar_input(dict(answer,notices=['0']))
+            self.assertEqual(worker.call_count,37)
+            self.assertLessEqual(sum(len(k)+len(v) for k,v in entries.items()),2*1024**2)
+
+    def test_reused_matrices_are_independent_arrays(self):
+        _,answer,_=calculate_record(Project(),'Matrix([[2,1],[0,3]])')
+        values=matrix_input(answer)
+        if values.flags.writeable:
+            values[0,0]=999
+        restored=matrix_input(answer)
+        self.assertFalse(np.shares_memory(restored,values))
+        np.testing.assert_array_equal(restored,[[2,1],[0,3]])
+
     def test_nonzero_factors_preserve_holes_and_complex_values(self):
         # A real coordinate may produce complex values. A pole is excluded on both sides.
         for formula, holes, point, expected in (
