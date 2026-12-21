@@ -189,29 +189,53 @@ def _input(request):
     return coefficients,history,start,count,definition
 
 
-def _wide_recurrence(a, initial, inputs):
-    """Accumulate each step exactly for the stored normalized binary model."""
+def _wide_component(value):
+    """Keep rational input digits and bound the history of long IIR records."""
+    from fractions import Fraction
+    # The expression editor preserves unevaluated powers such as 10**100.
+    if value.is_Pow and value.base.is_Rational and value.exp.is_Integer:
+        return _wide_component(value.base) ** int(value.exp)
+    if value.is_Rational:
+        return Fraction(int(value.p), int(value.q))
+    return Fraction(float(value))
+
+
+def _bounded_component(value):
+    exponent = value.numerator.bit_length() - value.denominator.bit_length()
+    if value.denominator.bit_length() <= 8192:
+        return value
+    from fractions import Fraction
+    shift = max(0, 4096 - exponent)
+    return Fraction(round(value * (1 << shift)), 1 << shift)
+
+
+def _wide_recurrence(coefficients, initial, forcing, start, count):
+    """Rebuild from source before any rounding of nearly cancelling terms."""
     from collections import deque
     import numpy as np
-    from .rational_frequency import exact, mul, sub, real_float
+    from .rational_frequency import mul, sub, real_float
     from .transform_samples import NumericSamplingError
 
-    ensure_working_set(len(a), bytes_per_sample=4096, live_arrays=1)
-    coefficients = [exact(v) for v in a[1:]]
-    history = deque(map(exact, initial), maxlen=len(coefficients))
-    output = np.empty(len(inputs), dtype=complex)
-    for i, sample in enumerate(inputs):
+    def parts(value):
+        return tuple(map(_wide_component, value.as_real_imag()))
+
+    ensure_working_set(len(coefficients), bytes_per_sample=8192, live_arrays=2)
+    leading = coefficients[0]
+    taps = [parts(sp.cancel(v/leading)) for v in coefficients[1:]]
+    history = deque(map(parts, initial), maxlen=len(taps))
+    output = np.empty(count, dtype=complex)
+    for i in range(count):
         if i % 64 == 0:
             checkpoint()
-        value = exact(sample)
-        for j, (coef, previous) in enumerate(zip(coefficients, history, strict=True)):
+        value = parts(sp.cancel(forcing.subs(N,start+i)/leading))
+        for j, (coef, previous) in enumerate(zip(taps, history, strict=True)):
             if j and j % 256 == 0:
                 checkpoint()
             value = sub(value, mul(coef, previous))
         output[i] = complex(real_float(value[0]), real_float(value[1]))
         if not np.isfinite(output[i]):
             raise NumericSamplingError('Una componente de la recurrencia queda fuera del rango numérico.')
-        history.appendleft(exact(output[i]))
+        history.appendleft(tuple(map(_bounded_component, value)))
     return output
 
 
@@ -234,12 +258,19 @@ def _recurrence(coefficients, history, forcing, start, count):
     from .repeated_filter import RepeatedFilter
     from .equation_checks import ordinary_recurrence_range
     inputs=np.asarray(inputs)
-    cascade=RepeatedFilter.build(b,a)
+    wide = len(a)>1 and any(
+        max(abs(int(r.p)), int(r.q)) >= 2**53
+        for expr in (*coefficients, *history, forcing) for r in expr.atoms(sp.Rational)
+    )
+    cascade=None if wide else RepeatedFilter.build(b,a)
     with np.errstate(all='ignore'):
-        if cascade is None:
+        if wide:
+            values=_wide_recurrence(coefficients,history,forcing,start,count)
+        elif cascade is None:
             values=lfilter(b,a,inputs,zi=lfiltic(b,a,initial))[0]
-            if len(a)>1 and (not np.isfinite(values).all() or not ordinary_recurrence_range(a,initial,inputs,values)):
-                values=_wide_recurrence(a,initial,inputs)
+            if len(a)>1 and (not np.isfinite(values).all() or not ordinary_recurrence_range(a,initial,inputs,values)
+                             or np.any((values == 0) & (inputs != 0))):
+                values=_wide_recurrence(coefficients,history,forcing,start,count)
         else:
             try:
                 values,_=cascade.process(np.asarray(inputs),cascade.from_history(outputs=initial))

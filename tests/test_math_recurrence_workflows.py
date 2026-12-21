@@ -11,6 +11,41 @@ from signallab_pc.symbolic import N, Z, parse
 
 
 class RecurrenceContracts(unittest.TestCase):
+    def test_source_precision_survives_subtraction_and_feedback(self):
+        from signallab_pc.difference_equations import numerical
+        request = dict(coefficients=['1','1'], initial=['10^40'], rest=False,
+                       expression='10^40+1', count=6)
+        expected = [[1.,0.], [1e40,0.]]*3
+        for evaluate in (solve, numerical):
+            result = evaluate(request)
+            self.assertEqual(result['numeric_samples'], expected)
+            self.assertIn('doble precisión', result['residual_check']['scope'])
+        for initial, forcing, tap, first in (
+            ('10^40-1', '10^40', '1', [1.,0.]),
+            ('10^40', '10^40+2', '1+10^(-40)', [1.,0.]),
+            ('1', '1+10^(-40)', '1', [1e-40,0.]),
+            ('10^40*i', '10^40*i+3-2*i', '1', [3.,-2.]),
+        ):
+            with self.subTest(forcing=forcing):
+                result = numerical(dict(request, coefficients=['1',tap], initial=[initial],
+                                        expression=forcing, count=1))
+                self.assertEqual(result['numeric_samples'], [first])
+
+    def test_piecewise_feedback_retains_invisible_low_digits(self):
+        from signallab_pc.difference_equations import numerical
+        # y[-1] = A+1 rounds to A on display. y[0] still needs its last digit.
+        request = dict(coefficients=['3','3'], start=-1, count=4,
+                       expression='where(n<0,3*(10^60+1),3*10^60)')
+        self.assertEqual(numerical(request)['numeric_samples'],
+                         [[1e60,0.],[-1.,0.]]*2)
+
+    def test_long_fractional_feedback_preserves_fixed_point(self):
+        from signallab_pc.difference_equations import numerical
+        request = dict(coefficients=['1','-1/3'], initial=['10^30'], rest=False,
+                       expression='2', count=5300)
+        result = numerical(request)
+        self.assertEqual(result['numeric_samples'][-1], [3.,0.])
+
     def test_combined_quadratic_modes_reproduce_period_three_exactly(self):
         # Subtract consecutive equations to get y[n] = y[n-3].
         # At n0 the history gives y[n0] = A - (A - 1) = 1.

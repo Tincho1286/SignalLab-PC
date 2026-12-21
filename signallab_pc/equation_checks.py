@@ -105,7 +105,7 @@ def difference(request,result,arrays=None):
         if arrays is not None:
             a,history,y,f=arrays
             data['normalized_equation']=True
-            data['scope']+=' El residuo corresponde a la ecuación dividida por a₀. El máximo absoluto usa esa escala.'
+            data['scope']+=' El residuo se mide sobre los datos redondeados a doble precisión tras dividir por a₀. El máximo absoluto usa esa escala. Al restar valores muy próximos, el redondeo puede alterar ese residuo.'
         else:
             a=np.array([complex(parse(v).evalf(18)) for v in result['coefficients']]);history=np.array([complex(parse(v).evalf(18)) for v in result['initial']]);y=np.array([complex(*v) for v in values])
             fexpr=parse(request['expression']);f=np.array([complex(fexpr.subs(N,start+i).evalf(18)) for i in range(len(y))])
