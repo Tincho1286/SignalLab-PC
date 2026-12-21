@@ -108,3 +108,13 @@ Los ejemplos de radicales y fracciones de la biblioteca se ejecutan al probar la
 ```text
 python -B -X utf8 -m unittest test_cas_solve_contracts test_cas_domain_reuse test_cas_assumptions test_cas_equations test_cas_local_roots test_cas_worksheet test_cas_states test_cas_library_examples
 ```
+
+## Desigualdades periódicas y por tramos
+
+Antes de la corrección, `solve_real(sin(x)>0,x)` daba solo (0, π) como respuesta exacta. Para un período positivo identificado, el CAS toma la solución en [0, T) y le suma kT con k entero. Si el dominio es un intervalo acotado, se recortan las copias con los límites indicados. Para evitar enumeraciones grandes, cuando los índices de los períodos extremos difieren en más de 64 se conserva la familia simbólica intersectada con el dominio.
+
+En las comparaciones por tramos se respeta la primera condición verdadera y cada rama se evalúa en su propio dominio. Por ejemplo, `solve_real(where(x<0,1/x,0)>=0,x)` incluye el cero porque allí se aplica la segunda rama.
+
+Se contrastaron 24 desigualdades de seno y coseno con cero usando <, ≤, > y ≥. Los argumentos fueron x, 2x + π/4 y −x + π/2. Para el intervalo [−2π, 2π) se comparó la pertenencia al conjunto con la evaluación directa en iπ/16 para i de −36 a 36, tratando como cero los residuos inferiores a 10⁻¹² en esos nodos. Coincidieron los 1.752 puntos. El lote de sistemas con `test_math_laplace_cas_coverage` agregó verificaciones de dominios y cálculo simbólico. Pasaron las 123 pruebas en Windows y el control estático de 702 archivos.
+
+Queda pendiente el costo de las combinaciones trigonométricas con varias frecuencias. Se interrumpió una consulta exploratoria al solucionador subyacente con `sin(2*x)-cos(3*x)>0`. Las mediciones anteriores cubren una sola frecuencia por desigualdad.

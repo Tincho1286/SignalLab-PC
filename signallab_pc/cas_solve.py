@@ -159,6 +159,77 @@ def _system(source,variables,linear,condition):
     return with_domain(sp.linsolve(system,variables),variables,condition)
 
 
+def _repeat_real(solution,period,domain):
+    """Extend a one-period inequality answer before restricting the real axis."""
+    if solution is sp.EmptySet or solution == sp.S.Reals:
+        return solution.intersect(domain)
+    base = solution.intersect(sp.Interval.Ropen(0,period))
+    if base == sp.Interval.Ropen(0,period):
+        return domain
+    parts = base.args if isinstance(base,sp.Union) else (base,)
+    if (isinstance(domain,sp.Interval) and domain.start.is_finite and domain.end.is_finite
+            and all(isinstance(part,(sp.Interval,sp.FiniteSet)) for part in parts)):
+        first,last = (sp.floor(edge/period) for edge in (domain.start,domain.end))
+        if first.is_Integer and last.is_Integer and last-first<=64:
+            intervals = []
+            for multiple in range(int(first),int(last)+1):
+                checkpoint()
+                offset = multiple*period
+                for part in parts:
+                    if isinstance(part,sp.Interval):
+                        intervals.append(sp.Interval(part.start+offset,part.end+offset,
+                                                     part.left_open,part.right_open))
+                    else:
+                        intervals.append(sp.FiniteSet(*(point+offset for point in part)))
+            return sp.Union(*intervals).intersect(domain)
+    k,t = sp.symbols('k t')
+    repeated = sp.ImageSet(sp.Lambda((k,t),k*period+t),sp.S.Integers,base)
+    return repeated if domain == sp.S.Reals else repeated.intersect(domain)
+
+
+def _real_relation(source,variable,domain):
+    if source.has(sp.Piecewise):
+        folded = sp.piecewise_fold(source.lhs-source.rhs)
+        if isinstance(folded,sp.Piecewise):
+            branches = []
+            remaining = domain
+            for value,test in folded.args:
+                checkpoint()
+                active = remaining if test is sp.true else _scalar(test,variable,remaining,'solve_real')
+                if active is not sp.EmptySet:
+                    branches.append(_scalar(source.func(value,0),variable,active,'solve_real'))
+                    if test is sp.true:
+                        break
+                    remaining = remaining-active
+                if remaining is sp.EmptySet:
+                    break
+            return sp.Union(*branches)
+        return _scalar(source.func(folded,0),variable,domain,'solve_real')
+    if isinstance(source,sp.Unequality):
+        return domain-solve_scalar(source.lhs-source.rhs,variable,domain)
+    try:
+        period = sp.periodicity(source,variable)
+        if period is not None and period.is_positive and isinstance(domain,sp.FiniteSet):
+            return sp.ConditionSet(variable,source,domain)
+        solution = sp.solve_univariate_inequality(source,variable,relational=False)
+    except (NotImplementedError,TypeError):
+        return sp.ConditionSet(variable,source,domain)
+    if period is not None and period.is_positive and period.is_number:
+        return _repeat_real(solution,period,domain)
+    return solution.intersect(domain)
+
+
+def _conjunction(conditions,variable,domain,command):
+    # Resolve simple bounds first, independent of the order used in the cell.
+    if command!='solve_real':
+        return sp.Intersection(*(_scalar(eq,variable,domain,command) for eq in conditions))
+    for term in sorted(conditions,key=lambda eq:isinstance(eq,sp.Basic) and eq.has(sp.Function)):
+        domain = _scalar(term,variable,domain,command)
+        if domain is sp.EmptySet:
+            break
+    return domain
+
+
 def _scalar(source,variable,domain,command):
     checkpoint()
     if isinstance(source,(sp.And,sp.Or,sp.Not)):
@@ -166,19 +237,20 @@ def _scalar(source,variable,domain,command):
             raise ValueError('Para desigualdades usá solve_real(expr,x).')
         if isinstance(source,sp.Not):
             return domain-_scalar(source.args[0],variable,domain,command)
-        combine=sp.Intersection if isinstance(source,sp.And) else sp.Union
-        return combine(*(_scalar(term,variable,domain,command) for term in source.args))
-    if isinstance(source,Relational) and not isinstance(source,sp.Equality):
+        if isinstance(source,sp.And):
+            return _conjunction(source.args,variable,domain,command)
+        return sp.Union(*(_scalar(term,variable,domain,command) for term in source.args))
+    if isinstance(source,Relational) and (not isinstance(source,sp.Equality) or
+                                          command=='solve_real' and source.has(sp.Piecewise)):
         if command!='solve_real':
             raise ValueError('Para desigualdades usá solve_real(expr,x).')
-        try:
-            return sp.solve_univariate_inequality(source,variable,relational=False).intersect(domain)
-        except NotImplementedError:
-            return sp.ConditionSet(variable,source,domain)
+        return _real_relation(source,variable,domain)
     if source is sp.true or source is sp.false:
         return domain if source is sp.true else sp.EmptySet
     if not isinstance(source,(sp.Expr,sp.Equality)) or isinstance(source,sp.MatrixBase):
         raise ValueError('Ingresá una ecuación escalar o una lista de ecuaciones.')
+    if command=='solve_real' and isinstance(source,sp.Expr) and source.has(sp.Piecewise):
+        return _real_relation(sp.Eq(source,0,evaluate=False),variable,domain)
     if command=='linsolve':
         try:
             sp.linear_eq_to_matrix([source],[variable])
@@ -208,5 +280,5 @@ def solve(command,args,domains,assumptions):
     cases=scalar_cases(conditions,variables,domain,condition)
     if cases is not None:
         return cases
-    result=sp.Intersection(*(_scalar(eq,variables,domain,command) for eq in conditions))
+    result=_conjunction(conditions,variables,domain,command)
     return with_domain(result,variables,condition)

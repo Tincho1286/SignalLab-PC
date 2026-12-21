@@ -225,6 +225,49 @@ class WorksheetEquations(TestCase):
         self.assertEqual(self.last['result_status'],'pending')
         self.assertEqual(self.evaluate('subst(r1,a2,0)'),sp.EmptySet)
 
+    def test_periodic_inequalities_preserve_every_period_and_recall(self):
+        result=self.evaluate('solve_real(sin(x)>0,x)')
+        self.assertIsInstance(result,sp.ImageSet)
+        self.assertEqual(result.base_sets,(sp.S.Integers,sp.Interval.open(0,sp.pi)))
+        for k in (-100,-1,0,1,100):
+            self.assertEqual(result.lamda(k,sp.pi/2),(4*k+1)*sp.pi/2)
+        self.assertEqual(self.evaluate('ans'),result)
+        nonzero=self.evaluate('solve_real(sin(x)!=0,x)')
+        for k in (-11,0,20):
+            self.assertFalse(nonzero.contains(k*sp.pi))
+            self.assertTrue(nonzero.contains(k*sp.pi+sp.pi/2))
+
+    def test_periodic_inequalities_clip_inclusive_and_exclusive_boundaries(self):
+        pi=sp.pi
+        expected=sp.Union(sp.Interval(-2*pi,-3*pi/2),sp.Interval(-pi/2,pi/2),sp.Interval(3*pi/2,2*pi))
+        for terms in ('cos(x)>=0,-2*pi<=x<=2*pi','-2*pi<=x<=2*pi,cos(x)>=0'):
+            self.assertEqual(self.evaluate('solve_real(['+terms+'],x)'),expected)
+        self.assertEqual(self.evaluate('solve_real([cos(x)<=-1,-pi<=x<=pi],x)'),sp.FiniteSet(-pi,pi))
+        self.assertEqual(self.evaluate('solve_real([sin(x)>=0,-pi<=x<pi],x)'),
+                         sp.Union(sp.FiniteSet(-pi),sp.Interval.Ropen(0,pi)))
+        self.assertEqual(self.evaluate('solve_real([sin(x)>0,x^2=1],x)'),sp.FiniteSet(1))
+        self.assertEqual(self.evaluate('solve_real([sin(2*x+pi/2)>0,-pi<=x<=pi],x)'),
+                         sp.Union(sp.Interval.Ropen(-pi,-3*pi/4),sp.Interval.open(-pi/4,pi/4),
+                                  sp.Interval.Lopen(3*pi/4,pi)))
+        self.assertEqual(self.evaluate('solve_real(sin(x)>2,x)'),sp.EmptySet)
+        self.assertIsInstance(self.evaluate('solve_real(sin(x)>a,x)'),sp.ConditionSet)
+        self.assertEqual(self.last['result_status'],'pending')
+
+    def test_real_piecewise_comparisons_use_first_match_and_local_domains(self):
+        cases=[
+            ('where(x<0,x^2,x)>1',sp.Union(sp.Interval.open(-sp.oo,-1),sp.Interval.open(1,sp.oo))),
+            ('where(x<0,1/x,0)>=0',sp.Interval(0,sp.oo)),
+            ('where(x<0,0,1/x)>=0',sp.S.Reals-sp.FiniteSet(0)),
+            ('where(x=0,1,1/x)=1',sp.FiniteSet(0,1)),
+            ('where(x>=0,x,x^2)<where(x<1,2,1)',sp.Interval.open(-sp.sqrt(2),1)),
+            ('piecewise((x,x<0))>=0',sp.EmptySet),
+            ('piecewise((1,x<=0),(2,x<=1),(3,True))>1',sp.Interval.open(0,sp.oo)),
+            ('[where(sin(x)>0,0,1),-pi<=x<=pi]',sp.Interval.open(0,sp.pi)),
+            ('where(x<0,2,0)!=0',sp.Interval.open(-sp.oo,0))]
+        for formula,expected in cases:
+            with self.subTest(formula=formula):
+                self.assertEqual(self.evaluate(f'solve_real({formula},x)'),expected)
+
     def test_multiple_restrictions_and_open_boundaries(self):
         self.assertEqual(self.evaluate('solve_real(0<=x<2,x)'),sp.Interval.Ropen(0,2))
         self.assertEqual(self.evaluate('solve_real([x>=0,x<2],x)'),sp.Interval.Ropen(0,2))

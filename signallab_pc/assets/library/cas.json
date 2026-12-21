@@ -1191,10 +1191,18 @@
         ],
         [
           "x",
-          "Incógnita libre. La búsqueda excluye raíces complejas y respeta los supuestos. Si se desea una región finita, usar solve_in."
+          "Elegí una incógnita libre. Para limitar una desigualdad, agregá los extremos a la lista de condiciones. Si omitís los límites, la búsqueda abarca todos los reales que cumplan tus supuestos. En una solución periódica, k recorre los enteros y t recorre la parte admitida de un período."
         ]
       ],
       "examples": [
+        [
+          "solve_real([sin(x)>=0,-pi<=x<pi],x)",
+          "Incluye el punto −π y el intervalo [0, π). En −π el seno vale cero. El extremo π queda afuera porque pediste x < π."
+        ],
+        [
+          "solve_real(where(x<0,1/x,0)>=0,x)",
+          "El resultado es [0, ∞). Para x negativo la fracción es negativa. En x = 0 se usa la segunda rama, que vale cero."
+        ],
         [
           "solve_real(x^2-2,x)",
           "{-sqrt(2), sqrt(2)}"

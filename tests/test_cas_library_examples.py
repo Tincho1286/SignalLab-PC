@@ -122,6 +122,8 @@ REFERENCES = {
     'min(-2,1,3)': -2, 'max(-2,1,3)': 3,
     'a:=3': 3, 'ans+2': 5, 'purge(a)': sp.true,
     'solve_real(x^2-2,x)': F(-sp.sqrt(2),sp.sqrt(2)),
+    'solve_real([sin(x)>=0,-pi<=x<pi],x)': sp.Union(F(-sp.pi),sp.Interval.Ropen(0,sp.pi)),
+    'solve_real(where(x<0,1/x,0)>=0,x)': sp.Interval(0,sp.oo),
     'solve_real(0<=x<2,x)': sp.Interval.Ropen(0,2),
     'solve_real([-3<x<2,x^2=4],x)': F(-2),
     'solve_real((x<0) or (x>=2),x)': sp.Union(sp.Interval.open(-sp.oo,0),sp.Interval(2,sp.oo)),
