@@ -53,7 +53,10 @@ def measure_record(source, *, maximum_peaks=20, zero_component=None, execution=N
         metadata = source.metadata
         experimental = SampleBlock.from_signal(source, stop=1).context if 'experimental' in metadata else None
         from .system_clock import common_rate
-        rate = experimental.clock.sample_rate_hz if experimental is not None else common_rate(source)
+        # A nominal Fs cannot determine the final hold interval of an
+        # irregular record. Sample-domain energy and RMS are still defined.
+        rate = None if metadata.get('irregular_time_grid') else (
+            experimental.clock.sample_rate_hz if experimental is not None else common_rate(source))
         result = {
             'sample_count': count, 'first_index': source.origin,
             'amplitude_units': experimental.amplitude_units if experimental is not None else metadata.get('amplitude_units', 'arbitrary'),

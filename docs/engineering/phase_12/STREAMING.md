@@ -72,3 +72,15 @@ python -B -X utf8 tools/measure_experimental_stream.py --profile recovery
 ```
 
 En Windows pasaron 107 pruebas dirigidas. El resultado de escritorio se obtuvo con Qt offscreen. La aprobación física requiere repetir los perfiles con el hardware y el enlace declarados. Quedan pendientes la caracterización prolongada y las mediciones de transporte con equipos reales.
+
+## Reproducción de registros con tiempos explícitos
+
+Un registro puede conservar una Fs nominal y tener observaciones espaciadas de forma irregular. Por ejemplo, los instantes 0, 0,07 y 0,12 s no corresponden al espaciado de 1/16 s. Reproducirlos a 16 muestras/s alteraría el momento de la segunda y la tercera observación.
+
+La preparación de bloques de transporte comprueba la regularidad antes de extraer cualquier segmento, incluso al proporcionar un reloj externo. El menú de resultados, el selector de reproducción y las salidas de Flujos aplican la misma restricción. Los cálculos por índice conservan la energía discreta y el valor eficaz. Se omiten la duración N/Fs y la energía bajo retención uniforme cuando no hay un intervalo fijo. Los registros de simulación con jitter que declaran un reloj nominal y no están marcados como irregulares conservan ese reloj.
+
+La planificación de intervalos físicos, conversión, filtrado por bloques y STFT detecta la incompatibilidad antes de publicar resultados. Para usar esos bloques hay que interpolar primero sobre una rejilla uniforme. En Windows pasaron 130 pruebas dirigidas con Qt fuera de pantalla, sin conectar equipos ni emitir por radio. Con la raíz del proyecto y `tests` en PYTHONPATH se puede repetir el lote con
+
+```text
+python -B -X utf8 -m unittest test_workflow_observation_clock test_workflow_builder test_experimental_contracts test_experimental_workflow test_experimental_generation test_experimental_dsp test_experimental_time_frequency test_sdr_transmission test_sdr_acquisition
+```

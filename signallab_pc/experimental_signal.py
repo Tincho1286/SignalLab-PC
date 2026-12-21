@@ -243,7 +243,9 @@ class SampleBlock:
     @classmethod
     def from_signal(cls, source, *, context=None, start=0, stop=None):
         from .distributions import regular_only
+        from .system_clock import require_uniform_grid
         require_temporal(source)
+        require_uniform_grid(source.metadata)
         regular_only(source, 'El registro experimental')
         if source.domain != 'discrete' or source.step != 1 or source.metadata.get('distribution'):
             raise ValueError('Se necesita un registro discreto regular.')

@@ -60,6 +60,32 @@ class WorkflowBuilderTests(unittest.TestCase):
         self.host.deleteLater()
         self.app.processEvents()
 
+    def test_irregular_record_is_inspectable_but_cannot_drive_a_live_output(self):
+        from PySide6.QtWidgets import QMenu, QVBoxLayout
+        from signallab_pc.workflow_desktop import add_workflow_actions
+        self.inputs()
+        self.editor = WorkflowBuilder(self.host)
+        irregular = self.project.add(Signal([1,2,3],metadata={'sample_rate_hz':16.,
+            'irregular_time_grid':True,'observation_times_s':[0.,.07,.12]}))
+        for key, playable in [(irregular,False),(self.record,True),(self.continuous,False)]:
+            row = QWidget(self.host)
+            self.editor.add_result_row(QVBoxLayout(row),key,'Registro')
+            labels = [button.text() for button in row.findChildren(QPushButton)]
+            self.assertIn('Abrir resultado',labels)
+            self.assertEqual('Reproducir en vivo' in labels,playable)
+            self.assertEqual(any('Transmitir resultado' in label for label in labels),playable)
+            menu = QMenu(self.host)
+            group, = add_workflow_actions(menu,self.host,key)
+            actions = [action.text() for action in group.menu().actions()]
+            self.assertIn('Añadir como entrada',actions)
+            self.assertEqual('Reproducir en vivo' in actions,playable)
+        before = deepcopy(self.editor.draft.document)
+        self.editor.add_project_record(irregular,replay=True)
+        self.assertEqual(self.editor.draft.document,before)
+        self.assertIn('uniforme',self.editor.status.text())
+        self.editor.play_run_record(irregular)
+        self.assertIn('uniforme',self.editor.status.text())
+
     def test_constructor_stays_inside_normal_and_small_monitor_work_areas(self):
         self.editor = WorkflowBuilder(self.host)
         self.editor.show()

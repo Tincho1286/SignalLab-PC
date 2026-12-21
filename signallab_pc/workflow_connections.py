@@ -7,6 +7,15 @@ from .workflow_fields import FIELDS, initial
 from .workflow_operation_catalog import CATALOG
 
 
+def can_stream_record(info):
+    """Check a project description without decoding a potentially large signal."""
+    clock = info.get('physical_clock') or {}
+    return (info.get('kind') == 'signal' and info.get('data_kind') == 'temporal'
+            and info.get('domain') == 'discrete' and info.get('step', 1) == 1
+            and not info.get('irregular_time_grid') and not clock.get('irregular_time_grid')
+            and bool(info.get('sample_rate_hz') or clock.get('sample_rate_hz')))
+
+
 def _request(row, sources):
     operation = row['operation']
     # Independent placeholders allow each port to be inspected before the others

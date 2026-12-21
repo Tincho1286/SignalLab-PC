@@ -32,6 +32,41 @@ class WorkflowObservationClockTests(unittest.TestCase):
         self.mask = self.project.add(Signal(np.ones(16), -np.pi, np.pi/8, 'rad/muestra',
             'H', 'frequency', metadata={'operation':'frequency_filter'}))
 
+    def test_explicit_times_override_nominal_rate_in_streams_and_measurements(self):
+        from signallab_pc.experimental_signal import SampleBlock, ExperimentalClock, ExperimentalContext
+        from signallab_pc.experimental_measurements import measure_record
+        self.source.metadata['sample_rate_hz'] = 16.
+        context = ExperimentalContext(ExperimentalClock(16.,-8))
+        for override in (None,context):
+            with self.assertRaisesRegex(ValueError,'uniforme'):
+                SampleBlock.from_signal(self.source,context=override,start=3,stop=5)
+        report = measure_record(self.source)
+        self.assertIsNone(report['sample_rate_hz'])
+        self.assertNotIn('duration_s',report)
+        self.assertNotIn('held_record_energy',report)
+        self.assertAlmostEqual(report['record_energy']['value'],float(np.vdot(self.source.values,self.source.values).real))
+        nominal = Signal(self.source.values,-8,metadata={'sample_rate_hz':16.,'clock_is_nominal':True,
+                                                         'observation_times_s': self.t.tolist()})
+        self.assertEqual(measure_record(nominal)['duration_s'],2.)
+        np.testing.assert_array_equal(SampleBlock.from_signal(nominal).values,self.source.values)
+
+    def test_experimental_steps_reject_irregular_input_before_publication(self):
+        self.source.metadata['sample_rate_hz'] = 16.
+        record = self.project.add(self.source)
+        before = self.project.document()
+        for stage in [step('y','exp_interval','x',first_sample=2,stop_sample=12),
+                      step('y','exp_filter','x','h'),step('y','exp_stft','x'),
+                      step('y','exp_convert','x',mode='duc',offset_hz=1.,up=1,down=1)]:
+            bindings = {'x':record}
+            if 'h' in stage['inputs']:
+                bindings['h'] = self.h
+            definition = flow(bindings,[stage])
+            for action in (validate_workflow,run_workflow):
+                with self.subTest(operation=stage['operation'], action=action.__name__):
+                    with self.assertRaisesRegex(ValueError,'uniforme'):
+                        action(self.project,definition,bindings)
+                    self.assertEqual(self.project.document(),before)
+
     def test_preflight_rejects_assumed_hz_even_after_an_intermediate_step(self):
         cases = [
             ({'x':self.x}, [], 'x'),

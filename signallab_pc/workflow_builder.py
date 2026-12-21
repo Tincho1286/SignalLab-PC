@@ -18,7 +18,7 @@ from .workflow_capabilities import LIVE_MONITORS
 from .workflow_application import MAX_DOCUMENT_BYTES, WorkflowDefinition, _accepts_source, _ARITY, _parameters
 from .workflow_browser import WorkflowOperationBrowser
 from .workflow_canvas import WorkflowCanvas
-from .workflow_connections import draft_descriptions, record_filter, validate_inlet
+from .workflow_connections import can_stream_record, draft_descriptions, record_filter, validate_inlet
 from .workflow_operation_catalog import CATALOG, GUIDE_ROUTES, live_role
 from .workflow_desktop import _REFERENCE_NETWORK, preflight_bound_workflow, run_bound_workflow
 from .workflow_draft import WorkflowDraft, definition_text
@@ -922,9 +922,7 @@ class WorkflowBuilder(QDialog):
             combo.addItem('Atenuador de la guía · Touchstone', _REFERENCE_NETWORK)
         rules = tuple(self.constraints(name))
         for row, info in available:
-            if assigned=='record' and not (info.get('kind')=='signal' and info.get('domain')=='discrete'
-                                         and info.get('data_kind')=='temporal' and (info.get('sample_rate_hz')
-                                            or (info.get('physical_clock') or {}).get('sample_rate_hz'))):
+            if assigned=='record' and not can_stream_record(info):
                 continue
             if all(_accepts_source(op, info, position, settings) for op, position, settings in rules):
                 add_record_choice(combo, row, info)
@@ -1401,8 +1399,7 @@ class WorkflowBuilder(QDialog):
             bar.addWidget(_note('Resultado fuera de la sesión'))
             return
         _button(bar,'Abrir resultado',lambda:self.open_run_record(record))
-        if (info.get('kind') == 'signal' and info.get('data_kind') == 'temporal'
-                and info.get('domain') == 'discrete' and (info.get('physical_clock') or {}).get('sample_rate_hz') is not None):
+        if can_stream_record(info):
             _button(bar,'Reproducir en vivo',lambda:self.play_run_record(record))
             _button(bar,'Transmitir resultado (TX)…',lambda:self.transmit_record(record))
 

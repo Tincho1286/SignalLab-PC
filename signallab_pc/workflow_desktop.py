@@ -223,7 +223,7 @@ def send_record_to_workflow(window,key,*,replay=False):
 def add_workflow_actions(menu, window, key, *, shortcut=False):
     """Expose the same typed destinations from any tool or the project list."""
     from functools import partial
-    from .workflow_connections import record_destinations
+    from .workflow_connections import can_stream_record, record_destinations
 
     if key is None:
         return []
@@ -242,8 +242,7 @@ def add_workflow_actions(menu, window, key, *, shortcut=False):
     group = menu.addMenu('Flujos')
     actions.append(group.menuAction())
     group.addAction('Añadir como entrada', partial(send_record_to_workflow, window, key))
-    clock = info.get('physical_clock') or {}
-    if info.get('domain') == 'discrete' and info.get('data_kind') == 'temporal' and clock.get('sample_rate_hz'):
+    if can_stream_record(info):
         group.addAction('Reproducir en vivo', partial(send_record_to_workflow, window, key, replay=True))
     group.addSeparator()
     areas = {}

@@ -129,7 +129,13 @@ def parameters(operation, options):
     return {'mode': mode, 'target': _finite(options.get('target', 1.), 'Objetivo', positive=True)}
 
 
+_UNIFORM_OPERATIONS = {'exp_interval', 'exp_convert', 'exp_filter', 'exp_stft'}
+
+
 def accepts_source(operation, info, position, options=None):
+    if operation in _UNIFORM_OPERATIONS and position == 0 and (
+            info.get('irregular_time_grid') or (info.get('physical_clock') or {}).get('irregular_time_grid')):
+        return False
     if operation == 'exp_filter' and position==1:
         return (info['kind']=='system' and info.get('domain')=='digital' and not info.get('advance',0)
                 and info.get('roc_mode') in (None,'right'))
@@ -164,6 +170,10 @@ def _stft_layout(count, options):
 
 
 def plan_step(operation, options, inputs):
+    if operation in _UNIFORM_OPERATIONS and inputs:
+        from .system_clock import require_uniform_grid
+        require_uniform_grid(inputs[0])
+        require_uniform_grid(inputs[0].get('physical_clock') or {})
     if operation == 'exp_generate':
         plan = generation_plan(options)
         clock, count = plan.context.clock, plan.samples
