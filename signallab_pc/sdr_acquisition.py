@@ -587,6 +587,16 @@ class AcquisitionResult:
 
 def _run_receiver(device, request, options, queue, stop, ctx, outcome, memory_limit, overflow_policy, monitor=False):
     began = monotonic()
+    wall_deadline = math.inf if options.maximum_wall_s is None else began + options.maximum_wall_s
+    deadline = wall_deadline
+    def expired(now):
+        if now < deadline:
+            return False
+        if deadline < wall_deadline:
+            raise SdrError('no_samples','El equipo abrió el flujo RX pero no entregó muestras. Verificá la conexión, Fs y que ninguna otra aplicación esté usando el receptor.')
+        outcome['reason'] = 'wall_limit'
+        return True
+
     count = 0
     unqueued = 0
     unknown_unqueued = False
@@ -610,10 +620,12 @@ def _run_receiver(device, request, options, queue, stop, ctx, outcome, memory_li
         if stop.is_set():
             outcome['reason'] = 'user_stop'
             return
+        if expired(monotonic()):
+            return
         device.start_rx(execution=ctx)
         outcome['input_encoding'] = getattr(device,'input_encoding',None)
-        first_sample_deadline = (None if options.first_sample_timeout_s is None
-                                 else monotonic()+options.first_sample_timeout_s)
+        if options.first_sample_timeout_s is not None:
+            deadline = min(wall_deadline,monotonic()+options.first_sample_timeout_s)
         resume_pending = False
         context_override = None
         last_sample = monotonic()
@@ -630,15 +642,18 @@ def _run_receiver(device, request, options, queue, stop, ctx, outcome, memory_li
                         failure.add_note(f'No se pudo cerrar el receptor para reconectar: {close_error}')
                         raise failure from close_error
                     opened=False
-                if stop.wait(.15*(attempt+1)):return False
+                now = monotonic()
+                if expired(now):return False
+                if stop.wait(min(.15*(attempt+1),deadline-now)):return False
                 ctx.checkpoint()
+                if stop.is_set() or expired(monotonic()):return False
                 try:
                     device.open();opened=True
                     ctx.checkpoint()
-                    if stop.is_set():return False
+                    if stop.is_set() or expired(monotonic()):return False
                     configured=configure_request()
                     ctx.checkpoint()
-                    if stop.is_set():return False
+                    if stop.is_set() or expired(monotonic()):return False
                     device.start_rx(execution=ctx)
                     outcome['configuration']=configured
                     outcome['input_encoding']=getattr(device,'input_encoding',None)
@@ -654,15 +669,12 @@ def _run_receiver(device, request, options, queue, stop, ctx, outcome, memory_li
         recovered_without_samples=0
         while not stop.is_set():
             ctx.checkpoint()
-            if count == 0 and first_sample_deadline is not None and monotonic() >= first_sample_deadline:
-                raise SdrError('no_samples','El equipo abrió el flujo RX pero no entregó muestras. Verificá la conexión, Fs y que ninguna otra aplicación esté usando el receptor.')
             timeout = options.timeout_ms
-            if options.maximum_wall_s is not None:
-                remaining_s = options.maximum_wall_s-(monotonic()-began)
-                if remaining_s <= 0:
-                    outcome['reason'] = 'wall_limit'
+            if deadline != math.inf:
+                now = monotonic()
+                if expired(now):
                     break
-                timeout = max(1, min(timeout, math.ceil(1000*remaining_s)))
+                timeout = math.ceil(min(timeout,1000*(deadline-now)))
             try:
                 block = device.read(timeout_ms=timeout, execution=ctx)
             except (TimeoutError,SdrError) as error:
@@ -677,20 +689,24 @@ def _run_receiver(device, request, options, queue, stop, ctx, outcome, memory_li
                     failure=error
                 else:
                     raise
+                if stop.is_set() or expired(monotonic()):
+                    break
                 if recovered_without_samples>=3:
                     failure.add_note('El SDR no volvió a entregar muestras después de tres recuperaciones.')
                     raise failure
                 if not recover(failure):break
                 recovered_without_samples+=1
                 continue
+            received = monotonic()
+            if stop.is_set() or expired(received):
+                break
             if block is None:
                 outcome['reason'] = 'source_end'
                 break
-            if stop.is_set():
-                break
+            deadline = wall_deadline
             if target is not None and len(block.values)>target-count:
                 block = SampleBlock(block.values[:target-count], block.first_index, block.context, block.discontinuity, block.lost_before)
-            last_sample=monotonic(); recovered_without_samples=0
+            last_sample=received; recovered_without_samples=0
             original_context=block.context
             if context_override is not None:
                 original,mapped=context_override

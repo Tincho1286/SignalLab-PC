@@ -284,6 +284,85 @@ class AcquisitionTests(unittest.TestCase):
                 self.assertEqual(result.continuity.received_samples,2)
                 self.assertEqual(receiver.telemetry.state,'closed')
 
+    def test_first_block_must_arrive_by_deadline_even_if_driver_ignores_timeout(self):
+        block = SampleBlock([1,2j],0,ExperimentalContext(ExperimentalClock(8192.)))
+        class SlowReceiver(ScriptedReceiver):
+            def read(self,**kwargs):
+                self.timeout = kwargs['timeout_ms']
+                self.elapsed += .2
+                return super().read(**kwargs)
+        receiver = SlowReceiver((block,None))
+        settings = AcquisitionOptions(samples=2,timeout_ms=5000,first_sample_timeout_s=.125)
+        with TemporaryDirectory() as folder, patch('signallab_pc.sdr_acquisition.monotonic',
+                                                   side_effect=lambda:receiver.elapsed):
+            path = Path(folder)/'prior.sigmf'
+            path.write_bytes(b'prior')
+            with self.assertRaises(SdrError) as fault:
+                acquire(receiver,self.config,settings,path=path,encoding=IQEncoding('cf32_le'))
+            self.assertEqual(fault.exception.code,'no_samples')
+            self.assertEqual(receiver.timeout,125)
+            self.assertEqual(path.read_bytes(),b'prior')
+            self.assertEqual(list(Path(folder).iterdir()),[path])
+
+    def test_wall_deadline_bounds_reconnect_delays_and_reads(self):
+        block = SampleBlock([1,2j],0,ExperimentalContext(ExperimentalClock(8192.)))
+        class SlowReceiver(ScriptedReceiver):
+            def read(self,**kwargs):
+                timeouts.append(kwargs['timeout_ms'])
+                self.elapsed += .0625 if len(timeouts)==1 else delay
+                return super().read(**kwargs)
+        settings = AcquisitionOptions(samples=4,maximum_wall_s=.125,timeout_ms=5000,first_sample_timeout_s=.09375)
+        for next_item,delay in ((SdrError('disconnected','lost'),0.),(replace(block,first_index=2),.125)):
+            timeouts = []
+            receiver = SlowReceiver((block,next_item,None))
+            stop = Event()
+            def advance(wait):
+                receiver.elapsed += wait
+                return False
+            with self.subTest(delay=delay),patch.object(stop,'wait',side_effect=advance),patch(
+                    'signallab_pc.sdr_acquisition.monotonic',side_effect=lambda:receiver.elapsed):
+                result = acquire(receiver,self.config,settings,monitor=True,stop=stop)
+            self.assertEqual((receiver.opens,result.recoveries),(1,0))
+            self.assertEqual(timeouts,[94,63])
+            self.assertEqual((result.finish_reason,result.continuity.received_samples),('wall_limit',2))
+            if not delay:
+                self.assertEqual(receiver.elapsed,.125)
+
+    def test_expired_configuration_never_starts_radio(self):
+        class SlowConfiguration(ScriptedReceiver):
+            def configure(self,request):
+                self.elapsed += .25
+                return super().configure(request)
+        receiver = SlowConfiguration(())
+        with patch('signallab_pc.sdr_acquisition.monotonic',side_effect=lambda:receiver.elapsed):
+            with self.assertRaisesRegex(ValueError,'no produjo muestras'):
+                acquire(receiver,self.config,AcquisitionOptions(samples=20,maximum_wall_s=.125))
+        self.assertEqual((receiver.starts,receiver.telemetry.state),(0,'closed'))
+
+    def test_corrupt_final_block_is_not_a_successful_wall_limited_capture(self):
+        class BrokenRead(ScriptedReceiver):
+            def read(self,**kwargs):
+                self.elapsed += .1
+                return super().read(**kwargs)
+        first = SampleBlock([1,2j],0,ExperimentalContext(ExperimentalClock(8192.)))
+        receiver = BrokenRead((first,SdrError('driver','invalid header')))
+        with TemporaryDirectory() as folder,patch('signallab_pc.sdr_acquisition.monotonic',
+                                                  side_effect=lambda:receiver.elapsed):
+            path = Path(folder)/'old.sigmf'
+            path.write_bytes(b'old')
+            with self.assertRaisesRegex(SdrError,'invalid header'):
+                acquire(receiver,self.config,AcquisitionOptions(samples=4,maximum_wall_s=.15),
+                        path=path,encoding=IQEncoding('cf32_le'))
+            self.assertEqual(path.read_bytes(),b'old')
+
+    def test_segment_budget_aborts_in_memory_without_publishing_a_partial_result(self):
+        context = ExperimentalContext(ExperimentalClock(8192.))
+        receiver = ScriptedReceiver((SampleBlock([1,2],0,context),SampleBlock([3,4],4,context,'gap',2)))
+        with patch('signallab_pc.sdr_acquisition.MAX_SEGMENTS',1):
+            with self.assertRaisesRegex(ResourceLimitError,'segmentos'):
+                acquire(receiver,self.config,AcquisitionOptions(samples=4))
+        self.assertEqual(receiver.telemetry.state,'closed')
+
     def test_monitor_that_never_receives_a_first_block_reports_startup_failure(self):
         device=VirtualSdr()
         clock=iter((0.,0.,0.,.1,.2,.3,.4,.5,1.,2.))
@@ -476,6 +555,28 @@ class AcquisitionTests(unittest.TestCase):
         self.assertEqual(frame.waterfall_indices,(128,))
         self.assertEqual(frame.measurements['trace_windows'],1)
         np.testing.assert_array_equal(frame.trace_peak,np.zeros(64))
+
+    def test_slow_display_weights_unequal_bursts_by_window_count_and_keeps_the_peak(self):
+        from signallab_pc.sdr_acquisition import _LiveAnalyzer
+        plan = StreamingSpectrumPlan(64,0,64,'boxcar')
+        context = ExperimentalContext(ExperimentalClock(8192.))
+        box = DisplayMailbox()
+        analyzer = _LiveAnalyzer(DisplayOptions(plan,average_windows=2),box,ExecutionContext(),paced_history=True)
+        with patch('signallab_pc.sdr_acquisition.monotonic',return_value=1.):
+            analyzer.analyze(SampleBlock(np.zeros(64),0,context))
+            box.take()
+            analyzer.analyze(SampleBlock(np.ones(64),64,context))
+            analyzer.analyze(SampleBlock(np.full(192,.25),128,context))
+            self.assertIsNone(box.take())
+            analyzer.publish(final=True)
+        frame = box.take()
+        width = 8192./64
+        self.assertEqual(frame.waterfall_indices,(0,256))
+        self.assertEqual(frame.measurements['trace_windows'],5)
+        self.assertAlmostEqual(frame.waterfall[-1,32]*width,(1+3*.25**2)/4)
+        self.assertAlmostEqual(frame.trace_average[32]*width,(1+3*.25**2)/5)
+        self.assertAlmostEqual(frame.trace_peak[32]*width,1.)
+        self.assertAlmostEqual(frame.mean_psd[32]*width,.25**2)
 
     def test_live_history_keeps_all_fft_windows_and_marks_a_gap_without_erasing_them(self):
         from signallab_pc.sdr_acquisition import _LiveAnalyzer

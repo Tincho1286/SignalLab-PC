@@ -104,3 +104,13 @@ Se reprodujo una reconexión con cambio de 8192 a 4096 muestras por segundo. Al 
 Una reconexión con la misma tasa también inicia un nuevo historial de picos. En cambio, ante una pérdida breve dentro de la misma recepción se conserva la historia visual y se marca el salto con una fila vacía. El promedio de densidad espectral del nuevo tramo usa únicamente las ventanas posteriores al salto.
 
 En Windows se repitió el lote anterior agregando `test_plot_inspection`. Pasaron 193 pruebas dirigidas y el control estático de 702 archivos. Los ensayos usaron receptores simulados y Qt fuera de pantalla.
+
+## Plazos de la recepción y promedio entre actualizaciones
+
+El plazo total comienza antes de abrir el equipo. El plazo de la primera muestra comienza al activar RX y deja de aplicarse al recibir el primer bloque válido. Cada lectura solicita al controlador como máximo el tiempo restante hasta el primer vencimiento, redondeado hacia arriba al milisegundo. Se vuelve a comprobar el tiempo al recibir los datos. Si vence el plazo total, se conservan solo los bloques ya admitidos y se indica `wall_limit`. Los fallos de lectura de una grabación siguen siendo errores aunque se detecten al vencer el plazo.
+
+La espera entre reconexiones queda acotada por el mismo plazo. El programa comprueba el tiempo antes de reabrir, configurar y reactivar el receptor. Estas verificaciones limitan la admisión de datos y los reintentos. Una llamada nativa que ignore el tiempo solicitado puede tardar más en devolver el control.
+
+En los ensayos con reloj simulado, una primera lectura a los 200 ms con límite de 125 ms dejó intacto el archivo previo. Una interrupción a los 62,5 ms de un presupuesto de 125 ms terminó sin volver a abrir el receptor. Se verificó además el rechazo de una captura que superaba el límite de segmentos en memoria.
+
+Para comprobar el espectro con pantalla lenta se usaron ventanas rectangulares de 64 muestras constantes. Una ventana de amplitud 1 y tres de amplitud 0,25 entre refrescos producen una potencia media de 0,296875 en la fila y un máximo de 1. La media de las últimas dos ventanas vale 0,0625. Pasaron las 162 pruebas del lote de recepción aislada en Windows y el análisis estático de 702 archivos.
