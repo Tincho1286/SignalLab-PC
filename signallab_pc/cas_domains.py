@@ -98,7 +98,8 @@ def with_domain(result, variables, condition):
                 if result.is_subset(term.args[1]) is not True:
                     result=result.intersect(term.args[1])
             elif isinstance(term,(sp.Equality,sp.Unequality)) and term.free_symbols=={variable}:
-                zeros=sp.solveset(term.lhs-term.rhs,variable,domain=sp.S.Complexes)
+                domain=sp.S.Reals if result.is_subset(sp.S.Reals) is True else sp.S.Complexes
+                zeros=sp.solveset(term.lhs-term.rhs,variable,domain=domain)
                 intersection=result.intersect(zeros)
                 if isinstance(term,sp.Equality):result=intersection
                 elif intersection is not sp.S.EmptySet:result=result-intersection
@@ -246,8 +247,17 @@ def index_support(lower, upper):
 
 def _index_exclusions(term, variable, lower, upper):
     """Carry exclusions to an enclosing sum or a later worksheet substitution."""
-    if not isinstance(term,sp.Unequality) or term.free_symbols!={variable}:
+    if not isinstance(term,sp.Unequality):
         return None
+    if term.free_symbols!={variable}:
+        expr=term.lhs-term.rhs
+        slope=expr.coeff(variable)
+        offset=expr-slope*variable
+        if slope.is_zero is not False or variable in (slope.free_symbols | offset.free_symbols):
+            return None
+        root=-offset/slope
+        outside=sp.Equivalent(lower<=sp.re(root),upper<sp.re(root))
+        return bare(sp.Or(sp.Not(sp.Contains(root,sp.S.Integers)),outside))
     excluded=sp.solveset(term.lhs-term.rhs,variable,domain=sp.S.Integers)
     if excluded is sp.EmptySet:
         return sp.true
@@ -256,6 +266,30 @@ def _index_exclusions(term, variable, lower, upper):
     # An index occurs in either orientation iff it is on opposite sides
     # of the two half-open boundaries lower and upper+1.
     return bare(sp.And(*(sp.Equivalent(lower<=root,upper<root) for root in excluded)))
+
+
+def _continuous_scope(terms, variable):
+    """Separate parameter guards from exclusions that can remove whole intervals."""
+    from .cas_algebra import check_polynomial_size
+    guards, required = [], []
+    for term in terms:
+        if not isinstance(term, sp.Unequality):
+            required.append(term)
+            continue
+        factor, expr = (term.lhs-term.rhs).as_independent(variable, as_Add=False)
+        if factor.free_symbols:
+            guards.append(sp.Ne(factor, 0))
+        if expr.is_polynomial(variable):
+            # A nonzero polynomial can only remove isolated points. After
+            # parameter substitution it must not become identically zero.
+            if expr.free_symbols - {variable}:
+                check_polynomial_size(expr, variable)
+                poly = sp.Poly(expr, variable, domain='EX')
+                guards.append(sp.Or(*(sp.Ne(c, 0) for c in poly.coeffs())))
+        elif expr.has(sp.Abs, sp.Max, sp.Min, sp.sign, sp.Piecewise, sp.Heaviside,
+                      sp.floor, sp.ceiling):
+            required.append(sp.Ne(expr, 0))
+    return guards, required
 
 
 def scoped_result(command, args, domains):
@@ -269,7 +303,7 @@ def scoped_result(command, args, domains):
         if len(args)<3 or not isinstance(args[1],sp.Symbol):return domains
         variable=bare(args[1]);point=args[2]
         terms=sp.And.make_args(domains[0])
-        required=[term for term in terms if variable in term.free_symbols and not isinstance(term,sp.Unequality)]
+        guards,required=_continuous_scope([term for term in terms if variable in term.free_symbols],variable)
         if required:
             allowed=with_domain(sp.S.Reals,variable,sp.And(*required))
             left=point is sp.oo or point != -sp.oo and len(args)>3 and str(args[3])=='left'
@@ -280,7 +314,7 @@ def scoped_result(command, args, domains):
             except (TypeError,ValueError,NotImplementedError):edge=None
             if edge!=point:
                 raise ValueError('El dominio de la expresión no permite verificar el límite por ese lado.')
-        return [term for domain in domains for term in sp.And.make_args(domain) if variable not in term.free_symbols]
+        return guards+[term for domain in domains for term in sp.And.make_args(domain) if variable not in term.free_symbols]
     limits=[tuple(args[1:])] if len(args)==4 and isinstance(args[1],sp.Symbol) else args[1:]
     restrictions=list(sp.And.make_args(domains[0]))
     discrete=command in {'sum','summation','prod','product'}
@@ -304,9 +338,11 @@ def scoped_result(command, args, domains):
             continue
         # Continuous definite integrals allow isolated point exclusions. The
         # interval still has to satisfy restrictions used to simplify its integrand.
-        required=local.copy() if discrete else [term for term in local if not isinstance(term,sp.Unequality)]
-        if discrete and support is None:
+        guards,required=([],local.copy()) if discrete else _continuous_scope(local,bare(variable))
+        if discrete:
             for term in tuple(required):
+                if support is not None and term.free_symbols=={bare(variable)}:
+                    continue
                 guard=_index_exclusions(term,bare(variable),lower,upper)
                 if guard is not None:
                     endpoint_conditions[position]=sp.And(endpoint_conditions[position],guard)
@@ -318,7 +354,8 @@ def scoped_result(command, args, domains):
                 start,stop=sp.Min(lower,upper),sp.Max(lower,upper)
                 interval=sp.Interval(start,stop,left_open=not discrete,right_open=not discrete)
             allowed=with_domain(interval,variable,sp.And(*required))
-            if interval!=allowed and interval.is_subset(allowed) is not True:
+            if (interval!=allowed and interval.is_subset(allowed) is not True
+                    and (discrete or (interval-allowed).is_finite_set is not True)):
                 raise ValueError('El intervalo del cálculo incluye puntos fuera del dominio de la expresión o no se pudo verificar.')
-        restrictions=[term for term in restrictions if term not in local]
+        restrictions=[term for term in restrictions if term not in local]+guards
     return [*restrictions,*endpoint_conditions[len(limits)-1:]]
