@@ -13,6 +13,7 @@ from .model import Signal
 from .operations import _discrete, _finite_output
 from .resources import ensure_working_set
 from .jobs import checkpoint
+from .system_clock import require_uniform_grid
 
 
 def positive_integer(value, label):
@@ -118,6 +119,7 @@ def resample(x, factor, method, phase=0):
     cuando existe Fs. No aplica filtro antialias de manera implícita.
     """
     _discrete(x)
+    require_uniform_grid(x.metadata)
     factor = positive_integer(factor, "Factor")
     from .system_clock import reindex_clock
     metadata = dict(operation="resample", method=method, factor=factor,
@@ -182,6 +184,7 @@ def resample(x, factor, method, phase=0):
 def reconstruct(x, rate, start, factor, method, *, override_clock=False):
     """Reconstrucción sobre el intervalo almacenado, con L subdivisiones/Ts."""
     _discrete(x)
+    require_uniform_grid(x.metadata)
     if not override_clock:
         recorded_rate=x.metadata.get('sample_rate_hz');recorded_start=x.metadata.get('time_start_s')
         if recorded_rate is not None:
@@ -392,6 +395,7 @@ def resample_rational(x, up, down, *, rate=None, start=None, half_width=10, beta
     """
     from scipy.signal import resample_poly
     _discrete(x)
+    require_uniform_grid(x.metadata)
     up=positive_integer(up,'L');down=positive_integer(down,'M');half_width=positive_integer(half_width,'Semilongitud por fase')
     divisor=math.gcd(up,down);up//=divisor;down//=divisor
     if boundary not in ('zero','line'):raise ValueError('Elegí extensión nula o lineal.')

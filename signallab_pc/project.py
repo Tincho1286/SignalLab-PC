@@ -364,6 +364,8 @@ class Project:
                 if field in metadata:
                     details[field]=deepcopy(metadata[field])
             details['physical_clock']={key:details[key] for key in ('sample_rate_hz','time_start_s') if key in details}
+            if metadata.get('irregular_time_grid'):
+                details['irregular_time_grid']=True
             input_clock=metadata.get('input_clock',{}) if metadata.get('operation')=='DFT' else {}
             if isinstance(input_clock,dict):
                 details['inverse_clock']={key:deepcopy(input_clock[key]) for key in ('sample_rate_hz','time_start_s')

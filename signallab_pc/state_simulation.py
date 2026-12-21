@@ -9,7 +9,7 @@ from .execution import ExecutionContext
 from .matrix_document import decode_pairs, encode_pairs
 from .model import Signal
 from .operation_provenance import content_digest, encoded_digest, settings_digest
-from .state_grid import prepare_inputs
+from .state_grid import prepare_inputs,validate_sources
 from .state_response_studies import simulate
 from .state_space import StateModel
 
@@ -86,6 +86,7 @@ def run_state_simulation(model, sources, request: SimulationRequest, *, context=
         raise TypeError('La simulación requiere StateModel y SimulationRequest.')
     if len(sources) != model.inputs or any(not isinstance(source,Signal) for source in sources):
         raise ValueError('Se requiere una señal por entrada del modelo.')
+    validate_sources(model,sources)
     steps = len(sources[0].values)
     channels = model.states+model.inputs+model.outputs
     multiple = 3 if request.separate else 1

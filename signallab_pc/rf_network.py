@@ -1,13 +1,12 @@
 """Frequency-domain multiports with real power-wave reference impedances."""
 
 from dataclasses import dataclass
-from fractions import Fraction
 import json
 
 import numpy as np
 
 from .execution import ExecutionContext
-from .interpolation_kernels import linear_value, subnormal_product
+from .interpolation_kernels import linear_interpolator
 
 
 REPRESENTATIONS = ('S', 'Z', 'Y', 'ABCD')
@@ -246,52 +245,6 @@ def renormalize(network: RFNetwork, reference_ohm, *, context=None) -> RFNetwork
                      name=network.name, metadata=network.metadata, context=ctx)
 
 
-def _trace_interpolator(source, frequencies, matrices, reference, ctx):
-    # With this binary range, finite differences and their slopes have room
-    # above underflow and below overflow even when inputs differ by one ULP.
-    limit = 2.**256
-    if source[-1] <= limit and np.all(np.diff(source) >= 1/limit):
-        def safe_amplitudes(data):
-            magnitude = np.abs(data)
-            return np.all((magnitude <= limit) & ((magnitude >= 1/limit) | (magnitude == 0)))
-
-        if all(safe_amplitudes(data) for data in (matrices.real, matrices.imag, reference)):
-            return lambda samples: np.interp(frequencies, source, samples)
-
-    with np.errstate(under='ignore'):
-        right = np.searchsorted(source, frequencies, side='right').clip(1, len(source)-1)
-        left = right - 1
-        start, stop = source[left], source[right]
-        previous, following = stop - frequencies, frequencies - start
-        left_weight = previous / (stop - start)
-        right_weight = following / (stop - start)
-    erased_left = (left_weight == 0) & (previous != 0)
-    erased_right = (right_weight == 0) & (following != 0)
-
-    def trace(samples):
-        lower, upper = samples[left], samples[right]
-        with np.errstate(over='ignore', under='ignore', invalid='ignore'):
-            a = left_weight * lower
-            b = right_weight * upper
-            output = a + b
-        same = lower == upper
-        output[same] = lower[same]
-        unsafe = ~np.isfinite(output) | (erased_left & (lower != 0)) | (erased_right & (upper != 0))
-        unsafe |= (subnormal_product(a.real, lower.real, left_weight)
-                   | subnormal_product(b.real, upper.real, right_weight)
-                   | subnormal_product(a.imag, lower.imag, left_weight)
-                   | subnormal_product(b.imag, upper.imag, right_weight))
-        for index in np.flatnonzero(unsafe & ~same):
-            ctx.checkpoint()
-            origin = Fraction(float(start[index]))
-            weight = (Fraction(float(frequencies[index])) - origin) / (Fraction(float(stop[index])) - origin)
-            value = linear_value(complex(lower[index]), complex(upper[index]), weight)
-            output[index] = value if np.iscomplexobj(samples) else value.real
-        return output
-
-    return trace
-
-
 def interpolate(network: RFNetwork, frequencies_hz, *, context=None) -> RFNetwork:
     """Interpolate stored parameters by component on an explicitly chosen in-band grid."""
     ctx = context if context is not None else ExecutionContext()
@@ -308,7 +261,7 @@ def interpolate(network: RFNetwork, frequencies_hz, *, context=None) -> RFNetwor
     check_bytes = 16 * network.values.size + 8 * source.size
     projection_bytes = frequencies.size * (ports * (72 * ports + 32) + 192)
     with ctx.reserve(check_bytes + projection_bytes):
-        trace = _trace_interpolator(source, frequencies, network.values, network.reference_ohm, ctx)
+        trace = linear_interpolator(source, frequencies, ctx.checkpoint)
         values = np.empty((frequencies.size, ports, ports), dtype=complex)
         reference = np.empty((frequencies.size, ports))
         for row in range(ports):

@@ -7,6 +7,7 @@ from .model import Signal
 from .resources import ensure_working_set
 from .operations import _finite_output
 from .jobs import checkpoint
+from .interpolation_kernels import linear_record
 from .spectral_scaling import bounded, restore_scale
 
 
@@ -18,10 +19,14 @@ def _validate(x):
 
 def interpolate_record(source,axis):
     points=source.axis
+    values=source.values
+    if source.step<0:
+        points,values=points[::-1],values[::-1]
     # Snap only sub-sample roundoff at the endpoints, not exterior intervals.
-    tolerance=min(source.step/4,max(4*math.ulp(float(points[0])),4*math.ulp(float(points[-1]))))
-    adjusted=np.where(np.abs(axis-points[0])<=tolerance,points[0],np.where(np.abs(axis-points[-1])<=tolerance,points[-1],axis))
-    return np.interp(adjusted,points,source.values.real,left=0,right=0)+1j*np.interp(adjusted,points,source.values.imag,left=0,right=0)
+    tolerance=min(abs(source.step)/4,max(4*math.ulp(float(points[0])),4*math.ulp(float(points[-1]))))
+    with np.errstate(over='ignore'):
+        adjusted=np.where(np.abs(axis-points[0])<=tolerance,points[0],np.where(np.abs(axis-points[-1])<=tolerance,points[-1],axis))
+    return linear_record(points,values,adjusted)
 
 
 def _linear_convolution(x, h, step):
@@ -68,7 +73,7 @@ def convolution(x,h):
         def interpolate(source,delay):
             positions=(axis-delay-source.origin)/source.step;nearest=np.rint(positions)
             positions=np.where(abs(positions-nearest)<=32*np.finfo(float).eps*np.maximum(1,abs(positions)),nearest,positions)
-            return np.interp(positions,np.arange(source.values.size),source.values,left=0,right=0)
+            return linear_record(np.arange(source.values.size),source.values,positions)
         for t,weight in tx:checkpoint();regular+=weight*interpolate(h,t)
         for t,weight in th:checkpoint();regular+=weight*interpolate(x,t)
         values=regular

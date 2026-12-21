@@ -1,5 +1,20 @@
 # Revisión científica de muestreo y reconstrucción
 
+## Interpolación y sincronización de modelos
+
+En `a8c7ac3` la interpolación de [10³⁰⁰, −2·10³⁰⁰] con tres subdivisiones producía 7,435·10²⁸³ en el primer cruce, mientras que el inspector calculaba cero. En un ADC ideal sin apertura, la interpolación entre −10³⁰⁸ y 10³⁰⁸ podía fallar incluso en el punto medio. El cálculo compartido usa las dos distancias a los extremos y recupera con aritmética racional las cancelaciones sensibles y los productos fuera de rango. Para amplitudes cercanas de igual signo se interpola desde el extremo más próximo. El algoritmo conserva el residuo distinto de cero en el vecino representable de un cruce.
+
+La conversión entre etapas evalúa directamente las posiciones kM/L hasta el último instante disponible. No genera la rejilla de interpolación completa para descartar después M−1 posiciones. Tanto la retención como la interpolación lineal advierten sobre alias al reducir la tasa. La fase inicial de cada reloj se comprueba antes de copiar las muestras y se verifica otra vez en el registro de trabajo.
+
+Los datos de un ADC con instantes explícitos conservan su marca al volver a cuantizarlos. Las operaciones de reconstrucción y cambio de tasa uniforme y las simulaciones de estados solicitan una rejilla uniforme. Esa restricción también se comprueba en la planificación de un flujo con un registro del proyecto. No se infiere una tasa regular a partir de la cantidad de muestras.
+
+Pasaron 144 pruebas dirigidas en Windows, incluida la comparación con un cálculo independiente de las dos componentes de señales complejas. Los cuatro archivos medidos en este lote cubrieron 576 líneas y 202 ramas. Esta medición no corresponde a la cobertura global.
+
+```text
+python -B -X utf8 -m coverage run --branch --source=signallab_pc -m unittest test_linear_clock_contracts test_continuous test_sample_coordinates test_multirate_simulation test_phase08_admission test_state_simulation test_state_application test_project_state_workflow test_reconstruction_studies test_rational_resampling test_math_sampling_fourier test_rf_network test_converter_models test_phase07_boundaries
+python -B -X utf8 -m coverage report -m signallab_pc/interpolation_kernels.py signallab_pc/multirate_simulation.py signallab_pc/state_grid.py signallab_pc/rf_network.py
+```
+
 ## Potencia en banda y armónicos de convertidores
 
 En la revisión `d8a5d67`, con 88 muestras a 48 kHz y OSR 4, el estudio de sobremuestreo sumaba 22 componentes en vez de 23. Para x[n] = 0,0002 cos(πn/4) devolvía 9,99998 × 10⁻⁹ en lugar de 1,65911 × 10⁻⁸. El error aparecía al comparar las frecuencias redondeadas de los extremos con el ancho de banda. La selección bilateral ahora usa 2 OSR |k| ≤ N y cuenta Nyquist una sola vez. La prueba reconstruye la potencia con una suma directa de exponenciales y una ventana de Hann simétrica.

@@ -10,7 +10,7 @@ from .model import Signal
 from .resources import ResourceLimitError
 from .sampling import positive_finite, reconstruct
 from .signal_semantics import require_temporal
-from .system_clock import CLOCK_MAPPING, validate_clock_resolution
+from .system_clock import CLOCK_MAPPING, validate_clock_resolution, require_uniform_grid
 
 
 MAX_BITS = 16
@@ -178,6 +178,8 @@ class DACRequest:
 def _times(source,request,rng):
     model=request.model
     if source.domain=='discrete':
+        if request.rate_hz is not None or request.start_s is not None:
+            require_uniform_grid(source.metadata)
         if request.times_s or request.count is not None or model.jitter_rms_s or model.aperture_s:
             raise ValueError('Jitter, apertura y grilla de muestreo requieren un registro continuo de entrada.')
         rate,start=_clock(source,request.rate_hz,request.start_s)
@@ -215,7 +217,7 @@ def _clock(source, rate, start):
     return rate,start
 
 
-def _sample_waveform(source,actual,aperture):
+def _sample_waveform(source,actual,aperture,check):
     values=source.values.real
     axis=source.axis
     if source.step<0:
@@ -224,7 +226,8 @@ def _sample_waveform(source,actual,aperture):
     if np.any(left<axis[0]) or np.any(right>axis[-1]):
         raise ValueError('La apertura o el jitter salen del intervalo disponible. Ajustá el instante, la longitud o el soporte.')
     if not aperture:
-        return np.interp(actual,axis,values)
+        from .interpolation_kernels import linear_record
+        return linear_record(axis,values,actual,check)
     if np.any(right<=left):
         raise ValueError('La apertura es demasiado pequeña frente a la resolución del reloj.')
     maximum=max(1.,float(np.max(abs(values),initial=0)))
@@ -280,7 +283,7 @@ def sample_adc(source: Signal,request: ADCRequest,*,context=None):
         rng=np.random.default_rng(model.seed)
         rate,start,nominal,actual=_times(source,request,rng)
         ctx.checkpoint()
-        observed=source.values.real.copy() if actual is None else _sample_waveform(source,actual,model.aperture_s)
+        observed=source.values.real.copy() if actual is None else _sample_waveform(source,actual,model.aperture_s,ctx.checkpoint)
         if model.noise_rms:
             with np.errstate(over='ignore',invalid='ignore'):
                 observed+=rng.normal(0,model.noise_rms,len(observed))
@@ -299,7 +302,7 @@ def sample_adc(source: Signal,request: ADCRequest,*,context=None):
         if start is not None:
             if rate is not None:validate_clock_resolution(start,rate,len(codes))
             metadata.update(time_start_s=start,time_mapping=CLOCK_MAPPING)
-        if request.times_s:metadata['irregular_time_grid']=True
+        if request.times_s or source.metadata.get('irregular_time_grid'):metadata['irregular_time_grid']=True
         elif model.jitter_rms_s:metadata['clock_is_nominal']=True
         quantized=Signal(levels,anchor,name='Salida cuantizada del ADC',metadata=metadata)
         code_signal=Signal(codes,anchor,name='Códigos del ADC',metadata={**metadata,'amplitude_units':'código','adc_bits':model.scale.bits})

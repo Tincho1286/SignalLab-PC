@@ -6,6 +6,11 @@ import math
 UNSET=object()
 CLOCK_MAPPING = 't = time_start_s + (n-origin)/sample_rate_hz'
 
+
+def require_uniform_grid(metadata):
+    if metadata.get('irregular_time_grid'):
+        raise ValueError('El registro tiene instantes de muestreo explícitos. Interpolá los datos sobre una rejilla uniforme antes de aplicar esta operación.')
+
 def validate_period(period,domain='digital'):
     if period is None:return None
     if isinstance(period,bool) or domain!='digital':raise ValueError('El período físico sólo corresponde a un sistema discreto y debe ser un número positivo.')

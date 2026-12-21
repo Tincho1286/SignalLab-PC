@@ -8,13 +8,14 @@ import numpy as np
 
 from .execution import ExecutionContext
 from .jobs import checkpoint
+from .interpolation_kernels import linear_grid
 from .matrix_document import decode_pairs,encode_pairs
 from .model import Signal
 from .operation_provenance import content_digest,encoded_digest,settings_digest
 from .resources import ResourceLimitError
 from .sampled_state import propagate_samples,state_step
 from .sampling import resample_rational
-from .state_grid import prepare_inputs
+from .state_grid import prepare_inputs,validate_sources
 from .state_space import StateModel
 from .system_clock import CLOCK_MAPPING,validate_time_step
 
@@ -141,7 +142,7 @@ class CascadeExecution:
                'Los relojes parten del primer instante del registro. Cuando coinciden dos actualizaciones, la etapa anterior proporciona su muestra actual.']
         for index,stage in enumerate(self.stages,1):
             lines.append(f'Etapa {index} · T = {stage.period_s:.12g} s · paso de {stage.tick_stride} ticks · {len(stage.inputs[0].values)} muestras')
-        if any(bridge.method=='hold' and bridge.up<bridge.down for bridge in self.request.bridges):
+        if any(bridge.method!='polyphase' and bridge.up<bridge.down for bridge in self.request.bridges):
             lines.append('Al menos un puente reduce la tasa sin un filtro antialias.')
         if any(bridge.method!='hold' for bridge in self.request.bridges):
             lines.append('Los puentes lineal y polifásico operan sobre el registro completo. Conservan el primer instante y pueden usar muestras posteriores.')
@@ -160,7 +161,10 @@ def _schedule(models,request,source_count):
     if cycle>_MAX_CYCLE_TICKS or max(counts)>MAX_COUNT:
         raise ResourceLimitError(f'La cascada admite hasta {MAX_COUNT} muestras por etapa y un ciclo común de hasta {_MAX_CYCLE_TICKS} ticks.')
     tick=Fraction(str(models[0].dt))/divider
-    actual=[float(tick*stride) for stride in strides]
+    try:
+        actual=[float(tick*stride) for stride in strides]
+    except OverflowError as exc:
+        raise ValueError('El período de una etapa excede el rango numérico.') from exc
     if any(period<=0 or not math.isfinite(1/period) or not math.isclose(model.dt,period,rel_tol=1e-12)
            for model,period in zip(models,actual,strict=True)):
         raise ValueError('L/M no conecta los períodos físicos de los modelos seleccionados.')
@@ -172,12 +176,10 @@ def _convert(previous,bridge,count):
         return np.column_stack([signal.values for signal in previous])
     if bridge.method=='polyphase':
         return np.column_stack([resample_rational(signal,bridge.up,bridge.down).values[:count] for signal in previous])
-    index,remainder=np.divmod(np.arange(count,dtype=np.int64)*bridge.down,bridge.up)
-    values=np.column_stack([signal.values for signal in previous])
-    if bridge.method=='hold':return values[index]
-    fraction=(remainder/bridge.up)[:,None]
-    right=np.minimum(index+1,len(values)-1)
-    return (1-fraction)*values[index]+fraction*values[right]
+    if bridge.method=='hold':
+        index=np.arange(count,dtype=np.int64)*bridge.down//bridge.up
+        return np.column_stack([signal.values[index] for signal in previous])
+    return np.column_stack([linear_grid(signal.values,bridge.up,stride=bridge.down) for signal in previous])
 
 
 def _signal_columns(values,units,kind,index,origin,period,start):
@@ -210,6 +212,7 @@ def run_cascade(models,sources,request,*,context=None):
         raise ValueError('Los canales de entrada deben compartir la información del instante inicial de su reloj.')
     if any(signal.metadata.get('sample_rate_hz') is None for signal in sources):
         raise ValueError('Registrá la frecuencia de muestreo de cada señal de entrada.')
+    validate_sources(models[0],sources)
     tick,strides,cycle,periods,counts=_schedule(models,request,len(sources[0].values))
     entries=sum(count*(model.inputs+model.states+model.outputs) for count,model in zip(counts,models,strict=True))
     if entries>_MAX_RECORDED_VALUES:
