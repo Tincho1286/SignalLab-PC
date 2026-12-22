@@ -378,7 +378,8 @@ def make_signal(data,name,column,domain,axis_name=None,origin=0,step=1,units=Non
                 for index,value in enumerate(axis):
                     if index%4096==0:checkpoint()
                     if value!=int(value) or int(value)!=origin+index:valid=False;break
-            if not valid:raise ValueError('Una secuencia requiere índices enteros consecutivos y exactos. No se redondea ni se remuestrea el eje.')
+            if not valid:
+                raise ValueError('Los índices deben ser enteros consecutivos y exactos. Si el eje contiene tiempos, elegí «Tiempo en segundos» en «Interpretar eje como».')
             step=1
         else:
             origin=float(axis[0])

@@ -49,6 +49,10 @@
           "La matriz guarda todas las frecuencias de cada ventana aunque el gráfico muestre solo las positivas. En Hz, los bins están separados por Fs/N. El ancho de ruido equivalente indica cuánto ruido deja pasar la ventana alrededor de cada bin. Para distinguir dos tonos también importan la forma del lóbulo principal y sus amplitudes."
         ],
         [
+          "Segundos y Hz en señales discretas",
+          "Si el MAT contiene una matriz x y un vector t en segundos, elegí x como señal y t como eje. En Interpretar eje como elegí Tiempo en segundos. La secuencia mantiene índices enteros y SignalLab calcula Fs con la separación entre tiempos. Si solo tenés las muestras, ingresá la frecuencia de muestreo en Hz al importar. Con ese reloj, el gráfico se abre en segundos y Hz. En Representación → Ejes también podés elegir rad/s o rad/muestra para secuencias discretas."
+        ],
+        [
           "Identificar tonos DTMF",
           "Elegí el perfil DTMF y la ventana Hann. Dejá vacíos los campos avanzados. A 48 kHz se analizan 4096 muestras (85,33 ms) cada 480 muestras (10 ms). Para una señal real con reloj, el mapa enfoca de 500 a 1800 Hz con un rango de 60 dB. Leé de abajo hacia arriba en un mismo instante. Cada tecla activa un tono grave y uno agudo a la vez. En Banda visible podés volver a la banda completa."
         ],

@@ -31,6 +31,21 @@ class SignalImportContracts(DesktopSessionFixture):
         self.assertEqual(dialog.result_signal.metadata['time_start_s'],t[0])
         np.testing.assert_array_equal(dialog.result_signal.values,np.arange(257))
 
+    def test_seconds_mistaken_for_indices_can_be_retried_without_losing_channel(self):
+        path=self.path/'axis.mat'
+        savemat(path,dict(t=np.arange(32)/48000,x=np.arange(64).reshape(32,2)))
+        dialog=MatlabImportDialog(path,'discrete',self.window())
+        dialog.column.setValue(2)
+        dialog.axis_kind.setCurrentIndex(0)
+        self.assertNotIn('Fs estimada',dialog.summary.text())
+        dialog.load()
+        self.assertIsNone(dialog.result_signal)
+        self.assertIn('Tiempo en segundos',self.warning.call_args.args[-1])
+        dialog.axis_kind.setCurrentIndex(1)
+        dialog.load()
+        self.assertAlmostEqual(dialog.result_signal.metadata['sample_rate_hz'],48000.)
+        np.testing.assert_array_equal(dialog.result_signal.values,np.arange(1,64,2))
+
     def test_matlab_project_accepts_one_selection_for_multiple_channels(self):
         window=self.window()
         path=self.path/'rx.m'

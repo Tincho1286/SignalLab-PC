@@ -47,6 +47,8 @@ class StftPlan:
             step += f' ({self.hop/self.rate:.5g} s)'
             units = 'Hz'
         return '\n'.join((
+            f'Fs = {self.rate:.10g} Hz · ejes en segundos y Hz' if self.rate is not None else
+            'Sin Fs · ejes en índices y rad/muestra. Para ver Hz, importá el tiempo o la frecuencia de muestreo.',
             f'{self.frames} ventanas · matriz bilateral {self.nfft} × {self.frames} por canal',
             f'Ventana de {duration} · salto de {step} · solape {overlap:.4g} %',
             f'Separación entre bins {self.bin_spacing:.5g} {units}',

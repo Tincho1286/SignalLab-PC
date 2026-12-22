@@ -107,6 +107,55 @@ class Blocks(unittest.TestCase):
 
 
 class RealPanels(unittest.TestCase):
+    def test_matlab_time_vector_reaches_automatic_stft_on_either_channel(self):
+        from scipy.io import savemat
+        from signallab_pc.matlab_import_dialog import MatlabImportDialog
+        from signallab_pc.dsp_extensions_panel import DspExtensionsPanel
+        from signallab_pc.stft_storage import restore
+        host=self.host()
+        panel=DspExtensionsPanel(host,'stft')
+        self.widgets.append(panel)
+        t=.25+np.arange(8192)/48000
+        x=np.column_stack([np.sin(2*np.pi*f*t) for f in (750,1500)])
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/'two_channels.mat'
+            savemat(path,{'x':x,'t':t})
+            for channel,f in enumerate((750,1500),1):
+                dialog=MatlabImportDialog(path,'discrete')
+                self.widgets.append(dialog)
+                dialog.column.setValue(channel)
+                dialog.axis.setCurrentIndex(0)
+                dialog.axis.setCurrentIndex(dialog.axis.findData('t'))
+                self.assertEqual(dialog.axis_kind.currentText(),'Tiempo en segundos')
+                dialog.load()
+                self.assertFalse(self.warnings)
+                sample=dialog.result_signal
+                np.testing.assert_array_equal(sample.values,x[:,channel-1])
+                self.assertEqual(sample.origin,0)
+                panel.receive(sample)
+                panel.refresh_stft_plan()
+                self.assertIn('48000 Hz',panel.preview.text())
+                panel.calculate()
+                self.assertFalse(self.warnings)
+                view=panel.explorer
+                self.assertTrue(view.hz)
+                self.assertEqual(view.axis.get_ylabel(),'f (Hz)')
+                self.assertIn('(s)',view.axis.get_xlabel())
+                self.assertIn('Frecuencia de muestreo (Hz)',view.report.toPlainText())
+                self.assertAlmostEqual(view._centers[0],.25-.5/48000)
+                spec=restore(host.project,view.parents[-1])
+                self.assertAlmostEqual(spec['metadata']['input_clock']['sample_rate_hz'],48000.)
+                view.sides.setCurrentIndex(1)
+                image=view.axis.images[0]
+                freq=image._signallab_cell_centers[1]
+                self.assertAlmostEqual(freq[image._signallab_scientific_grid[:,3].argmax()],f)
+        panel.receive(Signal(x[:,0]))
+        panel.calculate()
+        self.assertFalse(panel.explorer.clock.isEnabled())
+        self.assertIn('rad/muestra',panel.explorer.axis.get_ylabel())
+        self.assertIn('Falta Fs',panel.explorer.report.toPlainText())
+        self.assertFalse(self.warnings)
+
     @classmethod
     def setUpClass(cls):
         from PySide6.QtWidgets import QApplication

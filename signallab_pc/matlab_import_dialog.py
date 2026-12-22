@@ -98,9 +98,11 @@ class MatlabImportDialog(QDialog):
                 text+=f' · matriz en complex128 de {count*total*16/2**20:.3g} MiB'
             if valid and axis is None and info.rate and self.domain.currentData()=='continuous':
                 text+=f'\nReloj del archivo de {info.rate:.10g} Hz · paso sugerido {1/info.rate:.10g} s. Si editás el paso, se usa tu valor.'
-            if valid and info.time and axis==info.time and info.rate and self.domain.currentData()!='frequency':
+            if valid and timed and info.time and axis==info.time and info.rate:
                 label='Fs del archivo' if info.rate_declared else 'Fs estimada'
                 text+=f'\n{label} de {info.rate:.10g} Hz · inicio {info.start:.17g} s · duración nominal {count/info.rate:.6g} s'
+            elif valid and discrete and axis and axis==info.time and not timed:
+                text+='\nEl eje está configurado como índices. Si contiene segundos, elegí «Tiempo en segundos» para conservar el reloj.'
             self.summary.setText(text+('\n'+info.note if info.note else ''))
         def change_axis():
             key=self.axis.currentData()

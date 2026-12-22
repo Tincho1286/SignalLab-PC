@@ -74,16 +74,16 @@ class StftExplorer(QWidget):
         self.figure.clear();self.axis=None;self.selection=None;self.canvas._signallab_has_plot_result=False
         self.frame_view.clear_result()
         self.frame.blockSignals(True);self.frame.setMaximum(m['frames']);self.frame.setValue(1);self.frame.blockSignals(False)
-        self.clock.blockSignals(True);continuous=m['input_domain']=='continuous';self.clock.setCurrentIndex(1 if continuous else 0)
+        continuous=m['input_domain']=='continuous'
+        has_clock=continuous or 'sample_rate_hz' in m['input_clock']
+        self.clock.blockSignals(True)
+        self.clock.setCurrentIndex(2 if has_clock else 0)
         self.clock.model().item(0).setEnabled(not continuous)
-        self.clock.setEnabled(continuous or 'sample_rate_hz' in m['input_clock']);self.clock.blockSignals(False)
+        self.clock.setEnabled(has_clock);self.clock.blockSignals(False)
         self.clock.setToolTip('El reloj registrado permite convertir los ejes.' if self.clock.isEnabled() else 'Sin Fs registrada, se utilizan índices y rad/muestra.')
         real = not np.any(data['source'].values.imag != 0)
         self.sides.blockSignals(True)
         if profile=='dtmf':
-            self.clock.blockSignals(True)
-            if self.clock.isEnabled():self.clock.setCurrentIndex(2)
-            self.clock.blockSignals(False)
             self.sides.setCurrentIndex(1 if real else 0)
             self.scale.blockSignals(True)
             self.scale.setCurrentIndex(self.scale.findData('relative_db'))
@@ -103,6 +103,11 @@ class StftExplorer(QWidget):
         nola,cola=window_constraints(self.data) if view is None else (view['nola'],view['cola'])
         rows = [('NOLA · solapamiento no nulo','Sí' if nola else 'No'),
                 ('COLA · suma constante de ventanas','Sí' if cola else 'No')]
+        rate=1/m['input_step'] if m['input_domain']=='continuous' else m['input_clock'].get('sample_rate_hz')
+        if rate is not None:
+            rows.append(('Frecuencia de muestreo (Hz)',number(rate)))
+        else:
+            rows.append(('Eje en Hz','Falta Fs. Al importar MATLAB, elegí el vector de tiempo en segundos o indicá Fs.'))
         if view is not None:
             units=view['frequency_units']
             rows.extend([(f'Separación de bins ({units})',number(view['bin_spacing'])),
