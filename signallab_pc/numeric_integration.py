@@ -119,16 +119,21 @@ def breakpoints(expression, variable, start, stop):
     return sorted(value for value in points if start < value < stop)
 
 
-def integration_spans(expression, variable, lower, upper, *, relative_time=False):
-    """Integrate recognized branches without rounding their Boolean guards."""
+def integration_intervals(expression, variable, lower, upper):
+    """Retain exact endpoints until the caller chooses its local coordinate."""
     lower, upper = sp.sympify(lower, strict=True), sp.sympify(upper, strict=True)
     intervals = None
     if expression.has(sp.Piecewise,sp.Heaviside):
         from .fourier_bands import _band_intervals
         intervals = _band_intervals(expression,variable,sp.Interval(lower,upper),limit=_QUADRATURE_LIMIT)
-    for integrand,start,stop in intervals if intervals is not None else [(expression,lower,upper)]:
-        if integrand == 0:
-            continue
+    for integrand, start, stop in intervals if intervals is not None else [(expression,lower,upper)]:
+        if integrand != 0:
+            yield integrand, start, stop
+
+
+def integration_spans(expression, variable, lower, upper, *, relative_time=False):
+    """Integrate recognized branches without rounding their Boolean guards."""
+    for integrand, start, stop in integration_intervals(expression, variable, lower, upper):
         left,right = float(start.evalf(50)),float(stop.evalf(50))
         if relative_time:
             # Form a local time coordinate before rounding large timestamps.

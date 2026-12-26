@@ -1,5 +1,15 @@
 # Fase 12 · Series de Fourier y referencia de fase
 
+## Regresión de la cuadratura adaptativa en RC1
+
+El cambio de coordenadas de 0d32eba desplazó dos bordes próximos al centro del período hasta las inmediaciones de 0,5. Restar los extremos redondeados introducía un error relativo de 5,57 × 10⁻⁸ en la banda definida por `cos(2*pi*t)>0.999999999999999999`. La prueba falló en Windows y Linux en la ejecución 51880776264.
+
+La cuadratura ahora identifica los tramos activos antes de convertirlos a doble precisión. Calcula el ancho exacto de cada tramo, integra en su coordenada local y aplica su fracción del período y la fase global. La prueba original volvió a pasar en Windows. Se añadió una comparación con la fórmula cerrada de un pulso de 10⁻¹² s a partir de 0,25 s y de 10¹³ + 0,25 s. Pasaron las 51 pruebas dirigidas y el nuevo caso de regresión.
+
+```powershell
+python -B -X utf8 -m unittest test_symbolic_fourier test_fourier_series_paths.ContinuousSeriesPhase test_numeric_transform_paths.NumericalFourierTests test_phase11_fourier_spectral
+```
+
 ## Análisis y reconstrucción
 
 Con una constante unitaria, T = 1 s, 64 celdas y K = 12, desplazar el inicio a 10¹³ s introducía armónicos de hasta 0,00921. La síntesis de un solo armónico en ese instante generaba una parte imaginaria de −0,00539 en lugar de cero. La causa era el redondeo del argumento de la exponencial antes de reducirlo a un período.

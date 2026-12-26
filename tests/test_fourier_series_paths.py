@@ -69,6 +69,19 @@ class ContinuousSeriesPhase(unittest.TestCase):
         finally:
             jobs.clear()
 
+    def test_adaptive_quadrature_preserves_narrow_pulses_far_from_zero(self):
+        for origin in (0, 10**13):
+            with self.subTest(origin=origin):
+                left = f'({origin}+1/4)'
+                expression = f'where((t>={left}) & (t<{left}+1/10^12),2,0)'
+                data = fourier_numerical.series(dict(
+                    expression=expression, start=str(origin), period='1', harmonics='2'))
+                values = np.array([complex(*pair) for pair in data['samples']])
+                indices = np.arange(-2, 3)
+                width = 1e-12
+                expected = 2*width*np.sinc(indices*width)*np.exp(-1j*math.tau*indices*(.25+width/2))
+                np.testing.assert_allclose(values, expected, atol=0, rtol=2e-14)
+
     def test_adaptive_quadrature_integrates_local_time_and_keeps_absolute_phase(self):
         for start in (-10**13, 10**10, 10**13):
             with self.subTest(start=start):

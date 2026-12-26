@@ -7,7 +7,7 @@ import sympy as sp
 
 from .fourier import _dtft_sum, grid
 from .jobs import checkpoint
-from .numeric_integration import expression_function, integrate, integration_spans
+from .numeric_integration import expression_function, integrate, integration_intervals, integration_spans
 from .resources import ensure_working_set
 from .symbolic import N, T, W, parse
 
@@ -130,12 +130,19 @@ def series(request):
         raise ValueError('Los extremos del período no se distinguen con la precisión disponible.')
     source=prepare(request['expression'],T,'continuous').integral_expression(cancel=False)
     regular,lines=distribution_parts(source,T,start,upper,right_open=True)
-    # t = start + duration*u. The Jacobian cancels 1/T and the kernel
-    # stays bounded in phase even for a period far from the time origin.
-    local = regular.subs(T, start + duration*T)
-    values = _integrate_harmonics(local, T, math.tau*indices, sp.S.Zero, sp.S.One, -1)
-    phase = float(sp.Mod(start/duration, 1))
-    values *= np.exp(-1j*math.tau*(indices*phase))
+    # Normalize each active interval after finding its exact boundaries.
+    # Subtracting rounded endpoints can erase a narrow band near a large offset.
+    values = np.zeros(count, dtype=complex)
+    for branch, left, right in integration_intervals(regular, T, start, upper):
+        checkpoint()
+        width = right-left
+        fraction = float((width/duration).evalf(50))
+        if fraction <= 0:
+            raise ValueError('El ancho del tramo queda fuera del rango numérico.')
+        local = branch.subs(T, left + width*T)
+        phase = float(sp.Mod(left/duration + sp.S.Half, 1) - sp.S.Half)
+        area = _integrate_harmonics(local, T, math.tau*(indices*fraction), sp.S.Zero, sp.S.One, -1)
+        values += fraction*area*np.exp(-1j*math.tau*(indices*phase))
     for position, area in lines:
         checkpoint()
         phase = float(sp.Mod(position/duration, 1))
