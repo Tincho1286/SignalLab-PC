@@ -8,13 +8,13 @@ Las entregas ofrecen instaladores y portables para Windows x64 y Linux x86_64. S
 
 Actualizá la versión en `signallab_pc/__init__.py`, redactá `docs/releases/vVERSION.md` y revisá las descargas del README, el changelog y los índices de versiones. Las notas deben explicar el problema o capacidad que cambia, el comportamiento resultante y sus límites, agrupando las áreas relacionadas en párrafos conectados. Los objetivos pendientes pertenecen a la hoja de ruta, sin prometer una versión futura.
 
-Para una fase autorizada, prepará un commit limpio en `develop` y verificá el mismo SHA en Windows y Linux. La aprobación del Quality Gate habilita la publicación Preview con su nueva etiqueta numérica. Usá la familia asignada a la fase y una versión nueva para cada corrección. [Familias por fase](../engineering/ROADMAP.md)
+Para la Fase 12, prepará un commit limpio en `main` y verificá el mismo SHA en Windows y Linux. Las fases 03 a 11 usaron `develop`. La aprobación del Quality Gate habilita la publicación Preview con su nueva etiqueta numérica. Usá la familia asignada a la fase y una versión nueva para cada corrección. [Familias por fase](../engineering/ROADMAP.md)
 
 Para mantenimiento LTS, trabajá desde la última etiqueta estable en un checkout desacoplado y obtené autorización específica para publicar, firmar y crear su etiqueta. La versión, los metadatos y la procedencia deben coincidir en todos los archivos de cada canal.
 
 ## Construir portables e instaladores
 
-El [flujo de distribuciones](../../.github/workflows/portable.yml) recibe el canal, el SHA completo y las plataformas. Preview se ejecuta sobre `develop` y comprueba que el SHA elegido esté en su historial. Así podés identificar el candidato aunque haya commits posteriores de documentación. Stable/LTS admite el SHA exacto de `main` cuando contiene código de esa familia o de una etiqueta LTS coincidente con el código. Un candidato LTS desacoplado que todavía no tiene etiqueta se compila y valida desde ese mismo commit en cada sistema. Usá `request_signing=false` mientras no haya un servicio Authenticode aprobado.
+El [flujo de distribuciones](../../.github/workflows/portable.yml) recibe el canal, el SHA completo y las plataformas. Para un RC de la serie 3.0, usá `phase_12` en la matriz de Mathematics y recuperá los paquetes de la misma ejecución. El SHA debe pertenecer a `main`. La serie 2.x Preview usa `develop`. Así podés identificar el candidato aunque haya commits posteriores de documentación. Stable/LTS admite el SHA exacto de `main` cuando contiene código de esa familia o de una etiqueta LTS coincidente con el código. Un candidato LTS desacoplado que todavía no tiene etiqueta se compila y valida desde ese mismo commit en cada sistema. Usá `request_signing=false` mientras no haya un servicio Authenticode aprobado.
 
 La matriz de Engineering produce los adjuntos del candidato para ambos sistemas. Guardá `candidate-windows.json` y `candidate-linux.json` con sus paquetes y el informe de la misma ejecución. Esto vincula la entrega a lo evaluado. Los artefactos de Actions tienen retención temporal. [Calificar una Preview](#calificar-una-preview)
 

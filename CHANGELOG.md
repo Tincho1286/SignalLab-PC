@@ -2,6 +2,18 @@
 
 La versión LTS es la [2.0.0](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.0.0). Los objetivos pendientes se consultan en la [hoja de ruta](docs/roadmap.md).
 
+## 3.0.0-rc.1 · Preview
+
+El Administrador de canales permite importar matrices y procesar registros sincronizados. El espectrograma conserva el reloj y aporta un perfil DTMF. Las series de Fourier, los estimadores de potencia y la transformada Z mejoran la precisión en registros con desplazamientos grandes.
+
+[Novedades y guía de aceptación](docs/releases/v3.0.0-rc.1.md)
+
+## 2.9.11 · Preview
+
+El actualizador de la serie 2.9 reconoce las versiones candidatas de 3.0. Para llegar a RC1 desde 2.9.10, instalá esta actualización y repetí la búsqueda de preliminares.
+
+[Actualización de transición](docs/releases/v2.9.11.md)
+
 ## 2.9.10 · Preview
 
 - **Gráficos.** La figura permite elegir las representaciones y resultados disponibles en la herramienta. El selector del gráfico y el de la herramienta comparten la selección. En una ventana baja se pueden desplegar los controles sin quitar espacio al gráfico por defecto.

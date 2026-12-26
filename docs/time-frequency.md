@@ -21,6 +21,22 @@ En rad/muestra se utiliza Fs=1. En rad/s se utiliza la tasa de muestras por segu
 
 El rango en dB modifica el piso visible. El informe y los valores complejos exportados conservan la definición original. La escala lineal no admite magnitudes fuera de float64; en ese caso se puede utilizar dB. Una matriz nula se identifica como tal y no produce densidades negativas.
 
+## Distinguir los dos tonos de una grabación DTMF
+
+El perfil DTMF de Engineering Preview permite inspeccionar a la vez el tono grave y el agudo de una pulsación. Podés probarlo con el archivo sintético incluido o con un registro propio.
+
+1. Abrí **Resultados → Administrador de canales → Ejemplo DTMF**. Para un archivo propio, elegí la importación de MATLAB y seleccioná la variable que contiene las muestras.
+2. Si la matriz tiene 543 743 filas y dos columnas, elegí **Muestras × canales**. Para ver el primer canal, seleccioná **Un canal** y escribí 1. Con **Todos los canales** se crea una señal por columna.
+3. Elegí **Secuencia discreta · índices n**. Seleccioná la variable del eje `t` y, en **Interpretar eje como**, elegí **Tiempo en segundos**. Para 48 kHz la diferencia entre tiempos sucesivos es 1/48 000 s. La secuencia conserva los índices enteros y el reloj permite convertir a segundos y Hz.
+4. En **STFT y espectrograma**, cargá el canal y elegí **DTMF**. Dejá vacíos los campos de longitud, solapamiento y FFT para aplicar el perfil. A 48 kHz se usan 4096 muestras de Hann, un avance de 480 muestras y una FFT de 4096 puntos.
+5. En la figura, seleccioná **Segundos y Hz**, **Unilateral** para la señal real y **Tonos DTMF · 500–1800 Hz**. La escala de nivel relativo con 60 dB de rango permite comparar los tonos y sus lóbulos. Para inspeccionar otras frecuencias elegí **Banda completa**.
+
+La separación entre bins es 48 000/4096 = 11,71875 Hz. El ejemplo suma sinusoides de 697 y 1209 Hz. Los dos máximos de la ventana central se ven en 691,41 y 1207,03 Hz. La diferencia respecto de los tonos nominales se debe a la rejilla de la FFT. La ventana cubre 85,33 ms y los centros de ventanas sucesivas se separan 10 ms.
+
+Si solo ves una franja en el centro del gráfico, verificá primero la escala de frecuencia. Con una señal real a 48 kHz, la banda unilateral completa llega a 24 kHz. El intervalo de 500 a 1800 Hz ocupa apenas el 5,4 % de esa altura. El recorte de la banda amplía la vista y conserva la matriz de coeficientes.
+
+[Práctica con ambos canales y comprobación del retardo](engineering/phase_12/CHANNELS.md)
+
 ## Elegir y reutilizar un tramo
 
 Hacé clic sobre el mapa o utilizá el número de ventana y sus botones anterior/siguiente. Mientras está activo el zoom o el desplazamiento, los clics conservan su función de navegación. La franja clara marca la extensión temporal completa de la ventana seleccionada, incluyendo los ceros de análisis cuando corresponda.

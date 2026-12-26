@@ -2,12 +2,14 @@
 
 [← Documentación](../README.md)
 
-La **2.0.0** es la versión LTS. La **2.9.10 Preview** lleva la selección de representaciones a la ventana del gráfico y la sincroniza con cada herramienta. Está calificada en Windows y Linux. [Descargas de la LTS](https://github.com/Tincho1286/SignalLab-PC/releases/latest) · [Notas de la LTS](v2.0.0.md) · [Notas de Preview](v2.9.10.md)
+La **2.0.0** es la versión LTS. La **3.0.0-rc.1 Preview** incorpora trabajo multicanal, análisis tiempo-frecuencia y mejoras de precisión. Desde 2.9.10, instalá primero la versión de transición 2.9.11. [LTS](v2.0.0.md) · [Transición](v2.9.11.md) · [RC1](v3.0.0-rc.1.md)
 
 Este índice conserva el canal y las notas de cada publicación.
 
 | Versión | Cambios principales | Canal |
 | --- | --- | --- |
+| [3.0.0-rc.1](v3.0.0-rc.1.md) | Canales, espectrogramas y cálculo científico | Preview |
+| [2.9.11](v2.9.11.md) | Actualización a candidatos de la serie 3.0 | Preview |
 | [2.9.10](v2.9.10.md) | Representaciones y resultados desde la figura | Preview |
 | [2.9.9](v2.9.9.md) | Rejillas Fourier, registros numéricos e identidades algebraicas | Preview |
 | [2.9.8](v2.9.8.md) | Métodos de transformada, Laplace y Z numéricas y tabla de valores | Preview |

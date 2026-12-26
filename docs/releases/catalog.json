@@ -1,6 +1,172 @@
 {
   "releases": [
     {
+      "tag": "v3.0.0-rc.1",
+      "title": "Canales, espectrogramas y cálculo científico",
+      "channel": "preview",
+      "summary": "La primera candidata de la serie 3.0 reúne el trabajo de la Fase 12 desde 2.9.10. La guía de prueba incluye un ejemplo de dos canales que se puede reproducir con la propia aplicación.",
+      "changes": [
+        "Importación de matrices MATLAB con canales y reloj común.",
+        "Perfil DTMF y ejes de frecuencia en Hz para registros con reloj.",
+        "Series de Fourier y transformada Z con fase referida al origen del registro.",
+        "Integración exacta de tramos armónicos con impulsos en los extremos.",
+        "Selector de representación unificado en las figuras."
+      ],
+      "limits": [
+        "La aceptación funcional y la recepción física requieren pruebas independientes."
+      ],
+      "notes": "docs/releases/v3.0.0-rc.1.md"
+    },
+    {
+      "tag": "v2.9.11",
+      "title": "Actualización a la serie 3.0",
+      "channel": "preview",
+      "summary": "Esta Preview permite que una instalación de la serie 2.9 reconozca los candidatos de SignalLab Engineering 3.0. El actualizador distingue el número de cada candidato y verifica la firma y la integridad del instalador de tu sistema.",
+      "changes": [
+        "Reconocimiento de versiones candidatas de la serie 3.0 en el actualizador.",
+        "Selección del instalador firmado para Windows y Linux."
+      ],
+      "limits": [
+        "Se accede a RC1 mediante una segunda búsqueda de actualizaciones."
+      ],
+      "notes": "docs/releases/v2.9.11.md"
+    },
+    {
+      "tag": "v2.9.10",
+      "title": "Representación desde las figuras",
+      "channel": "preview",
+      "summary": "El menú **Representación** lleva a la ventana del gráfico las opciones de visualización que antes se elegían desde la herramienta. Podés pasar de módulo y fase a parte real e imaginaria, cambiar la escala del módulo o ver otro resultado disponible sin cerrar la figura. La herramienta conserva la misma selección.",
+      "changes": [
+        "Modos de vista dentro de la figura"
+      ],
+      "limits": [],
+      "notes": "docs/releases/v2.9.10.md"
+    },
+    {
+      "tag": "v2.9.9",
+      "title": "Fourier, registros numéricos y cálculo algebraico",
+      "channel": "preview",
+      "summary": "**Inicio** y **Final** definen las frecuencias en las que se evalúa X(ω) y los límites que muestra el gráfico. Para la DTFT se expresan en rad/muestra. **Índice inicial** e **Índice final** indican qué muestras de x[n] entran en la suma. DFT / FFT muestra **Numérico** como método fijo.",
+      "changes": [
+        "Transformada de Fourier",
+        "Identidades en los cálculos algebraicos"
+      ],
+      "limits": [],
+      "notes": "docs/releases/v2.9.9.md"
+    },
+    {
+      "tag": "v2.9.8",
+      "title": "Métodos de transformada y valores",
+      "channel": "preview",
+      "summary": "En Fourier, el selector **Método** está en el encabezado, junto a **Transformada** y **Dirección**. **Entrada** permite elegir entre fórmula y muestras. Al cambiar el método de una fórmula se conserva la entrada.",
+      "changes": [
+        "Transformadas y método de cálculo",
+        "Informe y valores"
+      ],
+      "limits": [],
+      "notes": "docs/releases/v2.9.8.md"
+    },
+    {
+      "tag": "v2.9.7",
+      "title": "Arranque, temas y Flujos",
+      "channel": "preview",
+      "summary": "El inicio prepara el escritorio. Cada herramienta se construye cuando la abrís y conserva sus datos durante la sesión. Al cambiar de documento, la vista se prepara dentro del escritorio y el área de trabajo mantiene el fondo del tema durante el primer pintado.",
+      "changes": [
+        "Arranque y navegación",
+        "Temas",
+        "Flujos",
+        "Métodos de cálculo"
+      ],
+      "limits": [],
+      "notes": "docs/releases/v2.9.7.md"
+    },
+    {
+      "tag": "v2.9.6",
+      "title": "Biblioteca, arranque y SDR",
+      "channel": "preview",
+      "summary": "La Biblioteca reúne guías para las 125 herramientas y sus variantes. Cada guía relaciona los parámetros con el cálculo, explica la lectura del informe y enlaza un ejemplo que carga los datos en el formulario. F1 abre la explicación del campo activo. Los editores de señales, matrices, filtros y redes conservan sus unidades y convenciones al cambiar de variante.",
+      "changes": [
+        "Biblioteca y ayuda contextual",
+        "Arranque y navegación",
+        "Recepción y gráficos SDR"
+      ],
+      "limits": [],
+      "notes": "docs/releases/v2.9.6.md"
+    },
+    {
+      "tag": "v2.9.5",
+      "title": "Recepción SDR y rendimiento",
+      "channel": "preview",
+      "summary": "La recepción directa de Pluto entrega los bloques CS8 y CS16 en un anillo de memoria compartida. Cada bloque queda disponible para el proceso principal hasta que se consumen todas sus muestras. La capacidad del anillo y de la cola de análisis está acotada para mantener el monitoreo continuo, incluso si el escritorio se demora en presentar una figura. El informe distingue los desbordamientos del receptor, los descartes de la cola, las actualizaciones gráficas omitidas y el tiempo de espera por espacio en el anillo.",
+      "changes": [
+        "Recepción SDR y lectura del espectro",
+        "Rendimiento del escritorio"
+      ],
+      "limits": [],
+      "notes": "docs/releases/v2.9.5.md"
+    },
+    {
+      "tag": "v2.9.4",
+      "title": "Formularios, SDR y Flujos",
+      "channel": "preview",
+      "summary": "Los editores de fórmulas, tramos, matrices y otros parámetros compuestos utilizan el ancho del formulario. El título se sitúa encima del campo, mientras que los formularios escalares que admiten una presentación compacta conservan sus filas. Se respetan las opciones avanzadas, los valores cargados y la visibilidad contextual de cada operación. En los filtros ideales se dispone de todo el ancho para editar H(ω), sus tramos y la notación matemática.",
+      "changes": [
+        "Distribución de los formularios",
+        "Tiempo de cálculo",
+        "Preparación visual y temas",
+        "SDR y flujos en vivo",
+        "Catálogo de resultados"
+      ],
+      "limits": [],
+      "notes": "docs/releases/v2.9.4.md"
+    },
+    {
+      "tag": "v2.9.3",
+      "title": "Flujos en vivo y cálculo",
+      "channel": "preview",
+      "summary": "En el constructor, **Generar señal en vivo** produce una senoide, una onda cuadrada, ruido gaussiano o muestras de una fórmula en `t`. La forma de onda y su reloj se configuran en el bloque. Podés conectar visores de **tiempo**, **espectro** y **constelación I/Q** en distintas ramas. **Iniciar flujo en vivo** arranca una sola ejecución. **Detener flujo** la termina desde el monitor. El ejemplo de filtrado compara el espectro de entrada con el espectro y las muestras de salida.",
+      "changes": [
+        "Flujos y SDR",
+        "Informes, resultados y Biblioteca",
+        "Inicio, temas y Fourier"
+      ],
+      "limits": [],
+      "notes": "docs/releases/v2.9.3.md"
+    },
+    {
+      "tag": "v2.9.2",
+      "title": "Escritorio de ingeniería",
+      "channel": "preview",
+      "summary": "SignalLab Engineering 2.9.2 reorganiza el escritorio para reservar más espacio a los parámetros, los informes y las figuras. La entrega incorpora las correcciones acumuladas de la Fase 11 y se ofrece para Windows x64 y Linux x86_64.",
+      "changes": [
+        "Cambios"
+      ],
+      "limits": [],
+      "notes": "docs/releases/v2.9.2.md"
+    },
+    {
+      "tag": "v2.9.1",
+      "title": "Análisis bilateral, Fourier y escalas",
+      "channel": "preview",
+      "summary": "Actualización acumulativa de SignalLab Engineering 2.9.0 Preview. Perfecciona los recorridos algebraicos de señales y sistemas y corrige la representación de los gráficos al ajustar el tamaño de la interfaz.",
+      "changes": [
+        "Novedades"
+      ],
+      "limits": [],
+      "notes": "docs/releases/v2.9.1.md"
+    },
+    {
+      "tag": "v2.9.0",
+      "title": "Usabilidad científica y rendimiento",
+      "channel": "preview",
+      "summary": "Esta entrega acumulativa de SignalLab Engineering profundiza la experiencia de análisis en vez de sumar un laboratorio separado. El candidato se prepara en `develop`; las descargas de 2.0.x LTS y las publicaciones históricas conservan su independencia.",
+      "changes": [
+        "Novedades"
+      ],
+      "limits": [],
+      "notes": "docs/releases/v2.9.0.md"
+    },
+    {
       "tag": "v2.8.8",
       "title": "Flujos, escritorio y Biblioteca",
       "channel": "preview",

@@ -22,7 +22,7 @@ Stable/LTS entrega las actualizaciones de mantenimiento de la familia 2.0.x. Pre
 
 Volver a Stable/LTS cambia las próximas consultas. Una instalación Preview 2.1.0 o posterior conserva su versión instalada, ya que el actualizador exige una versión más nueva. Podés ejecutar el portable 2.0.x por separado para seguir usando esa familia. Al cambiar el canal, el diálogo descarta la descarga antes seleccionada y vuelve a consultar. Si falla la consulta de preliminares, el diálogo lo informa y conserva las versiones que logró verificar.
 
-Los futuros candidatos de la serie 3.0.0 usan identificadores como `3.0.0-rc.1`. El actualizador de 2.9.10 y versiones anteriores reconoce versiones de tres números. Cuando se publique el primer candidato, esas instalaciones podrán pasar a él mediante el instalador oficial descargado desde GitHub. Después de instalar un candidato, el actualizador puede ordenar los siguientes por el número de RC. [Política de Fase 12](engineering/RELEASE_POLICY.md#candidatos-de-fase-12)
+Para pasar de **2.9.10 a 3.0.0-rc.1** desde el escritorio instalado, activá las preliminares e instalá **2.9.11**. Al volver a abrir SignalLab, repetí la búsqueda y elegí **3.0.0-rc.1**. La primera actualización incorpora el reconocimiento del sufijo de los candidatos. Ambas actúan sobre la instalación existente. [Actualización de transición](releases/v2.9.11.md) · [RC1](releases/v3.0.0-rc.1.md)
 
 ## Descargar, instalar y reiniciar
 

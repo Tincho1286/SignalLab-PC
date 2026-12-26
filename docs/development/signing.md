@@ -6,7 +6,7 @@ El proceso actual construye instaladores y portables en Windows y Linux, y firma
 
 ## Construcción identificada
 
-El [flujo de distribuciones](../../.github/workflows/portable.yml) se inicia manualmente con el canal y el SHA de construcción. Preview parte de `develop`. Stable/LTS parte del código de la familia 2.0.x. Se compilan ambas plataformas por defecto con las dependencias fijadas y se comprueban los instaladores nativos. [Guía de publicación](releases.md)
+El [flujo de distribuciones](../../.github/workflows/portable.yml) se inicia manualmente con el canal y el SHA de construcción. Los candidatos de la serie 3.0 usan los paquetes verificados de la matriz de Fase 12 en `main`. Las Preview de la serie 2.x parten de `develop`. Stable/LTS parte del código de la familia 2.0.x. Se compilan ambas plataformas por defecto con las dependencias fijadas y se comprueban los instaladores nativos. [Guía de publicación](releases.md)
 
 Cada salida conserva versión, hash y procedencia. Los comprobantes de instalador incluyen el commit y una huella del código relevante normalizada para que la misma fuente tenga la misma identidad en ambos sistemas. No se acepta un portable antiguo sin actualizador como base de un nuevo instalador.
 

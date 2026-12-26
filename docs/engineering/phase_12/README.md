@@ -6,6 +6,23 @@ Para la primera candidata en Preview el propietario autorizó un umbral del 90 %
 
 Siguen vigentes las comprobaciones acumulativas, las cinco revisiones con evidencia, la integridad de los paquetes y la firma del manifiesto. El informe de cobertura conserva los objetivos del 99 % y sus brechas, aunque el umbral específico de RC1 se haya alcanzado. La primera candidata no cierra la Fase 12 ni reemplaza la distribución LTS.
 
+### Evidencia de RC1
+
+El candidato `5f0b404f83e00676095c13f418347ac182ed5e01` aprobó 3206 pruebas integrales y tres pruebas adicionales por plataforma. La matriz verificó los instaladores y portables en Windows y Linux. La aplicación de escritorio se probó con Qt fuera de pantalla. La aceptación del propietario y el ensayo físico de SDR siguen pendientes.
+
+| Plataforma | Líneas | Ramas | Funciones |
+| --- | ---: | ---: | ---: |
+| Windows | 96786/103558 (93,46 %) | 31789/37452 (84,88 %) | 9417/10388 (90,65 %) |
+| Linux | 96763/103558 (93,44 %) | 31788/37452 (84,88 %) | 9426/10388 (90,74 %) |
+
+[Matriz de RC1](https://github.com/Tincho1286/SignalLab-PC/actions/runs/51990995005) · [Informe de calificación](https://github.com/Tincho1286/SignalLab-PC/releases/download/v3.0.0-rc.1/quality-gate-12.json) · [Notas de RC1](../../releases/v3.0.0-rc.1.md)
+
+El control acumulativo de RF rechazó la primera medición por 220 de 249 líneas. Las tres pruebas adicionales verificaron el barrido de adaptación de impedancia, el ruido por etapas y la sensibilidad de Bessel. La unión de ambos conjuntos cubrió 234 de 249 líneas y 110 de 120 ramas en cada sistema. La tabla anterior conserva los recuentos de la suite integral. [Linux](https://github.com/Tincho1286/SignalLab-PC/actions/runs/51997168602) · [Windows](https://github.com/Tincho1286/SignalLab-PC/actions/runs/51997527100) · [Datos de cobertura](https://github.com/Tincho1286/SignalLab-PC/releases/download/v3.0.0-rc.1/rf-evidence.zip)
+
+La prueba de Fourier con impulsos en los extremos excedía su plazo en Linux. El motor ahora integra cada armónico sobre su intervalo y conserva los valores en resonancia. Una prueba adicional compara la expresión recuperada desde el CAS con la cuadratura independiente de dos tramos y el aporte de ambos impulsos.
+
+Para las instalaciones existentes, el actualizador de 2.9.10 selecciona 2.9.11. La transición incorpora el orden de los candidatos. Se verificó la selección de ambos instaladores firmados desde cada versión del actualizador. [Transición](../../releases/v2.9.11.md) · [Matriz de transición](https://github.com/Tincho1286/SignalLab-PC/actions/runs/51958051804)
+
 [Guía de canales, comparación de sistemas y espectrogramas](CHANNELS.md) · [Evidencias de la auditoría complementaria](AUDIT.md)
 
 [Diagnóstico de Windows sobre d038042](DIAGNOSTICO_WINDOWS_D038042.md) · [Medición anterior sobre d778ecd](DIAGNOSTICO_WINDOWS_D778ECD.md)
@@ -89,7 +106,9 @@ En Linux el mismo lote usa enlaces nativos. Sigue pendiente su ejecución en ese
 
 ## Evaluar el candidato
 
-La opción `phase_12` del workflow **Mathematics** reúne los controles acumulativos, la cobertura de líneas, ramas y funciones y la evidencia de empaquetado y actualización de Windows y Linux. Se ejecuta desde `main` con un candidato Preview `3.0.0-rc.N`. Para el primer candidato se comprueba la actualización desde 2.9.10 Preview. Los candidatos siguientes comprueban el salto desde el RC anterior.
+Para reproducir la calificación de RC1 se conservan los informes originales y los complementos de RF en carpetas separadas. El verificador `a5495c6` admite la opción `--rf-supplement` con un directorio por plataforma, cada uno con `rf-coverage.json` y `rf-evidence.json`. La revisión del código ejecutable debe coincidir con el SHA de los paquetes. La comparación verifica los identificadores de las pruebas, las huellas, las líneas y las ramas sin modificar las mediciones integrales.
+
+La opción `phase_12` del workflow **Mathematics** reúne los controles acumulativos, la cobertura de líneas, ramas y funciones y la evidencia de empaquetado y actualización de Windows y Linux. Se ejecuta desde `main` con un candidato Preview `3.0.0-rc.N`. La matriz ensaya el instalador desde 2.9.10 Preview. La detección automática de RC1 requiere primero 2.9.11. Los candidatos siguientes comprueban el salto desde el RC anterior.
 
 El workflow emite el informe técnico. Para completar el Quality Gate, reuní sus artefactos `engineering-*` en un directorio y prepará un expediente JSON de las cinco revisiones. El expediente declara `schema: 1`, `commit` con el SHA completo, `version` con la versión del candidato y `checks` con `security`, `persistence`, `library`, `public_documentation` y `documented_examples`. Cada revisión aprobada indica `passed: true` y una lista `evidence` con la ruta relativa `path` y la huella `sha256` de cada archivo que respalda el dictamen.
 
