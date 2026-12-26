@@ -7,6 +7,11 @@ on:
         description: Exact SHA of the previously built candidate
         required: true
         type: string
+      platform:
+        description: Platforms requiring additional evidence
+        type: choice
+        options: [both, windows-2022, ubuntu-22.04]
+        default: both
 
 permissions:
   contents: read
@@ -18,7 +23,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-2022, ubuntu-22.04]
+        os: ${{ inputs.platform == 'both' && fromJSON('["windows-2022","ubuntu-22.04"]') || fromJSON(format('["{0}"]', inputs.platform)) }}
     timeout-minutes: 12
     env:
       OPENBLAS_NUM_THREADS: '1'

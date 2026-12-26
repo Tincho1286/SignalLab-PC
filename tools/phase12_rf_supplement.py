@@ -60,9 +60,10 @@ def run(output):
     measured.json_report(morfs=[MODULE], outfile=str(report))
     if not json.loads(report.read_bytes())['totals']['covered_lines']:
         raise ValueError('No se registraron líneas del módulo RF en la ruta nativa.')
+    test_source = (CHECKS/TEST).read_bytes().replace(b'\r\n', b'\n')
     evidence = dict(candidate=candidate, checks_revision=revision, source_fingerprint=fingerprint,
                     python=python, coverage_version=coverage.__version__, platform=sys.platform,
-                    tests=result.records, test_sha256=sha256((CHECKS/TEST).read_bytes()).hexdigest(),
+                    tests=result.records, test_sha256=sha256(test_source).hexdigest(),
                     coverage_sha256=sha256(report.read_bytes()).hexdigest())
     (output/'rf-evidence.json').write_text(json.dumps(evidence, indent=2), encoding='utf8')
 
