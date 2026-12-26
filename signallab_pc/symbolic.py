@@ -504,6 +504,16 @@ def _execute(request):
         ordinary,regular=ordinary_pairs(value,W if inverse else T,T if inverse else W,inverse=inverse,trace=records)
         known,regular=fourier_pairs(regular,W if inverse else T,T if inverse else W,inverse=inverse)
         known+=ordinary+principal_inverse
+        if not inverse and regular.has(sp.Piecewise):
+            from .periodic_fourier import finite_harmonic_spectrum
+            spectrum = finite_harmonic_spectrum(regular, T, W)
+            if spectrum is not None:
+                from .procedure import step
+                records.append(step('Armónicos de soporte finito',
+                    'Integrar cada exponencial sobre su intervalo y conservar el valor en resonancia',
+                    regular, spectrum, source='periodic_fourier.finite_harmonic_spectrum'))
+                known += spectrum
+                regular = sp.S.Zero
         if regular==0:answer=(sp.S.Zero,sp.true)
         elif inverse:
             answer=sp.inverse_fourier_transform(regular.subs(W,2*sp.pi*frequency),frequency,T,noconds=False)

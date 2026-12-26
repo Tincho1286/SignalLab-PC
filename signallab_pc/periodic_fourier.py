@@ -218,6 +218,40 @@ def periodic_integral(value, time, lower, upper, *, laplace_variable=None):
     return whole*repeat_count+factor**cycles*remainder
 
 
+def finite_harmonic_spectrum(value, time, frequency):
+    """Integrate bounded harmonic intervals, including the resonant frequencies."""
+    from .harmonic_measures import _exponential_terms
+    from .periodic_support import finite_periodic_correction
+
+    if not value.has(sp.Piecewise) or value.has(sp.DiracDelta, ImpulseTrain, sp.Mod):
+        return None
+    if any(condition.free_symbols - {time} for piece in value.atoms(sp.Piecewise)
+           for _, condition in piece.args):
+        return None
+    split = finite_periodic_correction(value, time, require_wrap=False)
+    if split is None or split[0] != 0:
+        return None
+    terms = []
+    for branch, left, right in split[1]:
+        checkpoint()
+        harmonics = _exponential_terms(branch, time)
+        if harmonics is None:
+            return None
+        length = right - left
+        center = (right + left) / 2
+        for slope, weight in harmonics:
+            carrier = slope / sp.I
+            if carrier.is_real is not True:
+                return None
+            offset = frequency - carrier
+            # Integrate around the midpoint. Keep the removable value explicit
+            # so the CAS uses the same convention as the plotted spectrum.
+            area = sp.Piecewise((length, sp.Eq(offset, 0)),
+                                (2 * sp.sin(offset * length / 2) / offset, True))
+            terms.append(weight * sp.exp(-sp.I * offset * center) * area)
+    return sp.Add(*terms)
+
+
 def windowed_periodic_fourier(value,time,frequency,*,retain_integrals=False):
     """Transform a periodic waveform with a finite portion replaced or removed."""
     if value.has(ImpulseTrain,sp.DiracDelta):return None

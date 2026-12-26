@@ -7,6 +7,26 @@ from signallab_pc.model import Signal
 
 class SymbolicFourierTests(unittest.TestCase):
     def transform(self,expression,inverse=False):return execute(dict(operation='inverse_fourier_angular' if inverse else 'fourier_angular',expression=expression))
+    def test_shifted_harmonic_windows_and_impulses_include_resonant_values(self):
+        from scipy.integrate import quad
+        from signallab_pc.cas_engine import restore
+
+        expression = ('Piecewise((cos(3*t+1), (t>=-2) and (t<0)),'
+                      '(2*sin(5*t), (t>=0) and (t<=1)),(0,True))'
+                      '+3*DiracDelta(t+2)-DiracDelta(t-1)')
+        result = self.transform(expression)
+        self.assertTrue(result['evaluated'])
+        exact = restore(result['cas_encoded'])
+        for frequency in (-5, -3, 0, 3, 5, 1.25):
+            with self.subTest(frequency=frequency):
+                def kernel(t):
+                    return np.exp(-1j*frequency*t)
+
+                first = quad(lambda t: np.cos(3*t+1)*kernel(t), -2, 0, complex_func=True)[0]
+                second = quad(lambda t: 2*np.sin(5*t)*kernel(t), 0, 1, complex_func=True)[0]
+                expected = first + second + 3*kernel(-2) - kernel(1)
+                self.assertAlmostEqual(complex(exact.subs(W, frequency)), expected, places=11)
+
     def test_gaussian_angular_and_inverse(self):
         direct=self.transform('exp(-t^2)');self.assertTrue(direct['evaluated']);self.assertEqual(direct['condition'],'True')
         self.assertEqual(sp.simplify(parse(direct['result'])-sp.sqrt(sp.pi)*sp.exp(-W**2/4)),0)
