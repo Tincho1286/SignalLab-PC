@@ -1,0 +1,41 @@
+# Fase 12 · Series de Fourier y referencia de fase
+
+## Análisis y reconstrucción
+
+Con una constante unitaria, T = 1 s, 64 celdas y K = 12, desplazar el inicio a 10¹³ s introducía armónicos de hasta 0,00921. La síntesis de un solo armónico en ese instante generaba una parte imaginaria de −0,00539 en lugar de cero. La causa era el redondeo del argumento de la exponencial antes de reducirlo a un período.
+
+Para N celdas de punto medio, el coeficiente de índice k es
+
+\[
+c_k=\frac{\operatorname{DFT}(x)_{k\bmod N}}{N}
+\exp\left[-2\pi i k\left(\frac{t_0\bmod T}{T}+\frac1{2N}\right)\right].
+\]
+
+La FFT conserva la cuadratura de punto medio. Se reduce el origen antes de calcular la fase y se escala la entrada para evitar desbordamientos intermedios. La parte regular requiere N ≥ 2K+1 para distinguir todos los índices solicitados. Con N = K = 8 se obtenía −1 en ambos extremos para una constante. La validación impide ese solapamiento. La resolución de la forma de onda puede requerir más celdas.
+
+Los impulsos se suman por área y fase en el intervalo [t₀, t₀+T). El modo Automático usa la cuadratura adaptativa cuando vence el plazo algebraico. La sustitución t = t₀+Tu lleva la integral a [0,1] y conserva la referencia global. La síntesis reduce el tiempo módulo T y aplica el primer índice entero por separado. También conserva las unidades de amplitud registradas.
+
+## Medición local en Windows
+
+En el entorno de desarrollo, con un hilo de BLAS, se midieron siete ejecuciones de cada método después de una ejecución de calentamiento. La señal fue `1+cos(pi*t)-sin(2*pi*t)`, con T = 2 s, t₀ = −0,25 s, 4096 celdas y K = 200. Incluye el muestreo de la expresión y la obtención de los 401 coeficientes.
+
+| Método | Mediana |
+| --- | ---: |
+| Suma directa por bloques | 66,404 ms |
+| FFT con corrección de fase | 1,029 ms |
+
+La diferencia máxima entre métodos fue 3,84 × 10⁻¹⁵. La medida corresponde a ese tamaño y equipo. Las pruebas incluyen referencias analíticas para una rampa desplazada, impulsos, índices superiores a 2⁵³, cancelación y recuperación de registros en el escritorio.
+
+## Verificación
+
+Se aprobaron 69 pruebas dirigidas en Windows y el control estático de 703 archivos. La comparación con el diagnóstico 4316496 identificó seis ramas y doce líneas antes pendientes en `fourier` y `fourier_panel`. Es una medición local de rutas, separada del cálculo global de cobertura.
+
+```powershell
+$env:PYTHONPATH="$PWD/tools;$PWD/tests;$PWD"
+$env:QT_QPA_PLATFORM='offscreen'
+$env:OPENBLAS_NUM_THREADS='1'
+$env:OMP_NUM_THREADS='1'
+$env:COVERAGE_CORE='ctrace'
+python -B -X utf8 -m coverage run --branch --source=signallab_pc --data-file=../phase12-fourier-d31b -m unittest test_fourier_series_paths test_math_sampling_fourier test_math_gate_02c test_phase11_fourier_spectral test_workbench_fourier_variants.FourierVariantContracts.test_automatic_series_falls_back_and_marks_the_project_signal test_workbench_fourier_variants.FourierVariantContracts.test_series_defaults_and_manual_override_for_both_methods test_workbench_fourier_variants.FourierVariantContracts.test_series_register_contains_every_coefficient_alongside_the_report
+python -B -X utf8 tools/check_static.py
+```

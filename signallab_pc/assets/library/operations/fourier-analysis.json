@@ -734,7 +734,7 @@
         "period": "Período en segundos. En blanco se usa el valor detectado si está disponible.",
         "series_method": "Automático intenta el cálculo algebraico por 30 segundos. Si vence el plazo, aproxima los coeficientes por cuadratura. Algebraico mantiene únicamente el método simbólico. Cuadratura numérica usa los centros de las celdas del período.",
         "t0": "Opcional: en blanco se integra desde t=0. Puede elegirse cualquier intervalo de longitud T para una fórmula periódica completa; la fase se refiere a t=0.",
-        "nt": "Celdas de cuadratura por período.",
+        "nt": "Celdas de cuadratura por período. Para la parte regular usá al menos 2K+1. Por ejemplo, con K=20 necesitás 41 celdas como mínimo. Aumentá la cantidad hasta que los coeficientes se estabilicen. Los impulsos Dirac se calculan por separado.",
         "harmonics": "K entero no negativo. Se calculan los índices −K…K.",
         "series_operation": "Obtener coeficientes analiza una señal periódica. Reconstruir desde coeficientes aplica la síntesis de Fourier al conjunto cargado.",
         "series_formula_mode": "Escribí una expresión periódica en t.",

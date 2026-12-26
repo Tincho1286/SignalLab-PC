@@ -123,18 +123,23 @@ def series(request):
         raise ValueError('K debe ser un entero no negativo.')
     count=2*harmonics+1
     ensure_working_set(count,live_arrays=12)
-    origin=-(count//2)
-    frequencies=(np.arange(count)+origin)*(math.tau/float(duration))
+    indices = np.arange(-harmonics, harmonics+1)
     upper=start+duration
     lo,hi=float(start),float(upper)
     if hi<=lo:
         raise ValueError('Los extremos del período no se distinguen con la precisión disponible.')
     source=prepare(request['expression'],T,'continuous').integral_expression(cancel=False)
     regular,lines=distribution_parts(source,T,start,upper,right_open=True)
-    values=_integrate_harmonics(regular,T,frequencies,start,upper,-1)
-    for position,area in lines:
-        values+=complex(area)*np.exp(-1j*frequencies*float(position))
-    values/=float(duration)
+    # t = start + duration*u. The Jacobian cancels 1/T and the kernel
+    # stays bounded in phase even for a period far from the time origin.
+    local = regular.subs(T, start + duration*T)
+    values = _integrate_harmonics(local, T, math.tau*indices, sp.S.Zero, sp.S.One, -1)
+    phase = float(sp.Mod(start/duration, 1))
+    values *= np.exp(-1j*math.tau*(indices*phase))
+    for position, area in lines:
+        checkpoint()
+        phase = float(sp.Mod(position/duration, 1))
+        values += complex(area/duration)*np.exp(-1j*math.tau*(indices*phase))
     if not np.isfinite(values).all():
         raise ValueError('Hay coeficientes fuera del rango numérico.')
     return {'samples':np.column_stack((values.real,values.imag)).tolist(),

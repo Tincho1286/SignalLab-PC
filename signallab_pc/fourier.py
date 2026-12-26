@@ -236,34 +236,76 @@ def continuous_series(expression, start, period, samples, harmonics):
     count = 2*harmonics+1
     ensure_working_set(samples+count, live_arrays=10)
     start = float(start)
-    time = start+(np.arange(samples)+.5)*(period/samples)
-    if not np.all(np.isfinite(time)) or (samples > 1 and np.any(np.diff(time) <= 0)):
+    step = period/samples
+    first = start + step/2
+    end = start + period
+    if not math.isfinite(end) or not start < first < end or first + step*(samples-1) >= end:
         raise ValueError("Los centros de celda no se distinguen con la precisión disponible.")
     from .continuous_expression import sample_continuous
     from .distributions import dirac_terms
-    source=sample_continuous(expression,float(time[0]),period/samples,samples,support=(start,start+period),right_open=True)
-    time=source.axis;values=source.values;impulses=dirac_terms(source)
+    source = sample_continuous(expression, first, step, samples, support=(start, end), right_open=True)
+    impulses = dirac_terms(source)
     k = np.arange(-harmonics, harmonics+1, dtype=np.int64)
-    coeff = _sum(values,time,k*(2*np.pi/period),factors=(1/samples,)) if np.any(values) else np.zeros(k.size,dtype=complex)
-    for position,weight in impulses:coeff+=weight*np.exp(-1j*k*(2*np.pi/period)*position)/period
-    return Signal(coeff, -harmonics, 1, "k", "Coeficientes_FS", "discrete", expression,
+    coeff = np.zeros(count, dtype=complex)
+    if source.metadata.get('regular_expression') != '0':
+        if samples < count:
+            raise ValueError(f'Para K={harmonics} usá al menos {count} celdas por período (2K+1) '
+                             'para distinguir los armónicos de la parte regular.')
+        # Midpoint quadrature is a DFT with the phase referred to global t=0.
+        # Reduce the start before adding half a cell to retain the fractional turn.
+        offset = math.remainder(start, period)/period + .5/samples
+        values, exponent = bounded(source.values)
+        checkpoint()
+        bins = np.fft.fft(values)
+        checkpoint()
+        rotated = bins[k % samples] * np.exp(-1j*math.tau*(k*offset))
+        coeff = restore_scale(rotated, exponent, 1/samples)
+    for position, weight in impulses:
+        checkpoint()
+        cycles = math.remainder(position, period)/period
+        coeff += weight*np.exp(-1j*math.tau*(k*cycles))/period
+    return Signal(_finite_output(coeff, "La serie continua"), -harmonics, 1, "k", "Coeficientes_FS", "discrete", expression,
                   {"operation": "continuous_fourier_series", "period_s": period, "period_start_s": start,
                    "cells": samples, "harmonics_each_side": harmonics,
                    "input_dirac_terms":[[t,[float(w.real),float(w.imag)]] for t,w in impulses],
                    "convention": "Midpoint quadrature of the ordinary part on one period plus exact Dirac weights; impulses use [start,start+T). c[k]=(1/T) integral x(t) exp(-j*k*w0*t) dt"})
 
 
+def _harmonic_origin_phase(time, period, cycles, origin):
+    """Keep the integer harmonic index exact even beyond binary64 precision."""
+    if abs(origin) < 2**14:
+        return np.exp(1j*math.tau*(origin*cycles))
+    from fractions import Fraction
+
+    exact_period = Fraction(period)
+
+    def angles():
+        for index, value in enumerate(time):
+            if index % 1024 == 0:
+                checkpoint()
+            turns = (Fraction(float(value))*origin / exact_period) % 1
+            yield math.tau*float(turns)
+
+    return np.exp(1j*np.fromiter(angles(), dtype=float, count=len(time)))
+
+
 def synthesize_continuous(coefficients, start, stop, count):
     if coefficients.metadata.get("operation") != "continuous_fourier_series":
         raise ValueError("Cargá coeficientes de Serie continua.")
     if coefficients.domain!='discrete' or coefficients.units not in ('n','k') or coefficients.metadata.get('distribution'):raise ValueError('La síntesis requiere coeficientes c[k] con índice armónico entero, no pesos de líneas espectrales.')
-    period=positive_finite(coefficients.metadata['period_s'],'Período T')
+    if coefficients.metadata.get('period_s') is None:
+        raise ValueError('Indicá el período T de los coeficientes para reconstruir la señal.')
+    period = positive_finite(coefficients.metadata['period_s'], 'Período T')
     time = grid(start, stop, count)
-    omega = coefficients.axis*(2*np.pi/period)
-    values = _sum(coefficients.values, omega, time, sign=1)
+    cycles = np.fmod(time, period)/period
+    shift = _harmonic_origin_phase(time, period, cycles, coefficients.origin)
+    values = _sum(coefficients.values, np.arange(coefficients.values.size), math.tau*cycles,
+                  sign=1, phase_shift=shift)
     from .finite_formula import synthesis_formula
+    units = coefficients.metadata.get('amplitude_units')
     return Signal(values, float(time[0]), (float(stop)-float(start))/(len(time)-1), "s", "Síntesis_FS", "continuous", "",
                   {"operation": "continuous_series_synthesis", "harmonics": int(coefficients.values.size),
+                   **({'amplitude_units': units} if isinstance(units, str) else {}),
                    "calculated_formula":synthesis_formula(coefficients.values,int(coefficients.origin),period=period),
                    "convention": "Finite sum of harmonics; may exhibit Gibbs near jumps"})
 
