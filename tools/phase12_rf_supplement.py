@@ -14,7 +14,7 @@ import coverage
 CHECKS = Path(__file__).resolve().parents[1]
 SOURCE = Path.cwd()
 TEST = 'tests/test_application_rf_sweeps.py'
-MODULE = 'signallab_pc/rf_application.py'
+MODULE = str(Path('signallab_pc') / 'rf_application.py')
 
 
 def git(root, *args):
@@ -58,6 +58,8 @@ def run(output):
         raise ValueError('Cambió el candidato durante las pruebas.')
     report = output/'rf-coverage.json'
     measured.json_report(morfs=[MODULE], outfile=str(report))
+    if not json.loads(report.read_bytes())['totals']['covered_lines']:
+        raise ValueError('No se registraron líneas del módulo RF en la ruta nativa.')
     evidence = dict(candidate=candidate, checks_revision=revision, source_fingerprint=fingerprint,
                     python=python, coverage_version=coverage.__version__, platform=sys.platform,
                     tests=result.records, test_sha256=sha256((CHECKS/TEST).read_bytes()).hexdigest(),
