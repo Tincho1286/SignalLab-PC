@@ -247,8 +247,9 @@ def dependency_review(report):
             and set(observed)==expected)
 
 
-def evaluate(folder,candidate,version, *, previous_preview=None, require_radio=None):
-    previous=evaluate_phase_nine(folder,candidate,version,from_previous=previous_preview or upgrade_fixture(version))
+def evaluate(folder,candidate,version, *, previous_preview=None, require_radio=None,rf_supplement=None):
+    previous=evaluate_phase_nine(folder,candidate,version,from_previous=previous_preview or upgrade_fixture(version),
+                              rf_supplement=rf_supplement)
     security=json.loads(SECURITY_EVIDENCE.read_bytes()) if SECURITY_EVIDENCE.is_file() else {}
     platforms={}
     for platform in PLATFORMS:

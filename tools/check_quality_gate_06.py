@@ -121,7 +121,7 @@ def resource_checks(row,candidate,platform):
     }
 
 
-def evaluate(folder,candidate,version,*,cumulative=False):
+def evaluate(folder,candidate,version,*,cumulative=False,rf_supplement=None):
     if not cumulative and not phase_six_version(version):
         raise ValueError('Fase 06 requiere una versión Preview 2.4.x.')
     previous=evaluate_statistics(folder,candidate,version,cumulative=True)
@@ -133,6 +133,11 @@ def evaluate(folder,candidate,version,*,cumulative=False):
         raw=read(directories,'coverage.json') or {}
         modules={path.replace('\\','/').rsplit('/',1)[-1]:row for path,row in raw.get('files',{}).items()}
         critical={name:within_threshold(modules.get(name,{}).get('summary',{}),90,85) for name in CRITICAL}
+        if rf_supplement is not None:
+            from phase12_rf_supplement import supplement
+            proof = supplement(rf_supplement/platform, candidate, platform, directories,
+                               modules['rf_application.py'], prior['candidate_bundle'])
+            critical['rf_application.py'] = within_threshold(proof['combined'], 90, 85)
         global_coverage=within_threshold(raw.get('totals',{}),85,75)
         science=read(directories,'rf-qualification.json') or {}
         resources=read(directories,'rf-performance.json') or {}
@@ -149,6 +154,8 @@ def evaluate(folder,candidate,version,*,cumulative=False):
         platforms[platform]={'checks':checks,'critical':critical,'global_coverage':global_coverage,
                              'science':science,'resources':resources,'candidate_bundle':prior['candidate_bundle'],
                              'phase_05':prior}
+        if rf_supplement is not None:
+            platforms[platform]['rf_supplement'] = proof
     passed=previous['automated_passed'] and all(all(row['checks'].values()) for row in platforms.values())
     return {'schema':1,'phase':'06','version':version,'commit':candidate,'automated_passed':passed,
             'platforms':platforms,'combined_native_coverage':previous['combined_native_coverage']}

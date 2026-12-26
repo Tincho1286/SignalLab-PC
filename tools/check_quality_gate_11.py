@@ -93,10 +93,11 @@ def assess_library_profile(profile,candidate,platform,*,preloaded=False):
             and _valid_metrics(trial,('startup_peak_rss_bytes','final_peak_rss_bytes','search_matches')))
 
 
-def evaluate(folder,candidate,version):
+def evaluate(folder,candidate,version,*,rf_supplement=None):
     phase_twelve = phase_twelve_version(version)
     previous = cumulative_upgrade_fixture(version) if phase_twelve else upgrade_fixture(version)
-    report=evaluate_phase_ten(folder,candidate,version,previous_preview=previous,require_radio=True)
+    report=evaluate_phase_ten(folder,candidate,version,previous_preview=previous,require_radio=True,
+                              rf_supplement=rf_supplement)
     report['phase']='11'
     inherited=report['automated_passed']
     for platform,row in report['platforms'].items():

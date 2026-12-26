@@ -73,10 +73,19 @@ def coverage_evidence(folder, candidate):
     return evaluate_coverage(candidate,inputs)
 
 
-def evaluate(folder, candidate, version, *, review=None):
+def evaluate(folder, candidate, version, *, review=None,rf_supplement=None):
     if not phase_twelve_version(version) or not re.fullmatch(r'[a-f0-9]{40}',candidate):
         raise ValueError('Se requiere un candidato 3.0.0-rc.N y su SHA completo.')
-    inherited = evaluate_cumulative(folder,candidate,version)
+    if rf_supplement is None:
+        inherited = evaluate_cumulative(folder,candidate,version)
+    else:
+        if version != FIRST_RC:
+            raise ValueError('La verificación complementaria de RF corresponde exclusivamente a RC1.')
+        inherited = evaluate_cumulative(folder,candidate,version,rf_supplement=rf_supplement)
+        proofs = [row['phase_09']['phase_08']['phase_07']['phase_06']['rf_supplement']
+                  for row in inherited['platforms'].values()]
+        if len(proofs) != 2 or proofs[0]['tests'] != proofs[1]['tests']:
+            raise ValueError('Los ensayos complementarios difieren entre sistemas.')
     coverage = coverage_evidence(folder,candidate)
     links = audit_links()
     reviews = verify_reviews(review,candidate,version)
@@ -113,6 +122,16 @@ def write_report(folder, report):
         lines.append(f'| {labels[name]} | {"Aprobado" if passed else "Pendiente"} |')
     for name, review in report['reviews'].items():
         lines.append(f'| {REVIEWS[name]} | {"Aprobado" if review["passed"] else review["detail"]} |')
+    for platform, row in report['platforms'].items():
+        if 'phase_09' not in row:
+            continue
+        rf = row['phase_09']['phase_08']['phase_07']['phase_06']
+        if 'rf_supplement' in rf:
+            proof = rf['rf_supplement']
+            hits = proof['combined']
+            lines.append(f'| {platform} · RF, suite y {len(proof["tests"])} pruebas adicionales | '
+                         f'{hits["covered_lines"]}/{hits["num_statements"]} líneas · '
+                         f'{hits["covered_branches"]}/{hits["num_branches"]} ramas |')
     (folder/'quality-gate-12.md').write_text('\n'.join(lines)+'\n',encoding='utf-8')
 
 
@@ -123,6 +142,7 @@ def main():
     parser.add_argument('--candidate',required=True)
     parser.add_argument('--version',required=True)
     parser.add_argument('--review',type=Path)
+    parser.add_argument('--rf-supplement',type=Path,help='Evidencia adicional de RF por plataforma para RC1.')
     parser.add_argument('--technical-only',action='store_true',
                         help='Evalúa las pruebas técnicas y conserva el estado de las revisiones en el informe.')
     args = parser.parse_args()
@@ -133,7 +153,7 @@ def main():
 
     if __release_channel__ != 'preview' or __version__ != args.version:
         parser.error('La versión y el canal deben corresponder a las fuentes del candidato.')
-    report = evaluate(args.input,args.candidate,args.version,review=args.review)
+    report = evaluate(args.input,args.candidate,args.version,review=args.review,rf_supplement=args.rf_supplement)
     write_report(args.output,report)
     passed = report['technical_passed'] if args.technical_only else report['automated_passed']
     return 0 if passed else 1

@@ -76,10 +76,11 @@ def _resources(document,revision,platform):
     }
 
 
-def evaluate(folder,candidate,version,*,from_previous=None):
+def evaluate(folder,candidate,version,*,from_previous=None,rf_supplement=None):
     if from_previous is None and not phase_seven_version(version):
         raise ValueError('Fase 07 requiere una versión Preview 2.5.x.')
-    previous=evaluate_rf(folder,candidate,version,cumulative=True)
+    previous=evaluate_rf(folder,candidate,version,cumulative=True,
+                              rf_supplement=rf_supplement)
     platforms={}
     for platform in PLATFORMS:
         directories=sorted(path for path in folder.glob('engineering-*') if path.is_dir() and f'-{platform}-' in path.name)

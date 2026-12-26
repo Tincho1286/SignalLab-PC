@@ -299,8 +299,9 @@ def compare_desktop(current, reference, reference_key='baseline_2_6_3'):
             and _bounded(after := actual.get(metric), PROCESS_BYTES)}
 
 
-def evaluate(folder, candidate, version, *, from_previous=None):
-    previous = evaluate_phase_eight(folder, candidate, version, from_previous=from_previous or upgrade_fixture(version))
+def evaluate(folder, candidate, version, *, from_previous=None,rf_supplement=None):
+    previous = evaluate_phase_eight(folder, candidate, version, from_previous=from_previous or upgrade_fixture(version),
+                              rf_supplement=rf_supplement)
     baseline = json.loads(DESKTOP_BASELINE.read_bytes())
     preview = json.loads(PREVIEW_BASELINE.read_bytes()) if version != '2.7.0' else None
     platforms = {}
