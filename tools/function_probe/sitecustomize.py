@@ -13,15 +13,19 @@ from inspect import CO_OPTIMIZED
 def observe(package, output):
     from sys import monitoring
 
-    prefix = os.path.normcase(str(package.resolve()) + os.sep)
+    # A Windows runner can expose TEMP through a short path while resolve()
+    # expands it. Imported code retains the spelling from the search path.
+    prefixes = tuple(os.path.normcase(str(path) + os.sep)
+                     for path in (package.absolute(), package.resolve()))
     names = {}
     hits = {}
 
     def start(code, _offset):
         name = code.co_filename
         if name not in names:
-            path = os.path.normcase(name)
-            names[name] = Path(path[len(prefix):]).as_posix() if path.startswith(prefix) else None
+            path = os.path.normcase(os.path.abspath(name))
+            prefix = next((base for base in prefixes if path.startswith(base)), None)
+            names[name] = Path(path[len(prefix):]).as_posix() if prefix else None
         file = names[name]
         if file and code.co_flags & CO_OPTIMIZED:
             hits.setdefault(file, set()).add(identifier(code))

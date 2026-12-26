@@ -14,7 +14,7 @@ class FunctionCoverageTests(unittest.TestCase):
     def test_parent_and_worker_distinguish_functions_on_the_same_line(self):
         probe = Path(__file__).resolve().parents[1] / 'tools' / 'function_probe'
         with TemporaryDirectory() as folder:
-            root = Path(folder)
+            root = Path(folder).resolve()
             package = root / 'example'
             package.mkdir()
             observations = root / 'observations'
@@ -34,11 +34,13 @@ class FunctionCoverageTests(unittest.TestCase):
             }
             source = (
                 'import subprocess, sys\n'
+                'assert sys.monitoring.get_tool(4) == "SignalLab function coverage"\n'
                 'from example.functions import inactive, outer\n'
                 'assert outer() == 7\n'
                 'unused = inactive()\n'
                 'subprocess.run([sys.executable, "-B", "-c", '
-                '"from example.functions import worker; assert list(worker()) == [15]"], check=True)\n'
+                '"import sys; assert sys.monitoring.get_tool(4); '
+                'from example.functions import worker; assert list(worker()) == [15]"], check=True)\n'
             )
             subprocess.run([sys.executable, '-B', '-c', source], env=env, check=True, timeout=15)
             result = report(package, observations)

@@ -432,6 +432,13 @@ jobs:
         env:
           PYTHONPATH: .
         run: python -B -X utf8 tools/fixed_dsp_demonstrators.py --output work/fixed-dsp-preflight
+      - name: Verify parent and worker function observations before the full suite
+        if: ${{ inputs.phase_12 }}
+        env:
+          PYTHONPATH: tools
+          COVERAGE_RCFILE: tools/engineering.coveragerc
+          COVERAGE_FILE: work/coverage-preflight/.coverage
+        run: python -B -X utf8 -m coverage run -m unittest discover -s tests -p test_function_coverage.py
       - name: Verify the clean revision and measure coverage
         run: python -B -X utf8 tools/check_engineering_baseline.py --output work/engineering-baseline ${{ inputs.phase_12 && '--measure-functions' || '' }}
       - name: Verify Phase 05 independent examples and interface parity
