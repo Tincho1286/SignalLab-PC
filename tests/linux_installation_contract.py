@@ -13,7 +13,10 @@ from signallab_pc.update_manifest import UpdateError
 
 class LinuxInstallationContracts(unittest.TestCase):
     def setUp(self):
-        self.temp = tempfile.TemporaryDirectory(); self.base = Path(self.temp.name)
+        self.temp = tempfile.TemporaryDirectory()
+        # Resolve the sandbox before constructing expected paths or modeling
+        # links. Windows can expose TEMP under its 8.3 alias.
+        self.base = Path(self.temp.name).resolve()
         self.home = self.base / 'home'; self.home.mkdir(); self.source = self.base / 'source'; self.source.mkdir()
         self.root = self.home / '.local/share/SignalLab-PC'; self.data = self.home / '.local/share'
         self.settings = self.home / '.config/SignalLab/test.ini'; self.settings.parent.mkdir(parents=True)
