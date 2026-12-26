@@ -4,7 +4,7 @@ import http.client
 import time
 import urllib.error
 import urllib.request
-from .update_manifest import REPOSITORY,FEED_URL,UpdateError,version_tuple,strict_json
+from .update_manifest import REPOSITORY,FEED_URL,UpdateError,version_order,strict_json
 from .update_download import _fetch_manifest,checkpoint,Cancelled
 from .update_tls import certificate_error, https_handler
 
@@ -93,9 +93,9 @@ def fetch_including_previews(*,cancel,opener,key,now,target=None,metadata_opener
                 tag=row.get('tag_name')
                 if not isinstance(tag,str) or not tag.startswith('v'):continue
                 version=tag[1:]
-                try:version_tuple(version)
+                try:order = version_order(version)
                 except UpdateError:continue
-                if version in seen or best is not None and not version_tuple(version)>version_tuple(best.version):continue
+                if version in seen or best is not None and order <= version_order(best.version):continue
                 assets=row.get('assets',[])
                 if not isinstance(assets,list):continue
                 if not any(isinstance(a,dict) and a.get('name')=='SignalLab-updates.json' and a.get('state','uploaded')=='uploaded' for a in assets):
@@ -103,7 +103,7 @@ def fetch_including_previews(*,cancel,opener,key,now,target=None,metadata_opener
                 candidates.add(version)
             # Verify the candidates as soon as each page is available. A later
             # HTTP failure cannot discard an already verified Preview.
-            for version in sorted(candidates,key=version_tuple,reverse=True):
+            for version in sorted(candidates,key=version_order,reverse=True):
                 checkpoint(cancel)
                 seen.add(version)
                 try:

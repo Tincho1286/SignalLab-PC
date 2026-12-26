@@ -6,7 +6,7 @@ import os
 import platform
 import subprocess
 import sys
-from .update_manifest import UpdateError, version_tuple
+from .update_manifest import UpdateError, version_order, version_tuple
 from .update_download import verify_file
 from .process_handoff import launch_independent
 
@@ -76,7 +76,7 @@ def start_update(asset, path, installation, *, launch=subprocess.Popen):
     current = installed(executable=current_executable, frozen=True)
     if current is None or current.root != installation.root or current.platform != installation.platform:
         raise UpdateError('La instalación cambió desde que se abrió SignalLab. Revisá su carpeta antes de actualizar.')
-    if version_tuple(asset.version) <= version_tuple(current.version):
+    if version_order(asset.version) <= version_order(current.version):
         raise UpdateError('Ya hay una versión igual o más nueva instalada. No se reemplazará por esta descarga.')
     verify_file(path, asset)
     if installation.platform == 'windows-x86_64':

@@ -13,19 +13,40 @@ MAX_MANIFEST = 65536
 MAX_ASSET = 2 * 1024**3
 FILENAMES = {'windows-x86_64': 'SignalLab-PC-{version}-setup.exe',
              'linux-x86_64': 'SignalLab-PC-{version}-linux-x86_64.run'}
+FINAL_3_0 = (3, 0, 0)
+FINAL_RANK = 65535
+VERSION_PATTERN = re.compile(r'(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})(?:-rc\.([1-9][0-9]{0,4}))?')
 
 
 class UpdateError(ValueError):
     """A failed check must never turn into an executable update."""
 
 
-def version_tuple(value):
-    if not isinstance(value, str) or len(value) > 20 or not re.fullmatch(r'(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)', value):
-        raise UpdateError('La versión de actualización debe tener formato mayor.menor.corrección.')
-    result = tuple(map(int, value.split('.')))
-    if any(v > 65535 for v in result):
+def version_order(value):
+    """Order release candidates before their final version and by numeric RC number."""
+    match = VERSION_PATTERN.fullmatch(value) if isinstance(value, str) else None
+    if match is None:
+        raise UpdateError('La versión debe usar mayor.menor.corrección o 3.0.0-rc.N.')
+    numbers = tuple(int(part) for part in match.groups()[:3])
+    suffix = match[4]
+    if any(part > FINAL_RANK for part in numbers):
         raise UpdateError('La versión excede el rango admitido.')
-    return result
+    if suffix is None:
+        return (*numbers, FINAL_RANK)
+    candidate = int(suffix)
+    if numbers != FINAL_3_0 or candidate >= FINAL_RANK:
+        raise UpdateError('El candidato 3.0.0 debe usar un número entre 1 y 65534.')
+    return (*numbers, candidate)
+
+
+def version_tuple(value):
+    return version_order(value)[:3]
+
+
+def native_file_version(value):
+    """Fit the release order into a Windows four-word resource."""
+    numbers = version_order(value)
+    return numbers if numbers[:3] == FINAL_3_0 else (*numbers[:3],0)
 
 
 def strict_json(data):
@@ -91,7 +112,7 @@ class Release:
     notices: tuple = ()
 
     def newer_than(self, current):
-        return version_tuple(self.version) > version_tuple(current)
+        return version_order(self.version) > version_order(current)
 
 
 def verify_manifest(data, *, key=None, now=None, expected_channel='stable', expected_version=None):
@@ -113,7 +134,10 @@ def verify_manifest(data, *, key=None, now=None, expected_channel='stable', expe
         raise UpdateError('El formato del manifiesto no es compatible.')
     if type(value['schema']) is not int or value['schema'] != 1 or expected_channel not in ('stable','preview') or value['channel'] != expected_channel:
         raise UpdateError('El canal de actualización no es compatible.')
-    version = value['version']; version_tuple(version)
+    version = value['version']
+    order = version_order(version)
+    if order[:3] == FINAL_3_0 and (order[3] < FINAL_RANK) != (expected_channel == 'preview'):
+        raise UpdateError('Los candidatos 3.0.0 pertenecen a Preview y la versión final a Stable.')
     if expected_version is not None and version!=expected_version:raise UpdateError('La versión firmada no coincide con la publicación consultada.')
     published, expires = timestamp(value['published_at']), timestamp(value['expires_at'])
     now = now or datetime.now(timezone.utc)

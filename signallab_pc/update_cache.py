@@ -2,7 +2,7 @@
 from pathlib import Path
 import json
 import time
-from .update_manifest import FILENAMES, version_tuple, UpdateError
+from .update_manifest import FILENAMES, version_order, UpdateError
 
 MARKER = '.signallab-update-cache.json'
 
@@ -25,14 +25,14 @@ def prune(cache, current, *, now=None):
                 continue
             row = json.loads(marker.read_text(encoding='utf-8'))
             expected = FILENAMES[row['platform']].format(version=row['version'])
-            version = version_tuple(row['version'])
+            version = version_order(row['version'])
             if row.get('schema') != 1 or row['filename'] != expected:
                 continue
             names = {p.name for p in folder.iterdir()}
             if names - {expected, MARKER, 'download.partial'} or any(p.is_symlink() for p in folder.iterdir()):
                 continue
             age = now - marker.stat().st_mtime
-            if version > version_tuple(current) and age < 7 * 86400:
+            if version > version_order(current) and age < 7 * 86400:
                 continue
             # Interrupted downloads get at least a day; an active transfer is bounded to 30 min.
             if 'download.partial' in names and age < 86400:
