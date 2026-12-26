@@ -28,8 +28,11 @@ def expression_function(expression, variable):
         {'sqrt':np.emath.sqrt, 'log':np.emath.log}, 'scipy','numpy'])
 
     def evaluate(coordinates):
-        with np.errstate(all='ignore'):
-            values = np.asarray(fn(np.asarray(coordinates, dtype=float)), dtype=complex)
+        try:
+            with np.errstate(all='ignore'):
+                values = np.asarray(fn(np.asarray(coordinates, dtype=float)), dtype=complex)
+        except OverflowError as exc:
+            raise ValueError('El integrando excede el rango numérico. Revisá la escala de la señal.') from exc
         if not np.all(np.isfinite(values)):
             raise ValueError('El integrando tiene valores sin definir. Revisá el dominio y las singularidades.')
         return values

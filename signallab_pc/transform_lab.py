@@ -415,7 +415,10 @@ class TransformLab(QWidget):
                 samples=self.include_samples.isChecked() or forced_numeric
                 request.update(operation='z_inverse_expression',complete_finite=samples and not forced_numeric and self.sample_scope.currentIndex()==1,roc=['right','left','radius'][self.roc.currentIndex()],radius=self.radius.text(),include_samples=samples,start=self.start.text() if samples else 0,count=self.count.text() if samples else 1)
             else:
-                source,register_source=self.source.capture_input();request.pop('expression',None);request.update(operation='z_finite',origin=int(source.origin),samples=[[v.real,v.imag] for v in source.values])
+                record_input, register_source = self.source.capture_input()
+                request.pop('expression', None)
+                request.update(operation='z_finite', origin=int(record_input.origin),
+                               samples=[[v.real, v.imag] for v in record_input.values])
             source=getattr(self,'_library_source',None)
             if source and source[0]==request.get('expression'):request['input_conditions']=list(getattr(self,'_library_conditions',()))
             snapshot=self.result_state.snapshot()
@@ -433,9 +436,17 @@ class TransformLab(QWidget):
                 is_z=self.kind=='z'
                 units='rad/muestra' if is_z else 'rad/s'
                 operation='z_direct_numeric' if is_z else 'laplace_direct_numeric'
+                metadata = {'operation': operation, 'contour': data['contour']}
+                if finite:
+                    from .system_clock import spectrum_clock
+                    metadata.update(spectrum_clock(record_input), input_units=record_input.units,
+                                    input_length=record_input.values.size)
+                    units_in = record_input.metadata.get('amplitude_units')
+                    if isinstance(units_in, str) and units_in:
+                        metadata['amplitude_units'] = units_in
                 signal=Signal([complex(*value) for value in data['samples']],data['origin'],data['step'],
                               units,'X(z)' if is_z else 'X(s)','frequency',
-                              metadata={'operation':operation,'contour':data['contour']})
+                              metadata=metadata)
                 return signal,data['scope'],None
 
             def accept(outcome):

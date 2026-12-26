@@ -1,5 +1,19 @@
 # Calificación matemática de transformadas
 
+## Z numérica · Fase del registro y ponderación radial
+
+Para un registro con primera muestra en n₀, la evaluación sobre z = r exp(iω) separa la ponderación r⁻ⁿ, la fase debida al origen y la suma sobre índices locales. El motor utiliza la misma reducción angular que la DTFT. En una muestra unitaria en n = 2⁵³−1, evaluar en ω = π devolvía aproximadamente 0,381 − 0,925i. El resultado correcto es −1.
+
+La ponderación se calcula con la potencia directa cuando el factor es normal y finito. En los extremos se separan mantisa y exponente binario antes de redondear el producto. Así se recupera, por ejemplo, 10³⁰⁰·2⁻¹²⁰⁰ ≈ 5,80771 × 10⁻⁶². Se rechazan los productos que desbordan o se anulan por completo al convertirse a doble precisión. Las muestras nulas permanecen en cero.
+
+El escritorio conserva el reloj, las unidades de amplitud, el índice inicial y la longitud de la entrada en los metadatos de la Z numérica de un registro. La frecuencia de salida se mantiene en rad/muestra. La integral numérica comunica el exceso de rango del integrando y la Laplace remite los trenes de impulsos a la vía algebraica.
+
+En Windows pasaron 34 pruebas dirigidas de transformadas, coordenadas y reutilización desde el escritorio. Se verificaron 23 ramas y 24 líneas que figuraban pendientes en el diagnóstico 4316496. El resultado es local y se limita a las rutas medidas.
+
+```powershell
+python -B -X utf8 -m coverage run --branch --source=signallab_pc --data-file=../phase12-numeric-f1b2 -m unittest test_numeric_transform_paths test_sample_coordinates test_workbench_fourier_variants.FourierVariantContracts.test_both_directions_expose_the_method_on_z_and_laplace test_workbench_transform_reuse
+```
+
 ## Convergencia sobre el círculo unitario
 
 Las herramientas Z y DTFT comparten la comprobación de convergencia de las series de potencias recíprocas. La ausencia de un anillo abierto de convergencia de Z no descarta una serie convergente sobre el círculo unitario. El informe, el CAS y la vista de frecuencia conservan las restricciones de la serie. Para las colas en las que el cociente de muestras sucesivas en dirección al infinito tiene límite de módulo mayor que uno, la DTFT ordinaria diverge. El caso de módulo uno requiere otro criterio.
