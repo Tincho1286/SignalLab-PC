@@ -26,6 +26,14 @@ def rc_coverage():
 
 
 class Phase12QualityGate(unittest.TestCase):
+    def test_source_preflight_selects_the_pinned_interpreter_before_catalog_imports(self):
+        root = Path(__file__).resolve().parents[1]
+        workflow = (root/'.github/workflows/mathematics.yml').read_text(encoding='utf-8')
+        preflight = workflow.split('  phase-05-source:', 1)[1].split('  engineering-baseline:', 1)[0]
+        self.assertLess(preflight.index('actions/setup-python@'), preflight.index('Validate the selected Preview source'))
+        self.assertIn("python-version-file: '.python-version'", preflight)
+        self.assertLess(preflight.index('require_pinned_python()'), preflight.index('from signallab_pc.library_catalog'))
+
     def test_rc1_threshold_is_per_platform_exact_and_does_not_close_the_phase(self):
         report=rc_coverage()
         self.assertTrue(coverage_eligible(report,CANDIDATE,RC))

@@ -340,6 +340,9 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version-file: '.python-version'
       - name: Validate the selected Preview source
         env:
           PYTHONPATH: tools
@@ -358,8 +361,10 @@ jobs:
             echo "The selected Preview candidate must be on $branch." >&2
             exit 1
           fi
-          python3 -B - <<'PY'
+          python -B - <<'PY'
           import os
+          from check_python_runtime import require_pinned_python
+          require_pinned_python()
           from signallab_pc import __version__, __release_channel__
           from check_quality_gate_05 import phase_five_version
           from check_quality_gate_06 import phase_six_version
