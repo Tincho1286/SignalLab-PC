@@ -100,6 +100,20 @@ class Phase12QualityGate(unittest.TestCase):
             check.return_value = reviews
             self.assertFalse(evaluate(Path('.'),CANDIDATE,RC)['automated_passed'])
 
+    def test_documentation_resolves_the_workspace_before_checking_containment(self):
+        with TemporaryDirectory() as folder:
+            base = Path(folder)
+            root = base/'project'
+            root.mkdir()
+            (root/'docs').mkdir()
+            (root/'README.md').write_text('[Guía](docs/guide.md)\n[Fuera](../other.md)\n', encoding='utf-8')
+            (root/'docs'/'guide.md').write_text('# Guía\n', encoding='utf-8')
+            (base/'other.md').write_text('# Otro\n', encoding='utf-8')
+            result = audit(root/'docs'/'..')
+            self.assertEqual(result['local_links'], 2)
+            self.assertEqual(result['problems'], [dict(file='README.md', line=2,
+                target='../other.md', reason='ruta ausente o fuera del repositorio')])
+
     def test_readme_links_detect_missing_anchors_and_skip_examples_in_code(self):
         with TemporaryDirectory() as folder:
             root = Path(folder)

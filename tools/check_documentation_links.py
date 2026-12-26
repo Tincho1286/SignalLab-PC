@@ -56,6 +56,9 @@ def public_pages(root):
 
 
 def audit(root=ROOT):
+    # Resolve both sides of the containment check in the same namespace.
+    # Windows may provide the workspace through an 8.3 directory alias.
+    root = root.resolve()
     pages = public_pages(root)
     problems = []
     checked = 0
