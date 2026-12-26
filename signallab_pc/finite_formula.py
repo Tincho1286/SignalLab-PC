@@ -149,7 +149,9 @@ def periodogram_formula(samples, weights, *, rate, power_divisor, segment, hop, 
             for block in range(blocks):
                 values = samples[block*hop:block*hop+segment]
                 if remove_mean:
-                    values = values-np.mean(values)
+                    from .spectral_scaling import centered_bounded, restore_scale
+                    centered, exponent = centered_bounded(values)
+                    values = restore_scale(centered, exponent)
                 data = values*weights
                 if not np.isfinite(data).all():
                     break

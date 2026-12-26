@@ -39,3 +39,17 @@ $env:COVERAGE_CORE='ctrace'
 python -B -X utf8 -m coverage run --branch --source=signallab_pc --data-file=../phase12-fourier-d31b -m unittest test_fourier_series_paths test_math_sampling_fourier test_math_gate_02c test_phase11_fourier_spectral test_workbench_fourier_variants.FourierVariantContracts.test_automatic_series_falls_back_and_marks_the_project_signal test_workbench_fourier_variants.FourierVariantContracts.test_series_defaults_and_manual_override_for_both_methods test_workbench_fourier_variants.FourierVariantContracts.test_series_register_contains_every_coefficient_alongside_the_report
 python -B -X utf8 tools/check_static.py
 ```
+
+## Potencia espectral y componente continua
+
+Con Fs = 4 Hz, ventana rectangular y las muestras [B, B+2, B−2, B], retirar la media debe dar [0, 2, −2, 0]. La PSD bilateral centrada es [1, 0,5, 0, 0,5] en unidades de amplitud al cuadrado por Hz. Su integral es 2. Para B = 10¹⁶, la división por el máximo antes del centrado daba 2,46519 y la fórmula exportada daba 2.
+
+El estimador y la fórmula ahora usan el mismo centrado con escala binaria. Se resta primero una muestra de referencia y luego la media de las diferencias. Así se conservan las fluctuaciones representables incluso cuando la suma de las muestras excede el rango de doble precisión. Para ventana rectangular con media retirada, el bin de continua es cero por definición.
+
+En el espectro cruzado se corrige cada bloque antes de aplicar la ventana. Para una alternancia de amplitud ±1 sobre un nivel de continua de 10¹⁶ y una Hann simétrica de cuatro muestras, la potencia de continua era 0,5 en vez de cero. La prueba usa dos registros de signo opuesto y comprueba las dos densidades, el producto cruzado y la cantidad de bloques.
+
+Se aprobaron 63 pruebas dirigidas en Windows. Se verificaron el cambio de estimador, la pérdida de resolución de una densidad fuera de rango, la coherencia indefinida, la actualización del gráfico y la recuperación tras entradas inválidas. Frente al diagnóstico 4316496 se observaron 15 ramas y 17 líneas antes pendientes en `fourier_panel` y `statistical_spectra`. La comparación parcial no sustituye la medición completa.
+
+```powershell
+python -B -X utf8 -m coverage run --branch --source=signallab_pc --data-file=../phase12-psd-0d32 -m unittest test_computed_formulas test_math_dsp_application test_math_gate_02c test_math_core_robustness test_statistical_spectra test_psd_workspace_paths
+```

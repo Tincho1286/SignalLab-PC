@@ -35,6 +35,27 @@ class ComputedFormulaTests(TestCase):
                                  window='boxcar',remove_mean=True,sidedness=sidedness)
             self.assert_matches_bins(estimate_psd(request))
 
+    def test_removing_a_large_offset_preserves_the_power_and_the_exported_formula(self):
+        for base in (1e15, 1e16, complex(1e16, -1e16)):
+            with self.subTest(base=base):
+                offset = 2 if isinstance(base, float) else 2+2j
+                signal = Signal([base, base+offset, base-offset, base],
+                                metadata={'sample_rate_hz': 4, 'amplitude_units': 'mV'})
+                result = estimate_psd(PSDRequest(signal, method='periodogram', window='boxcar',
+                                                 remove_mean=True))
+                # The two nonzero centered samples are +a and -a. Their DFT
+                # has squared magnitudes 4|a|², 2|a|², 0, 2|a|² in centered order.
+                expected = np.array([4, 2, 0, 2])*abs(offset)**2/16
+                np.testing.assert_allclose(result.values, expected, rtol=1e-14)
+                self.assertEqual(result.metadata['density_units'], 'mV²/Hz')
+                self.assert_matches_bins(result)
+
+        constant = Signal([1e308]*4)
+        result = fourier.spectral_density(constant, 4, method='periodogram', window='boxcar',
+                                          remove_mean=True)
+        np.testing.assert_array_equal(result.values, np.zeros(4))
+        self.assertEqual(complex(parse(stored(result)['source'])), 0)
+
     def test_advanced_psd_formulas_are_evaluable_with_the_actual_coefficients(self):
         signal = Signal([2, 1, -4, 3, 0, 1, -2], metadata={'sample_rate_hz': 12})
         for method, options in (

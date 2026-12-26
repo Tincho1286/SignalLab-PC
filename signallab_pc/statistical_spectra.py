@@ -117,7 +117,9 @@ def cross_spectra(first, second, *, rate=None, segment=None, overlap=None, windo
             span = values[start:start+(size-1)*hop+segment]
             rows = np.lib.stride_tricks.sliding_window_view(span,segment)[::hop]
             if remove_mean:
-                rows = rows - rows.mean(axis=1,keepdims=True)
+                # Center the differences to retain small variations on a large DC offset.
+                rows = rows - rows[:, :1]
+                rows -= rows.mean(axis=1, keepdims=True)
             transformed = np.fft.fft(taper*rows,axis=1)
             if remove_mean and window=='boxcar':
                 transformed[:,0] = 0.

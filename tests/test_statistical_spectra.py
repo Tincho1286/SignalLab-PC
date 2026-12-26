@@ -272,6 +272,17 @@ class CrossSpectrumTests(unittest.TestCase):
         coherence=abs(np.sum(a*b.conjugate(),axis=0))**2/(np.sum(abs(a)**2,axis=0)*np.sum(abs(b)**2,axis=0))
         np.testing.assert_allclose(result.coherence['values'],coherence,atol=1e-14)
 
+    def test_cross_spectra_remove_large_offsets_before_windowing_each_block(self):
+        x = Signal([1e16, 1e16+2]*4, metadata={'sample_rate_hz': 4})
+        y = Signal([-1e16, -1e16-2]*4, metadata={'sample_rate_hz': 4})
+        result = cross_spectra(x, y, segment=4, overlap=0, window='hann', remove_mean=True)
+        # The centered, tapered samples are [0, 3/4, -3/4, 0] and their negatives.
+        expected = np.array([.5, .25, 0, .25])
+        np.testing.assert_allclose(result.first.values, expected, atol=1e-15)
+        np.testing.assert_allclose(result.second.values, expected, atol=1e-15)
+        np.testing.assert_allclose(result.cross.values, -expected, atol=1e-15)
+        self.assertEqual(result.coherence['segments_used'], 2)
+
     def test_cross_phase_and_undefined_coherence(self):
         x=Signal([1,1j,-1,-1j]*2,metadata={'sample_rate_hz':4})
         delay=x.copy_with(values=[-1j,1,1j,-1]*2)

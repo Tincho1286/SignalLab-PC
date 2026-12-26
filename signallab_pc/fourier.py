@@ -9,7 +9,7 @@ from .operations import _discrete, _finite_output
 from .resources import ensure_working_set
 from .sampling import positive_integer, positive_finite
 from .jobs import checkpoint
-from .spectral_scaling import bounded, restore_scalar, restore_scale
+from .spectral_scaling import bounded, centered_bounded, restore_scalar, restore_scale
 
 
 def grid(start, stop, count):
@@ -358,13 +358,14 @@ def spectral_density(x, rate, *, method="welch", segment=256, overlap=128,
     for block in range(blocks):
         checkpoint(block/blocks)
         values = x.values[block*hop:block*hop+segment]
-        scale=float(max(np.max(abs(values.real)),np.max(abs(values.imag))))
-        if scale:
-            values=values.real/scale+1j*(values.imag/scale)
-            if remove_mean:values=values-np.mean(values)
-            transformed=np.fft.fft(values*weights)
-            mantissa,exponent=math.frexp(scale)
-            amplitude, shifts = np.frexp(abs(transformed)*(mantissa/norm_mantissa))
+        # Remove the offset before scaling to the size of the fluctuations.
+        # Dividing the raw samples by their peak can erase a weak AC signal.
+        values, exponent = centered_bounded(values) if remove_mean else bounded(values, normalize=True)
+        if np.any(values):
+            transformed = np.fft.fft(values*weights)
+            if remove_mean and window == 'boxcar':
+                transformed[0] = 0
+            amplitude, shifts = np.frexp(abs(transformed)/norm_mantissa)
             bin_exponent = 2*(shifts.astype(np.int64)+exponent-norm_exponent)
             # Sum power with a separate binary scale per bin. A block may
             # exceed float64 by itself while the average remains finite.
