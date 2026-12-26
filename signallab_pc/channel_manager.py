@@ -360,6 +360,7 @@ class ChannelManager(QDialog):
 
     def export_batch(self):
         from pathlib import Path
+        from .data_import import confirm_export_target
         from .channel_exchange import save_selection,EXPORT_FORMATS
         keys=self.keys(0)
         if not keys:return
@@ -371,26 +372,31 @@ class ChannelManager(QDialog):
         target=Path(path)
         if not target.suffix:
             target=target.with_suffix(EXPORT_FORMATS.get(choice,'.slproj'))
-            if target.exists() and QMessageBox.question(self,'Reemplazar archivo',
-                    f'Ya existe {target.name}. ¿Querés reemplazarlo?')!=QMessageBox.StandardButton.Yes:
-                return
         try:
+            if choice in EXPORT_FORMATS and target.suffix.lower()!=EXPORT_FORMATS[choice]:
+                raise ValueError('El formato seleccionado requiere la extensión '+EXPORT_FORMATS[choice]+'.')
+            if not confirm_export_target(self,path,target):return
             count=read_with_progress(self,save_selection,target,source,keys,title='Exportando canales…')
             if count is not None:
                 self.notice.setText(f'{len(keys)} canales exportados con {count-len(keys)} registros de origen.')
         except Exception as exc:self.warning(exc)
 
     def export(self):
-        from .data_import import SIGNAL_EXPORTS,signal_export_path
+        from .data_import import SIGNAL_EXPORTS,signal_export_path,confirm_export_target
         from .storage import save_signal_file
+        key=self.current_key()
+        if not key or key not in self.rows:return
+        source=self.project.snapshot()
+        title=self.rows[key]['title']
         path,choice=QFileDialog.getSaveFileName(self,'Exportar canal','canal',SIGNAL_EXPORTS)
         if path:
-            key=self.current_key()
             try:
+                target=signal_export_path(path,choice)
+                if not confirm_export_target(self,path,target):return
                 def save():
-                    value=self.project.get(key)
-                    value.name=self.rows[key]['title']
-                    save_signal_file(value,signal_export_path(path,choice))
+                    value=source.get(key)
+                    value.name=title
+                    save_signal_file(value,target)
                     return True
                 if read_with_progress(self,save,title='Exportando canal…'):
                     self.notice.setText('Canal exportado.')

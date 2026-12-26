@@ -220,17 +220,26 @@ class SessionController(QObject):
         return self.window.project.dirty or capture(self.window) != self.saved
 
     def save_dialog(self):
+        from .data_import import confirm_export_target
+        original=self.window.project
         path, selected = QFileDialog.getSaveFileName(self.window, 'Guardar sesión completa',
                                                       'sesion.signallab.json', _SESSION_FILTERS)
-        if not path or self.busy():
+        if not path:
             return False
-        if selected == _BINARY_SESSION and Path(path).suffix.lower() != '.slproj':
-            path = str(Path(path).with_suffix('.slproj'))
         try:
+            target=Path(path)
+            if selected==_BINARY_SESSION and target.suffix.lower()!='.slproj':
+                target=target.with_suffix('.slproj')
+            elif selected==_JSON_SESSION and target.suffix.lower()!='.json':
+                target=target.with_suffix('.json')
+            if not confirm_export_target(self.window,path,target) or self.busy():
+                return False
+            if self.window.project is not original:
+                raise ValueError('La sesión cambió durante la selección del archivo. Volvé a elegir el destino.')
             workspace = capture(self.window)
             project = self.window.project
             snapshot = project.snapshot()
-            session.save(path, snapshot, workspace)
+            session.save(str(target), snapshot, workspace)
         except (ValueError, OSError, TypeError, MemoryError) as exc:
             QMessageBox.warning(self.window, 'No se pudo guardar la sesión', str(exc))
             return False

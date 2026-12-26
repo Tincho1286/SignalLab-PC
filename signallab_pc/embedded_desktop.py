@@ -18,9 +18,16 @@ def export_from_desktop(window, build_bundle, *, path=None, chosen=None):
         path,chosen=QFileDialog.getSaveFileName(window,'Exportar vectores embebidos','vectores',';;'.join(FORMATS))
     if not path:
         return
+    from .data_import import confirm_export_target
+    chosen_path=path
     if not Path(path).suffix:
-        path+=FORMATS.get(chosen,'.bin')
+        path=str(path)+FORMATS.get(chosen,'.bin')
     suffix=Path(path).suffix.lower()
+    if chosen in FORMATS and suffix!=FORMATS[chosen]:
+        QMessageBox.warning(window,'Revisá el formato','El formato seleccionado requiere la extensión '+FORMATS[chosen]+'.')
+        return
+    if not confirm_export_target(window,chosen_path,path):
+        return
     byte_order='little'
     if suffix in ('.bin','.h'):
         value,accepted=QInputDialog.getItem(window,'Orden de bytes','Guardar cada palabra en',

@@ -347,8 +347,18 @@ class LocalInput(QGroupBox):
         if current<0 and self.loaded_reference_id and any(record['id']==self.loaded_reference_id for record in self.project_window.project.headers('signal')):self.recent.addItem('Cargado · '+self.loaded.name,self.loaded_reference_id);current=self.recent.count()-1
         self.recent.setCurrentIndex(max(0,current));self.recent.setEnabled(self.recent.count()>1);self.recent.blockSignals(False)
     def use_recent(self,index):
-        key=self.recent.itemData(index)
-        if key:self.set_source(self.project_window.project.get(key),key)
+        self._load_record(self.recent.itemData(index))
+
+    def _load_record(self,key):
+        if not key:return
+        try:
+            value=self.project_window.project.get(key)
+            if not isinstance(value,Signal):raise ValueError('El registro seleccionado no es una señal.')
+            self.set_source(value,key)
+        except (KeyError,ValueError) as exc:
+            self.refresh_recent()
+            message='El resultado ya no está disponible. Elegí otra señal.' if isinstance(exc,KeyError) else str(exc)
+            QMessageBox.warning(self,'No se pudo cargar la señal',message)
 
     def source_constraints(self):
         dft=bool(getattr(self,'dft_input',False))
@@ -358,7 +368,7 @@ class LocalInput(QGroupBox):
 
     def choose_project(self):
         key=self.project_window.choose_record('signal',**self.source_constraints())
-        if key:self.set_source(self.project_window.project.get(key),key)
+        self._load_record(key)
     def read(self, *, register=True):
         value=self._read()
         origin=getattr(self,'_expression_origin',None)
@@ -748,22 +758,26 @@ class ResultView(QWidget):
             self.send_action_refs.extend(root.actions())
         self.send_action_refs.extend(self.send_menu.actions())
     def export(self):
-        from .data_import import SIGNAL_EXPORTS, signal_export_path
-        path,selected_filter=QFileDialog.getSaveFileName(self,'Exportar este resultado','resultado',SIGNAL_EXPORTS if isinstance(self.result,(Signal,tuple)) else 'JSON (*.json)')
+        from .data_import import SIGNAL_EXPORTS, signal_export_path, confirm_export_target
+        result=self.result
+        operation=getattr(self,'operation',None)
+        path,selected_filter=QFileDialog.getSaveFileName(self,'Exportar este resultado','resultado',SIGNAL_EXPORTS if isinstance(result,(Signal,tuple)) else 'JSON (*.json)')
         if not path:return
         try:
+            chosen=path
             path=signal_export_path(path,selected_filter)
-            if isinstance(self.result,Signal):save_signal_file(self.result,path)
+            if not isinstance(result,tuple) and not confirm_export_target(self,chosen,path):return
+            if isinstance(result,Signal):save_signal_file(result,path)
             else:
-                if isinstance(self.result,tuple):
-                    labels=['par','impar'] if getattr(self,'operation',None)=='parity' and len(self.result)==2 else [str(i+1) for i in range(len(self.result))]
+                if isinstance(result,tuple):
+                    labels=['par','impar'] if operation=='parity' and len(result)==2 else [str(i+1) for i in range(len(result))]
                     from .batch_export import export_batch
-                    targets = export_batch(path, labels, self.result, save_signal_file, self._export_conflicts)
+                    targets = export_batch(path, labels, result, save_signal_file, self._export_conflicts)
                     if targets:
                         self._show_export_paths(targets)
                 else:
                     from dataclasses import is_dataclass
-                    write_json(path,asdict(self.result) if is_dataclass(self.result) else self.result)
+                    write_json(path,asdict(result) if is_dataclass(result) else result)
         except Exception as exc:QMessageBox.warning(self,'No se pudo guardar',str(exc))
 
     def _export_conflicts(self, conflicts):
@@ -1750,11 +1764,13 @@ class ToolboxWindow(SignalLabWindow):
         self.statusBar().showMessage('Señal cargada en '+target.title()+'. Revisá los parámetros y calculá.')
         return target
     def export_transfer(self,value):
-        from pathlib import Path
+        from .data_import import confirm_export_target,signal_export_path
         path,_=QFileDialog.getSaveFileName(self,'Exportar sistema calculado','sistema.json','Sistema SignalLab (*.json)')
         if not path:return
-        if not Path(path).suffix:path+='.json'
         try:
+            target=signal_export_path(path,'Sistema SignalLab (*.json)')
+            if not confirm_export_target(self,path,target):return
+            path=str(target)
             write_json(path,value.to_document())
             self.statusBar().showMessage('Sistema calculado exportado: '+path)
         except Exception as exc:QMessageBox.warning(self,'No se pudo exportar',str(exc))
@@ -1920,7 +1936,11 @@ class ToolboxWindow(SignalLabWindow):
         self.reuse_menu.clear();self.reuse_groups=[];self.reuse_actions=[]
         row=self.project_list.currentRow()
         if not 0<=row<len(self.visible_records):return
-        record=self.visible_records[row];key=record['id'];value=self.project.get(key)
+        record=self.visible_records[row];key=record['id']
+        try:value=self.project.get(key)
+        except KeyError:
+            self.statusBar().showMessage('El resultado ya no está en el proyecto. Volvé a seleccionarlo.')
+            return
         from .stft_storage import is_stft
         if is_stft(value):
             action = self.reuse_menu.addAction('Abrir en STFT y espectrograma', lambda: self.reopen_stft(key))
@@ -2011,7 +2031,7 @@ class ToolboxWindow(SignalLabWindow):
 
     def export_selected(self):
         from pathlib import Path
-        from .data_import import SIGNAL_EXPORTS, signal_export_path
+        from .data_import import SIGNAL_EXPORTS, signal_export_path, confirm_export_target
         from .embedded_desktop import FORMATS,export_from_desktop
         records=self.visible_records;index=self.project_list.currentRow()
         if not 0<=index<len(records):return
@@ -2024,39 +2044,50 @@ class ToolboxWindow(SignalLabWindow):
             formats = 'Sistema SignalLab (*.json);;' + bundle + ';;' + report
         else:
             formats = bundle + ';;' + report
-        if self.project.describe(record['id']).get('embedded_codes'):
+        snapshot=self.project.snapshot()
+        try:details=snapshot.describe(record['id'])
+        except KeyError:
+            self.statusBar().showMessage('El resultado ya no está en el proyecto. Volvé a seleccionarlo.')
+            return
+        if details.get('embedded_codes'):
             formats+=';;'+';;'.join(FORMATS)
         path,selected=QFileDialog.getSaveFileName(self,'Exportar resultado seleccionado','resultado',formats)
         if not path:return
         if selected in FORMATS:
             from .embedded_exchange import bundle_from_project
-            snapshot=self.project.snapshot()
             return export_from_desktop(self,lambda context:bundle_from_project(snapshot,record['id'],context=context),
                                        path=path,chosen=selected)
         if selected==report:
             from .project_reporting import export_report
-            if Path(path).suffix.lower()!='.html':path+='.html'
-            snapshot=self.project.snapshot()
+            if Path(path).suffix.lower()!='.html':
+                if not confirm_export_target(self,path,path+'.html'):return
+                path+='.html'
             runner=getattr(self,'_run_view_operation',self._run_operation)
             return runner('Preparando informe científico…',
                           lambda:export_report(snapshot,record['id'],path),
                           lambda _:self.statusBar().showMessage('Informe exportado a '+path))
         try:
-            path=str(signal_export_path(path,selected))
+            target=signal_export_path(path,selected)
+            if not confirm_export_target(self,path,target):return
+            path=str(target)
             if selected == bundle:
-                self.project.export_record(record['id'],path)
+                snapshot.export_record(record['id'],path)
             elif record['kind']=='signal':
-                save_signal_file(self.project.get(record['id']),path)
+                save_signal_file(snapshot.get(record['id']),path)
             elif record['kind']=='system':
-                write_json(path,self.project.get(record['id']).to_document())
+                write_json(path,snapshot.get(record['id']).to_document())
             else:
-                self.project.export_record(record['id'],path)
+                snapshot.export_record(record['id'],path)
             self.statusBar().showMessage('Resultado exportado: '+path)
         except Exception as exc:QMessageBox.warning(self,'No se pudo exportar',str(exc))
     def save_project(self):
+        from .data_import import confirm_export_target,signal_export_path
         path,_=QFileDialog.getSaveFileName(self,'Guardar resultados de la sesión','sesion.signallab.json','Sesión SignalLab (*.json)')
         if not path:return False
         try:
+            target=signal_export_path(path,'Sesión SignalLab (*.json)')
+            if not confirm_export_target(self,path,target):return False
+            path=str(target)
             from .signal_editor_panel import SignalEditorPanel
             for editor in self.findChildren(SignalEditorPanel):
                 if editor.pending:editor.commit()

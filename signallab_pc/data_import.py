@@ -10,6 +10,18 @@ _SIGNAL_EXPORTS = {'Señal SignalLab (*.json)': '.json', 'Tabla CSV (*.csv)': '.
 SIGNAL_EXPORTS = ';;'.join(_SIGNAL_EXPORTS)
 
 
+def confirm_export_target(parent, chosen, target):
+    """Qt only confirms replacement for the exact name returned by its dialog."""
+    from PySide6.QtWidgets import QMessageBox
+    target=Path(target)
+    if Path(chosen)==target or not (target.exists() or target.is_symlink()):
+        return True
+    buttons=QMessageBox.StandardButton
+    return QMessageBox.question(parent,'Reemplazar archivo',
+        f'El formato elegido cambia el destino a un archivo existente.\n{target}\n¿Querés reemplazarlo?',
+        buttons.Yes|buttons.Cancel,buttons.Cancel)==buttons.Yes
+
+
 def signal_export_path(path, selected):
     path = Path(path)
     expected = _SIGNAL_EXPORTS.get(selected)
