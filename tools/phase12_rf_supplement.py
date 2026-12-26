@@ -1,0 +1,69 @@
+"""Measure extra RF tests on an untouched, previously packaged revision."""
+
+from hashlib import sha256
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import unittest
+
+import coverage
+
+
+CHECKS = Path(__file__).resolve().parents[1]
+SOURCE = Path.cwd()
+TEST = 'tests/test_application_rf_sweeps.py'
+MODULE = 'signallab_pc/rf_application.py'
+
+
+def git(root, *args):
+    return subprocess.check_output(['git', *args], cwd=root, text=True).strip()
+
+
+def run(output):
+    candidate = os.environ['CANDIDATE']
+    revision = git(CHECKS, 'rev-parse', 'HEAD')
+    if git(SOURCE, 'rev-parse', 'HEAD') != candidate or git(SOURCE, 'status', '--porcelain'):
+        raise ValueError('Se requiere el candidato original limpio.')
+    if git(CHECKS, 'status', '--porcelain'):
+        raise ValueError('Los ensayos deben estar identificados por su commit.')
+    git(CHECKS, 'merge-base', '--is-ancestor', candidate, revision)
+    git(CHECKS, 'diff', '--exit-code', candidate, revision, '--', 'signallab_pc', 'main.py',
+        '.python-version', 'requirements-lock.txt', 'requirements-engineering.txt')
+    sys.path[:0] = [str(SOURCE), str(SOURCE/'tools'), str(CHECKS/'tests')]
+    from check_engineering_baseline import clean_revision
+    from check_integral import RecordedResult, identifiers
+    from check_python_runtime import require_pinned_python
+    from distribution_receipt import source_fingerprint
+
+    python = require_pinned_python()
+    fingerprint = source_fingerprint()
+    output.mkdir(parents=True, exist_ok=False)
+    measured = coverage.Coverage(config_file='tools/engineering.coveragerc',
+                                 data_file=str(output/'.coverage'))
+    measured.start()
+    try:
+        suite = unittest.defaultTestLoader.loadTestsFromName(Path(TEST).stem)
+        expected = list(identifiers(suite))
+        result = unittest.TextTestRunner(verbosity=2, resultclass=RecordedResult).run(suite)
+    finally:
+        measured.stop()
+        measured.save()
+    if (not result.wasSuccessful() or result.skipped or not expected
+            or [row['id'] for row in result.records] != expected
+            or not all(row['passed'] for row in result.records)):
+        raise ValueError('El conjunto adicional de RF no se completó.')
+    if clean_revision() != candidate or source_fingerprint() != fingerprint:
+        raise ValueError('Cambió el candidato durante las pruebas.')
+    report = output/'rf-coverage.json'
+    measured.json_report(morfs=[MODULE], outfile=str(report))
+    evidence = dict(candidate=candidate, checks_revision=revision, source_fingerprint=fingerprint,
+                    python=python, coverage_version=coverage.__version__, platform=sys.platform,
+                    tests=result.records, test_sha256=sha256((CHECKS/TEST).read_bytes()).hexdigest(),
+                    coverage_sha256=sha256(report.read_bytes()).hexdigest())
+    (output/'rf-evidence.json').write_text(json.dumps(evidence, indent=2), encoding='utf8')
+
+
+if __name__ == '__main__':
+    run(Path(sys.argv[1]).resolve())
