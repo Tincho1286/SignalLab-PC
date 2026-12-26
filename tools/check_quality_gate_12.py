@@ -105,7 +105,7 @@ def write_report(folder, report):
               'internal_links':'Enlaces internos'}
     verdict = 'Aprobado' if report['automated_passed'] else 'Pendiente'
     if report['version']==FIRST_RC:
-        labels['coverage_and_suite']='Suite integral y ramas globales ≥ 90 % por plataforma (solo RC1)'
+        labels['coverage_and_suite']='Suite integral y líneas globales ≥ 90 % por plataforma (solo RC1)'
         verdict += ' para RC1. El cierre de Fase 12 conserva los objetivos del 99 %.'
     lines = ['# Quality Gate · Fase 12','',f'{report["version"]} · `{report["commit"]}`','',verdict,'',
              '| Control | Resultado |','| --- | --- |']

@@ -20,7 +20,8 @@ RC = '3.0.0-rc.1'
 def rc_coverage():
     return dict(commit=CANDIDATE,passed=False,same_suite=True,same_source_snapshot=True,
                 same_file_denominators=True,platforms={
-                    runner:{'suite_tests':10,'global':{'branches':dict(covered=90000,total=100000)}}
+                    runner:{'suite_tests':10,'global':{'lines':dict(covered=90000,total=100000),
+                                                       'branches':dict(covered=84000,total=100000)}}
                     for runner in ('windows-2022','ubuntu-22.04')})
 
 
@@ -36,8 +37,12 @@ class Phase12QualityGate(unittest.TestCase):
         for runner in report['platforms']:
             for covered,total in ((89999,100000),(100001,100000),(0,0),(True,1),(90000,99999)):
                 inconsistent=rc_coverage()
-                inconsistent['platforms'][runner]['global']['branches']=dict(covered=covered,total=total)
+                inconsistent['platforms'][runner]['global']['lines']=dict(covered=covered,total=total)
+                inconsistent['platforms'][runner]['global']['branches']['covered']=100000
                 self.assertFalse(coverage_eligible(inconsistent,CANDIDATE,RC))
+            missing_lines=rc_coverage()
+            del missing_lines['platforms'][runner]['global']['lines']
+            self.assertFalse(coverage_eligible(missing_lines,CANDIDATE,RC))
             missing=rc_coverage()
             del missing['platforms'][runner]
             self.assertFalse(coverage_eligible(missing,CANDIDATE,RC))

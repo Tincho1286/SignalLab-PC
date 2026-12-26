@@ -1,10 +1,10 @@
-"""Independent branch milestone for the first 3.0 preview only."""
+"""Global line coverage milestone for the first 3.0 preview only."""
 
 FIRST_RC = '3.0.0-rc.1'
 RUNNERS = ('windows-2022','ubuntu-22.04')
 
 
-def rc1_branches(coverage,candidate):
+def rc1_lines(coverage,candidate):
     """Require matching verified suites and at least 9/10 on each OS."""
     if not isinstance(coverage,dict) or coverage.get('commit') != candidate:
         return False
@@ -21,7 +21,7 @@ def rc1_branches(coverage,candidate):
             return False
         tests = row.get('suite_tests')
         summary = row.get('global')
-        metric = summary.get('branches') if isinstance(summary,dict) else None
+        metric = summary.get('lines') if isinstance(summary,dict) else None
         if not isinstance(metric,dict) or type(tests) is not int or tests<1:
             return False
         covered,total = metric.get('covered'),metric.get('total')
@@ -34,6 +34,6 @@ def rc1_branches(coverage,candidate):
 
 def coverage_eligible(coverage,candidate,version):
     if version == FIRST_RC:
-        return rc1_branches(coverage,candidate)
+        return rc1_lines(coverage,candidate)
     return (isinstance(coverage,dict) and coverage.get('commit')==candidate
             and coverage.get('passed') is True)

@@ -2,7 +2,7 @@
 
 ## Primera candidata a 3.0
 
-La autorización para publicar la primera candidata en Preview está condicionada a alcanzar un 90 % de cobertura global de ramas. Su identificador en los paquetes y en el actualizador es `3.0.0-rc.1`. La comparación usa los recuentos enteros de Windows y Linux por separado. Ambos informes deben corresponder al mismo commit limpio, inventario y conjunto de pruebas aprobadas. El publicador vuelve a comprobar los recuentos antes de admitir los paquetes.
+Para la primera candidata en Preview el propietario autorizó un umbral del 90 % de cobertura global de líneas en cada plataforma. Esta decisión sustituye el requisito anterior de ramas para `3.0.0-rc.1`. La comparación usa los recuentos enteros de Windows y Linux por separado. Ambos informes deben corresponder al mismo commit limpio, inventario y conjunto de pruebas aprobadas. El publicador vuelve a comprobar los recuentos antes de admitir los paquetes. [Notas y guía de aceptación](../../releases/v3.0.0-rc.1.md)
 
 Siguen vigentes las comprobaciones acumulativas, las cinco revisiones con evidencia, la integridad de los paquetes y la firma del manifiesto. El informe de cobertura conserva los objetivos del 99 % y sus brechas, aunque el umbral específico de RC1 se haya alcanzado. La primera candidata no cierra la Fase 12 ni reemplaza la distribución LTS.
 

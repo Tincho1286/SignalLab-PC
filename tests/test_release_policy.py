@@ -33,21 +33,22 @@ class Wire(io.BytesIO):
 
 
 class ReleasePolicyTests(unittest.TestCase):
-    def test_rc1_publication_checks_both_branch_counts_before_using_packages(self):
+    def test_rc1_publication_checks_both_line_counts_before_using_packages(self):
         version='3.0.0-rc.1'
         with TemporaryDirectory() as directory:
             folder=Path(directory)
             files=self.files(folder,version,'preview')
             coverage=dict(commit=CANDIDATE,passed=False,same_suite=True,same_source_snapshot=True,
                           same_file_denominators=True,platforms={
-                              runner:{'suite_tests':100,'global':{'branches':dict(covered=90,total=100)}}
+                              runner:{'suite_tests':100,'global':{'lines':dict(covered=90,total=100),
+                                                                  'branches':dict(covered=84,total=100)}}
                               for runner in ('windows-2022','ubuntu-22.04')})
             gate=self.gate(folder) | dict(phase='12',version=version,coverage=coverage,
                 checks=dict(cumulative=True,coverage_and_suite=True,internal_links=True),
                 reviews={key:dict(passed=True,evidence=[{'path':'report.md','sha256':'ab'*32}])
                          for key in ('security','persistence','library','public_documentation','documented_examples')})
             validate_publication_files('v'+version,CANDIDATE,'preview',files,gate)
-            coverage['platforms']['ubuntu-22.04']['global']['branches']['covered']=89
+            coverage['platforms']['ubuntu-22.04']['global']['lines']['covered']=89
             with self.assertRaisesRegex(ValueError,'cobertura'):
                 validate_publication_files('v'+version,CANDIDATE,'preview',files,gate)
 
