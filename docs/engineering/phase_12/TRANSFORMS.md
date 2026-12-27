@@ -1,5 +1,13 @@
 # Calificación matemática de transformadas
 
+## Fase cuadrática y convergencia de series · RC2
+
+La DTFT inversa de `cos(w^2)` tardó 44,663 s y dejó una integral pendiente en una ejecución local de Windows sobre `3e3c086`. Tras el cambio de `868b089`, una ejecución equivalente tardó 0,674 s y devolvió una expresión exacta. Son tiempos individuales del motor con las dependencias cargadas. La prueba de `test_algebraic_carriers` compara 27 muestras con cuadratura independiente, incluyendo un impulso espectral, fases de ambos signos y tres orígenes de período. También reabre el resultado en el CAS.
+
+En Z bilateral, las condiciones de las dos colas de `a^n` son incompatibles. Para un radio positivo, el producto de los dos cocientes es 1 y ambos tendrían que ser estrictamente menores que 1. El cambio `e998023` reconoce esa contradicción sin asignar un valor al parámetro. En cambio, `a^n*Step(n)+(2*a)^n*Step(-n-1)` admite |a| < |z| < 2|a| cuando a ≠ 0. La prueba contrasta el resultado con dos sumas geométricas en z = 3i para a = −2.
+
+El cambio `e4990fe` permite invertir las series de Lerch con desplazamiento real negativo no entero. Para j ≥ 0 entero, j + desplazamiento nunca es cero en esos casos. Se verificaron las muestras a ambos lados del origen, el soporte y el rechazo de desplazamientos que producen un polo en un índice entero.
+
 ## Z numérica · Fase del registro y ponderación radial
 
 Para un registro con primera muestra en n₀, la evaluación sobre z = r exp(iω) separa la ponderación r⁻ⁿ, la fase debida al origen y la suma sobre índices locales. El motor utiliza la misma reducción angular que la DTFT. En una muestra unitaria en n = 2⁵³−1, evaluar en ω = π devolvía aproximadamente 0,381 − 0,925i. El resultado correcto es −1.

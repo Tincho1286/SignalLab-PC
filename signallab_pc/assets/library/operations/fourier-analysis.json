@@ -553,7 +553,8 @@
         ["Relación matemática", "x[n] = Integral(X(w)*exp(i*w*n),(w,-pi,pi))/(2*pi)"],
         ["Fundamento", "X(ω) representa un período completo de 2π en rad/muestra. Para obtener x[n] se multiplica por la exponencial con signo positivo, se integra y se divide por 2π. El número n es un índice entero. El resultado puede incluir índices negativos sin que sea necesario elegir una hipótesis de causalidad."],
         ["Respuesta ideal por bandas", "Definí el valor de X en cada banda del período principal y el valor de los demás casos. Por ejemplo, X=1 entre −π/3 y π/3 y X=0 en el resto da una sinc bilateral. En n=0 la exponencial vale 1, así que se obtiene el ancho de la banda dividido por 2π. Para n≠0, integrar la exponencial entre los dos bordes da sin(πn/3)/(πn)."],
-        ["Impulsos en frecuencia", "Un impulso de peso A en ω₀ del período aporta (A/2π)·exp(jω₀n) a la señal. Podés verificar el resultado de DTFT algebraica copiando las líneas de un tono a esta herramienta."]
+        ["Impulsos en frecuencia", "Un impulso de peso A en ω₀ del período aporta (A/2π)·exp(jω₀n) a la señal. Podés verificar el resultado de DTFT algebraica copiando las líneas de un tono a esta herramienta."],
+        ["Fase cuadrática", "Probá cos(w^2) entre −π y π. Al escribir el coseno como suma de exponenciales, cada exponente contiene una fase cuadrática. El programa completa el cuadrado y usa las integrales de Fresnel para obtener la expresión exacta. La señal es real y par. En n=0 debe dar aproximadamente 0,180066 y en n=±1, 0,262215. Si cambiás el origen del período para esta fórmula, cambiás el tramo que se repite."]
       ],
       "fields": {"formula":"Ingresá X(w) con w en rad/muestra. Una respuesta ideal puede definirse por regiones en [−π,π].",
                  "start":"Primer índice entero del resultado numérico o del gráfico de la expresión. El valor inicial es −16.",

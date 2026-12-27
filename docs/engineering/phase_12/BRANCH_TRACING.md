@@ -64,3 +64,30 @@ python -B -X utf8 -m coverage run --branch --data-file=.coverage.numerical --inc
 ```
 
 Estos resultados identifican rutas verificadas en los tres componentes. La cobertura global de RC2 requiere una medición integral en cada plataforma con el mismo SHA.
+
+### Segundo lote de transformadas y CAS
+
+Las pruebas de `868b089`, `e998023` y `e4990fe` ejercitaron **43 ramas adicionales** que figuraban pendientes en la medición de RC1. Se compararon los mismos pares de líneas en los archivos de producción. Los 96 recorridos identificados entre ambos lotes corresponden a componentes diferentes. El recuento se limita a los arcos de RC1 y excluye el código nuevo.
+
+| Componente | Ramas pendientes en RC1 | Ramas ejercitadas en este lote |
+| --- | ---: | ---: |
+| `laplace_algebra.py` | 27 | 14 |
+| `cas_transforms.py` | 28 | 16 |
+| `inverse_dtft_algebra.py` | 16 | 1 |
+| `z_algebra.py` | 10 | 2 |
+| `z_inverse.py` | 15 | 1 |
+| `cas_z.py` | 15 | 8 |
+| `z_series_inverse.py` | 16 | 1 |
+
+Los cuatro lotes aprobaron 4, 7, 11 y 5 pruebas respectivamente. [Resultados y oráculos matemáticos](TRANSFORMS.md). Para reproducirlos en la misma configuración local:
+
+```powershell
+$laplace = 'test_math_laplace_cas_coverage.RationalTimeLaplaceContracts.test_'
+$sheet = 'test_math_laplace_cas_coverage.WorksheetScopeContracts.test_'
+$z = 'test_math_preventive.PreventiveContracts.test_'
+$cas = 'test_cas_worksheet.CasWorksheetTests.test_'
+python -B -X utf8 -m coverage run --branch --data-file=.coverage.lapcas --include=signallab_pc/laplace_algebra.py,signallab_pc/cas_transforms.py -m unittest "${laplace}vertical_line_separates_algebraic_poles_with_close_real_parts" "${laplace}bilateral_rejects_invalid_axes_roc_and_nonrational_phase" "${sheet}pending_transforms_keep_the_integrand_and_support_after_reopening" "${sheet}sequence_domain_excludes_only_integer_poles_on_the_selected_support"
+python -B -X utf8 -m coverage run --branch --data-file=.coverage.chirp --include=signallab_pc/inverse_dtft_algebra.py -m unittest test_algebraic_carriers
+python -B -X utf8 -m coverage run --branch --data-file=.coverage.zcas --include=signallab_pc/z_algebra.py,signallab_pc/z_inverse.py,signallab_pc/cas_z.py -m unittest test_z_inverse "${z}bilateral_symbolic_geometric_tails_reject_an_empty_annulus" "${z}z_radial_intersection_for_one_sided_and_bilateral_sums" "${cas}z_inverse_respects_holes_on_either_side_of_the_annulus" "${cas}z_inverse_retains_parameter_assumptions_and_degenerate_coefficients" "${cas}z_boundary_spectrum_is_available_without_an_open_roc"
+python -B -X utf8 -m coverage run --branch --data-file=.coverage.zseries --include=signallab_pc/z_series_inverse.py -m unittest "${z}reciprocal_z_fractional_offsets_survive_both_transforms" "${z}reciprocal_z_tails_round_trip_with_support" "${z}mixed_z_inverse_intersects_regions_and_sums_samples" "${z}z_continuation_does_not_invent_ordinary_step_dtft" "${z}causal_reciprocal_tail_has_conditional_dtft"
+```

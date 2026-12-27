@@ -81,6 +81,10 @@ Una magnitud en dB y una densidad de potencia responden a preguntas distintas. E
 
 ## Revisar y reutilizar un espectro
 
+Para practicar con una fase cuadrática, elegí **DTFT inversa**, método **Algebraico**, y escribí `cos(w^2)`. Usá el período de −π a π y pedí cinco muestras desde −2. La fórmula utiliza las integrales de Fresnel. La secuencia es real y par, con valores aproximados 0,255555, 0,262215, 0,180066, 0,262215 y 0,255555. En el CAS podés comprobar la muestra central con `subst(r1,n,0)` si guardaste la expresión en la primera celda.
+
+En este ejemplo, los bordes del intervalo importan. La fórmula se repite cada 2π a partir del segmento elegido. Si desplazás ese segmento sin modificar la fórmula, obtenés otra extensión periódica.
+
 - Una fase distinta con el mismo módulo puede provenir de un origen temporal diferente. Confirmá la referencia antes de comparar.
 - Para invertir una DFT, usá los $N$ bins complejos completos. Un recorte visual, una columna de módulo o una PSD no contienen las mismas muestras complejas.
 - La DTFT inversa integra un período completo del espectro. Un polo como $1/\omega$ hace divergir la integral ordinaria incluso si se asigna un valor aislado en $\omega=0$. Un valor principal requiere su propia definición espectral. Una singularidad integrable, como $1/\sqrt{|\omega|}$, sí admite la inversa en $[-\pi,\pi]$ y da $x[0]=2/\sqrt{\pi}$.

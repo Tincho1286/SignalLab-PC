@@ -332,6 +332,10 @@
         [
           "Términos finitos y registro",
           "Una potencia z⁻ᵐ aporta un impulso en n=m. Aun con una ROC exterior, esos términos pueden incluir índices negativos. Si el registro es opcional, podés calcular y enviar al CAS la expresión completa sin evaluarla punto a punto."
+        ],
+        [
+          "Series con desplazamiento fraccionario",
+          "Calculá la Z de 1/(n-1/2) desde 0 hasta oo. La expresión lerchphi(1/z,1,-1/2) representa la suma de z⁻ⁿ/(n−1/2) sobre ese soporte. Para recuperar la secuencia elegí la ROC exterior |z|>1. Las primeras muestras son −2, 2, 2/3 y 2/5. El denominador se anula entre dos índices enteros. Si el desplazamiento fuera un entero del soporte, habría que definir esa muestra antes de calcular."
         ]
       ],
       "example": "Ingresá -18/(z+1) y ROC exterior. Escribiendo −18 z⁻¹/(1+z⁻¹), se obtiene −18(−1)ⁿ⁻¹u[n−1]. En los índices 0 a 4 la salida es [0,−18,18,−18,18]."
