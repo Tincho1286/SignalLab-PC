@@ -12,6 +12,36 @@ from signallab_pc.project import Project
 
 
 class NumericalOptimizationTests(unittest.TestCase):
+    def test_request_uses_analytic_curvature_and_projected_bounds(self):
+        expr = ('(x-2)^2+3*(y+1)^2',)
+        settings = dict(initial=[0,0],gradient=['2*(x-2)','6*(y+1)'])
+        for method, options, expected, objective in (
+                ('newton',dict(hessian=[['2','0'],['0','6']]),[2,-1],0),
+                ('lbfgsb',dict(bounds=[[0,1],[-3,0]]),[1,-1],1)):
+            with self.subTest(method=method):
+                request = NumericalRequest('optimize',method,expr,tuple((settings|options).items()))
+                result = run_numerical(NumericalRequest.from_document(request.document()))
+                self.assertTrue(result.result.converged)
+                assert_allclose(result.result.point,expected,atol=1e-8)
+                self.assertAlmostEqual(result.result.objective,objective,places=10)
+                if method=='newton':
+                    self.assertAlmostEqual(result.result.minimum_curvature,2.)
+                    self.assertIn('Menor autovalor del Hessiano',result.document['report'])
+                else:
+                    self.assertLess(result.result.stationarity,1e-7)
+
+    def test_optimization_rejects_inconsistent_derivatives_and_constraints(self):
+        for options, message in ((dict(initial=[]),'estimación inicial'),
+                                 (dict(initial=[1,2],bounds=[[-1,2]]),'límites'),
+                                 (dict(initial=[1,2],gradient=['x']),'gradiente'),
+                                 (dict(initial=[1,2],hessian=[['2','0'],['0']]),'Hessiano'),
+                                 (dict(initial=[1,2],constraints=[['gt','x']]),'restricciones'),
+                                 (dict(initial=[1,2],constraints=[['eq']]),'restricciones')):
+            with self.subTest(options=options), self.assertRaisesRegex(ValueError,message):
+                run_numerical(NumericalRequest('optimize','newton',('x^2+y^2',),tuple(options.items())))
+        with self.assertRaisesRegex(ValueError,'una sola función'):
+            run_numerical(NumericalRequest('optimize','bfgs',('x','y'),(('initial',[1,2]),)))
+
     def test_scalar_method_considers_interval_endpoints(self):
         interior=optimize(lambda x:(x-.3)**2,method='bounded',bounds=[(-2,3)])
         self.assertTrue(interior.converged)

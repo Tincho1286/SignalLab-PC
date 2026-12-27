@@ -136,6 +136,8 @@ def _calculate(request, options, ctx):
     dimensions = len(domain)
     if not 1 <= dimensions <= MAX_AXES:
         raise ValueError('La dimensión del problema no está dentro del perfil.')
+    if operation == 'system' and (method != 'hybrid' or len(request.expressions) != dimensions):
+        raise ValueError('El método híbrido requiere una ecuación por incógnita.')
     evaluators = [_formula(source,dimensions) for source in request.expressions]
     if operation == 'differentiate':
         kind = options.pop('kind', 'gradient')
@@ -150,8 +152,6 @@ def _calculate(request, options, ctx):
             raise ValueError('Ingresá una expresión y un par de límites por variable.')
         bounds = tuple(tuple(map(_bound,pair)) for pair in domain)
         return integrate_numeric(evaluators[0],bounds,method=method,context=ctx,**options)
-    if method != 'hybrid' or len(evaluators) != dimensions:
-        raise ValueError('El método híbrido requiere una ecuación por incógnita.')
     entries = options.pop('jacobian',None)
     jac = None
     if entries is not None:
@@ -177,7 +177,14 @@ def _field(request,options,ctx):
             or (not time_dependent and (type(rows) is not int or not 3<=rows<=limit))):
         raise ValueError(f'Ingresá de 3 a {limit} nodos por eje.')
     axes = ('length',) if time_dependent else ('width','height')
-    sizes = [float(options[name]) for name in axes]
+    if not all(name in options for name in axes):
+        raise ValueError('Completá la longitud o el ancho y el alto del dominio.')
+    if time_dependent and not {'coefficient', 'dt', 'steps'} <= options.keys():
+        raise ValueError('Completá el coeficiente, el paso temporal y la cantidad de pasos.')
+    try:
+        sizes = [float(options[name]) for name in axes]
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise ValueError('Las dimensiones del dominio deben ser positivas y finitas.') from exc
     if not all(math.isfinite(value) and value>0 for value in sizes):
         raise ValueError('Las dimensiones del dominio deben ser positivas y finitas.')
     functions = [_formula(source,len(axes)) for source in request.expressions]
@@ -212,9 +219,10 @@ def _field(request,options,ctx):
 def _interpolate(request,options,ctx):
     if request.expressions:
         raise ValueError('La interpolación recibe pares de nodo y muestra.')
-    nodes=options.pop('nodes')
-    pairs=options.pop('samples')
+    nodes=options.pop('nodes',None)
+    pairs=options.pop('samples',None)
     if (not isinstance(nodes,tuple) or not isinstance(pairs,tuple) or len(nodes)!=len(pairs) or len(nodes)<2
+            or any(type(node) not in (int,float) for node in nodes)
             or any(not isinstance(pair,tuple) or len(pair)!=2 or any(type(part) not in (int,float) for part in pair)
                    for pair in pairs)):
         raise ValueError('Cargá nodos reales y pares [real, imaginaria] para sus muestras.')
@@ -245,7 +253,8 @@ def _optimization(request,options,ctx):
             raise ValueError('Cargá un par de límites por variable.')
         options['bounds']=tuple(tuple(map(_bound,row)) for row in bounds)
     constraints=options.pop('constraints',())
-    if not isinstance(constraints,tuple) or any(not isinstance(row,tuple) or len(row)!=2 for row in constraints):
+    if not isinstance(constraints,tuple) or any(not isinstance(row,tuple) or len(row)!=2
+                                                or row[0] not in ('eq','ineq') for row in constraints):
         raise ValueError('Las restricciones requieren tipo eq o ineq y una fórmula.')
     options['constraints']=tuple(Constraint(_formula(expr,size),kind) for kind,expr in constraints)
     gradient=options.pop('gradient',None)

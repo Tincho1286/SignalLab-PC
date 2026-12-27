@@ -12,6 +12,20 @@ from signallab_pc.project import Project
 
 
 class NumericalInterpolationTests(unittest.TestCase):
+    def test_incomplete_synthetic_grid_and_missing_channels_fail_before_interpolation(self):
+        samples = [[0,0], [1,2]]
+        valid = dict(nodes=[0,1],samples=samples)
+        for settings, message in ((dict(nodes=[0,1]),'pares'),
+                                  (dict(samples=samples),'pares'),
+                                  (dict(valid,nodes=[0,'1']),'nodos reales'),
+                                  (dict(valid,samples=[[0,0],[1]]),'pares'),
+                                  (dict(valid,count=1),'cuadrícula'),
+                                  (dict(valid,count=4,start=1e16,stop=1e16+2),'distinguir')):
+            with self.subTest(settings=settings), self.assertRaisesRegex(ValueError,message):
+                run_numerical(NumericalRequest('interpolate','linear',(),tuple(settings.items())))
+        with self.assertRaisesRegex(ValueError,'pares de nodo'):
+            run_numerical(NumericalRequest('interpolate','linear',('x',),tuple(valid.items())))
+
     def test_polynomial_interpolants_reproduce_a_known_complex_cubic(self):
         nodes=np.array([-2,-1.2,0,1,3])
         q=np.linspace(-2,3,41)
@@ -132,6 +146,13 @@ class NumericalInterpolationTests(unittest.TestCase):
         last=compile_numeric_formula(model.formula(99),('x',))
         self.assertAlmostEqual(last(99.5).real,99.5**2,places=10)
         with self.assertRaises(FloatingPointError):last(98.5)
+        request = NumericalRequest('interpolate','cubic',(),(
+            ('nodes',nodes.tolist()),('samples',[(int(k*k),0) for k in nodes]),('count',201)))
+        run = run_numerical(request)
+        assert_allclose(run.result.values,np.linspace(0,100,201)**2,atol=1e-10)
+        self.assertFalse(run.document['result']['evaluated'])
+        self.assertEqual(run.document['result']['scope'],run.result.model.scope())
+        self.assertEqual(run.result.model.piece_count,100)
 
     def test_workbench_draws_the_interpolant_and_adapts_help(self):
         from PySide6.QtWidgets import QApplication

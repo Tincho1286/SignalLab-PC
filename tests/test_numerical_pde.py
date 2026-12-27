@@ -7,7 +7,9 @@ from numpy.testing import assert_allclose
 
 from signallab_pc.execution import ExecutionContext
 from signallab_pc.jobs import OperationCancelled
+from signallab_pc.numerical_application import NumericalRequest, run_numerical, store_numerical
 from signallab_pc.numerical_pde import evolve_field,solve_poisson
+from signallab_pc.project import Project
 from signallab_pc.resources import ResourceLimitError
 
 
@@ -49,6 +51,32 @@ class NumericalPDESolvers(unittest.TestCase):
             errors.append(float(np.max(abs(run.values[-1]-exact))))
         for coarse,fine in zip(errors,errors[1:]):
             self.assertAlmostEqual(math.log2(coarse/fine),2,delta=.2)
+
+    def test_poisson_request_evaluates_the_source_and_preserves_the_rectangular_grid(self):
+        # The five-point Laplacian is exact on this quadratic, even with unequal steps.
+        request = NumericalRequest('field', 'poisson', ('4', 'x^2+y^2'),
+                                   (('width',2), ('height',1), ('nodes',9), ('nodes_y',6)))
+        run = run_numerical(NumericalRequest.from_document(request.document()))
+        x, y = np.meshgrid(np.linspace(0,2,9), np.linspace(0,1,6))
+        assert_allclose(run.result.values, x*x+y*y, atol=2e-13, rtol=0)
+        self.assertIn('9 × 6',run.document['report'])
+        project = Project()
+        key = store_numerical(project,run)
+        saved = Project.from_document(project.document()).get(key)
+        self.assertEqual(saved['request'],request.document())
+        self.assertEqual(saved['result'],run.document['result'])
+
+    def test_field_requests_reject_incomplete_domains_and_initial_conditions(self):
+        rectangle = dict(width=2,height=1,nodes=9,nodes_y=6)
+        for method, expressions, settings, message in (
+                ('poisson',('4',),rectangle,'fórmulas'),
+                ('laplace',('x+y',),dict(rectangle,nodes_y=2),'nodos'),
+                ('laplace',('x+y',),dict(rectangle,width=0),'dimensiones'),
+                ('laplace',('x+y',),dict(rectangle,width=[2]),'dimensiones'),
+                ('laplace',('x+y',),dict(nodes=5,nodes_y=4,height=1),'ancho'),
+                ('wave',('x','0'),dict(length=1,nodes=9,dt=.01),'coeficiente')):
+            with self.subTest(method=method,settings=settings), self.assertRaisesRegex(ValueError,message):
+                run_numerical(NumericalRequest('field',method,expressions,tuple(settings.items())))
 
     def test_poisson_rectangular_orientation_and_measured_convergence(self):
         errors = []

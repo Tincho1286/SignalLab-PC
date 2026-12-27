@@ -7,10 +7,26 @@ from numpy.testing import assert_allclose
 
 from signallab_pc.execution import ExecutionContext
 from signallab_pc.jobs import OperationCancelled
+from signallab_pc.numerical_application import NumericalRequest, run_numerical
 from signallab_pc.numerical_roots import solve_scalar_root, solve_system_root
 
 
 class NumericalRootTests(unittest.TestCase):
+    def test_request_solves_coupled_equations_with_a_nonconstant_jacobian(self):
+        settings = dict(initial=[1.9, .9], jacobian=[['2*x','2*y'],['1','-1']])
+        request = NumericalRequest('system','hybrid',('x^2+y^2-5','x-y-1'),tuple(settings.items()))
+        result = run_numerical(request)
+        self.assertTrue(result.result.converged)
+        assert_allclose(result.result.estimate, [2,1], atol=1e-10)
+        self.assertLess(np.max(abs(result.result.residual)),1e-10)
+        for changes, message in ((dict(jacobian=[['1','-1']]),'Jacobiano'),
+                                 (dict(initial=[0]),'ecuación por incógnita'),
+                                 (dict(initial=[]),'dimensión'),
+                                 (dict(initial=0),'estimación inicial')):
+            with self.subTest(changes=changes), self.assertRaisesRegex(ValueError,message):
+                run_numerical(NumericalRequest('system','hybrid',request.expressions,
+                                               tuple((settings|changes).items())))
+
     def test_scalar_methods_accredit_a_known_root_with_evaluation_history(self):
         cases = [
             ('bisection',{'interval':(0,2)}),('brent',{'interval':(0,2)}),

@@ -7,11 +7,35 @@ from numpy.testing import assert_allclose
 
 from signallab_pc.execution import ExecutionContext
 from signallab_pc.jobs import OperationCancelled
+from signallab_pc.numerical_application import NumericalRequest, run_numerical
 from signallab_pc.numerical_calculus import differentiate, integrate_numeric
 from signallab_pc.resources import ResourceLimitError
 
 
 class NumericalCalculusTests(unittest.TestCase):
+    def test_requests_reject_invalid_settings_and_preserve_integration_units(self):
+        integral = NumericalRequest('integrate','gauss',('x*y',),
+                                    (('bounds',((0,2),(0,3))),('size',8)))
+        report = run_numerical(NumericalRequest.from_document(integral.document()))
+        self.assertAlmostEqual(report.result.value,9.)
+        self.assertIn('Integral aproximada',report.document['report'])
+        for option,message in ((float('inf'),'límites infinitos'),(2**64,'rango admitido'),
+                               ('1'*100000,'longitud admitida')):
+            with self.subTest(message=message), self.assertRaisesRegex(ValueError,message):
+                NumericalRequest('integrate','gauss',('x',),(('size',option),))
+        with self.assertRaisesRegex(ValueError,'límites reales'):
+            run_numerical(NumericalRequest('integrate','gauss',('x',),(('bounds',(('a',1),)),)))
+        with self.assertRaisesRegex(ValueError,'par de límites'):
+            run_numerical(NumericalRequest('integrate','gauss',('x',),(('bounds',(0,1)),)))
+        with self.assertRaisesRegex(ValueError,'esquema 1'):
+            NumericalRequest.from_document(integral.document() | {'schema':2})
+        for kind,expressions,error in (('unknown',('x',),'variante'),('gradient',('x','x^2'),'escalar')):
+            with self.subTest(kind=kind),self.assertRaisesRegex(ValueError,error):
+                run_numerical(NumericalRequest('differentiate','central',expressions,
+                                               (('point',[1]),('kind',kind))))
+        with self.assertRaisesRegex(ValueError,'búsqueda escalar'):
+            run_numerical(NumericalRequest('root','brent',('x','x-1'),(('interval',[-1,1]),)))
+
     def test_gradient_jacobian_hessian_and_direction_against_polynomials(self):
         def polynomial(x,y):
             return x*x*y+y*y+3*x
