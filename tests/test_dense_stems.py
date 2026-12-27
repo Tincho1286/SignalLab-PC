@@ -13,6 +13,79 @@ from signallab_pc.probe_data import collect
 
 
 class DenseStems(TestCase):
+    def test_original_index_and_phase_component_survive_redraw(self):
+        figure = Figure()
+        axis = figure.subplots()
+        source = Signal([1,1j,-1],origin=-1)
+        stems = signal_plot.plot_samples(axis,source.axis,source.values.real,discrete=True,
+                                         source=source,component='real',label='x')
+        signal_plot.configure_signal_axis(axis,source)
+        signal_plot.update_sample_component(stems,source,'imag',source.values.imag)
+        self.assertEqual(collect(figure)[0].point(0),(0,1))
+        self.assertEqual(axis.format_coord(0,0),'n = 0 · x = 1')
+        self.assertEqual(axis.format_coord(np.nan,0),'')
+        self.assertIn('sin muestra',axis.format_coord(2,0))
+        axis.bar([0],[2])
+        self.assertEqual(axis.format_coord(0,0),'n = 0 · x = 1')
+
+    def test_dense_component_changes_and_removal_keep_exact_readings(self):
+        figure = Figure()
+        axis = figure.subplots()
+        x = np.arange(10000)
+        source = Signal(np.exp(1j*x/37))
+        stems = signal_plot.plot_samples(axis,x,source.values.real,discrete=True,
+                                         source=source,component='real',label='x')
+        signal_plot.configure_signal_axis(axis,source)
+        signal_plot.update_sample_component(stems,source,'imag',source.values.imag)
+        self.assertEqual(collect(figure)[0].point(7777),(7777,source.values[7777].imag))
+        self.assertIn(f'{source.values[7777].imag:.7g}',axis.format_coord(7777,0))
+        self.assertIn('sin muestra',axis.format_coord(10000,0))
+        axis.set_xlim(7770,7780)
+        np.testing.assert_array_equal(stems.markerline.get_ydata(),source.values.imag[stems.markerline.get_xdata().astype(int)])
+        stems.remove()
+        axis.set_xlim(0,10)
+        self.assertFalse(collect(figure))
+
+    def test_dense_hold_keeps_every_transition_and_never_anticipates(self):
+        figure = Figure()
+        axis = figure.subplots()
+        x = np.arange(6000)
+        source = Signal(x%3,domain='continuous',step=.01,units='s',
+                        metadata={'operation':'reconstruction','method':'zoh'})
+        line, = signal_plot.plot_samples(axis,source.axis,source.values.real,source=source,component='real')
+        self.assertEqual(len(line.get_xdata()),len(x))
+        trace, = collect(figure)
+        self.assertEqual(trace.point(54.999)[:2],(54.999,5499%3))
+        self.assertEqual(trace.point(55)[:2],(55,5500%3))
+
+    def test_frequency_overlay_checks_units_and_expands_single_bin(self):
+        figure = Figure()
+        axis = figure.subplots()
+        spectrum = Signal([4],origin=1200,step=20,units='Hz',domain='frequency')
+        signal_plot.validate_overlay([])
+        signal_plot.configure_frequency_overlay([axis],[spectrum])
+        self.assertEqual(axis.get_xlim(),(1190,1210))
+        with self.assertRaisesRegex(ValueError,'mismo dominio'):
+            signal_plot.configure_frequency_overlay([axis],[spectrum,Signal([4])])
+        for group in ([],[Signal([4])]):
+            with self.assertRaisesRegex(ValueError,'frecuencia'):
+                signal_plot.configure_frequency_overlay([axis],group)
+        self.assertEqual(axis.get_xlim(),(1190,1210))
+        signal_plot.plot_impulse_areas(axis,[],'vacía')
+        self.assertEqual(len(axis.containers),0)
+
+    def test_index_overlay_refuses_unrepresentable_separation(self):
+        axis = Figure().subplots()
+        signal_plot.plot_samples(axis,[0,1],[1,2],discrete=True)
+        with self.assertRaisesRegex(ValueError,'orígenes'):
+            signal_plot.plot_samples(axis,[2**53,2**53+1],[1,2],discrete=True)
+        axis = Figure().subplots()
+        signal_plot.plot_samples(axis,[2**53,2**53+1],[1,2],discrete=True)
+        with self.assertRaisesRegex(ValueError,'rango conjunto'):
+            signal_plot.plot_samples(axis,[0,1],[1,2],discrete=True)
+        self.assertEqual(len(axis.containers),1)
+        self.assertEqual(collect(axis.figure)[0].point(1),(2**53+1,2))
+
     def test_interleaved_extrema_keep_ties_and_partial_buckets_in_traversal_order(self):
         signal=np.zeros(400019,dtype=complex)
         signal[3::81]=2-3j

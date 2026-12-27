@@ -93,7 +93,15 @@ def nearest(trace,coordinate):
 
 
 def adjacent(trace,coordinate,direction):
-    x,y,_=values(trace);index,_,_=nearest(trace,coordinate);valid=np.flatnonzero(np.isfinite(x)&np.isfinite(y));position=int(np.searchsorted(valid,index));index=int(valid[min(max(position+direction,0),len(valid)-1)])
+    x,y,_=values(trace)
+    index,_,_=nearest(trace,coordinate)
+    valid=np.flatnonzero(np.isfinite(x)&np.isfinite(y))
+    # Left/right refer to the displayed axis, even when storage runs backwards.
+    descending=x[valid[-1]]<x[valid[0]]
+    if descending != trace.axis.xaxis_inverted():
+        direction=-direction
+    position=int(np.searchsorted(valid,index))
+    index=int(valid[min(max(position+direction,0),len(valid)-1)])
     return int(x[index]) if x.dtype.kind in 'iu' else float(x[index])
 
 
@@ -101,14 +109,14 @@ def definition(trace):
     from .result_summary import Summary,Section,Formula,number
     sections=[];context=getattr(trace.artist,'_signallab_curve_definition',None)
     if context is not None:
-        system=context['system'];digital=system.domain=='digital';variable='z' if digital else 's';name='H('+variable+')'
+        system=context['system'];digital=system.domain=='digital'
         from .filters import Transfer
         if isinstance(system,Transfer):
             from .phase_summary import transfer_formula
             formula,compact=transfer_formula(system);sections.append(Section('Sistema que define la curva',formulas=[formula]))
             if compact:sections.append(Section('Coeficientes numéricos de las sumas',rows=[('b[k]',', '.join(number(v) for v in system.b)),('a[k]',', '.join(number(v) for v in system.a))]))
         else:
-            name='F(w)';sections.append(Section('Definición de frecuencia almacenada',formulas=[Formula('F(w) = '+system.frequency_expression,'F(w) = '+system.frequency_expression)],paragraphs=[system.interpretation,'Condición: '+system.condition]))
+            sections.append(Section('Definición de frecuencia almacenada',formulas=[Formula('F(w) = '+system.frequency_expression,'F(w) = '+system.frequency_expression)],paragraphs=[system.interpretation,'Condición: '+system.condition]))
         extra=context.get('advance',0)
         if isinstance(system,Transfer):
             frequency='H(exp(i*w))' if digital else 'H(i*w)'

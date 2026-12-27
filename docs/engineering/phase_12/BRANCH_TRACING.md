@@ -90,6 +90,28 @@ python -B -X utf8 -m coverage run --branch --data-file=.coverage.filt --include=
 
 Pasaron 32 pruebas de recurrencias y 12 de filtros.
 
+## Gráficos y cursores
+
+Se ejercitaron **80 ramas adicionales** que figuraban pendientes en la medición de Windows de `5f0b404`. Con este lote se identificaron 208 recorridos del inventario de RC1 en las pruebas dirigidas. Los porcentajes se calcularán sobre el inventario del nuevo candidato.
+
+| Componente | Ramas pendientes en RC1 | Ejercitadas | Comprobación |
+| --- | ---: | ---: | --- |
+| `probe_data.py` | 45 | 35 | Lecturas en escala logarítmica, puntos coincidentes, polos, ceros, carta de Smith y proyecciones 3D. |
+| `plot_probe.py` | 44 | 12 | Navegación desde Valores, cambio de curva, fijación de A y B y recuperación tras cambiar de resultado. |
+| `signal_plot.py` | 27 | 20 | Retención de orden cero, muestras densas, índices mayores que 2⁵³ y superposición de espectros. |
+| `plot_inspection.py` | 11 | 4 | Extremos entre discontinuidades, retardos y límites de lectura. |
+| `grid_probe.py` | 8 | 6 | Lectura de celdas y rechazo de mallas sin correspondencia rectangular. |
+| `visible_curve.py` | 4 | 3 | Validación de la rejilla antes de incorporar la curva a la figura. |
+
+La carta de Smith distingue las terminaciones ideales. En Γ = 1 informa Z infinita y en Γ = −1 informa admitancia infinita. El cursor reserva el marcador de Valores para las series que admiten navegación desde la tabla, aunque se vincule después del primer dibujo. Las flechas siguen el sentido visible del eje incluso cuando las muestras están almacenadas en orden descendente.
+
+Pasaron 115 pruebas de gráficos y controles de escritorio con Qt offscreen y tres comprobaciones de RF. Las pruebas de representación incluyeron el rótulo «Coordenadas del plano» en una línea y el selector común «Representación».
+
+```powershell
+python -B -X utf8 -m coverage run --branch --data-file=.coverage.cursor5 --include=signallab_pc/plot_inspection.py,signallab_pc/visible_curve.py,signallab_pc/grid_probe.py,signallab_pc/probe_data.py,signallab_pc/signal_plot.py,signallab_pc/plot_probe.py -m unittest test_plot_inspection.Samples test_plot_inspection.Interaction test_dense_stems test_measurement_views test_curve_reading test_figure_representations
+python -B -X utf8 -m unittest test_rf_workbench.RFWorkbenchTests.test_matching_chart_contains_smith_grid_and_reflection_marker test_rf_line_matching.RFLineTests.test_smith_curves_keep_constant_component_and_physical_point test_rf_line_matching.RFLineTests.test_open_short_and_standing_wave_nodes
+```
+
 | Componente | Ramas pendientes en RC1 | Ramas ejercitadas en este lote |
 | --- | ---: | ---: |
 | `laplace_algebra.py` | 27 | 14 |

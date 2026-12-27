@@ -85,6 +85,8 @@ class Trace:
         return coordinate, float(value)
 
     def point(self,x,y=None):
+        if not isfinite(x):
+            return None
         # Holds retain all their vertices. Resolve the plateau before looking
         # up a nearby sample, which could belong to the next time interval.
         if not self.spatial and self._step_style.startswith('steps') and self.valid.size>1:
@@ -377,14 +379,23 @@ class SmithPointer(SampledPlane):
 
         index = point[2]
         frequency = self.frequency[index]
-        impedance, admittance = smith_values(self.reflection[index])
+        gamma = self.reflection[index]
+        impedance, admittance = smith_values(gamma)
         impedance, admittance = complex(impedance), complex(admittance)
+        # The numerical network uses NaN for unbounded quantities. Distinguish
+        # the two ideal terminations from other unrepresentable values.
+        if gamma == 1:
+            impedance = float('inf')
+        elif gamma == -1:
+            admittance = float('inf')
         reference = self.references[index]
         def display(value, scale=1):
             if np.isinf(abs(value)):
                 return '∞'
             if not np.isfinite(value):
                 return 'No definido'
+            if value.imag == 0:
+                return f'{value.real * scale:.7g}'
             return f'{value * scale:.7g}'
 
         note = f'{frequency:.10g} Hz'
@@ -593,7 +604,7 @@ def readings(traces,axis,x,y, *, magnetic=False):
 def nearest_reading(traces, points, axis, x, y):
     """Pick the nearest readable point in screen space on the hovered panel."""
     local = [trace.key for trace in traces if trace.axis is axis and trace.key in points]
-    if not local:return next(iter(points),None)
+    if not local:return next((key for key, point in points.items() if isfinite(point[1])),None)
     if len(local)==1:return local[0] if isfinite(points[local[0]][1]) else None
     base = getattr(axis, '_signallab_index_origin', 0)
     target = axis.transData.transform((x, y))

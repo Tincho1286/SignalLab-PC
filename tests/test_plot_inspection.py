@@ -5,7 +5,6 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 import numpy as np
-from numpy.testing import assert_allclose
 from matplotlib.figure import Figure
 from matplotlib.backend_bases import MouseEvent
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg,NavigationToolbar2QT
@@ -18,6 +17,215 @@ from signallab_pc import plot_inspection as inspection
 
 
 class Samples(unittest.TestCase):
+    def test_arrow_direction_follows_the_display_not_storage_order(self):
+        for descending in (False,True):
+            axis = Figure().subplots()
+            x = np.array([1,2,3,4,5])
+            if descending:
+                x = x[::-1]
+            axis.plot(x,[1,np.nan,3,np.nan,5])
+            trace, = collect(axis.figure)
+            self.assertEqual(inspection.adjacent(trace,3,-1),1)
+            self.assertEqual(inspection.adjacent(trace,3,1),5)
+            axis.invert_xaxis()
+            self.assertEqual(inspection.adjacent(trace,3,-1),5)
+            self.assertEqual(inspection.adjacent(trace,3,1),1)
+            self.assertEqual(inspection.adjacent(trace,5,-1),5)
+
+    def test_delay_and_extrema_skip_undefined_samples(self):
+        from signallab_pc.signal_figure import draw_delay
+        axis = Figure().subplots()
+        w = np.arange(9)*.1
+        source = Signal(np.exp(-2j*w),step=.1,domain='frequency',units='rad/muestra')
+        shown = np.arange(0,9,2)
+        draw_delay(axis,w[shown],shown,source)
+        trace, = collect(axis.figure)
+        self.assertAlmostEqual(inspection.nearest(trace,.3)[2],2)
+        self.assertAlmostEqual(trace.point(.3)[1],2)
+        self.assertEqual(inspection.extrema(trace)['points'],7)
+        with self.assertRaisesRegex(ValueError,'ordenado'):
+            inspection.extrema(trace,.7,.2)
+        axis.clear()
+        axis.plot([0,1,2,3,4],[1,2,np.nan,3,4])
+        trace, = collect(axis.figure)
+        self.assertEqual(len(inspection.extrema(trace,local=True)['rows']),2)
+        axis.clear()
+        axis.plot([1,2],[np.nan,np.nan])
+        with self.assertRaisesRegex(ValueError,'finitos'):
+            inspection.nearest(collect(axis.figure)[0],1)
+
+    def test_unsupported_meshes_do_not_report_fictitious_cells(self):
+        from signallab_pc.grid_probe import grid_trace
+        axis = Figure().subplots()
+        x,y = np.meshgrid([0,1,2],[0,1,3])
+        z = np.arange(4).reshape(2,2)
+        mesh = axis.pcolormesh(x,y,z,shading='flat')
+        trace = grid_trace(axis,mesh)
+        self.assertIsNone(trace.point(.5))
+        self.assertEqual(trace.point(1.5,2),(1.5,2,3))
+        warped = axis.pcolormesh(x,y+x*.1,z,shading='flat')
+        self.assertIsNone(grid_trace(axis,warped))
+        repeated = axis.pcolormesh([0,1,1],[0,1,3],z,shading='flat')
+        self.assertIsNone(grid_trace(axis,repeated))
+        interpolated = axis.pcolormesh(x,y,x+y,shading='gouraud')
+        self.assertIsNone(grid_trace(axis,interpolated))
+        image = axis.imshow(np.empty((0,2)),extent=(0,2,0,1))
+        self.assertIsNone(grid_trace(axis,image))
+        mesh.set_transform(axis.transAxes)
+        self.assertIsNone(grid_trace(axis,mesh))
+
+    def test_visible_curve_rejects_misaligned_values_before_probe(self):
+        from signallab_pc.visible_curve import VisibleCurve, visible_indices
+        axis = Figure().subplots()
+        with self.assertRaisesRegex(ValueError,'crecientes'):
+            VisibleCurve(axis,[2,1],[0,1])
+        with self.assertRaisesRegex(ValueError,'rejilla'):
+            VisibleCurve(axis,[1,2],[0,1],scientific_y=[0])
+        with self.assertRaisesRegex(ValueError,'mismo tamaño'):
+            visible_indices([0,1],[4],0,1)
+        self.assertEqual(len(axis.lines),0)
+        self.assertFalse(collect(axis.figure))
+
+    def test_smith_cursor_distinguishes_open_short_and_near_singular_loads(self):
+        figure = Figure()
+        axis = figure.subplots()
+        axis.set(xlim=(-1.1,1.1),ylim=(-1.1,1.1))
+        axis._signallab_plane = True
+        gamma = np.array([1,-1,.5j,np.nextafter(1.,0.)],dtype=complex)
+        hz = np.arange(1,5)*1e6
+        axis._signallab_smith = (hz,gamma,np.full(4,50.),False)
+        pointer, = collect(figure)
+        self.assertIn('Z = ∞ Ω · z = ∞ · y = 0',pointer.describe(pointer.point(1,0)))
+        self.assertIn('Z = 0 Ω · z = 0 · y = ∞',pointer.describe(pointer.point(-1,0)))
+        self.assertIn('Z = 30+40j Ω',pointer.describe(pointer.point(0,.5)))
+        self.assertIn('No definido',pointer.describe((gamma[-1].real,0,3)))
+        self.assertIsNone(pointer.point(np.nan,0))
+        self.assertEqual(pointer.describe(pointer.point(0,0)),'Posición libre')
+        axis._signallab_smith = (hz,np.zeros(4,dtype=complex),np.full(4,50.),True)
+        pointer, = collect(figure)
+        text = pointer.describe(pointer.point(0,0))
+        self.assertIn('Γ constante en 1000000–4000000 Hz',text)
+        self.assertIn('Z = 50 Ω',text)
+
+    def test_source_components_and_logarithmic_sample_spacing(self):
+        figure = Figure()
+        axis = figure.subplots()
+        axis.set_xscale('log')
+        source = Signal([3+4j,2j,-3],origin=1,step=9,domain='continuous',units='s')
+        plot_samples(axis,source.axis,abs(source.values),source=source,component='magnitude')
+        density = Signal([.01,0,100],origin=1,step=9,domain='continuous',units='s')
+        plot_samples(axis,density.axis,[-20,np.nan,20],source=density,component='density_db')
+        magnitude, power = collect(figure)
+        self.assertEqual(magnitude.point(4),(10.,2.))
+        self.assertEqual(magnitude.point(2),(1.,5.))
+        self.assertEqual(power.point(2),(1.,-20.))
+        self.assertTrue(np.isnan(power.point(4)[1]))
+        self.assertEqual(power.point(19),(19.,20.))
+        self.assertIsNone(magnitude.point(0))
+        self.assertIsNone(magnitude.point(np.nan))
+
+    def test_unwrapped_phase_is_read_from_the_full_grid_not_the_visible_subset(self):
+        figure = Figure()
+        axis = figure.subplots()
+        source = Signal(np.exp(1j*np.arange(6)),origin=1,step=1,domain='continuous',units='s')
+        line, = axis.plot([1,6],[0,5])
+        line._signallab_table_source = (source,'phase')
+        line._signallab_probe_values = (1,1,np.arange(6))
+        trace, = collect(figure)
+        self.assertEqual(trace.point(5),(5,4))
+        self.assertEqual(trace.sample_point(5),(6,5))
+
+    def test_single_sample_and_single_stored_bin_use_pixel_distance(self):
+        figure = Figure()
+        axis = figure.subplots()
+        axis.set_xlim(0,10)
+        source = Signal([7],origin=3)
+        plot_samples(axis,source.axis,source.values.real,discrete=True,source=source,component='real')
+        line, = axis.plot([3],[4])
+        inspection.stored_curve(line,np.array([3]),np.array([4]),None,None)
+        axis.plot([3],[5])
+        delay, = axis.plot([3],[6])
+        delay._signallab_probe_values = (3,1,np.array([6]))
+        traces = collect(figure)
+        self.assertEqual([t.point(3.01) for t in traces],[(3,7),(3,4),(3,5),(3,6)])
+        self.assertTrue(all(t.point(5) is None for t in traces))
+
+    def test_duplicate_coordinates_and_empty_traces_do_not_steal_cursor(self):
+        from signallab_pc.probe_data import nearest_reading, readings
+        figure = Figure()
+        axis, linked = figure.subplots(2,1,sharex=True)
+        axis.plot([0,1,1,2],[2,3,9,4])
+        axis.plot([0,1,1,2],[2,np.nan,np.nan,4])
+        axis.plot([np.nan,np.nan],[1,2])
+        axis.plot([],[])
+        linked.plot([0,1,2],[np.nan,1,2])
+        traces = collect(figure)
+        self.assertEqual(len(traces),4)
+        self.assertEqual(traces[0].point(1,8),(1,9))
+        self.assertEqual(traces[0].point(0,8),(0,2))
+        self.assertTrue(np.isnan(traces[1].point(1,8)[1]))
+        self.assertIsNone(traces[2].point(1,8))
+        points = readings(traces,axis,1,8)
+        self.assertEqual(nearest_reading(traces,points,axis,1,8),traces[0].key)
+        self.assertIsNone(nearest_reading(traces,readings(traces[-1:],axis,0,2),axis,0,2))
+
+    def test_scatter_rebuilds_the_visible_index_and_releases_the_point(self):
+        from signallab_pc.probe_data import readings
+        figure = Figure()
+        axis = figure.subplots()
+        x = np.linspace(0,1,9000)
+        axis.scatter(x,np.sin(x))
+        axis.set(xlim=(-.1,1.1),ylim=(-.1,1.1))
+        scatter, free = collect(figure)
+        self.assertIsNone(scatter.point(.3))
+        self.assertEqual(scatter.magnetic_point(.5,np.sin(.5))[2],4500)
+        self.assertIsNone(scatter.magnetic_point(.5,1))
+        self.assertEqual(readings([scatter,free],axis,.5,1,magnetic=True),{free.key:(.5,1)})
+        axis.set_xlim(2,3)
+        self.assertIsNone(scatter.point(2.4,.5))
+        axis.set_xlim(.49,.51)
+        self.assertEqual(scatter.magnetic_point(x[4500],np.sin(x[4500]))[2],4500)
+
+    def test_root_multiplicities_match_both_coordinate_systems(self):
+        from matplotlib.backends.backend_agg import FigureCanvasAgg
+        from signallab_pc.pole_zero_marks import draw_root_markers
+        from signallab_pc.probe_data import compatible
+        figure = Figure()
+        FigureCanvasAgg(figure)
+        cartesian = figure.add_subplot(121)
+        polar = figure.add_subplot(122,projection='polar')
+        self.assertFalse(compatible(cartesian,polar))
+        for axis in (cartesian,polar):
+            draw_root_markers(axis,[0,1j,1j],[0,-.5,-.5],polar=axis.name=='polar')
+        figure.canvas.draw()
+        for pointer in collect(figure):
+            self.assertIn('Polo y Cero',pointer.describe(pointer.point(0,0)))
+            self.assertIn('2 ceros',pointer.describe(pointer.point(*((np.pi/2,1) if pointer.axis is polar else (0,1)))))
+            self.assertIn('2 polos',pointer.describe(pointer.point(*((np.pi,.5) if pointer.axis is polar else (-.5,0)))))
+            self.assertEqual(pointer.describe(pointer.point(.2,.3)),'Posición libre')
+            pointer.reset_hover()
+
+    def test_wireframe_readout_tracks_camera_rotation(self):
+        from matplotlib.backends.backend_agg import FigureCanvasAgg
+        from signallab_pc.probe_data import attach_wireframe
+        figure = Figure()
+        FigureCanvasAgg(figure)
+        axis = figure.add_subplot(111,projection='3d')
+        x,y = np.meshgrid(np.arange(4),np.arange(4))
+        z = x*x+y
+        axis.plot_wireframe(x,y,z,rstride=2,cstride=2)
+        attach_wireframe(axis,x,y,z,2)
+        pointer, = collect(figure)
+        self.assertIsNone(pointer.point(0,0))
+        figure.canvas.draw()
+        point = pointer.reproject((0,0,0))
+        self.assertEqual(pointer.point(*point[:2]),point)
+        axis.view_init(elev=65,azim=20)
+        figure.canvas.draw()
+        rotated = pointer.reproject(point)
+        self.assertNotEqual(rotated[:2],point[:2])
+        self.assertEqual(pointer.measurement(rotated),(0.,0.,0.))
+
     def test_hold_does_not_anticipate_the_next_sample(self):
         source=Signal([2,9,-4],0,domain='continuous',step=1,
                       metadata={'operation':'reconstruction','method':'zoh'})
@@ -134,6 +342,95 @@ class Samples(unittest.TestCase):
 
 
 class Interaction(unittest.TestCase):
+    def test_table_navigation_rejects_stale_and_invalid_rows(self):
+        from signallab_pc.result_table import ResultTable
+        table = ResultTable()
+        self.addCleanup(table.deleteLater)
+        table.link_figure(self.canvas)
+        self.canvas.draw()
+        self.probe.open_values()
+        table.set_signals([self.source])
+        self.probe.open_values()
+        self.assertIn('no tienen una fila',self.probe.hint.text())
+        self.assertFalse(self.probe.focus_sample(Signal([0]),0))
+        self.assertFalse(self.probe.focus_sample(self.source,-1))
+        self.assertFalse(self.probe.focus_sample(self.source,5))
+        self.assertTrue(self.probe.focus_sample(self.source,3))
+        self.assertEqual(self.probe.sample_points[self.trace.key],(1,-1))
+        self.assertIn('n = 1',self.probe.sample_note.text())
+        self.probe.focus(self.trace,1,'a')
+        self.assertEqual(len(self.probe.available_value_rows(table)),1)
+        table.set_signals([Signal([1,2,3])])
+        self.probe.refresh_sample()
+        self.assertIsNone(self.probe.sample)
+        self.assertEqual(self.probe.available_value_rows(table),[])
+        self.probe.clear()
+        self.probe.clear_sample()
+
+    def test_switching_reference_and_pinning_across_disjoint_curves(self):
+        second, = self.axis.plot([3,4,5],[4,2,1],label='Otro intervalo')
+        self.canvas.draw()
+        probe = self.probe
+        probe.choose_curve(id(second))
+        probe.read_position(self.axis,0,0)
+        self.assertEqual(probe.unavailable_key,id(second))
+        self.assertFalse(probe.live)
+        probe.pin('a')
+        self.assertIsNone(probe.a)
+        probe.choose_curve(None)
+        self.assertEqual(probe.live_key,self.trace.key)
+        probe.pin('a')
+        probe.read_position(self.axis,4,2)
+        probe.pin('b')
+        self.assertEqual(probe.a_key,id(second))
+        self.assertIsNone(probe.b)
+        probe.choose_curve(id(second))
+        second.remove()
+        self.axis.plot([3,4,5],[1,2,3],label='Otra curva')
+        self.canvas.draw()
+        self.assertIsNone(probe.preferred_trace)
+        probe.choose_curve(id(second))
+        self.assertIsNone(probe.preferred_trace)
+
+    def test_cursor_buttons_and_keyboard_respect_disabled_and_empty_states(self):
+        probe = self.probe
+        probe.key(SimpleNamespace(key='left'))
+        self.assertIsNone(probe.a)
+        probe.focus(self.trace,-1,'a')
+        probe.action.setChecked(False)
+        probe.key(SimpleNamespace(key='right'))
+        self.assertEqual(probe.a[self.trace.key][0],-1)
+        probe.action.setChecked(True)
+        probe.key(SimpleNamespace(key='right'))
+        self.assertEqual(probe.a[self.trace.key][0],0)
+        probe.key(SimpleNamespace(key='escape'))
+        self.assertIsNone(probe.a)
+        probe.open_inspector()
+        probe.open_inspector()
+        self.assertTrue(probe.inspector.isVisible())
+        probe.inspect_action.setChecked(False)
+        self.assertFalse(probe.inspector.isVisible())
+
+    def test_mouse_clicks_pin_only_available_samples_and_ignore_editor_drags(self):
+        def event(x,y,kind='button_press_event',key=None):
+            px,py = self.axis.transData.transform((x,y))
+            return MouseEvent(kind,self.canvas,px,py,button=1,key=key)
+        probe = self.probe
+        probe.press(event(-1,1))
+        probe.press(event(1,-1))
+        self.assertEqual((probe.a[self.trace.key][0],probe.b[self.trace.key][0]),(-1,1))
+        probe.press(event(0,0,key='shift'))
+        self.assertEqual(probe.b[self.trace.key][0],0)
+        probe.press(event(1,-1))
+        self.assertEqual(probe.a[self.trace.key][0],1)
+        self.assertIsNone(probe.b)
+        self.canvas._signallab_root_editor = SimpleNamespace(drag=object())
+        probe.motion(event(-1,1,'motion_notify_event'),force=True)
+        self.assertEqual(probe.live[self.trace.key][0],1)
+        probe.leave_axis(SimpleNamespace(inaxes=self.axis))
+        self.assertFalse(probe.live)
+        self.assertEqual(probe.a[self.trace.key][0],1)
+
     @classmethod
     def setUpClass(cls):cls.app=QApplication.instance() or QApplication([])
     def setUp(self):

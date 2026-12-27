@@ -406,7 +406,7 @@ class PlotProbe:
 
     def focus_sample(self, source, row):
         series = self.canvas._signallab_sample_table.series_index(source)
-        if series < 0:
+        if series < 0 or not 0 <= row < source.values.size:
             return False
         self.sample = (series, source.values, row)
         self.refresh_sample()
@@ -709,7 +709,9 @@ class PlotProbe:
             self._active_artists={}
             self.refresh_curve_choices()
             styles = [(C['blue'], 'o'), (C['amber'], 'o')]
-            if getattr(self.canvas, '_signallab_sample_table', None) is not None:
+            # Values can be linked after the first draw without changing
+            # the figure revision. Reserve its marker for eligible traces.
+            if self._has_sample_source:
                 styles.append((C['green'], 'D'))
             for trace in traces:
                 locus = isinstance(trace, LocusPointer)
