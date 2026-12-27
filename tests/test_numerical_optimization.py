@@ -1,7 +1,6 @@
 from threading import Event
 import unittest
 
-import numpy as np
 from numpy.testing import assert_allclose
 
 from signallab_pc.execution import ExecutionContext
