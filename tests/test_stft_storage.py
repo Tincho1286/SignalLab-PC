@@ -128,6 +128,31 @@ class MatrixPersistence(unittest.TestCase):
 
 
 class DesktopSTFT(DesktopSessionFixture):
+    def test_stft_recalculation_from_auxiliary_views_returns_to_the_main_report(self):
+        window = self.window()
+        window.show()
+        route = ROUTES['dsp_extensions', 'stft']
+        window.open_tool(route)
+        panel = window.pages[route].panel
+        panel.receive(Signal(np.arange(128.), metadata={'sample_rate_hz': 48000.}))
+        window.calculate_active()
+        self.wait_for_calculation(window)
+        view = panel.explorer
+        for title in ('Reconstrucción', 'Potencia por banda', 'Ventana seleccionada'):
+            with self.subTest(tab=title):
+                index = next(i for i in range(view.tabs.count()) if view.tabs.tabText(i) == title)
+                view.tabs.setCurrentIndex(index)
+                panel.profile.setCurrentIndex((panel.profile.currentIndex()+1) % panel.profile.count())
+                window.calculate_active()
+                self.wait_for_calculation(window)
+                self.assertEqual(panel.result['metadata']['analysis_profile'], panel.profile.currentData())
+                self.assertFalse(view.reconstruct.isHidden())
+                self.assertFalse(view.band_power.button.isHidden())
+                self.assertEqual(view.tabs.tabText(view.tabs.currentIndex()), 'Informe')
+                self.assertIn('Ventanas calculadas', view.report.toPlainText())
+                self.assertFalse(view.frame_controls.isVisible())
+        self.warning.assert_not_called()
+
     def test_calculate_reopen_and_synthesize_without_repeating_forward_transform(self):
         window = self.window()
         route = ROUTES['dsp_extensions', 'stft']

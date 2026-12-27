@@ -24,16 +24,52 @@ class ToneLocator(Locator):
         return np.asarray(ticks)
 
 
-def focus_dtmf(axis,image):
-    """Zoom the axes only. Preserve all bins for readout, panning and export."""
-    high=min(1800.,image.get_extent()[3])
-    if high<=500:
+def occupied_frequencies(image, *, scale):
+    """Find the outer occupied bins without changing the matrix or its color scale."""
+    grid = image._signallab_scientific_grid
+    frequencies = image._signallab_cell_centers[1]
+    full = tuple(image.get_extent()[2:])
+    peak_by_bin = np.max(grid, axis=1)
+    if not scale.endswith('_db'):
+        with np.errstate(divide='ignore'):
+            peak_by_bin = (20 if scale == 'amplitude' else 10) * np.log10(peak_by_bin)
+    peak = float(np.max(peak_by_bin))
+    if not np.isfinite(peak):
+        return full
+    # A broadband record with no distinct peaks needs the full band. For
+    # sparse spectra, use the maximum over time to retain transient tones.
+    floor_db = float(np.median(peak_by_bin))
+    if peak - floor_db < 18:
+        return full
+    # The partially padded edge frames can have weak sidelobes all the way
+    # to Nyquist. Keep the main bands and distinct weaker local peaks.
+    active = np.flatnonzero(peak_by_bin >= max(peak - 40, floor_db + 10))
+    from scipy.signal import find_peaks
+    tones, _ = find_peaks(peak_by_bin, height=max(peak - 60, floor_db + 10), prominence=6)
+    if tones.size:
+        active = np.union1d(active, tones)
+    if not active.size:
+        return full
+    first, last = int(active[0]), int(active[-1])
+    margin = max(2, ceil((last - first + 1) * .05))
+    spacing = frequencies[1] - frequencies[0]
+    return (max(full[0], frequencies[first] - (margin + .5)*spacing),
+            min(full[1], frequencies[last] + (margin + .5)*spacing))
+
+
+def configure_frequency_range(axis, image, *, scale, dtmf=False):
+    """Keep all bins addressable, including those outside the automatic view."""
+    from .plot_scale import set_vertical_range
+
+    axis._signallab_auto_y = occupied_frequencies(image, scale=scale)
+    axis._signallab_full_y = tuple(image.get_extent()[2:])
+    set_vertical_range(axis, 'auto', remember=False)
+    if not dtmf:
         return
-    axis.set_ylim(500.,high)
     axis.yaxis.set_major_locator(ToneLocator())
     image.set_cmap('inferno')
     for tone in DTMF_TONES:
-        if tone<=high:
+        if tone<=axis._signallab_full_y[1]:
             line=axis.axhline(tone,color='white',lw=.55,ls=':',alpha=.32)
             line._signallab_reference=True
 
@@ -58,7 +94,7 @@ def _pool(values, axis, size):
 
 
 class SpectrogramImage(AxesImage):
-    """One cached display tile per map. Axis limits always describe the full grid."""
+    """One cached display tile per map, independent of the full measurement grid."""
     def __init__(self, axes, grid, centers, extent, limits):
         super().__init__(axes, origin='lower', interpolation='nearest', cmap='viridis')
         self._signallab_cell_centers = centers

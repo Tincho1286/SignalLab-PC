@@ -100,7 +100,10 @@ class ChannelFigures(TestCase):
         self.render(plot)
         self.check_layout(plot,2)
         axis=plot.figure.axes[0]
-        self.assertEqual(axis.get_ylim(),(500.,1800.))
+        low, high = axis.get_ylim()
+        self.assertLess(low,852.)
+        self.assertGreater(high,1209.)
+        self.assertLess(high,2400.)
         self.assertEqual(len(collect(plot.figure)),2)
         rgba=np.asarray(plot.canvas.buffer_rgba())
         def brightness(f):
@@ -113,9 +116,33 @@ class ChannelFigures(TestCase):
         self.assertAlmostEqual(np.diff(image.get_clim())[0],60)
         plot.component.setCurrentIndex(1)
         self.assertAlmostEqual(image.norm.vmax-plot.figure.axes[1].images[0].norm.vmax,20*np.log10(2))
-        plot.band.setCurrentIndex(0)
+        from signallab_pc.plot_scale import set_vertical_range
+        set_vertical_range(axis, 'full')
         self.render(plot)
         self.assertGreater(plot.figure.axes[0].get_ylim()[1],23999)
+
+    def test_frequency_auto_range_keeps_transients_and_broadband_records(self):
+        from signallab_pc.plot_scale import set_vertical_range
+
+        frequencies = np.arange(-100, 101) * 10.
+        times = np.arange(8) * .01
+        signal = np.full((frequencies.size, times.size), -100.)
+        signal[80, 2] = 0.
+        signal[128, 6] = -48.
+        noise = np.random.default_rng(7).uniform(-66., -53., signal.shape)
+        plot = self.make_plot(True)
+        plot.present([(label, times, frequencies, grid, 's', 'Hz', .01)
+                      for label, grid in [('Ráfagas', signal), ('Ruido', noise)]])
+        self.render(plot)
+        burst, broadband = plot.figure.axes[:2]
+        low, high = burst.get_ylim()
+        self.assertTrue(-400 < low < -200 < 280 < high < 500)
+        self.assertEqual(broadband.get_ylim(), (-1005., 1005.))
+        set_vertical_range(burst, 'full')
+        self.assertEqual(burst.get_ylim(), broadband.get_ylim())
+        set_vertical_range(burst, 'auto')
+        self.assertEqual(burst.get_ylim(), (low, high))
+        self.assertIs(burst.images[0]._signallab_scientific_grid, signal)
 
     def test_map_zoom_and_reference_survive_paging_color_and_export(self):
         x=np.arange(64)*.002

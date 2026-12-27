@@ -29,7 +29,7 @@
         "nfft": "Puntos de FFT por ventana",
         "taper": "Ventana",
         "beta": "β de Kaiser",
-        "padding": "Completar ambos extremos con ceros"
+        "padding": "Ceros en ambos extremos"
       },
       "blocks": [
         [
@@ -54,7 +54,7 @@
         ],
         [
           "Identificar tonos DTMF",
-          "Elegí el perfil DTMF y la ventana Hann. Dejá vacíos los campos avanzados. A 48 kHz se analizan 4096 muestras (85,33 ms) cada 480 muestras (10 ms). Para una señal real con reloj, el mapa enfoca de 500 a 1800 Hz con un rango de 60 dB. Leé de abajo hacia arriba en un mismo instante. Cada tecla activa un tono grave y uno agudo a la vez. En Banda visible podés volver a la banda completa."
+          "Elegí el perfil DTMF y la ventana Hann. Dejá vacíos los campos avanzados. A 48 kHz se analizan 4096 muestras (85,33 ms) cada 480 muestras (10 ms). Para una señal real con reloj, el mapa muestra las frecuencias con actividad y usa un rango de color de 60 dB. Leé de abajo hacia arriba en un mismo instante. Cada tecla activa un tono grave y uno agudo a la vez. Para ver todos los bins, elegí Escala vertical → Ajustar rango → Rango completo."
         ],
         [
           "Práctica de dos canales · Importar",

@@ -29,11 +29,11 @@ El perfil DTMF de Engineering Preview permite inspeccionar a la vez el tono grav
 2. Si la matriz tiene 543 743 filas y dos columnas, elegí **Muestras × canales**. Para ver el primer canal, seleccioná **Un canal** y escribí 1. Con **Todos los canales** se crea una señal por columna.
 3. Elegí **Secuencia discreta · índices n**. Seleccioná la variable del eje `t` y, en **Interpretar eje como**, elegí **Tiempo en segundos**. Para 48 kHz la diferencia entre tiempos sucesivos es 1/48 000 s. La secuencia conserva los índices enteros y el reloj permite convertir a segundos y Hz.
 4. En **STFT y espectrograma**, cargá el canal y elegí **DTMF**. Dejá vacíos los campos de longitud, solapamiento y FFT para aplicar el perfil. A 48 kHz se usan 4096 muestras de Hann, un avance de 480 muestras y una FFT de 4096 puntos.
-5. En la figura, seleccioná **Segundos y Hz**, **Unilateral** para la señal real y **Tonos DTMF · 500–1800 Hz**. La escala de nivel relativo con 60 dB de rango permite comparar los tonos y sus lóbulos. Para inspeccionar otras frecuencias elegí **Banda completa**.
+5. En la figura, seleccioná **Segundos y Hz** y **Unilateral** para la señal real. El encuadre automático se ajusta a las frecuencias con actividad. La escala de nivel relativo con 60 dB de rango permite comparar los tonos y sus lóbulos. Para inspeccionar otras frecuencias elegí **Escala vertical → Ajustar rango → Rango completo**.
 
 La separación entre bins es 48 000/4096 = 11,71875 Hz. El ejemplo suma sinusoides de 697 y 1209 Hz. Los dos máximos de la ventana central se ven en 691,41 y 1207,03 Hz. La diferencia respecto de los tonos nominales se debe a la rejilla de la FFT. La ventana cubre 85,33 ms y los centros de ventanas sucesivas se separan 10 ms.
 
-Si solo ves una franja en el centro del gráfico, verificá primero la escala de frecuencia. Con una señal real a 48 kHz, la banda unilateral completa llega a 24 kHz. El intervalo de 500 a 1800 Hz ocupa apenas el 5,4 % de esa altura. El recorte de la banda amplía la vista y conserva la matriz de coeficientes.
+Con una señal real a 48 kHz, la banda unilateral completa llega a 24 kHz. El encuadre automático usa el máximo de cada frecuencia a lo largo de todas las ventanas para incluir tonos breves. Considera los niveles dentro de 40 dB del pico y los picos más débiles que se distinguen de su entorno. Si el espectro es ancho o la señal es nula, muestra el intervalo completo. El encuadre conserva la matriz de coeficientes. Para revisar un tono débil, ajustá los límites en **Escala vertical**.
 
 [Práctica con ambos canales y comprobación del retardo](engineering/phase_12/CHANNELS.md)
 

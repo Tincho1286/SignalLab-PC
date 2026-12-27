@@ -11,7 +11,7 @@ from .result_summary import Summary,Section,number
 from .atomic_file import atomic_text_file
 from .numeric_input import real_field
 from . import stft_tools as math
-from .spectrogram_image import SpectrogramImage, focus_dtmf
+from .spectrogram_image import SpectrogramImage, configure_frequency_range
 from .experimental_time_frequency import stft_frame_signal, stft_view_data, synthesize_stft, window_constraints
 
 
@@ -25,6 +25,9 @@ _SCALES = (
 class StftExplorer(QWidget):
     def __init__(self,owner):
         super().__init__();self.owner=owner;self.data=None;self.parents=[];self.saved={};self.selection=None
+        # The main command always computes the STFT. Reconstruction and band
+        # power remain available through their own buttons in the result.
+        self.setProperty('keepLocalAction', True)
         from .toolbox import ResultView
         layout=QVBoxLayout(self);layout.setContentsMargins(0,0,0,0)
         self.frame_controls=QWidget();form=QFormLayout(self.frame_controls);form.setContentsMargins(0,0,0,0);form.setProperty('stackFields',True);layout.addWidget(self.frame_controls)
@@ -38,8 +41,6 @@ class StftExplorer(QWidget):
         for name,key in _SCALES:self.scale.addItem(name,key)
         self.sides=QComboBox();self.sides.addItem('Bilateral centrado','centered');self.sides.addItem('Unilateral','one-sided')
         self.clock=QComboBox();self.clock.addItems(['Índices y rad/muestra','Segundos y rad/s','Segundos y Hz'])
-        self.band=QComboBox()
-        self.band.addItems(['Banda completa','Tonos DTMF · 500–1800 Hz'])
         self.range=QLineEdit('100');self.range.setMaximumWidth(160);self.range.setAccessibleName('Rango visible en dB')
         self.phase=QComboBox();self.phase.addItems(['Origen del registro','Inicio local del tramo'])
         form.addRow('Rango visible (dB)',self.range)
@@ -50,7 +51,7 @@ class StftExplorer(QWidget):
         self.frame_view=ResultView();self.tabs.addTab(self.frame_view,'Ventana seleccionada')
         from .figure_representation import register_choices
         register_choices(self.canvas, ('Escala del mapa',self.scale), ('Frecuencias del mapa',self.sides),
-                         ('Ejes',self.clock), ('Banda visible',self.band),
+                         ('Ejes',self.clock),
                          ('Referencia de fase del espectro',self.phase), menu_only=True)
         register_choices(self.frame_view.canvas, ('Vista de la ventana',self.part))
         register_choices(self.frame_view.canvas, ('Referencia de fase',self.phase), menu_only=True)
@@ -60,10 +61,12 @@ class StftExplorer(QWidget):
         self.inverse_view=ResultView();inverse_layout.addWidget(self.inverse_view,1)
         from .spectral_measurements_panel import StftBandPowerView
         self.band_power=StftBandPowerView(owner);self.tabs.addTab(self.band_power,'Potencia por banda')
-        self.report=ReportView();self.tabs.addTab(report_panel(self.report),'Informe');self.tabs.currentChanged.connect(lambda index:self.frame_controls.setVisible(index in (0,1)))
+        self.report=ReportView()
+        self.report_index=self.tabs.addTab(report_panel(self.report),'Informe')
+        self.tabs.currentChanged.connect(lambda index:self.frame_controls.setVisible(index in (0,1)))
         self.export=QPushButton('Exportar STFT completa (CSV)…');self.export.clicked.connect(self.export_matrix);layout.addWidget(self.export)
         self.export.setProperty('resultExport',True)
-        for combo in (self.scale,self.clock,self.sides,self.band):combo.currentIndexChanged.connect(self.redraw)
+        for combo in (self.scale,self.clock,self.sides):combo.currentIndexChanged.connect(self.redraw)
         self.phase.currentIndexChanged.connect(self.show_frame);self.frame.valueChanged.connect(self.show_frame);self.part.currentIndexChanged.connect(self.show_frame);self.range.editingFinished.connect(self.redraw)
 
     def set_data(self,data,parents,*,restoring=False,profile=None):
@@ -89,14 +92,14 @@ class StftExplorer(QWidget):
             self.scale.setCurrentIndex(self.scale.findData('relative_db'))
             self.scale.blockSignals(False)
             self.range.setText('60')
-        self.band.blockSignals(True)
-        self.band.setCurrentIndex(int(profile=='dtmf' and real and self.hz))
-        self.band.blockSignals(False)
+        self._dtmf = profile == 'dtmf' and real
         if not real:self.sides.setCurrentIndex(0)
         self.sides.setEnabled(real);self.sides.blockSignals(False)
         self.sides.setToolTip('La vista unilateral combina los pares conjugados.' if real else 'Las señales complejas requieren el eje bilateral.')
         self.inverse_view.clear_result();self.inverse_note.setText('Calculá la inversa para recuperar el registro.')
         self.redraw(publish_frame=not restoring)
+        if not restoring:
+            self.tabs.setCurrentIndex(self.report_index)
 
     def window_report(self, view=None):
         m=self.data['metadata']
@@ -134,9 +137,7 @@ class StftExplorer(QWidget):
             mode=self.scale.currentData()
             logarithmic=mode.endswith('_db');self.range.setEnabled(logarithmic)
             span=real_field(self.range,minimum=0,strict=True) if logarithmic else None
-            self.band.setEnabled(self.hz)
-            focus=self.hz and self.band.currentIndex()==1
-            key=(mode,self.sides.currentData(),self.clock.currentIndex(),focus)
+            key=(mode,self.sides.currentData(),self.clock.currentIndex())
             if key==self._map_key and self.axis is not None and self.axis.images:
                 if logarithmic:
                     image=self.axis.images[0]
@@ -161,10 +162,16 @@ class StftExplorer(QWidget):
             extent=(centers[0]-half,centers[-1]+half,frequency[0]-df/2,frequency[-1]+df/2)
             image=SpectrogramImage(self.axis,result.magnitude,(centers,frequency),extent,limits)
             self.axis.set_autoscale_on(False)
-            if focus:focus_dtmf(self.axis,image)
+            configure_frequency_range(self.axis, image, scale=mode,
+                                      dtmf=self._dtmf and self.hz and self.sides.currentData()=='one-sided')
             self._map_key=key
             self.axis._signallab_owns_click=True
             self.axis.set_xlabel('Centro de ventana ('+time_unit+')');self.axis.set_ylabel(('f' if self.hz else 'ω')+' ('+unit+')');self.axis.set_title('STFT · '+self.scale.currentText());self.figure.colorbar(image,ax=self.axis,label=label)
+            from .vertical_ranges import Ordinate, restore_ranges
+            rate = 1 / spacing if self.physical else m['input_clock'].get('sample_rate_hz')
+            factor = 1. if self.hz else tau if self.physical else tau / (rate or 1.)
+            self.axis._signallab_ordinate = Ordinate('stft_frequency', multiplier=factor)
+            restore_ranges(self.figure)
             self.selection=None;self._centers=centers;self._spacing=spacing;self.canvas.draw_idle()
             self.window_report(result.metadata)
         except Exception as exc:

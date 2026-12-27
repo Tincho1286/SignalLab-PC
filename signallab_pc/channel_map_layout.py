@@ -168,5 +168,5 @@ def update_map_colors(plot):
     for axis in axes:
         peak=top if engine.common else axis._channel_peak
         peak=peak if math.isfinite(peak) else 0.
-        axis.images[0].set_clim(peak-(60 if plot.band.currentIndex() else 80),peak)
+        axis.images[0].set_clim(peak-axis._channel_span,peak)
     plot.canvas.draw_idle()
