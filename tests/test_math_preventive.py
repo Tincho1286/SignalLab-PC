@@ -179,6 +179,35 @@ class PreventiveContracts(unittest.TestCase):
                     execute(dict(request, roc='left' if side == 'right' else 'right'))
 
 
+    def test_bilateral_symbolic_geometric_tails_reject_an_empty_annulus(self):
+        from signallab_pc.cas_engine import calculate
+
+        request = dict(operation='z_expression', lower='-oo', upper='oo')
+        for expr in ('a^n', '(1+a)^n', 'exp(a*n)', 'a^n*Step(n)+a^n*Step(-n-1)',
+                     '(2*a)^n*Step(n)+a^n*Step(-n-1)'):
+            with self.subTest(expr=expr):
+                result = execute(dict(request, expression=expr))
+                self.assertTrue(result['convergence_empty'])
+                self.assertFalse(result['evaluated'])
+                self.assertEqual(result['branches'], [])
+                self.assertEqual(result['calculation_status']['code'], 'no_convergence')
+        state = calculate(dict(source='assume(a>0)',cell=1))['state']
+        with self.assertRaisesRegex(ValueError,'ROC abierta'):
+            calculate(dict(source='z_transform(a^n,n,z)',state=state,cell=2))
+
+        # The right and left tails are summable when |a| < |z| < |2a|.
+        expr = 'a^n*Step(n)+(2*a)^n*Step(-n-1)'
+        result = execute(dict(request, expression=expr))
+        self.assertTrue(result['evaluated'])
+        branch = result['branches'][0]
+        a = sp.Symbol('a')
+        condition = parse(branch['condition']).subs(a, -2)
+        self.assertEqual([condition.subs(Z, z) for z in (2, 3*sp.I, 4)],
+                         [sp.false, sp.true, sp.false])
+        z = 3j
+        expected = sum((-2/z)**n for n in range(200)) + sum((z/-4)**n for n in range(1,201))
+        self.assertAlmostEqual(complex(parse(branch['expression']).subs({a:-2,Z:z})),expected,places=12)
+
     def test_z_radial_intersection_for_one_sided_and_bilateral_sums(self):
         fixtures = [
             ('(1/2)^n+(1/4)^n','0','oo',[sp.Rational(1,3),1], [False,True]),

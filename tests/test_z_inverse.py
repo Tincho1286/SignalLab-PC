@@ -15,6 +15,30 @@ def contour(function,radius,start=-8,count=25):
     return coefficients[n%len(theta)]*radius**n
 
 class RationalInverseZTests(unittest.TestCase):
+    def test_rational_and_logarithmic_tails_share_one_annulus_and_one_rounding(self):
+        for mode, radius in (('right', '2'), ('radius', '1.1')):
+            result, actual = samples('1/(z-1)+log(1-1/(2*z))',mode,radius,start=-2,count=13)
+            expected = [1-2.**(-k)/k if k>=1 else 0 for k in range(-2,11)]
+            np.testing.assert_allclose(actual,expected,atol=1e-14,rtol=0)
+            self.assertEqual(result['roc'],'1 < |z| < oo')
+            self.assertTrue(result['infinity_included'])
+            self.assertFalse(result['zero_included'])
+        with self.assertRaisesRegex(ValueError,'par de Z inversa'):
+            samples('exp(1/z)+1/(z-1)')
+
+    def test_zero_period_and_finite_parameterized_support_are_distinct(self):
+        from signallab_pc.symbolic import execute, Z
+        from signallab_pc.cas_engine import restore
+
+        request = dict(operation='z_expression',lower='-oo',upper='oo')
+        zero = execute(dict(request,expression='Repeat(n*(n-1),n,2)'))
+        self.assertTrue(zero['evaluated'])
+        self.assertEqual(restore(zero['cas_encoded']),0)
+        self.assertEqual(zero['roc_finite_plane'],'Todo el plano z')
+        finite = execute(dict(request,expression='a*PulseTrain(n,3,1)',lower='-2',upper='3'))
+        self.assertIn('depende del soporte',finite['roc_finite_plane'])
+        self.assertEqual(sp.cancel(restore(finite['cas_encoded'])-sp.Symbol('a')*(1+Z**-3)),0)
+
     def test_reported_cubic_and_three_rocs(self):
         function=lambda z:(-2*z*z+z+1)/(z**3+z-1)
         for mode,radius in [('right',1.5),('left',.5),('radius',1.)]:

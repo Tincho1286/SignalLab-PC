@@ -15,6 +15,22 @@ def inversion_radius(request):
     return radius
 
 
+def _contradictory_ratios(parts, radius):
+    """Test strict geometric constraints without assigning a symbolic pole."""
+    inner, outer = [], []
+    for part in parts:
+        if not isinstance(part, sp.StrictLessThan) or part.rhs != 1 or not part.has(radius):
+            continue
+        factor, radial = part.lhs.as_independent(radius, as_Add=False)
+        if radial == 1/radius:
+            inner.append(factor)
+        elif radial == radius:
+            outer.append(factor)
+    # Both ratios must be strictly below one, so their product must be
+    # below one as well. The radius cancels on the open annulus.
+    return any((a*b - 1).is_nonnegative is True for a in inner for b in outer)
+
+
 def simplify_radial(condition, coordinate):
     radius = sp.Dummy('radius', nonnegative=True)
     radial = condition.subs(sp.Abs(coordinate), radius)
@@ -25,6 +41,8 @@ def simplify_radial(condition, coordinate):
         if not node.has(radius):
             return node
         parts = node.args if node.func == sp.And else (node,)
+        if _contradictory_ratios(parts, radius):
+            return sp.false
         radial_parts = [part for part in parts if isinstance(part, Relational) and part.free_symbols == {radius}]
         if not radial_parts:
             return sp.And(*(reduce(part) if part.func == sp.Or else part for part in parts))

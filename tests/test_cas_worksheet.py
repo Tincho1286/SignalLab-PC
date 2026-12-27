@@ -280,6 +280,21 @@ class CasWorksheetTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'fuera del dominio'):
             self.run_cas('subst(r2,z,1/4)')
 
+    def test_z_inverse_respects_holes_on_either_side_of_the_annulus(self):
+        from signallab_pc.symbolic import N
+
+        for factor, side, opposite in (('z-3','left','right'),('z-1/2','right','left'),
+                                       ('z^2+3','left','right')):
+            expression = f'({factor})/({factor})/(z-1)'
+            signal = self.run_cas(f'inverse_z_transform({expression},z,n,{side})')
+            expected = [0,0,1,1] if side=='right' else [-1,-1,0,0]
+            self.assertEqual([signal.subs(N,n) for n in (-1,0,1,2)], expected)
+            with self.assertRaisesRegex(ValueError,'restricciones adicionales'):
+                self.run_cas(f'inverse_z_transform({expression},z,n,{opposite})')
+        for radius in ('0', '-1', 'i', 'oo', 'a'):
+            with self.subTest(radius=radius),self.assertRaisesRegex(ValueError,'radio real'):
+                self.run_cas(f'inverse_z_transform(1/(z-1),z,n,{radius})')
+
     def test_z_inverse_retains_parameter_assumptions_and_degenerate_coefficients(self):
         from signallab_pc.symbolic import N
         self.run_cas('assume(a>0)')
