@@ -16,6 +16,61 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class VariantInputContracts(DesktopSessionFixture):
+    def test_reuse_menu_routes_formula_and_rejects_unavailable_spectra(self):
+        from PySide6.QtWidgets import QApplication, QMenu
+        from signallab_pc.result_expressions import populate_reuse_menu, send_expression
+        from signallab_pc.symbolic import execute
+
+        window = self.window()
+        menu = QMenu(window)
+        populate_reuse_menu(menu,window,None)
+        empty = window.project.add({'report':'Sin expresión'})
+        populate_reuse_menu(menu,window,empty)
+        self.assertFalse(menu.actions())
+        with self.assertRaisesRegex(ValueError,'expresión única'):
+            send_expression(window,empty,'signal')
+        key = window.publish({'result':{'result':'(1/2)^n','output_variable':'n','evaluated':True}},
+                             operation='Definición de señal')
+        populate_reuse_menu(menu,window,key)
+        self.assertIn('Enventanar como h[n] de un FIR',[a.text() for a in menu.actions()])
+        send_expression(window,key,'copy')
+        self.assertEqual(QApplication.clipboard().text(),'(1/2)^n')
+        for destination,route in (('transform_signal',('basic','shift')),('sum',('basic','sum')),
+                                  ('product',('signal_product',0)),('fir_window',('fir_window',0))):
+            send_expression(window,key,destination)
+            self.assertEqual(window.current_operation,ROUTES[route])
+            panel = window.pages[ROUTES[route]].panel
+            field = panel.h if destination=='fir_window' else panel.source if destination=='transform_signal' else panel.first
+            value = field.read(register=False)
+            self.assertEqual(field.input_registration(value)[2],(key,))
+            self.assertIn('n',field.expression.text())
+
+        request = dict(operation='z_expression',expression='cos(pi*n/3)',lower='-oo',upper='oo')
+        spectrum = window.publish({'request':request,'result':execute(request)},operation='Transformada Z')
+        for destination in ('system','inverse_dtft_numeric'):
+            with self.assertRaisesRegex(ValueError,'espectro de líneas'):
+                send_expression(window,spectrum,destination)
+        send_expression(window,spectrum,'inverse_dtft')
+        self.assertEqual(window.current_operation,ROUTES['dtft_symbolic',1])
+
+    def test_frequency_and_correlation_handoffs_keep_the_correct_variable(self):
+        from signallab_pc.result_expressions import send_expression
+        window = self.window()
+        key = window.publish({'result':{'result':'cos(w)','output_variable':'w',
+                                        'frequency_units':'rad/muestra','evaluated':True}},operation='DTFT')
+        send_expression(window,key,'inverse_dtft_numeric')
+        self.assertEqual(window.current_operation,ROUTES['inverse_dtft',0])
+        field = window.pages[window.current_operation].panel.source
+        self.assertEqual(field.input_registration(field.read(register=False))[2],(key,))
+        self.assertIn('cos',field.expression.text())
+        for variable,target in (('k','n'),('tau','t')):
+            key = window.publish({'result':{'result':f'exp(-abs({variable}))','output_variable':variable,
+                                            'evaluated':True}},operation='Correlación')
+            send_expression(window,key,'signal')
+            field = window.pages[window.current_operation].first
+            self.assertEqual(field.input_registration(field.read(register=False))[2],(key,))
+            self.assertIn(f'abs({target})',field.expression.text())
+
     def test_cas_temporal_handoff_keeps_its_domain_and_replaces_old_repetition(self):
         from signallab_pc.cas_reference import CAS_ROUTE
         from signallab_pc.result_expressions import send_expression

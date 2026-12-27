@@ -46,6 +46,11 @@ class FixedFilterTests(unittest.TestCase):
         self.assertEqual(document['cycle']['period'],2)
         self.assertEqual(document['cycle']['zero_input_since'],8)
         self.assertTrue(document['cycle']['nonzero_state'])
+        from signallab_pc.result_summary import calculation_summary
+        text=calculation_summary(document).plain_text()
+        self.assertIn('Ciclo confirmado de 2 muestras',text)
+        self.assertIn('entrada nula desde n=8',text)
+        self.assertIn('RMS/S',text)
         self.assertEqual(document['final_state_codes'],[-1])
         self.assertLess(abs(result.reference[-1]),.02)
 

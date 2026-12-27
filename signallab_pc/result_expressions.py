@@ -148,6 +148,10 @@ def frequency_validity(record):
 
 
 def check_cas_destination(answer,destination):
+    if destination in ('analog','digital'):
+        other = 'z' if destination=='analog' else 's'
+        if other in answer.get('symbols',()) or other in answer.get('domain_symbols',()) or answer.get('coordinate_variable')==other:
+            raise ValueError('El dominio de la expresión no coincide con el del sistema de destino.')
     if not answer.get('domain_condition') or destination in ('copy','cas'):
         return
     from .temporal_domain import cas_coordinate

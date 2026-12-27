@@ -133,6 +133,21 @@ En el intervalo [10¹⁶, 10¹⁶ + 2] la cuadratura adaptativa y Gauss devolví
 python -B -X utf8 -m coverage run --branch --data-file=.coverage.numtest3 --include=signallab_pc/numerical_application.py,signallab_pc/numerical_calculus.py,signallab_pc/numerical_optimization.py,signallab_pc/numerical_pde.py,signallab_pc/numerical_interpolation.py,signallab_pc/numerical_roots.py,signallab_pc/numeric_formula.py,signallab_pc/numerical_linear.py -m unittest test_numerical_calculus test_numerical_optimization test_numerical_pde test_numerical_roots test_numerical_interpolation test_numerical_linear test_numerical_workflow.NumericalWorkflowTests
 ```
 
+## Informes y transferencia entre herramientas
+
+En Windows pasaron 22 pruebas dirigidas. Se identificaron 60 recorridos adicionales del inventario de RC1. El acumulado de los lotes de diagnóstico asciende a 356. El recuento conserva el criterio de comparar los extremos de cada arco por su texto.
+
+| Componente | Pendientes en RC1 | Ejercitadas |
+| --- | ---: | ---: |
+| `result_summary.py` | 43 | 34 |
+| `result_expressions.py` | 29 | 26 |
+
+El informe de ajuste recupera la unidad desde los datos del registro de entrada y admite el campo de los proyectos anteriores. El CAS comprueba el dominio de la transferencia antes de habilitar el análisis como H(s) o H(z). Se verificaron la referencia de fase, la síntesis de series, la asignación de los retardos k y τ, la procedencia al cargar fórmulas en el escritorio y la distinción entre espectros ordinarios y distribuciones. Los barridos con tres réplicas reportaron el intervalo de EVM y omitieron el intervalo de BER cuando todas las réplicas coincidían.
+
+```powershell
+python -B -X utf8 -m coverage run --branch --data-file=.coverage.rrep6 --include=signallab_pc/result_summary.py,signallab_pc/result_expressions.py -m unittest test_result_reporting test_project_campaign.ProjectCampaignTests.test_resume_from_legacy_monte_carlo_and_keep_the_native_files_intact test_project_campaign.ProjectCampaignTests.test_communications_resume_adopts_existing_archive_and_matches_uninterrupted test_sigmf_storage.SigmfTests.test_atomic_archive_restart_and_roundtrip_reference test_workbench_variant_inputs.VariantInputContracts.test_reuse_menu_routes_formula_and_rejects_unavailable_spectra test_workbench_variant_inputs.VariantInputContracts.test_frequency_and_correlation_handoffs_keep_the_correct_variable test_project_statistics_workflow.ProjectStatisticsWorkflowTests.test_stationary_filter_psd_and_conditional_uncertainties_against_independent_oracles test_fixed_filter.FixedFilterTests.test_negative_pole_produces_exact_period_two_with_zero_input test_project_campaign.ProjectCampaignTests.test_repeated_sweep_reports_confidence_only_for_replicated_points test_parameter_support.ParameterSupport.test_worksheet_reuses_closed_branch_only_in_its_own_annulus test_cas_worksheet.CasWorksheetTests.test_bilateral_z_preserves_both_roc_edges_and_the_inverse_after_reimport test_cas_worksheet.CasWorksheetTests.test_temporal_export_respects_open_discrete_and_restricted_continuous_domains
+```
+
 | Componente | Ramas pendientes en RC1 | Ramas ejercitadas en este lote |
 | --- | ---: | ---: |
 | `laplace_algebra.py` | 27 | 14 |

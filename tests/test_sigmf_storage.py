@@ -129,6 +129,12 @@ class SigmfTests(unittest.TestCase):
             reference = writer.finish(annotations=[{'core:sample_start': 3, 'core:sample_count': 2, 'core:label': 'touch'}])
         archive = open_sigmf(path)
         self.assertEqual(archive.reference(), reference)
+        from signallab_pc.result_summary import calculation_summary
+        report = calculation_summary(reference).plain_text()
+        self.assertIn(reference['dataset_sha512'],report)
+        self.assertIn(reference['metadata_sha256'],report)
+        self.assertIn('Muestras: 5',report)
+        self.assertIsNone(calculation_summary({'format':'sigmf'}))
         self.assertEqual(archive.index.document['annotations'][0]['core:label'], 'touch')
         self.assertEqual(archive.index.document['captures'][0]['core:datetime'], '2026-12-02T18:00:00Z')
         self.assertEqual(archive.index.document['captures'][0]['signallab:first_index'], -20)

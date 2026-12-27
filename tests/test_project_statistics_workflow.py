@@ -50,6 +50,11 @@ class ProjectStatisticsWorkflowTests(unittest.TestCase):
         campaign=project.get(receipt.outputs['simulated'])
         summary=campaign['summaries'][0]
         study=json.loads(campaign['specification']['scientific_context'])
+        from signallab_pc.result_summary import calculation_summary
+        text = calculation_summary(campaign).plain_text()
+        self.assertIn('Marginal del proceso filtrado',text)
+        self.assertIn('Unidad de amplitud: V',text)
+        self.assertIn('Integral de la PSD observada',text)
         conditional_variance=float(x.var()*np.dot(h,h))
         self.assertAlmostEqual(study['output_mean'],float(x.mean()*h.sum()),delta=2e-14)
         self.assertAlmostEqual(summary['theory']['value'],conditional_variance,delta=2e-14)

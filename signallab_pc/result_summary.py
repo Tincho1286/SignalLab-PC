@@ -101,8 +101,12 @@ def distribution_fit_summary(result):
     component={'real':'Parte real','imag':'Parte imaginaria','magnitude':'Módulo','phase':'Fase (rad)'}
     rows=[('Estimador',{'ml':'Máxima verosimilitud','moments':'Método de los momentos'}[result['estimator']]),
           ('Observaciones',result['sample_counts'][0]),('Componente',component[result['component']])]
-    if result.get('amplitude_units'):
-        rows.append(('Unidad de entrada',result['amplitude_units']))
+    units = result.get('amplitude_units')
+    inputs = result.get('inputs')
+    if not units and isinstance(inputs,(list,tuple)) and inputs and isinstance(inputs[0],dict):
+        units = inputs[0].get('amplitude_units')
+    if units:
+        rows.append(('Unidad de entrada',units))
     rows.extend((labels.get(key,key),number(value)) for key,value in model['parameters'].items())
     sections=[Section(chart.label,rows=rows,paragraphs=[result['scope']])]
     if 'confidence_intervals' in result:

@@ -65,6 +65,11 @@ class ProjectCampaignTests(unittest.TestCase):
             self.assertEqual(prefix.read_bytes(), first_batch)
             self.assertEqual(prepared.receipt()['executed'], 4)
             self.assertEqual(project.get(completed)['report']['summaries'][0]['successes'], 0)
+            from signallab_pc.result_summary import calculation_summary
+            report = calculation_summary(project.get(completed)).plain_text()
+            self.assertIn('Evento imposible',report)
+            self.assertIn('Réplicas verificadas: 8',report)
+            self.assertIn('SHA-256 de corridas verificadas',report)
 
             copy = project.add(project.get(completed), title='Informe copiado')
             with self.assertRaisesRegex(ValueError, 'procedencia verificada'):
@@ -171,6 +176,12 @@ class ProjectCampaignTests(unittest.TestCase):
             self.assertEqual(resumed.receipt()['executed'],1)
             self.assertEqual({file:file.read_bytes() for file in originals},originals)
             key=resumed.publish(project)
+            from signallab_pc.result_summary import calculation_summary
+            report = calculation_summary(project.get(key)).plain_text()
+            self.assertIn('Corridas verificadas: 3 de 3',report)
+            self.assertIn('BER: 0',report)
+            self.assertIn('SER: 0',report)
+            self.assertNotIn('Intervalo de BER',report)
             reference=run_sweep(spec,base/'reference')
             for actual,expected in zip(project.get(key)['runs'],reference.runs,strict=True):
                 for field in ('parameters','seed','metrics','synchronization'):
@@ -181,6 +192,22 @@ class ProjectCampaignTests(unittest.TestCase):
             with (base/'measurements.csv').open(encoding='utf-8',newline='') as stream:
                 csv_rows=list(csv.DictReader(stream))
             self.assertEqual([int(row['ordinal']) for row in csv_rows],[1,2,3])
+
+    def test_repeated_sweep_reports_confidence_only_for_replicated_points(self):
+        from signallab_pc.result_summary import calculation_summary
+        spec = SweepSpec(ExperimentSpec(bit_count=32,seed=11,eb_n0_db=None),
+                         (SweepAxis('symbol_count',(8,)),),repetitions=3)
+        with TemporaryDirectory() as base:
+            folder = Path(base)/'sweep'
+            run_sweep(spec,folder)
+            project = Project()
+            key = prepare_campaign(project,folder/SWEEP_MANIFEST).publish(project)
+            report = calculation_summary(project.get(key)).plain_text()
+            self.assertIn('BER: 0 · 3 válidas',report)
+            self.assertNotIn('Intervalo de BER',report)
+            self.assertIn('Intervalo de EVM',report)
+            interval = project.get(key)['report']['summaries'][0]['measurements']['evm']['confidence']
+            self.assertLess(interval['lower'],interval['upper'])
 
     def test_cli_registers_and_resumes_without_importing_qt(self):
         entry=("import sys; from signallab_pc.__main__ import main; status=main(sys.argv[1:]); "
