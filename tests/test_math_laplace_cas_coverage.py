@@ -145,6 +145,44 @@ class RationalTimeLaplaceContracts(unittest.TestCase):
                     for t in (-1., .125, .5, .875, 1.125, 2.):
                         self.assertAlmostEqual(float(exact.subs(T,t)),waveform(t) if 0<t<1 else 0.)
 
+    def test_vertical_line_separates_algebraic_poles_with_close_real_parts(self):
+        import numpy as np
+
+        # Independently separate the three roots of the monic cubic. The
+        # residues of 1/P(s) are 1/P'(p), with the opposite sign on the left.
+        roots = np.roots([1,0,1,1])
+        for sigma in ('1/3', '7/20', '-7/10'):
+            with self.subTest(sigma=sigma):
+                result = execute(dict(operation='inverse_laplace', interpretation='bilateral',
+                                      expression='1/(s^3+s+1)', laplace_roc='line', sigma=sigma))
+                exact = restore(result['cas_encoded'])
+                line = float(sp.Rational(sigma))
+                lower, upper = restore(result['roc_bounds_encoded'])
+                self.assertAlmostEqual(float(lower),max((p.real for p in roots if p.real<line),
+                                                        default=-math.inf),places=13)
+                self.assertAlmostEqual(float(upper),min((p.real for p in roots if p.real>line),
+                                                        default=math.inf),places=13)
+                for t in (-1., -.25, .5, 2.):
+                    expected = sum((1 if t>0 else -1)*cmath.exp(p*t)/(3*p*p+1)
+                                   for p in roots if (p.real<line)==(t>0))
+                    self.assertAlmostEqual(complex(exact.subs(T,t).evalf(30)),expected,places=12)
+
+    def test_bilateral_rejects_invalid_axes_roc_and_nonrational_phase(self):
+        direct = dict(operation='laplace', interpretation='bilateral')
+        inverse = dict(operation='inverse_laplace', interpretation='bilateral',expression='1/(s+1)')
+        for request, message in (
+                (dict(direct, expression='w+1'),'x\\(t\\)'),
+                (dict(inverse, expression='1/(t+1)'),'X\\(s\\)'),
+                (dict(inverse, laplace_roc='center'),'ROC'),
+                (dict(inverse, laplace_roc='line',sigma='i'),'constante real'),
+                (dict(inverse, laplace_roc='line',sigma='oo'),'constante real'),
+                (dict(inverse, laplace_roc='line',sigma='0',expression='1/(s+a)'),'parámetros'),
+                (dict(inverse, expression='exp(-s^2)/(s+1)'),'racionales'),
+                (dict(inverse, expression='exp(i*s)/(s+1)'),'racionales'),
+                (dict(inverse, expression='sin(s)'),'racionales')):
+            with self.subTest(request=request), self.assertRaisesRegex(ValueError,message):
+                execute(request)
+
     def test_exact_cubic_with_pi_matches_state_space_and_z_power_series(self):
         result = execute(dict(operation='inverse_laplace', interpretation='bilateral',
                               expression='1/(s^3+pi*s+1)', laplace_roc='right'))
@@ -178,6 +216,40 @@ class WorksheetScopeContracts(unittest.TestCase):
         self.result = calculate(dict(source=source,state=self.state,cell=self.cell))
         self.state = self.result['state']
         return restore(self.state['results'][str(self.cell)])
+
+    def test_pending_transforms_keep_the_integrand_and_support_after_reopening(self):
+        import json
+        from signallab_pc.symbolic import N,Z
+
+        f = sp.Function('f')
+        for text, expected in (
+                ('fourier_transform(f(t),t,w)',sp.Integral(f(T)*sp.exp(-sp.I*T*W),(T,-sp.oo,sp.oo))),
+                ('inverse_fourier_transform(f(w),w,t)',sp.Integral(f(W)*sp.exp(sp.I*T*W),(W,-sp.oo,sp.oo))/(2*sp.pi)),
+                ('dtft(f(n),n,w)',sp.Sum(f(N)*sp.exp(-sp.I*N*W),(N,-sp.oo,sp.oo))),
+                ('z_transform(f(n),n,z)',sp.Sum(f(N)*Z**(-N),(N,-sp.oo,sp.oo))),
+                ('laplace(f(t),t,s,bilateral)',sp.Integral(f(T)*sp.exp(-S*T),(T,-sp.oo,sp.oo))),
+                ('inverse_dtft(f(w),w,n)',sp.Integral(f(W)*sp.exp(sp.I*W*N),(W,-sp.pi,sp.pi))/(2*sp.pi))):
+            with self.subTest(text=text):
+                value = self.evaluate(text)
+                self.assertEqual(self.result['result_status'],'pending')
+                self.assertEqual(value,expected)
+                self.state = json.loads(json.dumps(self.state))
+                self.assertEqual(self.evaluate('ans'),expected)
+        with self.assertRaisesRegex(ValueError,'espectro generalizado'):
+            self.evaluate('laplace(cos(t),t,s,bilateral)')
+
+    def test_sequence_domain_excludes_only_integer_poles_on_the_selected_support(self):
+        from signallab_pc.symbolic import Z
+
+        for text, expected in (
+                ('dtft(1/n,n,w,1,3)',sum(sp.exp(-sp.I*k*W)/k for k in range(1,4))),
+                ('z_transform(1/(2*n+1),n,z,-2,2)',sum(Z**(-k)/(2*k+1) for k in range(-2,3))),
+                ('dtft((n-2)/(n-2),n,w,-1,4)',sum(sp.exp(-sp.I*k*W) for k in range(-1,5)))):
+            self.assertEqual(sp.simplify(self.evaluate(text)-expected),0)
+        for text, message in (('dtft(1/n,n,w,0,3)','n=0'),('dtft(1/(a*n+1),n,w,-2,2)','soporte'),
+                              ('laplace(t,t,w)','laplace'),('z_transform(n,n,z,3,-1)','límites enteros')):
+            with self.subTest(text=text),self.assertRaisesRegex(ValueError,message):
+                self.evaluate(text)
 
     def test_laplace_tuple_retains_roc_and_boolean_when_approximated(self):
         transform, abscissa, condition = self.evaluate('laplace_transform(1/(t+1),t,s)')

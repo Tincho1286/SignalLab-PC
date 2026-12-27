@@ -16,6 +16,41 @@ def rational_z(value):
     candidate=sp.cancel(expanded.xreplace(replacements))
     return candidate if not candidate.has(W) and candidate.is_rational_function(Z) else None
 
+def _quadratic_phase_inverse(value, lower, upper):
+    """Integrate a finite sum of chirps by completing the square."""
+    from .algebraic_carriers import exponential_expansion
+    from .jobs import checkpoint
+
+    if not any(term.args[0].has(W) and term.args[0].is_polynomial(W)
+               and sp.degree(term.args[0], W) == 2 for term in value.atoms(sp.sin, sp.cos, sp.exp)):
+        return None
+    expanded = exponential_expansion(value, W)
+    if expanded is None:
+        return None
+    terms = []
+    for term in sp.Add.make_args(expanded):
+        checkpoint()
+        gain, carrier = term.as_independent(W, as_Add=False)
+        factors = sp.Mul.make_args(carrier)
+        if gain.is_finite is not True or any(factor.func != sp.exp for factor in factors):
+            return None
+        phase = sp.expand(sp.Add(*(factor.args[0] for factor in factors))/sp.I)
+        if not phase.is_polynomial(W) or sp.degree(phase, W) != 2:
+            return None
+        a, b, c = sp.Poly(phase, W).all_coeffs()
+        if any(v.is_real is not True or v.is_finite is not True for v in (a,b,c)):
+            return None
+        if a.is_positive is not True and a.is_negative is not True:
+            return None
+        scale = sp.sqrt(2*sp.Abs(a)/sp.pi)
+        offset = (N+b)/(2*a)
+        start, stop = scale*(lower+offset), scale*(upper+offset)
+        fresnel = (sp.fresnelc(stop)-sp.fresnelc(start)
+                   + sp.I*sp.sign(a)*(sp.fresnels(stop)-sp.fresnels(start)))
+        terms.append(gain*sp.exp(sp.I*(c-(N+b)**2/(4*a)))*fresnel/(2*sp.pi*scale))
+    return sp.Add(*terms)
+
+
 def _integral_on_real_branches(amplitude, lower, upper, singularities):
     """Use one-sided real frequency coordinates and harmonics of fixed sign."""
     from .cas_integrals import integrate, one_sided_intervals
@@ -102,6 +137,19 @@ def inverse_expression(request):
                 'input_expression':request['expression'],
                 'scope':'La parte ordinaria se invirtió por propiedades de Z. Se sumó la contribución de las líneas espectrales.'},definition,exact=exact)
         return attach(result,definition)
+    quadratic = _quadratic_phase_inverse(value, lower, upper)
+    if quadratic is not None:
+        from .procedure import step
+        exact = quadratic + lines
+        records.append(step('Fase cuadrática', 'Completar el cuadrado y evaluar las integrales de Fresnel',
+                            value, exact, conditions='Coeficientes reales de fase y un período de 2π.',
+                            source='inverse_dtft_algebra._quadratic_phase_inverse'))
+        return attach({'procedure':records, 'operation':'DTFT inversa algebraica',
+                       'result':source(exact), 'display_result':source(exact), 'evaluated':True,
+                       'condition':'True', 'output_variable':'n', 'frequency_units':'rad/muestra',
+                       'input_expression':definition.source, 'method':'quadratic_phase',
+                       'scope':'Se integra un período de la respuesta. Las integrales de Fresnel conservan la fase y los límites del intervalo.'},
+                      definition, exact=exact)
     from .cas_integrals import complete_exceptional_values, finite_singularities, integrate, nonintegrable_pole
 
     intervals = _band_intervals(value,W,sp.Interval(lower,upper)) or [(value,lower,upper)]

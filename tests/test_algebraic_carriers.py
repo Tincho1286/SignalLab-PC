@@ -13,6 +13,41 @@ from signallab_pc.symbolic import N, S, TAU, W, Z, execute, parse
 
 
 class AlgebraicCarrierTests(TestCase):
+    def test_quadratic_inverse_dtft_matches_one_period_quadrature_and_reopens_in_cas(self):
+        import json
+        from signallab_pc.cas_engine import calculate
+        from signallab_pc.inverse_dtft_algebra import sample_expression
+
+        for formula, origin, response in (
+                ('cos(w^2)', '-pi', lambda w: np.cos(w*w)),
+                ('exp(i*(-2*w^2+3*w+1))', '0', lambda w: np.exp(1j*(-2*w*w+3*w+1))),
+                ('2*sin(w^2/3-w)+Dirac(w-1)', '-pi/2', lambda w: 2*np.sin(w*w/3-w))):
+            with self.subTest(formula=formula):
+                result = execute(dict(operation='inverse_dtft_expression', expression=formula,
+                                      period_origin=origin))
+                self.assertTrue(result['evaluated'])
+                exact = restore(result['cas_encoded'])
+                self.assertTrue(exact.has(sp.fresnelc,sp.fresnels))
+                self.assertFalse(exact.has(sp.Integral))
+                start = float(parse(origin))
+                expected = []
+                for n in range(-4,5):
+                    def integrand(w):
+                        return response(w)*np.exp(1j*n*w)
+                    real = quad(lambda w:integrand(w).real, start, start+2*np.pi, epsabs=1e-12)[0]
+                    imag = quad(lambda w:integrand(w).imag, start, start+2*np.pi, epsabs=1e-12)[0]
+                    line = np.exp(1j*n) if 'Dirac' in formula else 0.
+                    expected.append((real+1j*imag+line)/(2*np.pi))
+                samples = sample_expression(dict(solved=result,start=-4,count=9))
+                np.testing.assert_allclose([complex(*v) for v in samples['samples']], expected,
+                                           rtol=0,atol=5e-13)
+                if origin == '-pi':
+                    result = calculate(dict(source='inverse_dtft(cos(w^2),w,n)',cell=1))
+                    self.assertEqual(result['result_status'],'exact')
+                    reopened = json.loads(json.dumps(result['state']))
+                    value = calculate(dict(source='subst(r1,n,2)',state=reopened,cell=2))
+                    self.assertAlmostEqual(complex(restore(value['state']['results']['2'])),expected[6],places=13)
+
     def test_z_uses_power_reduction_with_the_selected_support(self):
         for lower, upper, indices, pole_probe, value in (
             ('0', 'oo', np.arange(90), 2+.3j, lambda n: np.sin(n)**2),
