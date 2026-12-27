@@ -408,7 +408,10 @@ class Interaction(unittest.TestCase):
             view.scale.setCurrentIndex(view.scale.findData('full_scale'))
             self.assertIs(view._artists[0],line)
             self.assertIs(view._radio_image,waterfall)
-            self.assertEqual(view.vertical_mode.currentData(),'auto')
+            self.assertEqual(view.vertical_mode.currentData(),'manual')
+            np.testing.assert_allclose(view.axes.get_ylim(),(-300.,20*np.log10(.25)))
+            view.scale.setCurrentIndex(view.scale.findData('relative'))
+            np.testing.assert_allclose(view.axes.get_ylim(),(-300.,20*np.log10(.25/5)))
             view.scale.setCurrentIndex(view.scale.findData('linear'))
             self.assertEqual(view.axes.get_ylim(),(0,.25))
             for mode in ('fft','psd','waterfall','time','iq'):

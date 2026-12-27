@@ -30,6 +30,7 @@ def register_choices(canvas, *choices, menu_only=False):
 class RepresentationButton(QToolButton):
     def __init__(self, canvas, parent):
         super().__init__(parent)
+        self.canvas = canvas
         self.setObjectName('figureRepresentation')
         self.setText('Representación')
         self.setIcon(icon('wave'))
@@ -52,6 +53,7 @@ class RepresentationButton(QToolButton):
             combo.installEventFilter(self)
             combo.destroyed.connect(self.schedule_refresh)
             combo.currentIndexChanged.connect(self.schedule_refresh)
+            combo.currentIndexChanged.connect(self.restore_limits)
             combo.currentTextChanged.connect(self.schedule_refresh)
             model = combo.model()
             for signal in (model.rowsInserted, model.rowsRemoved, model.modelReset, model.dataChanged):
@@ -63,6 +65,15 @@ class RepresentationButton(QToolButton):
                             QEvent.Type.HideToParent, QEvent.Type.EnabledChange):
             self.schedule_refresh()
         return super().eventFilter(watched, event)
+
+    @Slot()
+    def restore_limits(self):
+        from .vertical_ranges import restore_ranges
+        if not isValid(self.canvas) or getattr(self.canvas, '_signallab_live', False):
+            return
+        figure = getattr(self.canvas, 'figure', None)
+        if figure is not None:
+            restore_ranges(figure)
 
     @Slot()
     def schedule_refresh(self):

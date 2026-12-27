@@ -16,6 +16,8 @@ En los gráficos 2D, **Cursores** muestra la lectura debajo de la figura. **Tabl
 
 Usá la barra de iconos para ampliar, desplazar o guardar la figura. **Vista** reúne el historial del zoom y los ajustes de los paneles. En **Escala vertical**, **Detalle vertical** muestra variaciones pequeñas y **Ajustar rango** permite elegir los límites de un panel.
 
+Los límites manuales siguen a la magnitud al cambiar su escala. Por ejemplo, 0,01 a 1 en amplitud corresponde a −40 a 0 dB con referencia unitaria. Para potencia, el mismo intervalo corresponde a −20 a 0 dB. En dBFS se usa la escala completa del receptor y en dB relativos se usa el pico al cambiar de vista. Si el límite inferior es cero, la vista en dB usa un piso finito y recupera el cero al volver a la escala lineal.
+
 1. Mové el mouse sobre una traza. En los ejes horizontales se usan puntos calculados, con muestras enteras en n y distancias medidas en la escala visible. En polos y ceros, Smith, lugar de raíces y nubes I/Q, el cursor se engancha sólo al acercarse a un punto visible y vuelve a la posición libre al alejarse. En el modo de inserción del editor, el clic conserva la posición del puntero.
 2. Hacé clic para fijar A. Al mover el mouse, B sigue la nueva posición.
 3. Otro clic fija B. La tabla muestra x e y de cada cursor y las diferencias **B−A**.

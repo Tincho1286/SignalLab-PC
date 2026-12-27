@@ -80,7 +80,7 @@ def vertical_axes(figure):
             and getattr(axis,'_colorbar',None) is None and not getattr(axis,'_signallab_custom_cursor',False)]
 
 
-def set_vertical_range(axis, mode, bounds=None):
+def set_vertical_range(axis, mode, bounds=None, *, remember=True):
     """Select an axis policy while leaving samples and x limits intact."""
     if mode not in ('auto','full','manual'):
         raise ValueError('Modo de escala vertical inválido.')
@@ -93,8 +93,14 @@ def set_vertical_range(axis, mode, bounds=None):
         sibling._signallab_y_mode = mode
         sibling._signallab_stable_y = None
         sibling._signallab_db_focused = False
+        if remember and not getattr(axis.figure.canvas, '_signallab_live', False):
+            from .vertical_ranges import remember_range
+            remember_range(sibling, mode, bounds)
     if mode == 'manual':
         axis.set_ylim(*bounds,auto=False)
+    elif hasattr(axis, '_signallab_auto_y'):
+        limits = axis._signallab_full_y if mode == 'full' else axis._signallab_auto_y
+        axis.set_ylim(*limits, auto=False)
     else:
         axis.set_autoscaley_on(True)
         axis.autoscale_view(scalex=False,scaley=True)
@@ -109,6 +115,8 @@ def apply_stable_scale(figure):
     # and repeatedly invalidates the high-rate blit background.
     if getattr(figure.canvas,'_signallab_live',False):
         return []
+    from .vertical_ranges import restore_ranges
+    restore_ranges(figure)
     ranges={axis:_range(axis) for axis in figure.axes if _eligible(axis)}
     global_detail = getattr(figure,'_signallab_detail_vertical',False)
     component_reference=max([1.]+[max(abs(bounds[0]),abs(bounds[1])) for axis,bounds in ranges.items() if bounds and any(label in _text(axis) for label in ('parte real','parte imaginaria'))])
@@ -163,6 +171,5 @@ def set_vertical_detail(figure,enabled):
     # This explicit action adjusts y only; the user's frequency/time zoom
     # and every underlying sample, coefficient and distribution stay intact.
     for axis in figure.axes:
-        if _eligible(axis) and getattr(axis,'_signallab_y_mode','auto')!='manual':
-            axis._signallab_y_mode = 'full' if enabled else 'auto'
-            axis._signallab_stable_y=None;axis.set_autoscaley_on(True);axis.autoscale_view(scalex=False,scaley=True)
+        if (hasattr(axis,'_signallab_auto_y') or _eligible(axis)) and getattr(axis,'_signallab_y_mode','auto')!='manual':
+            set_vertical_range(axis, 'full' if enabled else 'auto')

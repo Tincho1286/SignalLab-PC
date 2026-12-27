@@ -695,6 +695,10 @@ class FourierPanel(QWidget):
         discrete = is_discrete_plot(result)
         magnitude = abs(result.values)
         is_power = result.metadata.get("operation") in {"spectral_density", "energy_density"}
+        from .vertical_ranges import Ordinate
+        quantity, factor = ('densidad', 10) if is_power else ('magnitude', 20)
+        axes[0, 0]._signallab_ordinate = Ordinate(quantity, factor=factor)
+        axes[0, 1]._signallab_ordinate = Ordinate(quantity, db=True, factor=factor)
         plot_samples(axes[0, 0],coordinate, (result.values.real if is_power else magnitude)[index], label=result.name,discrete=discrete,source=result,component='real' if is_power else 'magnitude')
         axes[0, 0].set_title("Densidad" if is_power else "Magnitud")
         db = np.full(magnitude.shape, np.nan)

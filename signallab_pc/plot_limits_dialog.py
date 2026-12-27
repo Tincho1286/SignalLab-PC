@@ -44,7 +44,7 @@ class VerticalRangeDialog(QDialog):
         if self.axis.currentIndex()<0:
             return
         axis = self.axes[self.axis.currentIndex()]
-        mode = getattr(axis,'_signallab_y_mode','auto') if axis.get_autoscaley_on() else 'manual'
+        mode = getattr(axis, '_signallab_y_mode', 'auto' if axis.get_autoscaley_on() else 'manual')
         self.mode.setCurrentIndex(self.mode.findData(mode))
         low,high = axis.get_ylim()
         self.minimum.setText(format(low,'.12g'))

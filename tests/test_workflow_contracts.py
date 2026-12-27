@@ -962,6 +962,20 @@ class WorkflowContracts(unittest.TestCase):
         self.assertIn('Búsqueda automática',panel.report.toPlainText())
 
 
+    def test_power_and_amplitude_ranges_keep_distinct_references(self):
+        from signallab_pc.vertical_ranges import Ordinate
+
+        amplitude = Ordinate('magnitude')
+        relative = Ordinate('magnitude', db=True, reference=2.)
+        power = Ordinate('power', factor=10)
+        power_db = Ordinate('power', db=True, factor=10)
+        assert_allclose(amplitude.convert((.2, 2.), relative), [-20.,0.])
+        assert_allclose(relative.convert((-20.,0.), amplitude), [.2,2.])
+        assert_allclose(power.convert((.01, 10.), power_db), [-20.,10.])
+        assert_allclose(power_db.convert((-20.,10.), power), [.01,10.])
+        self.assertIsNone(power.convert((.01, 10.), relative))
+        self.assertIsNone(amplitude.convert((-2., -1.), relative))
+
     def test_vertical_range_keeps_db_samples_and_frequency_zoom(self):
         from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
         from matplotlib.figure import Figure

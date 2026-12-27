@@ -1,4 +1,5 @@
 """Change plot representations from actual detached figures."""
+import numpy as np
 from PySide6.QtCore import QCoreApplication, QEvent, QSignalBlocker
 from PySide6.QtWidgets import QComboBox, QLabel, QWidget
 
@@ -166,9 +167,16 @@ class FigureRepresentationContracts(DesktopSessionFixture):
         self.app.processEvents()
         expected=('Módulo y fase','Parte real e imaginaria','Análisis ampliado: dB y retardo')
         self.assertEqual(tuple(self.choices(figure)),expected)
+        from signallab_pc.plot_scale import set_vertical_range
+        set_vertical_range(panel.figure.axes[0], 'manual', (.1, 10.))
         self.choices(figure)[expected[2]].trigger()
         self.assertEqual(len(panel.figure.axes),4)
         self.assertEqual(panel.plot_mode.currentIndex(),2)
+        self.assertEqual(panel.figure.axes[0].get_ylim(), (.1, 10.))
+        np.testing.assert_allclose(panel.figure.axes[1].get_ylim(), (-20., 20.))
+        set_vertical_range(panel.figure.axes[1], 'manual', (-40., 0.))
+        self.choices(figure)[expected[0]].trigger()
+        np.testing.assert_allclose(panel.figure.axes[0].get_ylim(), (.01, 1.))
         panel.plot_mode.setCurrentIndex(1)
         self.assertTrue(self.choices(figure)[expected[1]].isChecked())
         self.assertEqual(panel.figure.axes[0].get_ylabel(),'Parte real')
@@ -365,13 +373,27 @@ class FigureRepresentationContracts(DesktopSessionFixture):
         window.calculate_active()
         self.wait_for_calculation(window)
         figure=self.figure(panel.canvas,page)
+        from signallab_pc.plot_scale import set_vertical_range
+        magnitude, phase, delay = panel.figure.axes
+        set_vertical_range(magnitude, 'manual', (.01, 2.))
+        set_vertical_range(phase, 'manual', (-1., 1.))
+        set_vertical_range(delay, 'manual', (-.2, .5))
         self.choices(figure,'Escala del módulo')['Módulo en dB'].trigger()
         self.assertIn('dB',panel.figure.axes[0].get_ylabel())
+        np.testing.assert_allclose(panel.figure.axes[0].get_ylim(), [-40.,20*np.log10(2.)])
+        self.assertEqual(panel.figure.axes[1].get_ylim(),(-1.,1.))
+        self.assertEqual(panel.figure.axes[2].get_ylim(),(-.2,.5))
         self.choices(figure,'Componentes')['Parte real e imaginaria'].trigger()
         self.assertEqual(panel.figure.axes[0].get_ylabel(),'Parte real')
+        self.assertNotEqual(panel.figure.axes[0].get_ylim(),(-40.,20*np.log10(2.)))
         self.assertEqual(tuple(self.choices(figure)),('Módulo y ángulo','Parte real e imaginaria'))
         self.choices(figure)['Módulo y ángulo'].trigger()
         self.assertTrue(self.choices(figure,'Escala del módulo')['Módulo en dB'].isChecked())
+        self.choices(figure,'Escala del módulo')['Módulo lineal'].trigger()
+        self.assertEqual(panel.figure.axes[0].get_ylim(),(.01,2.))
+        set_vertical_range(panel.figure.axes[0], 'auto')
+        self.choices(figure,'Escala del módulo')['Módulo en dB'].trigger()
+        self.assertTrue(panel.figure.axes[0].get_autoscaley_on())
         self.assertTrue(panel.magnitude_scale.isHidden())
         self.assertTrue(panel.response_components.isHidden())
 

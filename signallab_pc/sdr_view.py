@@ -84,6 +84,8 @@ class SdrView(QWidget):
         self._waterfall_smaller_since = None
         self._vertical_key = None
         self._manual_vertical = {}
+        self._vertical_bounds = None
+        self._vertical_unit = None
         self._receiver = None
         self._receiver_details = {}
         self._last_probe_update = 0.
@@ -173,11 +175,19 @@ class SdrView(QWidget):
             self.display_form.setRowVisible(field,manual)
             field.setEnabled(manual)
 
-    def _prepare_vertical(self, key):
+    def _prepare_vertical(self, key, reference=1.):
+        from .vertical_ranges import Ordinate
+
+        self._vertical_unit = Ordinate(key[0], key[1] in ('relative', 'full_scale'), reference=reference)
         if key == self._vertical_key:
             return
         self._vertical_key = key
-        bounds = self._manual_vertical.get(key)
+        saved = self._manual_vertical.get((key[0], key[2]))
+        bounds = saved[0].convert(saved[1], self._vertical_unit) if saved else None
+        self._vertical_bounds = bounds
+        if bounds is None and self.axes is not None:
+            self.axes._signallab_y_mode = 'auto'
+            self.axes.set_autoscaley_on(True)
         with QSignalBlocker(self.vertical_mode):
             self.vertical_mode.setCurrentIndex(self.vertical_mode.findData('manual' if bounds else 'auto'))
         if bounds:
@@ -206,16 +216,18 @@ class SdrView(QWidget):
                 if not self.vertical_min.property('inputError') and not self.vertical_max.property('inputError'):
                     mark_field(self.vertical_max,str(error))
                 return
-            self._manual_vertical[self._vertical_key] = bounds
+            self._vertical_bounds = bounds
+            self._manual_vertical[(self._vertical_key[0], self._vertical_key[2])] = self._vertical_unit, bounds
         else:
-            self._manual_vertical.pop(self._vertical_key,None)
+            self._vertical_bounds = None
+            self._manual_vertical.pop((self._vertical_key[0], self._vertical_key[2]),None)
             set_vertical_range(self.axes,'auto')
             self._line_range.reset()
             self._scale_key = None
         self.update_trace()
 
     def _apply_manual_vertical(self):
-        bounds = self._manual_vertical.get(self._vertical_key)
+        bounds = self._vertical_bounds
         if bounds is not None:
             axis = self.axes
             if tuple(axis.get_ylim()) != bounds or axis.get_autoscaley_on():
@@ -225,12 +237,13 @@ class SdrView(QWidget):
     def _vertical_from_dialog(self, mode, bounds):
         """Keep the detached figure and the per-view controls in sync."""
         key = self._vertical_key
+        group = key[0], key[2]
         if mode == 'manual':
-            self._manual_vertical[key] = bounds
+            self._manual_vertical[group] = self._vertical_unit, bounds
         else:
-            self._manual_vertical.pop(key,None)
+            self._manual_vertical.pop(group,None)
         self._vertical_key = None
-        self._prepare_vertical(key)
+        self._prepare_vertical(key, self._vertical_unit.reference)
         self._scale_key = None
         self._line_range.reset()
         self.update_trace()
@@ -507,8 +520,14 @@ class SdrView(QWidget):
         if effective_scale == 'auto':
             effective_scale = ('linear' if selected == 'time' else
                                'full_scale' if context.full_scale is not None else 'relative')
+        reference = 1.
+        if effective_scale == 'full_scale':
+            reference = context.full_scale
+        elif effective_scale == 'relative' and selected in ('radio','fft','time'):
+            peak = np.max(np.abs(frame.values)) if selected == 'time' else magnitude.max()
+            reference = max(float(peak), np.finfo(float).tiny)
         self._prepare_vertical((selected,effective_scale if selected in ('radio','fft','time') else None,
-                                context.amplitude_units if selected != 'waterfall' else None))
+                                context.amplitude_units if selected != 'waterfall' else None), reference)
         # Manual limits are applied after creating all artists; subsequent
         # updates must not re-enable autoscaling when units are unchanged.
         if not rebuild:
@@ -525,7 +544,6 @@ class SdrView(QWidget):
             if scale == 'auto':
                 scale = 'full_scale' if context.full_scale is not None else 'relative'
             if scale == 'relative' or scale == 'full_scale' and context.full_scale is not None:
-                reference = context.full_scale if scale == 'full_scale' else max(float(magnitude.max()), np.finfo(float).tiny)
                 with np.errstate(divide='ignore', invalid='ignore'):
                     magnitude = 20*(np.log10(magnitude)-math.log10(reference))
                 magnitude = np.maximum(magnitude, -300)
@@ -572,7 +590,7 @@ class SdrView(QWidget):
                 self._artists = (points,)
             else:
                 self._artists[0].set_offsets(offsets)
-            if axis.get_autoscalex_on() and axis.get_autoscaley_on() and self._vertical_key not in self._manual_vertical:
+            if axis.get_autoscalex_on() and axis.get_autoscaley_on() and self._vertical_bounds is None:
                 peak = float(np.max(np.abs(offsets),initial=0.)) or 1.
                 current = max(abs(v) for v in (*axis.get_xlim(),*axis.get_ylim()))
                 limits = self._line_range.limits((-current,current),-peak,peak,force=rebuild or scale_changed)
@@ -607,7 +625,7 @@ class SdrView(QWidget):
             for line,y in zip(self._artists,ys):
                 line._signallab_probe_curve = (x,y)
                 line._sdr_visible_key = None
-        if self._vertical_key not in self._manual_vertical:
+        if self._vertical_bounds is None:
             reset_scale = reset_scale or not axis.get_autoscaley_on()
             visible = self.navigator.visible_slice(x) if self.overview is not None else slice(None)
             if self.overview is not None:
