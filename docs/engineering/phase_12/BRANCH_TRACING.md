@@ -148,6 +148,25 @@ El informe de ajuste recupera la unidad desde los datos del registro de entrada 
 python -B -X utf8 -m coverage run --branch --data-file=.coverage.rrep6 --include=signallab_pc/result_summary.py,signallab_pc/result_expressions.py -m unittest test_result_reporting test_project_campaign.ProjectCampaignTests.test_resume_from_legacy_monte_carlo_and_keep_the_native_files_intact test_project_campaign.ProjectCampaignTests.test_communications_resume_adopts_existing_archive_and_matches_uninterrupted test_sigmf_storage.SigmfTests.test_atomic_archive_restart_and_roundtrip_reference test_workbench_variant_inputs.VariantInputContracts.test_reuse_menu_routes_formula_and_rejects_unavailable_spectra test_workbench_variant_inputs.VariantInputContracts.test_frequency_and_correlation_handoffs_keep_the_correct_variable test_project_statistics_workflow.ProjectStatisticsWorkflowTests.test_stationary_filter_psd_and_conditional_uncertainties_against_independent_oracles test_fixed_filter.FixedFilterTests.test_negative_pole_produces_exact_period_two_with_zero_input test_project_campaign.ProjectCampaignTests.test_repeated_sweep_reports_confidence_only_for_replicated_points test_parameter_support.ParameterSupport.test_worksheet_reuses_closed_branch_only_in_its_own_annulus test_cas_worksheet.CasWorksheetTests.test_bilateral_z_preserves_both_roc_edges_and_the_inverse_after_reimport test_cas_worksheet.CasWorksheetTests.test_temporal_export_respects_open_discrete_and_restricted_continuous_domains
 ```
 
+## Navegación y datos de entrada
+
+Pasaron 15 pruebas en Windows con Qt offscreen. Se ejercitaron 91 ramas adicionales de RC1. El acumulado asciende a 447 recorridos distintos en los lotes locales.
+
+| Componente | Pendientes en RC1 | Ejercitadas |
+| --- | ---: | ---: |
+| `workbench.py` | 74 | 31 |
+| `toolbox.py` | 111 | 21 |
+| `channel_manager.py` | 33 | 19 |
+| `desktop_keys.py` | 10 | 9 |
+| `tool_browser.py` | 9 | 8 |
+| `tool_search.py` | 5 | 3 |
+
+Al seleccionar una sección del explorador, el cambio de área reconstruía el árbol. El manejador intentaba expandir un elemento que Qt ya había eliminado. Ahora el cambio de área termina tras la reconstrucción. Se comprobaron la navegación entre documentos, la persistencia de los borradores, la búsqueda por parámetro, los atajos, la procedencia de las fórmulas y la exportación de canales. Los archivos recuperados conservan las muestras y el paso del eje.
+
+```powershell
+python -B -X utf8 -m coverage run --branch --data-file=.coverage.wnav6 --include=signallab_pc/workbench.py,signallab_pc/toolbox.py,signallab_pc/ui.py,signallab_pc/tool_search.py,signallab_pc/tool_browser.py,signallab_pc/channel_manager.py,signallab_pc/problem_document.py,signallab_pc/tool_workspace.py,signallab_pc/desktop_keys.py,signallab_pc/input_handoff.py -m unittest test_desktop_navigation test_channels.DesktopChannels.test_workspace_batch_view_and_history test_frontend_workspace.Frontend.test_task_search_accepts_keyboard_selection_and_filters_the_cas test_frontend_workspace.Frontend.test_search_distinguishes_transform_and_response_entry_points test_workbench_error_recovery.CalculationDeliveryContracts.test_hilbert_does_not_register_a_failed_input_and_preserves_its_source_after_recovery
+```
+
 | Componente | Ramas pendientes en RC1 | Ramas ejercitadas en este lote |
 | --- | ---: | ---: |
 | `laplace_algebra.py` | 27 | 14 |

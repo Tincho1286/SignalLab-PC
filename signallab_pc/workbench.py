@@ -1,17 +1,16 @@
 """Escritorio científico: explorador acoplable, documentos y espacio de trabajo."""
 from pathlib import Path
 import json
-import unicodedata
 from PySide6.QtCore import QCoreApplication,Qt,QThreadPool,QSize,QTimer
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (QApplication,QHeaderView,QComboBox,QMainWindow,QWidget,QHBoxLayout,QVBoxLayout,QLabel,QLineEdit,
-    QPushButton,QSplitter,QTabBar,QToolButton,QScrollArea,QFrame,QDockWidget,QTreeWidget,QTreeWidgetItem,QStyle,QButtonGroup,QSizePolicy)
+    QPushButton,QTabBar,QToolButton,QScrollArea,QFrame,QDockWidget,QTreeWidget,QTreeWidgetItem,QButtonGroup,QSizePolicy)
 from .toolbox import ToolboxWindow,ToolPage
 from .project import Project
 from .design import configure_theme,icon
 from .desktop_theme import desktop_style,configure_desktop
 from .desktop_settings import desktop_settings
-from .workspaces import STATIONS,STATION_FOR,ROUTES
+from .workspaces import STATIONS,ROUTES
 from .theory_panel import TheoryPanel
 from .result_summary import operation_label
 from . import __version__
@@ -402,7 +401,7 @@ class WorkbenchWindow(ToolboxWindow):
             if sections.open_named_section(field) is not None:
                 self.statusBar().showMessage(field)
     def operation_changed(self,item):
-        from .tool_catalog import locate,AREA_BY_ID,ENTRIES,normalized_key
+        from .tool_catalog import locate,AREA_BY_ID,normalized_key
         entry=locate(item)
         if entry is None:return
         from .workflow_choices import variant_title
@@ -723,8 +722,8 @@ class WorkbenchWindow(ToolboxWindow):
             self.open_workflow(locate(tuple(route)));return
         branch=node.data(0,Qt.ItemDataRole.UserRole+1)
         if branch:
+            # show_area rebuilds the explorer and deletes the previous items.
             self.show_area(branch[1])
-            if branch[0]=='section':node.setExpanded(True)
     def filter_tools(self,text):self._render_tools(text)
     def open_first_match(self):
         if self.tool_nodes:self.choose_tool(self.tool_nodes[0][0])

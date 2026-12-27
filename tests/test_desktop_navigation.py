@@ -1,0 +1,316 @@
+"""Exercise the real document strip, tool explorer and input handoffs."""
+import numpy as np
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QTreeWidgetItem
+
+from signallab_pc.cas_reference import CAS_ROUTE
+from signallab_pc.model import Signal
+from signallab_pc.tool_catalog import locate
+from signallab_pc.workspaces import ROUTES
+from test_desktop_session import DesktopSessionFixture
+
+
+class DesktopNavigation(DesktopSessionFixture):
+    def test_input_drafts_keep_provenance_across_an_inflight_edit(self):
+        from signallab_pc.toolbox import LocalInput
+        window = self.window()
+        field = LocalInput('x[n]')
+        self.addCleanup(field.deleteLater)
+        field.expression.setText('n')
+        original, commit = field.capture_input()
+        self.assertIsNone(commit())
+        field.bind_project(window)
+        key = window.publish({'result':{'result':'n','output_variable':'n'}},operation='Definición')
+        field.load_expression('n',key,conditions=('n >= 0',),frequency_condition='w != 0')
+        first, commit = field.capture_input()
+        self.assertEqual(first.metadata['source_conditions'],['n >= 0'])
+        self.assertEqual(first.metadata['source_frequency_condition'],'w != 0')
+        field.apply_pasted_signal(Signal([7,8],origin=-1))
+        previous = commit()
+        self.assertEqual(window.project.dependencies()[previous],(key,))
+        self.assertIsNone(field.reference_id)
+        np.testing.assert_array_equal(field.read(register=False).values,[7,8])
+        self.assertEqual(original.values.size,first.values.size)
+        with self.assertRaisesRegex(ValueError,'dominio'):
+            field.apply_pasted_signal(Signal([2],step=.1,domain='continuous',units='s'))
+        field.samples.clear()
+        with self.assertRaisesRegex(ValueError,'muestra'):
+            field.read(register=False)
+        field.entry_modes.select(0)
+        field.expression.setText('')
+        with self.assertRaisesRegex(ValueError,'fórmula'):
+            field.read(register=False)
+
+    def test_frequency_inputs_reject_distribution_and_incompatible_units(self):
+        from signallab_pc.toolbox import LocalInput
+        field = LocalInput('X(ω)','frequency')
+        self.addCleanup(field.deleteLater)
+        field.accepted_units = {'rad/muestra'}
+        with self.assertRaisesRegex(ValueError,'unidad'):
+            field.set_source(Signal([1,2],domain='frequency',units='Hz'))
+        field.expression.setText('Dirac(w)')
+        with self.assertRaisesRegex(ValueError,'distribución'):
+            field.read(register=False)
+        field.expression.setText('exp(-i*w)')
+        value = field.read(register=False)
+        np.testing.assert_allclose(value.values,np.exp(-1j*value.axis),atol=1e-13)
+
+    def test_multi_signal_result_keeps_its_own_labels_and_formula_actions(self):
+        from signallab_pc.toolbox import ResultView
+        window = self.window()
+        view = ResultView()
+        view.setParent(window)
+        view.draw_signal()
+        a,b = Signal([1,2,3],name='x'),Signal([3,2,1],name='h')
+        view.show_result((a,b))
+        view.plot_labels = {id(a):'Entrada'}
+        view.draw_signal()
+        self.assertEqual(a.name,'x')
+        self.assertEqual(b.name,'h')
+        self.assertEqual([item.get_label() for item in view.figure.axes[0].containers],['Entrada','h'])
+        key = window.publish({'result':{'result':'n+1','output_variable':'n'}},operation='Definición')
+        view.expression_key = key
+        view.prepare_send()
+        self.assertEqual([action.text() for action in view.send_menu.actions()],['Fórmula del resultado','x','h'])
+        view.prepare_cas()
+        self.assertIn('Fórmula del resultado',[action.text() for action in view.cas_menu.actions()])
+        view.show_result({'report':'Sin muestras'})
+        view.draw_signal()
+        self.assertFalse(view.figure.axes)
+        view.prepare_send()
+        self.assertFalse(view.send_menu.actions())
+
+    def test_catalog_search_opens_the_matching_window_and_transform_settings(self):
+        from signallab_pc.tool_search import find_tools
+        window = self.window()
+        browser = window.pages['browser',]
+        browser.home_search.setText('ventana DFT')
+        self.assertTrue(browser.hits)
+        self.assertTrue(any(hit.field=='Ventana de análisis' for hit in browser.hits))
+        browser.home_search.setText('zero padding')
+        self.assertEqual(browser.hits[0].key,('basic','dft'))
+        self.assertIn('Longitud',browser.hits[0].field)
+        browser.open_search_match()
+        self.assertEqual(window.current_operation,ROUTES['basic','dft'])
+        window.show_home()
+        self.assertFalse(browser.hits)
+        browser.open_search_match()
+        self.assertEqual(window.category,'Inicio')
+        hits = find_tools('Laplace unilateral')
+        match = next(hit for hit in hits if hit.key==('transform_lab','laplace'))
+        window.open_tool_search(match.key,match.settings,match.field)
+        self.assertEqual(window.pages[window.current_operation].panel.interpretation.currentIndex(),0)
+
+    def test_keyboard_shortcuts_return_to_the_open_document(self):
+        window = self.window()
+        window.show()
+        keys = window.desktop_keys
+        keys.focus_surface(False)
+        keys.toggle_output()
+        keys.show_help()
+        dialog = keys._help_dialog
+        self.assertTrue(dialog.isVisible())
+        dialog.close()
+        keys.show_help()
+        self.assertIs(keys._help_dialog,dialog)
+        dialog.close()
+        window.show_menu('Biblioteca')
+        keys.focus_surface(False)
+        self.assertTrue(window.pages['menu','Biblioteca'].topic_toggle.isChecked())
+        keys.focus_surface(True)
+        self.assertFalse(window.pages['menu','Biblioteca'].topic_toggle.isChecked())
+        window.open_tool(ROUTES['basic','generate'])
+        keys.focus_surface(False)
+        keys.focus_surface(True)
+        self.assertEqual(window.current_operation,ROUTES['basic','generate'])
+        window.close_document(window.documents.currentIndex())
+        self.assertEqual(window.category,'Biblioteca')
+
+    def test_channel_controls_export_and_recover_only_selected_data(self):
+        from unittest.mock import patch
+        from PySide6.QtGui import QColor
+        from PySide6.QtWidgets import QColorDialog, QFileDialog, QInputDialog
+        from signallab_pc import session
+        from signallab_pc.channel_exchange import EXPORT_FORMATS
+        from signallab_pc.filters import Transfer
+
+        window = self.window()
+        manager = window.open_channels()
+        manager.export()
+        manager.export_batch()
+        manager.destinations()
+        self.assertFalse(manager.menu.actions())
+        signal = Signal([1,2,3],domain='continuous',step=.25,units='s')
+        key = window.publish(signal,operation='Entrada')
+        window.publish(Transfer([1],[1,1],domain='analog'),operation='H(s)')
+        digital = window.publish(Transfer([1],[1,-.5]),operation='H(z)')
+        self.assertEqual(manager.system.findData(digital),manager.system.count()-1)
+        item = manager.table.topLevelItem(0)
+        self.assertEqual(item.text(4),'4 Hz')
+        manager.toggle(item,2)
+        item.setCheckState(0,Qt.CheckState.Checked)
+        self.assertEqual(manager.keys(0),[key])
+        manager.mode.setCurrentIndex(manager.mode.findData('xy'))
+        manager.plot()
+        self.assertIn('dos canales',self.warning.call_args.args[2])
+        with patch.object(QInputDialog,'getText',return_value=('Canal de entrada',True)):
+            manager.rename()
+        self.assertEqual(manager.rows[key]['title'],'Canal de entrada')
+        with patch.object(QInputDialog,'getText',return_value=('Otro',False)):
+            manager.rename()
+        self.assertEqual(manager.rows[key]['title'],'Canal de entrada')
+        for color in (QColor('#1a7dc4'),QColor()):
+            with patch.object(QColorDialog,'getColor',return_value=color):
+                manager.color()
+        self.assertEqual(manager.rows[key]['color'],'#1a7dc4')
+        choice = next(name for name,extension in EXPORT_FORMATS.items() if extension=='.slproj')
+        path = self.path/'channel'
+        with patch.object(QFileDialog,'getSaveFileName',return_value=(str(path),choice)):
+            manager.export_batch()
+        restored,_ = session.load(path.with_suffix('.slproj'))
+        np.testing.assert_array_equal(restored.get(key).values,signal.values)
+        self.assertEqual(restored.active_count(),1)
+        with patch.object(QFileDialog,'getSaveFileName',return_value=('',choice)):
+            manager.export_batch()
+            manager.export()
+        with patch.object(QFileDialog,'getSaveFileName',return_value=(str(path.with_suffix('.csv')),choice)):
+            manager.export_batch()
+        self.assertFalse(path.with_suffix('.csv').exists())
+        self.assertIn('extensión',self.warning.call_args.args[2])
+        with patch.object(QFileDialog,'getSaveFileName',return_value=(str(path.with_suffix('.json')),'Señal SignalLab (*.json)')):
+            manager.export()
+        self.assertTrue(path.with_suffix('.json').is_file())
+        from signallab_pc.storage import load_json
+        exported = load_json(path.with_suffix('.json'))
+        np.testing.assert_array_equal(exported.values,signal.values)
+        self.assertEqual(exported.name,'Canal de entrada')
+        self.assertEqual(exported.step,.25)
+        self.assertIn('Canal exportado',manager.notice.text())
+        manager.close()
+
+    def test_explorer_search_misses_and_exact_matches_navigate_without_losing_edits(self):
+        window = self.window()
+        window.filter_tools('herramienta inexistente sin coincidencias')
+        node = window.tree.topLevelItem(0)
+        self.assertIn('No se encontraron',node.text(0))
+        self.assertFalse(node.flags() & Qt.ItemFlag.ItemIsEnabled)
+        window.choose_tool(node)
+        self.assertEqual(window.category,'Inicio')
+        window.filter_tools('Calculadora CAS')
+        window.open_first_match()
+        self.assertEqual(window.current_operation,CAS_ROUTE)
+        window.filter_tools('DFT')
+        window.open_first_match()
+        self.assertEqual(window.current_operation,ROUTES['basic','dft'])
+        window.filter_tools('')
+        window.show_area('signals')
+        node = window.operation_nodes['basic','generate']
+        window.choose_tool(node)
+        self.assertEqual(window.current_operation,ROUTES['basic','generate'])
+        draft = window.pages[window.current_operation].first
+        draft.expression.setText('sin(pi*n/4)')
+        window.open_station(0)
+        self.assertEqual(window.current_operation,ROUTES['basic','generate'])
+        self.assertEqual(draft.expression.text(),'sin(pi*n/4)')
+        section = QTreeWidgetItem(window.tree,['Filtros'])
+        section.setData(0,Qt.ItemDataRole.UserRole+1,('section','filters'))
+        window.choose_tool(section)
+        self.assertEqual(window.navigation_area,'filters')
+
+    def test_document_tabs_restore_the_active_variant_drafts_and_favorites(self):
+        window = self.window()
+        route = ROUTES['basic','generate']
+        window.open_tool(route)
+        document = window.active_route
+        page = window.pages[route]
+        page.first.expression.setText('cos(pi*n/3)')
+        window.toggle_favorite(True)
+        window.toggle_favorite(True)
+        self.assertEqual(window.favorite_tools.count(('basic','generate')),1)
+        index = window._document_index(document)
+        window.documents.setTabText(index,'Título anterior')
+        window.operation_changed(route)
+        self.assertEqual(window.documents.tabText(index),locate(route)['title'])
+        window.open_tool(CAS_ROUTE)
+        window.show_menu('Proyecto')
+        for key in (CAS_ROUTE,('menu','Proyecto'),document):
+            window.documents.setCurrentIndex(window._document_index(key))
+            self.assertEqual(window.documents.tabData(window.documents.currentIndex()),key)
+            self.assertIs(window.stack.currentWidget(),window.views[key])
+        self.assertEqual(page.first.expression.text(),'cos(pi*n/3)')
+        window.open_tool(document)
+        self.assertIs(window.pages[window.current_operation],page)
+        window.toggle_favorite(False)
+        self.assertNotIn(('basic','generate'),window.favorite_tools)
+        window.close_document(-1)
+        self.assertEqual(window.active_route,document)
+        window.close_document(window._document_index(document))
+        window.open_tool(route)
+        self.assertEqual(window.pages[route].first.expression.text(),'cos(pi*n/3)')
+        window.show_menu('Inicio')
+        self.assertEqual(window.category,'Inicio')
+
+    def test_focus_and_return_from_results_and_help(self):
+        window = self.window()
+        window.show()
+        self.app.processEvents()
+        visibility = tuple(p.isVisible() for p in (window.explorer_dock,window.workspace_dock))
+        window.focus_document()
+        self.assertTrue(window.navigation.isHidden())
+        window.focus_document()
+        self.assertEqual(tuple(p.isVisible() for p in (window.explorer_dock,window.workspace_dock)),visibility)
+        window.show_area('sampling')
+        origin = window.capture_handoff()
+        window.open_tool(ROUTES['basic','generate'])
+        window.return_to_handoff(origin)
+        self.assertEqual(window.navigation_area,'sampling')
+        window.focus_result('absent')
+        self.assertIn('ya no está',window.statusBar().currentMessage())
+        origin = window.capture_handoff()
+        window.open_tool(ROUTES['basic','generate'])
+        window.return_to_handoff(origin)
+        self.assertEqual(window.category,'Proyecto')
+        window.open_tool(ROUTES['basic','generate'])
+        origin = window.capture_handoff()
+        window.show_interface_help()
+        self.assertEqual(window.category,'Biblioteca')
+        window.return_to_handoff(origin)
+        self.assertEqual(window.current_operation,ROUTES['basic','generate'])
+
+    def test_signal_routes_keep_clock_and_sample_values(self):
+        window = self.window()
+        source = Signal(np.sin(np.arange(32)*np.pi/4),origin=-1,
+                        metadata={'sample_rate_hz':8000,'time_start_s':.5})
+        key = window.publish(source,operation='Señal original')
+        for name in ('hilbert','stft'):
+            route = ROUTES['dsp_extensions',name]
+            window.send_signal(source,key,route)
+            self.assertEqual(window.current_operation,route)
+            panel = window.pages[route].panel
+            self.assertEqual(panel.domain.currentIndex(),0)
+            data = panel.sources[0].read(register=False)
+            np.testing.assert_array_equal(data.values,source.values)
+            self.assertEqual(data.metadata['sample_rate_hz'],8000)
+            self.assertEqual(data.origin,-1)
+        window.focus_result(key)
+        origin = window.capture_handoff()
+        self.assertEqual(origin.record,key)
+        window.open_tool(ROUTES['basic','generate'])
+        window.return_to_handoff(origin)
+        self.assertEqual(window.category,'Proyecto')
+        self.assertEqual(window.capture_handoff().record,key)
+
+    def test_channels_manager_refreshes_visible_results_and_switches_projects(self):
+        from signallab_pc.project import Project
+        window = self.window()
+        manager = window.open_channels()
+        self.assertIs(manager.project,window.project)
+        window.publish(Signal([1,2]),operation='Señal')
+        self.assertIs(window.open_channels(),manager)
+        window.project = Project()
+        window.refresh_project()
+        self.assertFalse(manager.isVisible())
+        new_manager = window.open_channels()
+        self.assertIsNot(manager,new_manager)
+        self.assertIs(new_manager.project,window.project)
+        new_manager.close()
