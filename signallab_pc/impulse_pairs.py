@@ -311,8 +311,20 @@ def fourier_pairs(value,variable,output,*,inverse=False):
                 continue
         cycle=wrapped_period(term,variable)
         if cycle is not None and not term.has(ImpulseTrain,sp.DiracDelta):
+            # Linearity also exposes individual cycles inside sums containing
+            # ordinary terms or impulses. Check their support before integrating.
+            from .periodic_fourier import _bounded_cycle, cycle_spectrum
+            bounded = _bounded_cycle(term, variable)
+            if bounded is not None:
+                spectrum = cycle_spectrum(bounded, variable, output, inverse=inverse)
+                if spectrum is not None:
+                    known.append(spectrum)
+                    continue
             period,first,ordinary=cycle
             weight=sp.integrate(ordinary*kernel,(variable,first,first+period))
+            if weight.has(sp.oo, -sp.oo, sp.nan, sp.zoo):
+                remaining.append(term)
+                continue
             known.append(2*sp.pi*weight*ImpulseTrain(output,2*sp.pi/period)/(period*divisor))
             continue
         if term.has(sp.DiracDelta):

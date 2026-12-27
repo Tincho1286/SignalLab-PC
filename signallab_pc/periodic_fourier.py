@@ -105,25 +105,36 @@ def periodic_fourier_pair(value, time, frequency):
     return sp.Add(*spectra), sp.Add(*waveforms)
 
 
-def _cycle_fourier(cycle, time, frequency):
-    period, start, pieces, limits = cycle
-    end = start+period
+def cycle_spectrum(cycle, variable, output, *, inverse=False):
+    """Evaluate the comb weight with the correct sign and normalization."""
+    period, _, pieces, _ = cycle
     weight = sp.S.Zero
-    entries = []
-    kernel = sp.exp(-sp.I*frequency*time)
-    for (lower, upper, branch), (left, right) in zip(pieces, limits):
+    kernel = sp.exp((sp.I if inverse else -sp.I)*output*variable)
+    for lower, upper, branch in pieces:
         checkpoint()
-        area = sp.integrate(branch*kernel, (time, lower, upper))
+        area = sp.integrate(branch*kernel, (variable, lower, upper))
         if area.has(sp.Integral, sp.oo, -sp.oo, sp.zoo, sp.nan):
             return None
         weight += area
+    spacing = 2*sp.pi/period
+    divisor = 2*sp.pi if inverse else sp.S.One
+    return spacing*weight*ImpulseTrain(output, spacing)/divisor
+
+
+def _cycle_fourier(cycle, time, frequency):
+    spectrum = cycle_spectrum(cycle, time, frequency)
+    if spectrum is None:
+        return None
+    period, start, pieces, limits = cycle
+    end = start+period
+    entries = []
+    for (lower, upper, branch), (left, right) in zip(pieces, limits):
+        checkpoint()
         midpoint = sp.simplify((left+right)/2)
         if sp.simplify(branch.subs(time, lower)-midpoint) != 0:
             entries.append((midpoint, sp.Eq(time, lower)))
         entries.append((branch, time < upper if upper != end else True))
 
-    spacing = 2*sp.pi/period
-    spectrum = spacing*weight*ImpulseTrain(frequency, spacing)
     return spectrum, repeat(sp.Piecewise(*entries), time, period, start)
 
 

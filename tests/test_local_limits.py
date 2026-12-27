@@ -22,6 +22,22 @@ def cas(command):
 
 
 class LocalLimits(unittest.TestCase):
+    def test_mixed_periodic_terms_have_the_same_pole_checks_as_an_isolated_cycle(self):
+        for value in (1/sp.Mod(t,2)+sp.cos(t), 1/(sp.Mod(t,2)-1)+delta(t-1)):
+            with self.subTest(value=value),self.assertRaisesRegex(ValueError,'polo no integrable'):
+                fourier_pairs(value,t,w)
+        spectrum, remaining = fourier_pairs(sp.Mod(t,2)-1+delta(t-1),t,w)
+        self.assertEqual(remaining,0)
+        ordinary, lines = distribution_parts(spectrum,w,-sp.pi,sp.pi)
+        self.assertEqual(ordinary,sp.exp(-sp.I*w))
+        self.assertEqual(dict(lines),{-sp.pi:-2*sp.I,sp.pi:2*sp.I})
+        # An inverse transform uses the opposite exponential sign and 1/(2π).
+        inverse, remaining = fourier_pairs(sp.Mod(w,2)-1,w,t,inverse=True)
+        self.assertEqual(remaining,0)
+        ordinary, lines = distribution_parts(inverse,t,-sp.pi,sp.pi)
+        self.assertEqual(ordinary,0)
+        self.assertEqual(dict(lines),{-sp.pi:sp.I/sp.pi,sp.pi:-sp.I/sp.pi})
+
     def test_piecewise_integrals_do_not_continue_across_an_inactive_pole(self):
         for formula, expected in (
             ('where(t<0,1/t,0)', -sp.oo),
