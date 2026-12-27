@@ -435,7 +435,7 @@
         "q": "Factor de calidad Q (> 0)"
       },
       "field_details": {
-        "q": "El valor inicial es 1/√2. En el biquad pasabanda general la ganancia de pico vale Q."
+        "q": "El ancho de banda a media potencia es ω₀/Q y debe ser menor que π rad/muestra. Para ω₀ = π/2 y Q = 4, el ancho es π/8. Al aumentar Q la banda se estrecha."
       },
       "diagram": "Selectividad de un IIR",
       "figure_sections": {
@@ -483,7 +483,7 @@
         "q": "Factor de calidad Q (> 0)"
       },
       "field_details": {
-        "q": "El valor inicial es 1/√2. En el biquad pasabanda general la ganancia de pico vale Q."
+        "q": "El ancho de banda a media potencia es ω₀/Q y debe ser menor que π rad/muestra. Para ω₀ = π/2 y Q = 4, el ancho es π/8. Al aumentar Q la banda se estrecha."
       },
       "diagram": "Selectividad de un IIR",
       "figure_sections": {
@@ -522,16 +522,16 @@
       },
       "fields": {
         "iir_profile": "Biquad general define un pasabajos, pasaaltos, pasabanda o rechazo; Notch elimina una frecuencia; Resonador concentra la ganancia en ella; los peines repiten rechazo o resonancia de forma periódica.",
-        "f1": "Separación angular correspondiente a un P entero. Por ejemplo 2*pi/8.",
+        "f1": "Ingresá 2π/P en rad/muestra, con P entero entre 3 y 128. El peine anula los múltiplos de 2π/P, incluido cero. Si P = 8, las primeras anulaciones son 0, π/4 y π/2. A mitad de camino entre ellas la ganancia es uno.",
         "q": "Q debe ser mayor que 0.5 para separar las regiones selectivas."
       },
       "field_labels": {
         "iir_profile": "Diseño IIR",
         "f1": "Separación 2π/P (rad/muestra)",
-        "q": "Factor de calidad Q (> 0)"
+        "q": "Factor de calidad Q (> 0,5)"
       },
       "field_details": {
-        "q": "El valor inicial es 1/√2. En el biquad pasabanda general la ganancia de pico vale Q."
+        "q": "El ancho de cada banda a media potencia es (2π/P)/Q. Con Q = 4 ocupa un cuarto de la separación."
       },
       "diagram": "Selectividad de un IIR",
       "figure_sections": {
@@ -570,16 +570,16 @@
       },
       "fields": {
         "iir_profile": "Biquad general define un pasabajos, pasaaltos, pasabanda o rechazo; Notch elimina una frecuencia; Resonador concentra la ganancia en ella; los peines repiten rechazo o resonancia de forma periódica.",
-        "f1": "Separación angular correspondiente a un P entero. Por ejemplo 2*pi/8.",
+        "f1": "Ingresá 2π/P en rad/muestra, con P entero entre 3 y 128. El peine anula los múltiplos de 2π/P, incluido cero. Los picos de ganancia unitaria quedan a mitad de camino. Si P = 8, los dos primeros picos positivos están en π/8 y 3π/8.",
         "q": "Q debe ser mayor que 0.5 para separar las regiones selectivas."
       },
       "field_labels": {
         "iir_profile": "Diseño IIR",
         "f1": "Separación 2π/P (rad/muestra)",
-        "q": "Factor de calidad Q (> 0)"
+        "q": "Factor de calidad Q (> 0,5)"
       },
       "field_details": {
-        "q": "El valor inicial es 1/√2. En el biquad pasabanda general la ganancia de pico vale Q."
+        "q": "El ancho de cada banda a media potencia es (2π/P)/Q. Con Q = 4 ocupa un cuarto de la separación."
       },
       "diagram": "Selectividad de un IIR",
       "figure_sections": {

@@ -69,6 +69,27 @@ Estos resultados identifican rutas verificadas en los tres componentes. La cober
 
 Las pruebas de `868b089`, `e998023` y `e4990fe` ejercitaron **43 ramas adicionales** que figuraban pendientes en la medición de RC1. Se compararon los mismos pares de líneas en los archivos de producción. Los 96 recorridos identificados entre ambos lotes corresponden a componentes diferentes. El recuento se limita a los arcos de RC1 y excluye el código nuevo.
 
+## Recurrencias y filtros
+
+En Windows se ejercitaron **32 ramas adicionales** de la base `5f0b404`. Se compararon los pares de líneas que mantienen el mismo texto en ambos extremos. El total de 128 corresponde a recorridos identificados en pruebas dirigidas. El porcentaje global requiere una nueva medición del candidato.
+
+| Motor | Ramas pendientes en RC1 | Ejercitadas | Contraste |
+| --- | ---: | ---: | --- |
+| `difference_equations.py` | 27 | 7 | Sumas por ciclo, respuesta con historial, segmentos finitos y polos aislados. |
+| `equation_checks.py` | 7 | 1 | Residuo y muestra contrastada con la suma directa de la entrada. |
+| `filter_profiles.py` | 27 | 24 | Ganancia evaluada con polinomios complejos, derivada de un cúbico, mediana en los extremos y límites de las cascadas SOS. |
+
+La recurrencia perdía la parte irracional al convertir a doble precisión antes de restar el historial. Con entrada constante 10⁴⁰ + √2, historial 10⁴⁰ y realimentación −1, la primera muestra pasó de 3,04 × 10²³ a √2. El cálculo conserva la precisión hasta la resta y revisa la magnitud de los términos que se cancelan en cada muestra. Ambos métodos se comprobaron con entradas reales y complejas.
+
+El diseño de filtros comprueba el ancho de banda y la estabilidad de los coeficientes redondeados. El acondicionamiento SOS valida la región de convergencia y la ganancia de cada prefijo antes de construir la cascada. La guía explica la separación de los peines y la posición de los picos.
+
+```powershell
+python -B -X utf8 -m coverage run --branch --data-file=.coverage.eqnext --include=signallab_pc/difference_equations.py,signallab_pc/equation_checks.py -m unittest test_math_recurrence_workflows test_discrete_gate_support
+python -B -X utf8 -m coverage run --branch --data-file=.coverage.filt --include=signallab_pc/filter_profiles.py -m unittest test_filter_profiles
+```
+
+Pasaron 32 pruebas de recurrencias y 12 de filtros.
+
 | Componente | Ramas pendientes en RC1 | Ramas ejercitadas en este lote |
 | --- | ---: | ---: |
 | `laplace_algebra.py` | 27 | 14 |

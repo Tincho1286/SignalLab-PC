@@ -11,6 +11,73 @@ from signallab_pc.symbolic import N, Z, parse
 
 
 class RecurrenceContracts(unittest.TestCase):
+    def test_short_nonrational_segments_and_isolated_poles(self):
+        from signallab_pc.difference_equations import unilateral
+        signal = sp.Piecewise((sp.sin(N**2),N<4),(0,True))
+        expected = sum(sp.sin(k*k)*Z**-k for k in range(4))
+        self.assertEqual(sp.cancel(unilateral(signal,0)-expected),0)
+        for signal in (sp.Piecewise((1/N,sp.Eq(N,0)),(0,True)),
+                       sp.Piecewise((sp.sin(N**2)/N,N<4),(0,True))):
+            with self.assertRaisesRegex(ValueError,'n=0'):
+                unilateral(signal,0)
+        ramp_down = sp.Heaviside(3-N,sp.Rational(1,2))
+        self.assertEqual(sp.cancel(unilateral(ramp_down,0)-1-1/Z-1/Z**2-1/(2*Z**3)),0)
+
+    def test_irrational_and_complex_residuals_survive_cancellation(self):
+        from signallab_pc.difference_equations import numerical
+        for exponent, term, expected in (
+            (12, 'sqrt(2)', math.sqrt(2)),
+            (40, 'pi', math.pi),
+            (40, 'i*sqrt(2)', 1j*math.sqrt(2)),
+            (40, 'sqrt(2)*10^-40', math.sqrt(2)*1e-40),
+        ):
+            large = f'10^{exponent}'
+            request = dict(coefficients=['1','1'], initial=[large], rest=False,
+                           expression=f'{large}+{term}', count=3)
+            for evaluate in (numerical, solve):
+                samples = [complex(*v) for v in evaluate(request)['numeric_samples']]
+                self.assertEqual(samples, [expected, 10.**exponent, expected])
+
+    def test_long_cycle_and_unknown_gain_preserve_history(self):
+        long_cycle = solve(dict(coefficients=['1','-1'], initial=['5'], rest=False,
+                                start=0, count=21, expression='Repeat(n,n,17)'))
+        self.assertFalse(long_cycle['closed_form'])
+        self.assertIsNone(long_cycle['unilateral_output'])
+        exact = restore(long_cycle['cas_encoded'])
+        for n in (0, 16, 17, 20, 51):
+            cycles, remainder = divmod(n+1, 17)
+            expected = 5 + 136*cycles + remainder*(remainder-1)//2
+            self.assertEqual(exact.subs(N,n).doit(), expected)
+            if n < 21:
+                self.assertEqual(long_cycle['numeric_samples'][n], [expected,0])
+
+        symbolic = solve(dict(coefficients=['1','-a'], initial=['2'], rest=False,
+                              start=1, count=6, expression='Repeat(2*n+1,n,3,-1)'))
+        self.assertIsNone(symbolic['numeric_samples'])
+        exact = restore(symbolic['cas_encoded']).subs('a',sp.Rational(1,2))
+        previous = sp.Integer(2)
+        for k in range(6):
+            previous = previous/2 + (3,-1,1)[k%3]
+            self.assertEqual(sp.simplify(exact.subs(N,k+1)-previous),0)
+
+    def test_resonant_forcing_starts_after_negative_history(self):
+        result = solve(dict(coefficients=['1','-1/2'], initial=['5'], rest=False,
+                            start=-3, count=10, expression='Step(n-3)*(.5)^n'))
+        exact = restore(result['cas_encoded'])
+        for n in range(-3,7):
+            expected = 5*sp.Rational(1,2)**(n+4) + max(n-2,0)*sp.Rational(1,2)**n
+            self.assertEqual(sp.simplify(exact.subs(N,n)-expected),0)
+            self.assertEqual(result['numeric_samples'][n+3],[float(expected),0])
+
+    def test_numeric_mode_rejects_unresolved_parameters_and_conditions(self):
+        from signallab_pc.difference_equations import numerical
+        request = dict(coefficients=['1','-1'], initial=['0'], rest=False,
+                       expression='n', count=5)
+        for change in ({'coefficients':['1','-a']}, {'initial':['a']}, {'expression':'a*n'},
+                       {'input_conditions':['a>0']}):
+            with self.assertRaisesRegex(ValueError,'parámetros|condiciones'):
+                numerical({**request,**change})
+
     def test_finite_non_geometric_inputs_do_not_require_an_infinite_tail(self):
         for expression, samples, tail in [
             ('where(n<4,1/(n+1),2)', [1,sp.S.Half,sp.Rational(1,3),sp.Rational(1,4)], 2),

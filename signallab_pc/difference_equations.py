@@ -1,7 +1,6 @@
 """Forward constant-coefficient recurrences with explicit prehistory."""
-import math
 import sympy as sp
-from .symbolic import parse,N,Z,T,S,W
+from .symbolic import N,Z,T,S,W
 from .resources import ensure_working_set
 from .jobs import checkpoint
 
@@ -115,7 +114,10 @@ def unilateral(value,start,parts=False):
         checkpoint()
         if amplitude==0:continue
         if lower==upper:
-            terms.append(amplitude.subs(N,lower)*Z**(-(lower-start)));continue
+            sample=amplitude.subs(N,lower)
+            if sample.has(sp.nan,sp.zoo,sp.oo,-sp.oo):
+                raise ValueError(f'f[n] no tiene valor finito en n={lower}.')
+            terms.append(sample*Z**(-(lower-start)));continue
         try:
             leading=Z**(-(lower-start))*tail_transform(amplitude,lower)
             trailing=None if upper==sp.oo else -Z**(-(upper+1-start))*tail_transform(amplitude,upper+1)
@@ -232,7 +234,9 @@ def _wide_component(value):
         return _wide_component(value.base) ** int(value.exp)
     if value.is_Rational:
         return Fraction(int(value.p), int(value.q))
-    return Fraction(float(value))
+    # A binary64 conversion here can erase the entire residual before feedback.
+    # Keep the full decimal range of a finite sample plus guard digits.
+    return Fraction(str(value.evalf(384)))
 
 
 def _bounded_component(value):
@@ -303,14 +307,21 @@ def _recurrence(coefficients, history, forcing, start, count):
             values=_wide_recurrence(coefficients,history,forcing,start,count)
         elif cascade is None:
             values=lfilter(b,a,inputs,zi=lfiltic(b,a,initial))[0]
-            if len(a)>1 and (not np.isfinite(values).all() or not ordinary_recurrence_range(a,initial,inputs,values)
-                             or np.any((values == 0) & (inputs != 0))):
-                values=_wide_recurrence(coefficients,history,forcing,start,count)
         else:
             try:
                 values,_=cascade.process(np.asarray(inputs),cascade.from_history(outputs=initial))
             except FloatingPointError as exc:
                 raise NumericSamplingError(str(exc)) from exc
+        if not wide and len(a)>1:
+            # A regular-sized result can still lose most of its significant bits
+            # when the input and delayed terms cancel at just one sample.
+            unsafe=not np.isfinite(values).all() or not ordinary_recurrence_range(a,initial,inputs,values)
+            if not unsafe:
+                past=np.concatenate((initial[::-1],values))
+                feedback=lfilter(abs(a[1:]),[1.],abs(past[:-1]))[len(initial)-1:]
+                unsafe=np.any(abs(values)<(abs(inputs)+feedback)*2.**-20)
+            if unsafe:
+                values=_wide_recurrence(coefficients,history,forcing,start,count)
     if not np.isfinite(values).all():
         raise NumericSamplingError('La recurrencia excede el rango numérico en el intervalo elegido.')
     numeric=[sample_pair(v) for v in values]

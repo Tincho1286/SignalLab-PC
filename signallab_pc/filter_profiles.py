@@ -12,6 +12,7 @@ from .filters import Transfer
 from .model import Signal
 from .resources import ResourceLimitError
 from .signal_semantics import require_temporal
+from .system_conditions import require_causal_roc
 from .system_clock import reindex_clock
 
 
@@ -22,19 +23,27 @@ def selective_profile(method,omega,q,*,sample_period_s=None,context=None):
     if not math.isfinite(omega) or not 0<omega<math.pi or not math.isfinite(q) or q<=0:
         raise ValueError('Se requiere 0 < ω < π rad/muestra y un Q positivo.')
     if method.startswith('comb'):
-        period=round(math.tau/omega)
-        if period>128:
+        spacing=math.tau/omega
+        if not math.isfinite(spacing) or spacing>128.5:
             raise ResourceLimitError('El peine admite un período de hasta 128 muestras.')
+        period=round(spacing)
         if not math.isclose(period*omega,math.tau,abs_tol=1e-12,rel_tol=0):
             raise ValueError('La separación del peine debe ser 2π/P con P entero. Por ejemplo 2*pi/8.')
         if q<=.5:
             raise ValueError('El Q del peine debe superar 0.5 para separar sus bandas.')
+    elif not 0<omega/q<math.pi:
+        raise ValueError('El ancho de banda ω/Q debe estar entre 0 y π rad/muestra.')
     with ctx.reserve(32768):
         if method.startswith('comb'):
             b,a=scipy_signal.iircomb(math.tau/period,q,ftype='notch' if method=='comb_notch' else 'peak',fs=math.tau)
+            stable=abs(a[-1])<1
         else:
             operation=scipy_signal.iirnotch if method=='notch' else scipy_signal.iirpeak
             b,a=operation(omega,q,fs=math.tau)
+            # Jury conditions for the actual rounded second-order denominator.
+            stable=abs(a[2])<a[0] and math.fsum((a[0],a[2],-abs(a[1])))>0
+        if not stable or not np.any(b) or np.array_equal(b,a):
+            raise ValueError('La precisión de los coeficientes no permite representar este filtro estable. Ajustá ω o Q.')
         title={'notch':'Notch','resonator':'Resonador','comb_notch':'Peine de rechazo','comb_peak':'Peine resonante'}[method]
         model=Transfer(b,a,name=title,roc={'mode':'right'},sample_period_s=sample_period_s)
         ctx.checkpoint()
@@ -59,10 +68,16 @@ def savitzky_golay(taps,degree,derivative=0,*,sample_period_s=None,context=None)
         targets=np.array([np.polynomial.Legendre.basis(order).deriv(derivative)(0.)
                           for order in range(degree+1)])
         if derivative:
-            factor=(period*radius)**derivative
+            try:
+                factor=(period*radius)**derivative
+            except OverflowError as exc:
+                raise ValueError('El escalado de la derivada excede el rango numérico.') from exc
             if not math.isfinite(factor) or factor<=0:
                 raise ValueError('El escalado de la derivada excede el rango numérico.')
-            targets/=factor
+            with np.errstate(over='ignore'):
+                targets/=factor
+            if not np.isfinite(targets).all():
+                raise ValueError('El escalado de la derivada excede el rango numérico.')
         values=np.linalg.lstsq(model.T,targets,rcond=None)[0]
         values=(values+(-1)**derivative*values[::-1])/2
         # A causal h indexes the newest sample first, the fit above uses the oldest first.
@@ -115,6 +130,7 @@ def condition_sos(system,*,order='radius',scaling='balanced',context=None):
     ctx=context if context is not None else ExecutionContext()
     if not isinstance(system,Transfer) or system.domain!='digital' or system.sos is None or system.advance:
         raise ValueError('Cargá una cascada digital SOS causal.')
+    require_causal_roc(system,operation='El acondicionamiento SOS requiere una cascada causal.')
     if order not in ('keep','radius','peak','least_growth') or scaling not in ('keep','balanced'):
         raise ValueError('Elegí un criterio válido de orden y escalado.')
     count=len(system.sos)
@@ -155,8 +171,6 @@ def condition_sos(system,*,order='radius',scaling='balanced',context=None):
             if not np.isfinite(scaled).all() or np.any((sections[:,:3]!=0)&(scaled==0)):
                 raise ValueError('El escalado excede el rango de representación de los coeficientes.')
             sections[:,:3]=scaled
-        result=Transfer([1],[1],name=system.name+' · SOS acondicionadas',sos=sections,roc=system.roc,
-                        sample_period_s=system.sample_period_s)
         ctx.checkpoint()
         with np.errstate(all='ignore'):
             after,conditioned_peaks=_gain_peaks(sections,omega)
@@ -168,6 +182,8 @@ def condition_sos(system,*,order='radius',scaling='balanced',context=None):
         difference=float(np.max(abs(before_prefix[:,-1]/scale-after_prefix[:,-1]/scale)))
         if difference>1e-10:
             raise ValueError('El acondicionamiento no conservó la respuesta medida de la cascada.')
+        result=Transfer([1],[1],name=system.name+' · SOS acondicionadas',sos=sections,roc=system.roc,
+                        sample_period_s=system.sample_period_s)
         report={'order':order,'scaling':scaling,'section_order':(indices+1).tolist(),'gain_factors':factors.tolist(),
                 'input_peak_by_section':peaks.tolist(),'output_peak_by_section':conditioned_peaks.tolist(),
                 'internal_peak_before':float(np.max(abs(before_prefix))),'internal_peak_after':float(np.max(abs(after_prefix))),
