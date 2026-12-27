@@ -7,6 +7,14 @@ from .jobs import checkpoint
 from .periodic_signals import ImpulseTrain, continuous_periodic_components, repeat, wrapped_interval, wrapped_period
 
 
+def _reject_nonintegrable_pole(branch, time, lower, upper):
+    from .cas_integrals import NonintegrablePole, nonintegrable_pole
+
+    point = nonintegrable_pole(branch, time, lower, upper)
+    if point is not None:
+        raise NonintegrablePole(time, point)
+
+
 def _slice_cycle(pieces, period, start, time, lower, upper):
     """Yield the pieces of an interval no longer than one period."""
     offset = period*sp.floor((lower-start)/period)
@@ -42,9 +50,12 @@ def _bounded_cycle(value, time):
                 return None
             interior = sp.Interval.open(part.start, part.end)
             try:
-                if any(continuous_domain(component, time, interior) != interior for component in branch.as_real_imag()):
-                    return None
+                continuous = all(continuous_domain(component, time, interior) == interior
+                                 for component in branch.as_real_imag())
             except (NotImplementedError, TypeError, ValueError):
+                return None
+            if not continuous:
+                _reject_nonintegrable_pole(branch, time, part.start, part.end)
                 return None
             pieces.append((part.start, part.end, branch))
     if not pieces:
@@ -59,6 +70,8 @@ def _bounded_cycle(value, time):
         left = sp.limit(branches[index-1], time, stops[index-1], dir='-')
         right = sp.limit(branch, time, lower, dir='+')
         if left.is_finite is not True or right.is_finite is not True:
+            _reject_nonintegrable_pole(branches[index-1], time, starts[index-1], stops[index-1])
+            _reject_nonintegrable_pole(branch, time, lower, stops[index])
             return None
         limits.append((left, right))
     return period, start, pieces, limits
@@ -285,11 +298,17 @@ def has_nonzero_periodic_tail(value,time):
         if left.is_finite and right.is_finite:continue
         cycle=_bounded_cycle(branch,time)
         if cycle is None:continue
-        # A nonzero value in the interior of a continuous piece proves this
-        # tail has a nonzero integral on some subinterval of each repetition.
+        # An interior zero is not evidence of an identically zero waveform.
+        # On a continuous piece a single nonzero witness is sufficient.
         for lower,upper,piece in cycle[2]:
             checkpoint()
-            if piece.subs(time,(lower+upper)/2).is_zero is False:return True
+            if piece.is_zero is False:
+                return True
+            if piece.is_zero is True:
+                continue
+            for point in ((lower+upper)/2, (3*lower+upper)/4, (lower+3*upper)/4):
+                if piece.subs(time,point).is_zero is False:
+                    return True
     return False
 
 

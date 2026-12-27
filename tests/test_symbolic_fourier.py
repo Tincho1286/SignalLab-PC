@@ -119,6 +119,51 @@ class SymbolicFourierTests(unittest.TestCase):
         self.assertTrue(r['evaluated'])
         self.assertEqual(sp.cancel(parse(r['branches'][0]['expression'])-(Z**-5+Z**-6)/(1-Z**-5)),0)
 
+    def test_mixed_periodic_components_add_coincident_lines_and_preserve_jump_limits(self):
+        from signallab_pc.impulse_pairs import distribution_parts
+        from signallab_pc.symbolic import S
+
+        expression = 'PulseTrain(t,2,1)+cos(pi*t)'
+        result = self.transform(expression)
+        self.assertTrue(result['evaluated'])
+        ordinary, lines = distribution_parts(parse(result['result']), W, -2*sp.pi, 2*sp.pi)
+        self.assertEqual(ordinary, 0)
+        # The pulse contributes (1 - exp(-i*k*pi))/(i*k), and the
+        # cosine contributes pi at each of the two fundamental lines.
+        self.assertEqual(dict(lines), {-sp.pi: sp.pi+2*sp.I, 0: sp.pi, sp.pi: sp.pi-2*sp.I})
+        inverse = execute(dict(operation='inverse_fourier_angular', expression=result['result'],
+                               periodic_fourier_source=expression))
+        waveform = parse(inverse['result'])
+        self.assertEqual([sp.simplify(waveform.subs(T, t)) for t in (0, sp.S.Half, 1, 2)],
+                         [sp.Rational(3, 2), 1, -sp.S.Half, sp.Rational(3, 2)])
+        laplace = execute(dict(operation='laplace', interpretation='unilateral', expression=expression))
+        self.assertEqual(laplace['convergence_abscissa'], '0')
+        expected = 1/(S*(1+sp.exp(-S))) + S/(S**2+sp.pi**2)
+        self.assertEqual(sp.simplify(parse(laplace['result'])-expected), 0)
+
+    def test_causal_ramp_is_not_a_zero_tail_and_shifted_cycle_preserves_phase(self):
+        from signallab_pc.periodic_fourier import has_nonzero_periodic_tail
+        from signallab_pc.symbolic import S
+
+        expression = 'Step(t-3)*Repeat(t-1,t,2)'
+        self.assertTrue(has_nonzero_periodic_tail(parse(expression), T))
+        self.assertFalse(has_nonzero_periodic_tail(parse('(Step(t)-Step(t-4))*Repeat(t-1,t,2)'), T))
+        result = execute(dict(operation='laplace', interpretation='unilateral', expression=expression))
+        self.assertEqual(result['convergence_abscissa'], '0')
+        # From t=3 the first two half cycles are u and u-2, u=t-3.
+        weight = (1-sp.exp(-2*S))/S**2 - 2*sp.exp(-S)/S
+        expected = sp.exp(-3*S)*weight/(1-sp.exp(-2*S))
+        self.assertEqual(sp.simplify(parse(result['result'])-expected), 0)
+
+    def test_periodic_poles_are_rejected_before_the_generic_transform(self):
+        for expression in ('Repeat(1/t,t,2)', 'Repeat(1/(t-1),t,2)', 'Repeat(1/(t-2),t,2)'):
+            with self.subTest(expression=expression), self.assertRaisesRegex(ValueError, 'polo no integrable'):
+                self.transform(expression)
+        # The pole outside the repeated interval has no effect on the cycle.
+        from signallab_pc.periodic_fourier import periodic_integral
+        regular = periodic_integral(parse('Repeat(1/t,t,2,1)'), T, sp.S.One, sp.Integer(3))
+        self.assertEqual(sp.simplify(regular), sp.log(3))
+
     def test_bilateral_laplace_of_multiple_continuous_cycles(self):
         from signallab_pc.impulse_pairs import distribution_parts
         from signallab_pc.symbolic import S
