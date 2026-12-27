@@ -1,10 +1,12 @@
-"""Global line coverage milestone for the first 3.0 preview only."""
+"""Per-platform release milestones for the first two 3.0 candidates."""
 
 FIRST_RC = '3.0.0-rc.1'
+SECOND_RC = '3.0.0-rc.2'
+MILESTONES = {FIRST_RC: ('lines',), SECOND_RC: ('lines', 'branches')}
 RUNNERS = ('windows-2022','ubuntu-22.04')
 
 
-def rc1_lines(coverage,candidate):
+def meets_milestone(coverage,candidate,metrics):
     """Require matching verified suites and at least 9/10 on each OS."""
     if not isinstance(coverage,dict) or coverage.get('commit') != candidate:
         return False
@@ -21,19 +23,24 @@ def rc1_lines(coverage,candidate):
             return False
         tests = row.get('suite_tests')
         summary = row.get('global')
-        metric = summary.get('lines') if isinstance(summary,dict) else None
-        if not isinstance(metric,dict) or type(tests) is not int or tests<1:
+        if not isinstance(summary,dict) or type(tests) is not int or tests<1:
             return False
-        covered,total = metric.get('covered'),metric.get('total')
-        if (type(covered) is not int or type(total) is not int or total<=0
-                or covered>total or 10*covered<9*total):
-            return False
-        counts.append((tests,total))
+        denominators = []
+        for name in metrics:
+            metric = summary.get(name)
+            if not isinstance(metric, dict):
+                return False
+            covered,total = metric.get('covered'),metric.get('total')
+            if (type(covered) is not int or type(total) is not int or total<=0
+                    or covered>total or 10*covered<9*total):
+                return False
+            denominators.append(total)
+        counts.append((tests,denominators))
     return counts[0]==counts[1]
 
 
 def coverage_eligible(coverage,candidate,version):
-    if version == FIRST_RC:
-        return rc1_lines(coverage,candidate)
+    if version in MILESTONES:
+        return meets_milestone(coverage,candidate,MILESTONES[version])
     return (isinstance(coverage,dict) and coverage.get('commit')==candidate
             and coverage.get('passed') is True)

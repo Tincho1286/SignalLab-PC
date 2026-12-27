@@ -54,6 +54,26 @@ class Phase12QualityGate(unittest.TestCase):
             missing=rc_coverage()
             del missing['platforms'][runner]
             self.assertFalse(coverage_eligible(missing,CANDIDATE,RC))
+    def test_rc2_requires_exact_branch_counts_on_both_platforms(self):
+        version = '3.0.0-rc.2'
+        report = rc_coverage()
+        for platform in report['platforms'].values():
+            platform['global']['branches']['covered'] = 90000
+        self.assertTrue(coverage_eligible(report, CANDIDATE, version))
+        self.assertFalse(coverage_eligible(report, CANDIDATE, '3.0.0-rc.3'))
+        for runner in report['platforms']:
+            row = report['platforms'][runner]
+            for covered, total in ((89999, 100000), (90000, 99999), (True, 1), (0, 0)):
+                with self.subTest(runner=runner, covered=covered, total=total):
+                    row['global']['branches'] = dict(covered=covered, total=total)
+                    self.assertFalse(coverage_eligible(report, CANDIDATE, version))
+            del row['global']['branches']
+            self.assertFalse(coverage_eligible(report, CANDIDATE, version))
+            row['global']['branches'] = dict(covered=90000, total=100000)
+            row['global']['lines']['covered'] = 89999
+            self.assertFalse(coverage_eligible(report, CANDIDATE, version))
+            row['global']['lines']['covered'] = 90000
+
     def test_review_evidence_is_bound_to_the_release_and_its_files(self):
         with TemporaryDirectory() as folder:
             root = Path(folder)

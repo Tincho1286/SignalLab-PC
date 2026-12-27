@@ -1,5 +1,13 @@
 # Fase 12 · Final Engineering Consolidation & Qualification
 
+## Objetivo de RC2
+
+Para publicar `3.0.0-rc.2` en Preview se exige **al menos 90 % de cobertura global de ramas en Windows y en Linux**, con el mismo SHA, inventario y conjunto de pruebas. Se mantiene el mínimo del 90 % de líneas en cada sistema. El Quality Gate y el publicador verifican los recuentos exactos por plataforma. Una cifra redondeada a 90 % o el promedio de los dos sistemas no alcanza.
+
+Con el inventario de RC1, el objetivo equivale a cubrir 33.707 de 37.452 ramas. Desde esa medición faltaban 1.918 en Windows y 1.919 en Linux. El umbral se recalcula con el inventario del nuevo candidato.
+
+La calificación de RC2 incluye las pruebas acumulativas, las cinco revisiones y la verificación de los paquetes. El cierre de la Fase 12 conserva los seis objetivos del 99 %.
+
 ## Primera candidata a 3.0
 
 Para la primera candidata en Preview el propietario autorizó un umbral del 90 % de cobertura global de líneas en cada plataforma. Esta decisión sustituye el requisito anterior de ramas para `3.0.0-rc.1`. La comparación usa los recuentos enteros de Windows y Linux por separado. Ambos informes deben corresponder al mismo commit limpio, inventario y conjunto de pruebas aprobadas. El publicador vuelve a comprobar los recuentos antes de admitir los paquetes. [Notas y guía de aceptación](../../releases/v3.0.0-rc.1.md)

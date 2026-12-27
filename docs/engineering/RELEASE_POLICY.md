@@ -47,7 +47,7 @@ La versión final 3.0.0 requiere aceptación funcional y autorización explícit
 | --- | --- | --- | --- |
 | Stable/LTS | Familia `2.0.x` | Última etiqueta LTS y mantenimiento en checkout desacoplado | Predeterminado, con manifiesto firmado `stable`. |
 | Preview de fases 03–11 | Serie 2 desde `2.1.0` | SHA limpio alcanzable desde `develop` con calificación aprobada | Activación explícita y manifiesto firmado `preview`. |
-| Preview de Fase 12 | Candidatos `3.0.0-rc.N` | SHA limpio alcanzable desde `main` con Quality Gate 12 | Activación explícita y manifiesto firmado `preview`. |
+| Preview de Fase 12 | Candidatos `3.0.0-rc.N` | SHA limpio alcanzable desde `main` con Quality Gate 12. RC1 exige 90 % de líneas y RC2 exige 90 % de líneas y ramas por plataforma. | Activación explícita y manifiesto firmado `preview`. |
 
 `v2.0.0` es la base LTS y la entrega estable vigente. Mantener inmutables sus etiquetas, código fuente y artefactos, y los de cada actualización. La integración en `main` cambia el código aprobado de esa rama. El canal LTS se rige por sus propias etiquetas, publicaciones y manifiesto.
 

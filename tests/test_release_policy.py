@@ -113,10 +113,19 @@ class ReleasePolicyTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,'revisiones completas'):
                 validate_publication_files('v'+version,CANDIDATE,'preview',files,gate)
             gate.update(checks=dict(cumulative=True,coverage_and_suite=True,internal_links=True),
-                        coverage=dict(commit=CANDIDATE,passed=True),
+                        coverage=dict(commit=CANDIDATE,passed=False,same_suite=True,same_source_snapshot=True,
+                                      same_file_denominators=True,platforms={
+                                          runner:{'suite_tests':100,'global':{'lines':dict(covered=94,total=100),
+                                                                              'branches':dict(covered=90,total=100)}}
+                                          for runner in ('windows-2022','ubuntu-22.04')}),
                         reviews={key:dict(passed=True,evidence=[{'path':'report.md','sha256':'ab'*32}])
                                  for key in ('security','persistence','library','public_documentation','documented_examples')})
             validate_publication_files('v'+version,CANDIDATE,'preview',files,gate)
+            for row in gate['coverage']['platforms'].values():
+                row['global']['branches']['covered'] = 89
+                with self.assertRaisesRegex(ValueError,'cobertura'):
+                    validate_publication_files('v'+version,CANDIDATE,'preview',files,gate)
+                row['global']['branches']['covered'] = 90
 
     def test_windows_resource_preserves_rc_order_at_installation(self):
         from signallab_pc.update_manifest import native_file_version
