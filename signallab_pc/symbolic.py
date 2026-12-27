@@ -97,6 +97,8 @@ def parse(expression):
             if fn is not None:
                 args=tuple(visit(arg) for arg in node.args)
                 if fn in (sp.sin,sp.cos,sp.tan) and len(args)==1:
+                    if not isinstance(args[0],sp.Expr):
+                        raise ValueError(f'{node.func.id} requiere un argumento escalar. Usá una expresión por tramos para convertir condiciones en valores.')
                     argument = _polynomial_argument(args[0])
                     return fn(args[0] if argument is None else argument,evaluate=False)
                 try:return fn(*args)

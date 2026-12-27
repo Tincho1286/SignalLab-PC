@@ -167,6 +167,27 @@ Al seleccionar una sección del explorador, el cambio de área reconstruía el �
 python -B -X utf8 -m coverage run --branch --data-file=.coverage.wnav6 --include=signallab_pc/workbench.py,signallab_pc/toolbox.py,signallab_pc/ui.py,signallab_pc/tool_search.py,signallab_pc/tool_browser.py,signallab_pc/channel_manager.py,signallab_pc/problem_document.py,signallab_pc/tool_workspace.py,signallab_pc/desktop_keys.py,signallab_pc/input_handoff.py -m unittest test_desktop_navigation test_channels.DesktopChannels.test_workspace_batch_view_and_history test_frontend_workspace.Frontend.test_task_search_accepts_keyboard_selection_and_filters_the_cas test_frontend_workspace.Frontend.test_search_distinguishes_transform_and_response_entry_points test_workbench_error_recovery.CalculationDeliveryContracts.test_hilbert_does_not_register_a_failed_input_and_preserves_its_source_after_recovery
 ```
 
+## Distribuciones y soportes periódicos
+
+Pasaron 26 pruebas en Windows. Se ejercitaron 83 ramas adicionales de RC1. El recuento acumulado de los lotes dirigidos alcanza 530. Los resultados se contrastaron con sumas geométricas, áreas de impulsos, derivadas del núcleo y valores en los bordes de los intervalos.
+
+| Componente | Pendientes en RC1 | Ejercitadas |
+| --- | ---: | ---: |
+| `impulse_pairs.py` | 31 | 15 |
+| `symbolic.py` | 31 | 5 |
+| `periodic_generalized.py` | 22 | 9 |
+| `periodic_comb_inverse.py` | 26 | 5 |
+| `gated_impulse_trains.py` | 24 | 12 |
+| `periodic_support.py` | 5 | 1 |
+| `periodic_signals.py` | 26 | 22 |
+| `z_direct_pairs.py` | 26 | 14 |
+
+Al pasar una comparación directamente a seno, coseno o tangente, el analizador podía terminar con un error interno de SymPy. Ahora explica que la función necesita un escalar y propone usar una expresión por tramos. Se verificaron además los pesos de las derivadas de Dirac con escala negativa, la periodicidad de los trenes, la distinción entre colas divergentes y sumas pendientes y la recuperación de pulsos a partir de un peine espectral.
+
+```powershell
+python -B -X utf8 -m coverage run --branch --data-file=.coverage.dist4 --include=signallab_pc/impulse_pairs.py,signallab_pc/symbolic.py,signallab_pc/periodic_generalized.py,signallab_pc/periodic_comb_inverse.py,signallab_pc/gated_impulse_trains.py,signallab_pc/periodic_support.py,signallab_pc/periodic_signals.py,signallab_pc/z_direct_pairs.py,signallab_pc/local_limits.py -m unittest test_distribution_boundaries test_math_algebra_workflows.ContinuousDistributionContracts test_cas_worksheet.CasWorksheetTests.test_angular_fourier_round_trip_preserves_units_and_support test_cas_worksheet.CasWorksheetTests.test_fourier_periodic_reference_recovers_the_signal_and_its_edges test_z_fourier_boundary.UnitCircle.test_growth_is_not_pending_or_a_transfer_on_the_unit_circle
+```
+
 | Componente | Ramas pendientes en RC1 | Ramas ejercitadas en este lote |
 | --- | ---: | ---: |
 | `laplace_algebra.py` | 27 | 14 |
