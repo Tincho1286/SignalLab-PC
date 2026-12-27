@@ -179,6 +179,26 @@ class PreventiveContracts(unittest.TestCase):
                     execute(dict(request, roc='left' if side == 'right' else 'right'))
 
 
+    def test_reciprocal_z_fractional_offsets_survive_both_transforms(self):
+        for expression, low, high, side, expected in (
+                ('1/(n-1/2)', '0', 'oo', 'right', lambda n: 1/(n-.5) if n>=0 else 0),
+                ('(1/2)^n/(n-3/2)^2','0','oo','right',lambda n: .5**n/(n-1.5)**2 if n>=0 else 0),
+                ('2^n/(n+1/2)','-oo','0','left',lambda n: 2.**n/(n+.5) if n<=0 else 0)):
+            with self.subTest(expression=expression):
+                direct = execute(dict(operation='z_expression',expression=expression,lower=low,upper=high))
+                branch = direct['branches'][0]
+                result = execute(dict(operation='z_inverse_expression',expression=branch['expression'],
+                                      roc=side,start=-6,count=13))
+                reference = [expected(k) for k in range(-6,7)]
+                assert_allclose(np.asarray(result['numeric_samples'])[:,0],reference,atol=1e-14)
+                exact = parse(result['result'])
+                assert_allclose([float(exact.subs(N,k)) for k in range(-6,7)],reference,atol=1e-14)
+                self.assertTrue(result['infinity_included'] if side=='right' else result['zero_included'])
+        for offset in ('0','-1','-2'):
+            with self.subTest(offset=offset),self.assertRaises(ValueError):
+                execute(dict(operation='z_inverse_expression',expression=f'lerchphi(1/z,2,{offset})',
+                             roc='right',start=-1,count=4))
+
     def test_bilateral_symbolic_geometric_tails_reject_an_empty_annulus(self):
         from signallab_pc.cas_engine import calculate
 

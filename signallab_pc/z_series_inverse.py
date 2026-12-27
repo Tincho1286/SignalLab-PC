@@ -61,7 +61,11 @@ def _term(expression):
     elif kernel.func == sp.lerchphi:
         argument, order, offset = kernel.args
         first = 0
-        if offset.free_symbols or offset.is_positive is not True or offset.is_finite is not True:
+        # The denominator j + offset can vanish for j >= 0 only at a
+        # nonpositive integer offset. A fractional shift may cross zero
+        # between samples without introducing a pole on the sequence.
+        if (offset.free_symbols or offset.is_real is not True or offset.is_finite is not True
+                or (offset.is_positive is not True and offset.is_integer is not False)):
             return None
     else:
         return None
