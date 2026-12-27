@@ -1,7 +1,7 @@
 """Progressive disclosure that preserves active input values and field metadata."""
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QFormLayout, QLineEdit, QToolButton, QWidget
+from PySide6.QtWidgets import QFormLayout, QLineEdit, QSizePolicy, QToolButton, QWidget
 
 
 def automatic_entry(rule):
@@ -23,6 +23,7 @@ class AdvancedOptions:
         self.button.setCheckable(True)
         self.button.setToolTip('Ajustes adicionales. Los valores cargados se conservan al plegar la sección.')
         self.body = QWidget()
+        self.body.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
         self.body._open_advanced_options = lambda: self.button.setChecked(True)
         self.form = QFormLayout(self.body)
         self.form.setContentsMargins(10, 0, 0, 0)

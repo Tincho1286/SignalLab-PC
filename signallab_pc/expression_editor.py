@@ -3,7 +3,7 @@ import ast
 import html
 import re
 from math import ceil
-from PySide6.QtCore import Qt, Signal, QTimer
+from PySide6.QtCore import QEvent, Qt, Signal, QTimer
 from PySide6.QtWidgets import QWidget,QVBoxLayout,QHBoxLayout,QLineEdit,QComboBox,QTableWidget,QTableWidgetItem,QHeaderView,QPushButton,QLabel,QInputDialog,QMenu,QSizePolicy,QToolButton
 from .design import icon
 from .report_view import ReportView
@@ -20,6 +20,7 @@ class ExpressionEditor(QWidget):
     textEdited=Signal(str)
     def __init__(self,value='',parent=None,symbolic=False):
         super().__init__(parent);self.setProperty('fullWidthParameter',True);self.symbolic=symbolic;self._loading=False;self._has_cases=False
+        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
         box=QVBoxLayout(self);box.setContentsMargins(0,0,0,0);box.setSpacing(6)
         self.mode=QComboBox();self.mode.addItems(['Una expresión','Por tramos']);
         from .choice_buttons import ChoiceButtons
@@ -135,10 +136,25 @@ class ExpressionEditor(QWidget):
         self.table.setCurrentCell(self.table.rowCount() - 1, 0)
         self.table.setFocus()
 
+    def event(self, event):
+        handled = super().event(event)
+        if event.type() in (QEvent.Type.Show, QEvent.Type.LayoutRequest, QEvent.Type.Resize):
+            self.reserve_height()
+        return handled
+
+    def reserve_height(self):
+        # A preview may grow after its parent form has cached its row sizes.
+        layout = self.layout()
+        if layout is not None:
+            height = max(layout.minimumSize().height(), layout.minimumHeightForWidth(self.width()))
+            if self.minimumHeight() != height:
+                self.setMinimumHeight(height)
+
     def fit_preview(self, size):
         height = max(58, min(210, ceil(size.height()) + 10))
         if self.preview.height() != height:
             self.preview.setFixedHeight(height)
+            self.reserve_height()
     def add_row(self,value,condition):
         loading=self._loading;self._loading=True
         row=self.table.rowCount();self.table.insertRow(row);self.table.setItem(row,0,QTableWidgetItem(value));self.table.setItem(row,1,QTableWidgetItem(condition))

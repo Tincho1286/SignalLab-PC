@@ -1,8 +1,58 @@
 """Input and result surfaces with one compact-screen navigation pattern."""
 from PySide6.QtCore import QEvent,Qt,QSize,QTimer,Signal
+from shiboken6 import isValid
 from PySide6.QtWidgets import QWidget,QFrame,QVBoxLayout,QHBoxLayout,QLabel,QScrollArea,QSplitter,QTabWidget,QBoxLayout,QSizePolicy,QFormLayout,QPushButton,QApplication
 from .active_stack import ActiveStack,ActiveTabs
 from .desktop_metrics import INPUT_WIDTH, SPLITTER_WIDTH, SURFACE_GAP, SURFACE_MARGIN, WORKSPACE_MARGIN
+
+
+class InputFormPage(QWidget):
+    """Propagate the height of nested, wrapping editors to the scroll area."""
+
+    def __init__(self, parent):
+        super().__init__(parent)
+        self._height_update = QTimer(self)
+        self._height_update.setSingleShot(True)
+        self._height_update.timeout.connect(self.reserve_height)
+        self._forms = []
+
+    def event(self, event):
+        handled = super().event(event)
+        if event.type() in (QEvent.Type.LayoutRequest, QEvent.Type.Show, QEvent.Type.Resize):
+            self._height_update.start(0)
+        return handled
+
+    def eventFilter(self, watched, event):
+        if event.type() in (QEvent.Type.LayoutRequest, QEvent.Type.Resize):
+            self._height_update.start(0)
+        return super().eventFilter(watched, event)
+
+    def reserve_height(self):
+        layout = self.layout()
+        # A layout request already invalidates the size hints. Invalidating
+        # the page again here would schedule another request on every tick.
+        height = max(layout.minimumSize().height(), layout.minimumHeightForWidth(self.width()))
+        if self.minimumHeight() != height:
+            self.setMinimumHeight(height)
+        for form in self._forms:
+            if isValid(form) and form.parentWidget().isVisible():
+                self.refresh_rows(form)
+
+    @staticmethod
+    def refresh_rows(form):
+        # QFormLayout can keep the previous row offsets after the surrounding
+        # splitter changes width. Reflow only when adjacent rows intersect.
+        bottom = -1
+        for row in range(form.rowCount()):
+            items = (form.itemAt(row, role) for role in (form.ItemRole.LabelRole, form.ItemRole.FieldRole))
+            rectangles = [item.geometry() for item in items if item is not None and not item.isEmpty()]
+            if not rectangles:
+                continue
+            if min(rect.top() for rect in rectangles) <= bottom:
+                form.invalidate()
+                form.activate()
+                return
+            bottom = max(rect.bottom() for rect in rectangles)
 
 
 class Surface(QFrame):
@@ -16,7 +66,9 @@ class Surface(QFrame):
                 for i in range(inner.count()):
                     candidate=inner.itemAt(i).widget()
                     if isinstance(candidate,QScrollArea) and candidate.widget() is not None:
-                        body=candidate.takeWidget();item=inner.replaceWidget(candidate,body);del item;candidate.deleteLater()
+                        body=candidate.takeWidget()
+                        inner.replaceWidget(candidate,body)
+                        candidate.deleteLater()
             fields = content
             content = QScrollArea(self)
             content.setWidgetResizable(True)
@@ -26,7 +78,7 @@ class Surface(QFrame):
         if isinstance(content,QScrollArea):content.setFrameShape(QFrame.Shape.NoFrame);content.setMinimumHeight(0);content.setSizePolicy(QSizePolicy.Policy.Expanding,QSizePolicy.Policy.Expanding)
         root.addWidget(content,1);self.content=content
         if fields is not None:
-            form_page = QWidget(content.viewport())
+            form_page = InputFormPage(content.viewport())
             form_page.setObjectName('workspaceInputForm')
             form_box = QVBoxLayout(form_page)
             form_box.setContentsMargins(0, 0, 0, 0)
@@ -34,6 +86,12 @@ class Surface(QFrame):
             content.setWidget(form_page)
             # Inherit the final viewport style before moving the whole form.
             form_box.addWidget(fields, 1)
+            # A nested form can change its height while its wrapper keeps the
+            # same width. Forward these requests to the scrollable page.
+            fields.installEventFilter(form_page)
+            form_page._forms = fields.findChildren(QFormLayout)
+            for form in form_page._forms:
+                form.parentWidget().installEventFilter(form_page)
         if scroll:
             for form in content.findChildren(QFormLayout):form.setProperty('stackFields',True)
     def minimumSizeHint(self):return QSize(0,max(100 if self.title.isHidden() else 180,super().minimumSizeHint().height()))

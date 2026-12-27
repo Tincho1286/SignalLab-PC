@@ -7,12 +7,63 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QInputDialog, QPushButton
 
 from signallab_pc.matrix_editor import MatrixEditor
+from signallab_pc.model import Signal
 from signallab_pc.state_space_panel import matrix
 from signallab_pc.workspaces import ROUTES
 from test_desktop_session import DesktopSessionFixture
 
 
 class FormulaEntryContracts(DesktopSessionFixture):
+    def test_stft_advanced_fields_and_formula_controls_keep_their_own_space(self):
+        window = self.window()
+        window.show()
+        route = ROUTES['dsp_extensions', 'stft']
+        window.open_tool(route)
+        page = window.pages[route]
+        panel = page.panel
+        panel.profile.setCurrentIndex(panel.profile.findData('custom'))
+        panel.taper.setCurrentIndex(panel.taper.findData('kaiser'))
+        for width in (1366, 920):
+            window.resize(width, 680)
+            for index, source in enumerate(panel.sources):
+                panel.domain.setCurrentIndex(index)
+                source.mode.setCurrentIndex(0)
+                editor = source.expression
+                for mode in (0, 1, 0):
+                    editor.mode.setCurrentIndex(mode)
+                    # Render before measuring rather than depending on the debounce
+                    # timer firing while the event loop is busy with layout changes.
+                    QTest.qWait(30)
+                    editor.render_preview()
+                    QTest.qWait(80)
+                    with self.subTest(width=width, domain=index, mode=mode):
+                        self.assertLess(editor.geometry().bottom(), source.interval.geometry().top())
+                        for widget in (editor.functions_button, editor.preview_toggle, editor.preview,
+                                       editor.table, editor.other, editor.actions):
+                            if widget.isVisibleTo(editor):
+                                self.assertTrue(widget.parentWidget().rect().contains(widget.geometry()),
+                                                (widget.objectName(), widget.geometry(), widget.parentWidget().rect()))
+                        for field in panel.fields.values():
+                            self.assertTrue(field.isVisibleTo(panel))
+                            self.assertGreaterEqual(field.height(), field.minimumHeight())
+                            label = field.parentWidget().layout().labelForField(field)
+                            self.assertGreaterEqual(label.height(), label.fontMetrics().height())
+                        scroll = page.workspace.inputs.content
+                        self.assertGreater(scroll.verticalScrollBar().maximum(), 0)
+                        self.assertEqual(scroll.horizontalScrollBar().maximum(), 0)
+            source = panel.receive(Signal(np.arange(4096.), metadata={'sample_rate_hz': 48000.}))
+            QTest.qWait(100)
+            self.assertIsNotNone(source.loaded)
+            self.assertTrue(source.file_note.isVisibleTo(panel))
+            self.assertTrue(panel.fields['beta'].isVisibleTo(panel))
+            self.assertLess(source.geometry().bottom(), panel.profile.geometry().top())
+            self.assertGreaterEqual(source.file_note.height(),
+                                    source.file_note.heightForWidth(source.file_note.width()))
+            for field in panel.fields.values():
+                label = field.parentWidget().layout().labelForField(field)
+                self.assertLess(label.geometry().bottom(), field.geometry().top())
+                self.assertTrue(field.parentWidget().rect().contains(field.geometry()))
+
     def test_formula_preview_renders_on_demand_in_the_active_input(self):
         window = self.window()
         window.show()
