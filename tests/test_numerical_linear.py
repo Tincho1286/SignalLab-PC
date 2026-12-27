@@ -11,6 +11,15 @@ from signallab_pc.resources import ResourceLimitError
 
 
 class NumericalLinearTests(unittest.TestCase):
+    def test_matrix_inputs_and_output_dynamic_range(self):
+        for operation,options in (('unknown',{}),('solve',{'rhs':[1]}),('diagnostics',{'rhs':[1,2]}),
+                                  ('diagnostics',{'rcond':1}),('diagnostics',{'rcond':np.nan})):
+            with self.assertRaises(ValueError):
+                study_matrix(np.eye(2),operation,**options)
+        for scale,target in ((1e-200,1e200),(1e200,1e-200)):
+            with self.assertRaises(FloatingPointError):
+                study_matrix([[scale]],'solve',rhs=[target])
+
     def test_complex_factorizations_reconstruct_and_qr_is_unitary(self):
         a = np.array([[0,1j],[2,3],[-1j,4]])
         result = study_matrix(a, 'lu')

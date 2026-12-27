@@ -14,6 +14,28 @@ from signallab_pc.resources import ResourceLimitError
 
 
 class NumericalPDESolvers(unittest.TestCase):
+    def test_field_request_reports_conserved_mass_and_wave_speed(self):
+        settings = dict(length=1,nodes=5,coefficient=1,dt=.01,steps=3)
+        heat = NumericalRequest('field','heat',('1+x',),tuple(dict(settings,boundary='neumann').items()))
+        result = run_numerical(heat)
+        assert_allclose(result.result.mass,1.5,atol=1e-13)
+        self.assertIn('Cambio de la integral espacial',result.document['report'])
+        wave = NumericalRequest('field','wave',('0','sin(pi*x)'),tuple(settings.items()))
+        result = run_numerical(wave)
+        assert_allclose(result.result.values[1],.01*np.sin(np.pi*result.result.space),atol=1e-14)
+        self.assertEqual(result.result.time[-1],.03)
+        with self.assertRaisesRegex(ValueError,'nodos'):
+            run_numerical(NumericalRequest('field','heat',('0',),tuple(dict(settings,nodes=2).items())))
+
+    def test_poisson_excessive_operator_and_source_scale(self):
+        for width,source,boundary in ((2e-154,0,0),(1e-80,0,1e200),(1e154,1e100,0)):
+            with self.subTest(width=width), np.errstate(all='ignore'), self.assertRaises(FloatingPointError):
+                solve_poisson(np.full((3,3),source),np.full((3,3),boundary),width=width,height=width)
+        with self.assertRaisesRegex(FloatingPointError,'evolución'):
+            evolve_field('wave',[0,1e308,0],length=1,coefficient=1,dt=.5,steps=2,velocity=[0,0,0])
+        with np.errstate(over='ignore'), self.assertRaisesRegex(FloatingPointError,'masa'):
+            evolve_field('heat',[1e308]*3,length=10,coefficient=1,dt=.1,steps=1,boundary='neumann')
+
     def test_heat_dirichlet_converges_with_spatial_refinement(self):
         errors = []
         for n in (16,32,64):

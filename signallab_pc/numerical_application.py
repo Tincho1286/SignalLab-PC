@@ -81,6 +81,11 @@ class NumericalRequest:
                 or any(not isinstance(expr,str) or not expr.strip() or len(expr)>MAX_FORMULA_LENGTH
                        for expr in self.expressions)):
             raise ValueError('Ingresá una o más expresiones matemáticas de longitud válida.')
+        if not isinstance(self.settings,(tuple,list)) or any(
+            not isinstance(pair,(tuple,list)) or len(pair)!=2 or not isinstance(pair[0],str)
+            for pair in self.settings
+        ):
+            raise ValueError('Las opciones requieren pares de nombre y valor.')
         settings = dict(self.settings)
         if len(settings) != len(self.settings) or settings.keys() - _SETTINGS[self.operation]:
             raise ValueError('Una opción está duplicada o no corresponde a la operación.')
@@ -227,7 +232,7 @@ def _interpolate(request,options,ctx):
                    for pair in pairs)):
         raise ValueError('Cargá nodos reales y pares [real, imaginaria] para sus muestras.')
     count=options.pop('count',501)
-    start,stop=float(options.pop('start',nodes[0])),float(options.pop('stop',nodes[-1]))
+    start,stop=_bound(options.pop('start',nodes[0])),_bound(options.pop('stop',nodes[-1]))
     if type(count) is not int or not 2<=count<=MAX_INTERPOLATION_POINTS or not all(map(math.isfinite,(start,stop,stop-start))) or start>=stop:
         raise ValueError('La cuadrícula requiere un intervalo creciente y entre 2 y 100.000 puntos.')
     q=np.linspace(start,stop,count)

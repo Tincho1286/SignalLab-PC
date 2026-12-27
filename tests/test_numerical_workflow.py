@@ -15,6 +15,50 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class NumericalWorkflowTests(unittest.TestCase):
+    def test_request_schema_cannot_hide_duplicate_or_untyped_options(self):
+        for settings in (None,('size',),[(1,4)],[('size',2),('size',4)],[('invalid',1)],
+                         [('bounds',[[[0],1]])],[('size',True)]):
+            with self.subTest(settings=settings), self.assertRaises(ValueError):
+                NumericalRequest('integrate','gauss',('x',),settings)
+        for operation,method,expressions in (('unknown','gauss',('x',)),('integrate','',('x',)),
+                                             ('integrate','gauss',()),('root','brent',(' ',))):
+            with self.assertRaises(ValueError):
+                NumericalRequest(operation,method,expressions,())
+        request = NumericalRequest('root','brent',('x',),(('interval',[0,1]),))
+        for invalid in ({'schema':True},{'settings':[]},{'extra':1}):
+            with self.assertRaisesRegex(ValueError,'esquema'):
+                NumericalRequest.from_document(request.document() | invalid)
+
+    def test_formula_limits_and_lazy_branches(self):
+        from signallab_pc.numeric_formula import compile_numeric_formula
+        for expression in ('','1e400','x in (1,2)','x is x','Piecewise((x,1),x)','+'.join(['x']*130)):
+            with self.subTest(expression=expression), self.assertRaises(ValueError):
+                compile_numeric_formula(expression,('x',))
+        for names in (('x','x'),('pi',)):
+            with self.assertRaises(ValueError):
+                compile_numeric_formula('x',names)
+        fn = compile_numeric_formula('1/x if x != 0 else 0',('x',))
+        self.assertEqual(fn(0),0)
+        self.assertEqual(fn(2),.5)
+        with self.assertRaises(ValueError):
+            fn()
+
+    def test_system_without_jacobian_and_diagnosed_shape_errors(self):
+        request = NumericalRequest('system','hybrid',('x+y-5','x-y-1'),(('initial',[0,0]),))
+        result = run_numerical(request)
+        assert_allclose(result.result.estimate,[3,2],atol=1e-10)
+        for method,initial,expressions in (('newton',[0,0],('x','y')),('hybrid',[0],('x','y')),
+                                            ('hybrid',[],('x',)),('hybrid',0,('x',))):
+            with self.assertRaises(ValueError):
+                run_numerical(NumericalRequest('system',method,expressions,(('initial',initial),)))
+
+    def test_failed_quadrature_preserves_diagnosis_without_an_estimate(self):
+        request = NumericalRequest('integrate','adaptive',('1/x',),(('bounds',[(0,1)]),))
+        result = run_numerical(request)
+        self.assertIsNone(result.result.value)
+        self.assertIn('convergencia',result.document['report'])
+        self.assertNotIn('Integral aproximada',result.document['report'])
+
     def test_request_round_trip_preserves_improper_bounds_and_root_diagnostics(self):
         integral = NumericalRequest('integrate','adaptive',('exp(-x)',),(('bounds',[(0,'inf')]),))
         self.assertEqual(NumericalRequest.from_document(integral.document()),integral)

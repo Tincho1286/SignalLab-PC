@@ -112,6 +112,27 @@ python -B -X utf8 -m coverage run --branch --data-file=.coverage.cursor5 --inclu
 python -B -X utf8 -m unittest test_rf_workbench.RFWorkbenchTests.test_matching_chart_contains_smith_grid_and_reflection_marker test_rf_line_matching.RFLineTests.test_smith_curves_keep_constant_component_and_physical_point test_rf_line_matching.RFLineTests.test_open_short_and_standing_wave_nodes
 ```
 
+## Métodos numéricos
+
+Se compararon las 49 pruebas existentes en `14f5626` con el conjunto ampliado de 68 pruebas sobre el mismo código de producción. Las primeras ejercitaron 32 ramas pendientes en RC1 y las nuevas aportaron otras 56. El recuento acumulado de recorridos identificados en Windows asciende a 296.
+
+| Componente | Pendientes en RC1 | Ejercitadas |
+| --- | ---: | ---: |
+| `numerical_application.py` | 44 | 41 |
+| `numerical_calculus.py` | 9 | 9 |
+| `numerical_optimization.py` | 9 | 6 |
+| `numerical_pde.py` | 6 | 5 |
+| `numerical_interpolation.py` | 9 | 7 |
+| `numerical_roots.py` | 6 | 6 |
+| `numeric_formula.py` | 8 | 8 |
+| `numerical_linear.py` | 6 | 6 |
+
+En el intervalo [10¹⁶, 10¹⁶ + 2] la cuadratura adaptativa y Gauss devolvían cero con error estimado cero para el integrando (x − 10¹⁶)². Los nodos interiores se redondeaban a un extremo. Ambos métodos ahora detectan el problema y sugieren cambiar el origen. En la variable u = x − 10¹⁶ se verificó el resultado 8/3. La derivación direccional también comprueba cada coordenada desplazada antes de evaluar la función.
+
+```powershell
+python -B -X utf8 -m coverage run --branch --data-file=.coverage.numtest3 --include=signallab_pc/numerical_application.py,signallab_pc/numerical_calculus.py,signallab_pc/numerical_optimization.py,signallab_pc/numerical_pde.py,signallab_pc/numerical_interpolation.py,signallab_pc/numerical_roots.py,signallab_pc/numeric_formula.py,signallab_pc/numerical_linear.py -m unittest test_numerical_calculus test_numerical_optimization test_numerical_pde test_numerical_roots test_numerical_interpolation test_numerical_linear test_numerical_workflow.NumericalWorkflowTests
+```
+
 | Componente | Ramas pendientes en RC1 | Ramas ejercitadas en este lote |
 | --- | ---: | ---: |
 | `laplace_algebra.py` | 27 | 14 |

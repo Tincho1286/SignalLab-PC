@@ -12,6 +12,26 @@ from signallab_pc.numerical_roots import solve_scalar_root, solve_system_root
 
 
 class NumericalRootTests(unittest.TestCase):
+    def test_endpoint_roots_and_unrepresentable_updates(self):
+        for method in ('brent','bisection'):
+            for target in (-1,2):
+                result = solve_scalar_root(lambda x:x-target,method=method,interval=(-1,2))
+                self.assertEqual(result.estimate[0],target)
+                self.assertEqual(result.iterations,0)
+        result = solve_scalar_root(lambda x:x-2,method='secant',initial=(1,2))
+        self.assertEqual(result.estimate[0],2)
+        self.assertEqual(result.iterations,0)
+        for initial,derivative in ((float(np.finfo(float).max),None),(1,lambda x:1e-310)):
+            with np.errstate(over='ignore'):
+                result = solve_scalar_root(lambda x:1.,method='newton',initial=initial,derivative=derivative)
+            self.assertFalse(result.converged)
+            self.assertEqual(result.reason,'out-of-range-update')
+            self.assertEqual(result.estimate[0],initial)
+        result = solve_scalar_root(lambda x:1.,method='newton',initial=1,derivative=lambda x:1e16)
+        self.assertEqual(result.reason,'step-with-large-residual')
+        with self.assertRaisesRegex(FloatingPointError,'residuo'):
+            solve_scalar_root(lambda x:-1e308,method='fixedpoint',initial=1e308)
+
     def test_request_solves_coupled_equations_with_a_nonconstant_jacobian(self):
         settings = dict(initial=[1.9, .9], jacobian=[['2*x','2*y'],['1','-1']])
         request = NumericalRequest('system','hybrid',('x^2+y^2-5','x-y-1'),tuple(settings.items()))

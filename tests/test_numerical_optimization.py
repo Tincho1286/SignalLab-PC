@@ -1,5 +1,6 @@
 from threading import Event
 import unittest
+import numpy as np
 
 from numpy.testing import assert_allclose
 
@@ -11,6 +12,45 @@ from signallab_pc.project import Project
 
 
 class NumericalOptimizationTests(unittest.TestCase):
+    def test_constrained_optimum_and_least_squares(self):
+        request = NumericalRequest('optimize','slsqp',('(x-3)^2+(y-2)^2',),
+                                   (('initial',[0,0]),('constraints',[['ineq','2-x-y']]),
+                                    ('gradient',['2*(x-3)','2*(y-2)'])))
+        result = run_numerical(request)
+        assert_allclose(result.result.point,[1.5,.5],atol=1e-8)
+        self.assertAlmostEqual(result.result.objective,4.5)
+        self.assertTrue(result.result.converged)
+        self.assertIn('complementariedad',result.document['report'])
+        request = NumericalRequest('optimize','least_squares',('x-2','2*x-4'),(('initial',[0]),))
+        result = run_numerical(request)
+        assert_allclose(result.result.point,[2],atol=1e-8)
+        self.assertAlmostEqual(result.result.objective,0)
+        with np.errstate(over='ignore'), self.assertRaisesRegex(FloatingPointError,'residuos'):
+            optimize(lambda x:[1e200*x],method='least_squares',initial=[1])
+
+    def test_inconsistent_direction_is_not_a_converged_minimum(self):
+        result = optimize(lambda x:x*x,method='gradient',initial=[1],gradient=lambda x:[-2*x])
+        self.assertFalse(result.converged)
+        self.assertIn('descenso suficiente',result.reason)
+        self.assertIn('estacionariedad',result.reason)
+        self.assertEqual(result.point[0],1)
+        self.assertEqual(result.objective,1)
+        with np.errstate(over='ignore',invalid='ignore'), self.assertRaisesRegex(FloatingPointError,'estacionariedad'):
+            optimize(lambda x:1.,initial=[1e308],method='bfgs',gradient=lambda x:[-1e308])
+
+    def test_skips_unrepresentable_steps_and_reports_unresolved_gradient(self):
+        result = optimize(lambda x:x*x,method='gradient',initial=[1.],gradient=lambda x:[-1e-12],tolerance=1e-15)
+        self.assertFalse(result.converged)
+        self.assertEqual(result.point[0],1)
+        self.assertIn('descenso',result.reason)
+        with np.errstate(over='ignore'), self.assertRaisesRegex(ValueError,'pendiente'):
+            optimize(lambda x:1.,method='gradient',initial=[np.finfo(float).max])
+
+    def test_rejects_invalid_bounds_and_constraint_structure(self):
+        for options in (dict(initial=[1],constraints=['x']),dict(initial=[1],bounds=[0,1])):
+            with self.assertRaises(ValueError):
+                run_numerical(NumericalRequest('optimize','slsqp',('x^2',),tuple(options.items())))
+
     def test_request_uses_analytic_curvature_and_projected_bounds(self):
         expr = ('(x-2)^2+3*(y+1)^2',)
         settings = dict(initial=[0,0],gradient=['2*(x-2)','6*(y+1)'])

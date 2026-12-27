@@ -57,8 +57,8 @@ def _evaluation(function, coordinates, expected):
 def _shift(point, displacement):
     with np.errstate(over='ignore',invalid='ignore'):
         moved = point+displacement
-    if not np.isfinite(moved).all() or not np.any(moved != point):
-        raise ValueError('El paso de derivación no se distingue del punto o sale del rango numérico.')
+    if not np.isfinite(moved).all() or not np.any(displacement) or np.any((displacement!=0)&(moved==point)):
+        raise ValueError('El paso de derivación no se distingue del punto en alguna coordenada o sale del rango numérico. Aumentá el paso o cambiá el origen.')
     return moved
 
 
@@ -153,7 +153,12 @@ def differentiate(function, point, *, kind='gradient', method='richardson', step
 def _quadrature_axis(start, stop, method, size):
     if method == 'gauss':
         x,w = roots_legendre(size)
-        return start/2+stop/2+(stop-start)/2*x,w*((stop-start)/2)
+        x = start/2+stop/2+(stop-start)/2*x
+        # Gauss uses distinct interior nodes. A rounded endpoint can produce
+        # a spurious zero error when both refinements sample the same value.
+        if not np.all((min(start,stop)<x)&(x<max(start,stop))) or np.any(np.diff(x)==0):
+            raise ValueError('La malla de integración no es representable en esta escala. Cambiá el origen del intervalo.')
+        return x,w*((stop-start)/2)
     x = np.linspace(start,stop,size+1)
     if np.any(np.diff(x) == 0):
         raise ValueError('La malla de integración no es representable en esta escala.')
@@ -180,8 +185,13 @@ def _fixed_integral(evaluate, bounds, method, count):
 def _adaptive_integral(evaluate, edges, atol, rtol):
     value, error = 0j, 0.
     for start,stop in zip(edges,edges[1:]):
+        def interior(x):
+            if not start<x<stop:
+                raise ValueError('La malla de integración no es representable en esta escala. Cambiá el origen del intervalo.')
+            return evaluate(x)
+
         for component in ('real','imag'):
-            integral = quad(lambda x:getattr(evaluate(x),component),start,stop,
+            integral = quad(lambda x:getattr(interior(x),component),start,stop,
                             epsabs=atol/(2*(len(edges)-1)),epsrel=rtol,full_output=True,limit=300)
             if len(integral) > 3:
                 return None,None,'La cuadratura no acreditó convergencia. '+integral[3]

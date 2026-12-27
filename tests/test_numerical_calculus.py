@@ -13,6 +13,52 @@ from signallab_pc.resources import ResourceLimitError
 
 
 class NumericalCalculusTests(unittest.TestCase):
+    def test_directional_derivative_needs_every_displaced_coordinate(self):
+        def f(x,y):
+            return x-1e16+2*y
+        for method in ('central','richardson'):
+            with self.assertRaisesRegex(ValueError,'coordenada'):
+                differentiate(f,[1e16,0],kind='directional',direction=[1,1],step=1,method=method)
+            estimate = differentiate(f,[1e16,0],kind='directional',direction=[1,1],step=16,method=method)
+            self.assertEqual(estimate.value,3)
+            self.assertEqual(estimate.indicator,0)
+
+    def test_narrow_intervals_do_not_return_a_false_zero_error(self):
+        for method in ('adaptive','gauss','trapezoid','simpson'):
+            for start,stop in ((1e16,1e16+2),(1e16+2,1e16)):
+                with self.subTest(method=method,start=start), self.assertRaisesRegex(ValueError,'malla'):
+                    integrate_numeric(lambda x:(x-1e16)**2,[(start,stop)],method=method)
+            translated = integrate_numeric(lambda u:u*u,[(0,2)],method=method)
+            self.assertAlmostEqual(translated.value.real,8/3,places=4)
+
+    def test_quadrature_limits_and_unrepresentable_results(self):
+        for options in (dict(method='unknown'),dict(max_evaluations=0),dict(size=32)):
+            with self.assertRaises(ValueError):
+                integrate_numeric(lambda x:x,[(0,1)],**options)
+        with self.assertRaises(ResourceLimitError):
+            integrate_numeric(lambda x:x,[(0,1)],max_evaluations=2)
+        with np.errstate(over='ignore',invalid='ignore'), self.assertRaises(FloatingPointError):
+            integrate_numeric(lambda x:1e308,[(0,4)],method='gauss')
+        with self.assertRaisesRegex(ValueError,'dimensiones'):
+            integrate_numeric(lambda x:[x,x*x],[(0,1)])
+        with self.assertRaisesRegex(FloatingPointError,'derivada'):
+            differentiate(lambda x:1e308 if x>0 else -1e308,[0],step=.1)
+
+    def test_complex_quadrature_checks_the_combined_error(self):
+        function = lambda x:x+1j*(1-x)
+        result = integrate_numeric(function,[(0,1)],atol=1e-20,rtol=1.5e-14)
+        self.assertIsNone(result.value)
+        self.assertIn('suma de los errores',result.reason)
+        self.assertAlmostEqual(integrate_numeric(function,[(0,1)]).value,.5+.5j)
+
+    def test_reversible_complex_integral_and_jacobian_round_trip(self):
+        request = NumericalRequest('differentiate','richardson',('x*y','x^2+y^2'),
+                                   (('kind','jacobian'),('point',[1,2])))
+        execution = run_numerical(NumericalRequest.from_document(request.document()))
+        assert_allclose(execution.result.value,[[2,1],[2,4]],atol=1e-10)
+        request = NumericalRequest('integrate','adaptive',('exp(i*x)',),(('bounds',[[math.pi,0]]),))
+        self.assertAlmostEqual(run_numerical(request).result.value,-2j)
+
     def test_requests_reject_invalid_settings_and_preserve_integration_units(self):
         integral = NumericalRequest('integrate','gauss',('x*y',),
                                     (('bounds',((0,2),(0,3))),('size',8)))

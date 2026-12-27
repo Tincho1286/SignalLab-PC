@@ -12,6 +12,28 @@ from signallab_pc.project import Project
 
 
 class NumericalInterpolationTests(unittest.TestCase):
+    def test_imaginary_only_and_constant_segments_with_invalid_piece_index(self):
+        result = interpolate_samples([0,1,2],[1j,1j,3j],[.5,1.5],method='linear')
+        assert_allclose(result.values,[1j,2j])
+        self.assertIn('i',result.model.formula(0))
+        with self.assertRaisesRegex(ValueError,'tramo'):
+            result.model.formula(2)
+        with self.assertRaisesRegex(ValueError,'separación'):
+            interpolate_samples([0,1,1e20],[0,1,2],[1])
+        with self.assertRaisesRegex(FloatingPointError,'fuera del rango'):
+            interpolate_samples([0,1],[0,1e308],[2],extrapolate=True)
+        with self.assertRaisesRegex(FloatingPointError,'coeficientes'):
+            interpolate_samples([0,1,2],[1e308,-1e308,1e308],[1],method='newton')
+        fit = interpolate_samples([0,1e-12,1e-10,1],[1,0,1,2],[.5],method='polynomial',degree=3)
+        self.assertIsNone(fit.condition)
+        self.assertTrue(any('rango deficiente' in warning for warning in fit.warnings))
+
+    def test_invalid_query_bounds_reject_collapsed_or_untyped_grids(self):
+        settings = dict(nodes=[0,1],samples=[[0,0],[1,0]],count=3)
+        for options in (dict(start=[0]),dict(start=1e16,stop=1e16+2),dict(stop='inf')):
+            with self.assertRaises(ValueError):
+                run_numerical(NumericalRequest('interpolate','linear',(),tuple((settings|options).items())))
+
     def test_incomplete_synthetic_grid_and_missing_channels_fail_before_interpolation(self):
         samples = [[0,0], [1,2]]
         valid = dict(nodes=[0,1],samples=samples)
