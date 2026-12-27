@@ -210,7 +210,9 @@ def periodic_phase(origin, size, start, count):
         nearest_bin = round(offset*size)
         if bin_frequency(nearest_bin,size)==origin:
             cycles = Fraction(nearest_bin,size)
-        elif abs(origin-(-math.pi+math.pi/size))<=4*math.ulp(origin):
+        # A nearby float can represent a different frequency. Even one ULP
+        # matters when the requested time index is large.
+        elif origin == -math.pi+math.pi/size:
             cycles = Fraction(1-size,2*size)
     if cycles is not None:
         angle = _angles(count,cycles.numerator*start,cycles.numerator,cycles.denominator,1)

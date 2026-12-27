@@ -104,6 +104,21 @@ class NumericContourWorkspace(DesktopSessionFixture):
 
 
 class NumericalFourierTests(unittest.TestCase):
+    def test_inverse_dtft_distinguishes_a_centered_grid_from_its_nearest_float(self):
+        import mpmath as mp
+        from signallab_pc.inverse_dtft import inverse_dtft
+
+        start = 2**52 - 11
+        centered = -math.pi + math.pi/7
+        for origin in (centered, math.nextafter(centered, math.inf)):
+            with self.subTest(origin=origin), mp.workdps(75):
+                spectrum = Signal([7, 0, 0, 0, 0, 0, 0], origin, math.tau/7,
+                                  'rad/muestra', 'X', 'frequency')
+                angle = -6*mp.pi/7 if origin == centered else mp.mpf(origin)
+                expected = [complex(mp.exp(1j*angle*(start+k))) for k in range(3)]
+                result = inverse_dtft(spectrum, start, 3)
+                np.testing.assert_allclose(result.values, expected, atol=2e-14, rtol=0)
+
     def test_bilateral_finite_dtft_and_rejection_of_unassigned_or_unbounded_inputs(self):
         request = dict(transform='dtft_expression', expression='n^2+i*n', lower='-2',
                        upper='3', grid=['-pi', 'pi', '9'])
