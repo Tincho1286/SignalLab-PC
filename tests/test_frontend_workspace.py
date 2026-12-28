@@ -18,6 +18,94 @@ class Frontend(unittest.TestCase):
         self.app.processEvents()
     def settle(self):self.app.processEvents();QTest.qWait(20);self.app.processEvents()
 
+    def test_formula_and_matrix_exports_restore_their_own_assets_and_notes(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+        import numpy as np
+        from PySide6.QtWidgets import QFileDialog
+        from signallab_pc.report_view import ReportView
+        from signallab_pc.result_summary import Summary,Section,Formula
+        report=ReportView()
+        self.widgets.append(report)
+        notes=[dict(expression='sin(t)/t',variable='t',point='0',value='1',latex=r'\lim_{t\to0}\frac{\sin(t)}{t}=1')]
+        summary=Summary('Límite',[Section('Paso',formulas=[Formula('x', 'x',lines=['x=1','y=2'])])])
+        report.set_readable(summary,defer=True)
+        report.set_calculation_notes(notes)
+        report.refresh_theme({})
+        self.assertEqual(report.document().toPlainText(),'')
+        self.assertIn('sin(t)/t',report.toPlainText())
+        report.toHtml()
+        self.assertIn('Valores completados',report.document().toPlainText())
+        report.set_calculation_notes(notes)
+        self.assertEqual(report.toPlainText().count('sin(t)/t'),1)
+        report.set_calculation_notes([])
+        self.assertNotIn('sin(t)/t',report.toPlainText())
+        report.set_matrices('Matrices',{'A':np.array([[2j,1]]),'B':np.empty((1,0))})
+        self.assertIn('Matriz vacía',report.document().toPlainText())
+        self.assertIn('2i',report.document().toPlainText())
+        with TemporaryDirectory() as folder,patch.object(QFileDialog,'getSaveFileName',return_value=('', '')) as save:
+            report.export_document()
+            self.assertEqual(list(Path(folder).iterdir()),[])
+            path=Path(folder)/'matrix'
+            save.return_value=(str(path),'')
+            report.export_document()
+            self.assertIn('data:image/png;base64,',path.with_suffix('.html').read_text(encoding='utf8'))
+            report.export_document(formatted=False)
+            self.assertEqual(path.with_suffix('.txt').read_text(encoding='utf8'),report.toPlainText())
+        with self.assertRaisesRegex(ValueError,'dimensiones'):
+            report.set_matrices('Datos',{'A':np.array([1,2])})
+
+    def test_narrow_scroll_area_stacks_nested_actions_and_restores_previous_policies(self):
+        from PySide6.QtWidgets import QHBoxLayout,QSplitter
+        from signallab_pc.responsive_tools import install_tool_columns
+        view=QScrollArea()
+        self.widgets.append(view)
+        view.setWidgetResizable(True)
+        page=QWidget()
+        layout=QHBoxLayout(page)
+        view.setWidget(page)
+        split=QSplitter(Qt.Orientation.Horizontal)
+        layout.addWidget(split)
+        inputs=QScrollArea()
+        inputs.setMinimumHeight(100)
+        inputs.setWidgetResizable(True)
+        inputs.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+        split.addWidget(inputs)
+        form=QWidget()
+        inputs.setWidget(form)
+        fields=QVBoxLayout(form)
+        actions=QHBoxLayout()
+        fields.addLayout(actions)
+        for name in ('Calcular','Exportar'):
+            actions.addWidget(QPushButton(name))
+        split.addWidget(QPushButton('Resultados'))
+        view.resize(1050,520)
+        view.show()
+        install_tool_columns(view)
+        self.settle()
+        self.assertEqual(split.orientation(),Qt.Orientation.Horizontal)
+        self.assertEqual(inputs.minimumHeight(),100)
+        view.resize(690,520)
+        self.settle()
+        self.assertEqual(split.orientation(),Qt.Orientation.Vertical)
+        self.assertEqual(actions.direction(),QHBoxLayout.Direction.TopToBottom)
+        self.assertEqual(inputs.verticalScrollBarPolicy(),Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.assertGreaterEqual(inputs.minimumHeight(),260)
+        previous=view._tool_columns
+        install_tool_columns(view)
+        self.assertIs(view._tool_columns,previous)
+        fields.addWidget(QPushButton('Recalcular'))
+        install_tool_columns(view)
+        self.settle()
+        self.assertIsNot(view._tool_columns,previous)
+        view.resize(1100,520)
+        self.settle()
+        self.assertEqual(actions.direction(),QHBoxLayout.Direction.LeftToRight)
+        self.assertEqual(split.orientation(),Qt.Orientation.Horizontal)
+        self.assertEqual(inputs.minimumHeight(),100)
+        self.assertEqual(inputs.verticalScrollBarPolicy(),Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+
     def test_deferred_report_can_export_formatted_math_before_opening(self):
         from pathlib import Path
         from tempfile import TemporaryDirectory

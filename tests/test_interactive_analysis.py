@@ -248,6 +248,82 @@ class InteractiveUi(unittest.TestCase):
         # With no finite zero the expression is 2/(z-0.75), with one sample of delay.
         assert_allclose(editor.system.response(omega),2/(np.exp(1j*omega)-.75))
 
+    def test_contour_inverse_and_frequency_map_use_the_selected_operation_and_branch(self):
+        from signallab_pc.course_tools_panel import CourseToolsPanel
+        from signallab_pc.filters import Transfer
+        contour=CourseToolsPanel(self.host,'inverse_z')
+        self.widgets.append(contour)
+        contour.set_system(Transfer([1],[1,-.5]))
+        contour.fields['start'].setText('-2')
+        contour.fields['count'].setText('5')
+        contour.fields['points'].setText('512')
+        contour.calculate()
+        self.assertEqual(self.warnings,[])
+        self.assertEqual(contour.tabs.currentIndex(),1)
+        assert_allclose(contour.items[0].values,[0,0,1,.5,.25],atol=1e-10)
+        self.assertEqual(contour.items[0].origin,-2)
+        self.assertEqual(self.host.project.get(contour.records[0]).origin,-2)
+        mapping=CourseToolsPanel(self.host,'mapping')
+        self.widgets.append(mapping)
+        mapping.fields['method'].setCurrentIndex(1)
+        mapping.fields['direction'].setCurrentIndex(0)
+        mapping.fields['omega'].setText('pi/2')
+        mapping.fields['branch'].setText('1')
+        mapping.fields['period'].setText('0.5')
+        mapping.calculate()
+        self.assertIn(f'{5*np.pi:.12g}',mapping.report.toPlainText())
+        self.assertIn('Rama k: 1',mapping.report.toPlainText())
+        mapping.fields['direction'].setCurrentIndex(1)
+        mapping.fields['analog'].setText('pi')
+        mapping.calculate()
+        self.assertIn(f'{np.pi/2:.12g}',mapping.report.toPlainText())
+        self.assertEqual(self.warnings,[])
+
+    def test_bandpass_sampling_exports_only_calculated_intervals_and_checks_contact(self):
+        from PySide6.QtWidgets import QFileDialog
+        from signallab_pc.course_tools_panel import CourseToolsPanel
+        panel=CourseToolsPanel(self.host,'bandpass_sampling')
+        self.widgets.append(panel)
+        panel.export_sampling_bands()
+        panel.use_sampling_rate()
+        panel.fields['low'].setText('9')
+        panel.fields['high'].setText('11')
+        panel.fields['candidate'].setText('11')
+        panel.calculate()
+        self.assertFalse(panel.use_rate_button.isEnabled())
+        panel.use_sampling_rate()
+        self.assertEqual(panel.tabs.currentIndex(),1)
+        panel.fields['candidate'].setText('12')
+        panel.calculate()
+        self.assertTrue(panel.use_rate_button.isEnabled())
+        self.assertIn('Admisible',panel.bandpass_result['status'])
+        with tempfile.TemporaryDirectory() as directory:
+            filename=Path(directory)/'bands.csv'
+            with patch.object(QFileDialog,'getSaveFileName',return_value=('', '')) as save:
+                panel.export_sampling_bands()
+                self.assertFalse(filename.exists())
+                save.return_value=(str(filename),'')
+                panel.export_sampling_bands()
+            self.assertIn('omega_low_rad_s',filename.read_text(encoding='utf8'))
+        assert_allclose(panel.bandpass_result['lower'][:2],[22,11])
+        self.assertEqual(self.warnings,[])
+
+    def test_filter_bands_draw_the_correct_rejection_regions_in_both_scales(self):
+        from matplotlib.figure import Figure
+        from signallab_pc.course_tools_panel import CourseToolsPanel
+        panel=CourseToolsPanel(self.host,'fir')
+        self.widgets.append(panel)
+        for kind,wp,ws,stop in (('highpass',[2],[1],[(0,1)]),
+                               ('bandpass',[1,2],[.5,2.75],[(0,.5),(2.75,np.pi)])):
+            for linear in (True,False):
+                axis=Figure().subplots()
+                panel.draw_specifications(axis,dict(wp=wp,ws=ws,kind=kind,dp=.05,ds=.01),linear)
+                expected=.01 if linear else -40
+                lines=[line for line in axis.lines if list(line.get_ydata())==[expected,expected]]
+                self.assertEqual([tuple(line.get_xdata()) for line in lines],stop)
+                self.assertEqual(len(axis.patches),len(wp)+len(stop)+1)
+        panel.export_compensation()
+
     def test_filter_table_selects_the_reused_system_and_clears_on_single_design(self):
         from signallab_pc.course_tools_panel import CourseToolsPanel
         panel=CourseToolsPanel(self.host,'fir');self.widgets.append(panel)
@@ -283,6 +359,45 @@ class InteractiveUi(unittest.TestCase):
         self.assertIsNotNone(panel.roc_picker);panel.roc_picker.choice.setCurrentIndex(1);panel.roc_picker.apply(True)
         self.assertEqual(self.warnings,[]);self.assertIsNotNone(panel.last)
         assert_allclose(np.asarray(panel.last['numeric_samples'])[:,0],[-1/6,-1/3,-2/3,-1/3,-1/6],rtol=1e-12)
+
+    def test_difference_solution_switches_between_symbolic_and_numerical_reuse(self):
+        from signallab_pc.difference_panel import DifferencePanel
+        from signallab_pc.symbolic import execute
+        panel=DifferencePanel(self.host)
+        self.widgets.append(panel)
+        panel.prepare_reuse()
+        panel.prepare_cas()
+        self.assertEqual(panel.use_menu.actions(),[])
+        self.assertEqual(panel.cas_menu.actions(),[])
+        panel.coefficients.setText('1,-1/2')
+        panel.expression.setText('1')
+        panel.count.setText('5')
+        panel.start.setText('-2')
+        expected=2-2.**(-np.arange(5))
+        with patch('signallab_pc.difference_panel.run_request',side_effect=lambda request,**kw:execute(request)):
+            panel.method.setCurrentIndex(0)
+            panel.calculate()
+            self.assertEqual(panel.tabs.currentIndex(),0)
+            self.assertIsNotNone(panel.result_key)
+            self.assertIsNotNone(panel.transfer_key)
+            panel.prepare_reuse()
+            panel.prepare_cas()
+            self.assertIn('Solución y[n]',[a.text() for a in panel.cas_menu.actions()])
+            self.assertIn('Usar señal y[n] en…',[a.text() for a in panel.use_menu.actions()])
+            assert_allclose(panel.output.result.values,expected)
+            panel.method.setCurrentIndex(1)
+            panel.calculate()
+            self.assertEqual(panel.tabs.currentIndex(),0)
+            self.assertIsNone(panel.result_key)
+            self.assertIsNone(panel.transfer_key)
+            panel.prepare_cas()
+            panel.prepare_reuse()
+            self.assertEqual([a.text() for a in panel.cas_menu.actions()],['Muestras de y[n]'])
+            self.assertTrue(panel.use_menu.actions())
+            record=self.host.project.get(panel.numeric_key)
+            self.assertEqual(record.origin,-2)
+            assert_allclose(record.values,expected)
+            self.assertEqual(record.metadata['calculation_status'],'approximate')
 
     def test_inspector_navigation_uses_last_computed_snapshot(self):
         from signallab_pc.difference_panel import DifferencePanel

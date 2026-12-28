@@ -395,3 +395,11 @@ Dos pruebas del editor de sistemas cubrieron 20 ramas adicionales. El CSV contie
 ```powershell
 python -B -X utf8 -m coverage run --branch --data-file=.coverage.sym1 --include=signallab_pc/systems_panel.py,signallab_pc/course_tools_panel.py,signallab_pc/frequency_analysis.py,signallab_pc/amplitude_design.py,signallab_pc/filters.py,signallab_pc/transfer_input.py,signallab_pc/transfer_plane.py,signallab_pc/result_summary.py,signallab_pc/report_view.py,signallab_pc/signal_notation.py,signallab_pc/phase_summary.py,signallab_pc/system_clock.py,signallab_pc/frequency_figure.py,signallab_pc/signal_figure.py,signallab_pc/system_analysis_panel.py -m unittest test_interactive_analysis.InteractiveUi.test_filter_editor_rejects_bad_cutoffs_and_exports_the_evaluated_response test_interactive_analysis.InteractiveUi.test_pole_editor_preserves_sections_on_gain_change_and_drops_stale_roc_on_pole_change
 ```
+
+Las siete pruebas dirigidas de Windows sumaron 78 ramas. Se comprobaron la inversa Z por contorno, la rama de frecuencia del muestreo, las transiciones de los filtros y los intervalos admisibles de muestreo pasabanda. En ecuaciones en diferencias se verificó la sustitución de los resultados algebraicos por las muestras numéricas y la coherencia de los destinos de reutilización. En multitasa se revisaron los límites del editor y la relación entre relojes. Los informes conservaron las notas de continuidad y las matrices al exportar. El cambio de ancho de la ventana apiló las columnas y restauró sus políticas de desplazamiento al volver al ancho inicial.
+
+La proyección es de 33.156 ramas cubiertas sobre 37.646. Quedan 726 para el 90 %.
+
+```powershell
+python -B -X utf8 -m coverage run --branch --data-file=.coverage.rv1 --include=signallab_pc/report_view.py,signallab_pc/responsive_tools.py,signallab_pc/calculation_notes.py,signallab_pc/signal_notation.py,signallab_pc/vector_math.py,signallab_pc/result_summary.py,signallab_pc/report_panel.py,signallab_pc/result_toolbar.py,signallab_pc/formula_render.py,signallab_pc/workspace.py,signallab_pc/tool_workspace.py,signallab_pc/active_stack.py,signallab_pc/wrapping_row.py -m unittest test_frontend_workspace.Frontend.test_formula_and_matrix_exports_restore_their_own_assets_and_notes test_frontend_workspace.Frontend.test_narrow_scroll_area_stacks_nested_actions_and_restores_previous_policies
+```

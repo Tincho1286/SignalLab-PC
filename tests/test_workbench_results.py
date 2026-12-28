@@ -501,6 +501,40 @@ class WorkbenchResultContracts(DesktopSessionFixture):
                 self.assertIn('Qué cargar en cada campo',library.text.toPlainText())
                 self.assertIn('help-diagram-0',library.text.toHtml())
 
+    def test_multirate_stage_limits_and_clock_checks_preserve_the_current_draft(self):
+        from signallab_pc.multirate_panel import MAX_STAGES
+        from signallab_pc.state_space import StateModel
+        window=self.window()
+        route=ROUTES['multirate_cascade',0]
+        window.open_tool(route)
+        panel=window.pages[route].panel
+        panel.pop_stage()
+        self.assertEqual(len(panel.rows),2)
+        with self.assertRaisesRegex(ValueError,'discreto'):
+            panel.set_model(StateModel([[0]],[[1]],[[1]],[[0]]))
+        first=StateModel([[0]],[[1]],[[1]],[[0]],.1)
+        second=StateModel([[0]],[[1]],[[1]],[[0]],.15)
+        panel.set_model(first)
+        panel.set_model(second)
+        self.assertEqual(str(panel.rows[1].clock_ratio(first)),'2/3')
+        panel.rows[1].describe_clock(first)
+        self.assertIn('2/3',panel.rows[1].clock_hint.text())
+        with self.assertRaisesRegex(ValueError,'relación'):
+            panel.rows[1].clock_ratio(StateModel([[0]],[[1]],[[1]],[[0]],np.sqrt(2)))
+        for _ in range(MAX_STAGES):
+            panel.append_stage()
+        self.assertEqual(len(panel.rows),MAX_STAGES)
+        self.assertFalse(panel.add_stage.isEnabled())
+        panel.pop_stage()
+        self.assertEqual(len(panel.rows),MAX_STAGES-1)
+        self.assertTrue(panel.add_stage.isEnabled())
+        before=panel.text()
+        with patch.object(window,'choose_record',return_value=None):
+            panel.choose_run()
+        with self.assertRaisesRegex(ValueError,'informe'):
+            panel.load_run(window.publish(Signal([1,2])))
+        self.assertEqual(panel.text(),before)
+
     def test_multirate_figure_has_a_launcher_in_the_shared_result_bar(self):
         from signallab_pc.plot_actions import PlotLauncher
         from signallab_pc.state_space import StateModel
