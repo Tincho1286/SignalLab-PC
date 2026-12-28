@@ -10,6 +10,42 @@ from signallab_pc.symbolic import T, W, execute, parse
 
 
 class FourierLineBands(unittest.TestCase):
+    def test_weighted_comb_support_and_uncertain_geometry(self):
+        from signallab_pc.periodic_comb_inverse import inverse_weighted_comb
+        train=ImpulseTrain(W,2)
+        for term in (sp.sin(W),train*ImpulseTrain(W-1,2),sp.exp(-W**2)*ImpulseTrain(W,sp.Symbol('P',positive=True)),
+                     sp.Piecewise((1,W<0))*train,sp.Piecewise((1,W<0),(2,True))*train):
+            with self.subTest(term=term):
+                self.assertIsNone(inverse_weighted_comb(term,W,T))
+        zero_band=sp.Piecewise((5,sp.Eq(W,0)),(0,True))
+        with self.assertRaisesRegex(ValueError,'discontinuo'):
+            inverse_weighted_comb(zero_band*train,W,T)
+        weight=sp.Piecewise((3,sp.Eq(W,0)),(sp.sin(W)/W,True))
+        with self.assertRaisesRegex(ValueError,'límite'):
+            inverse_weighted_comb(weight*train,W,T)
+        # A delayed pair of impulses with a carrier halfway between the comb lines.
+        shifted=ImpulseTrain(W-1,2)
+        value=inverse_weighted_comb((2+sp.exp(-sp.I*W/3))*shifted,W,T)
+        expected=sp.exp(sp.I*T)*ImpulseTrain(T,sp.pi)+sp.exp(sp.I*(T-sp.Rational(1,3)))*ImpulseTrain(T-sp.Rational(1,3),sp.pi)/2
+        self.assertEqual(sp.simplify(value-expected),0)
+
+    def test_principal_half_train_rejects_overlapping_or_noncompact_cycles(self):
+        from signallab_pc.periodic_comb_inverse import inverse_principal_spectrum
+        from signallab_pc.periodic_signals import PVCot
+        right=(1-sp.I*PVCot(W,sp.pi))/2+ImpulseTrain(W,2)
+        for weight in (sp.exp(-W**2),sp.sin(2*W)/W,sp.Piecewise((1,W<0),(0,True))):
+            with self.subTest(weight=weight):
+                self.assertIsNone(inverse_principal_spectrum(right*weight,W,T))
+        regular=sp.sin(W)/W
+        actual,remainder=inverse_principal_spectrum(regular*right,W,T)
+        self.assertEqual(remainder,0)
+        for point,expected in ((-2,0),(0,sp.S.Half),(1,sp.Rational(1,4)),(2,0),(sp.pi,sp.S.Half)):
+            self.assertEqual(sp.simplify(actual.subs(T,point)),expected)
+        extra=sp.exp(-W**2)
+        result,remainder=inverse_principal_spectrum(regular*right+extra,W,T)
+        self.assertEqual(remainder,extra)
+        self.assertEqual(sp.simplify(result-actual),0)
+
     def inverse(self, source):
         response = execute(dict(operation='inverse_fourier_angular', expression=source))
         self.assertTrue(response['evaluated'], response['result'])

@@ -21,6 +21,41 @@ def expression(formula,condition='True'):
 
 
 class Numerical(unittest.TestCase):
+    def test_frequency_queries_reject_invalid_bounds_and_undefined_references(self):
+        data=analog()
+        with self.assertRaisesRegex(ValueError,'finitas'):
+            measure.evaluate(data,[np.inf])
+        with self.assertRaisesRegex(ValueError,'tres'):
+            measure.grid(data,0,1,2)
+        with self.assertRaisesRegex(ValueError,'banda'):
+            measure.band_measures(data,[])
+        for limits in ((-1,None),(None,np.inf)):
+            with self.assertRaisesRegex(ValueError,'límite'):
+                measure.band_measures(data,[('',0,1,*limits)])
+        for options in ({'level':np.nan},{'level':0,'relative':False}):
+            with self.assertRaisesRegex(ValueError,'nivel'):
+                measure.level_crossings(data,**options)
+        zero=analyze_frequency(Transfer([1,-1],[1]),np.linspace(0,np.pi,17))
+        with self.assertRaisesRegex(ValueError,'referencia'):
+            measure.level_crossings(zero,reference=0)
+        undefined=expression('exp(-i*w)','w<0')
+        row=measure.analyze(undefined,'delay',bands=[('',.1,1,None,None)],count=17)['rows'][0]
+        self.assertEqual(row['delay_points'],0)
+        self.assertIsNone(row['maximum'])
+        self.assertEqual(row['status'],'Medición incompleta')
+
+    def test_digital_resonance_sampling_includes_each_wrapped_pole_angle(self):
+        radius=.999
+        angle=.7
+        pole=radius*np.exp(1j*angle)
+        data=analyze_frequency(Transfer([1],[1,-pole]),np.linspace(-2*np.pi,2*np.pi,17))
+        grid=measure.grid(data,-2*np.pi,2*np.pi,9)
+        for peak in (angle,angle-2*np.pi):
+            self.assertLess(abs(grid-peak).min(),1e-14)
+        rows,_=measure.band_measures(data,[('Pico',.6,.8,None,None)],count=17)
+        self.assertAlmostEqual(rows[0]['maximum'],1/(1-radius),places=6)
+        self.assertAlmostEqual(rows[0]['maximum_at'],angle,places=7)
+
     def test_declared_linear_grid_and_individual_probes_at_band_edges(self):
         request = dict(domain='digital')
         exact = dict(transfer='Heaviside(pi/2-w)', model_kind='frequency', evaluated=True)

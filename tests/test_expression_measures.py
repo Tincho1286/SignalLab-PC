@@ -4,6 +4,70 @@ from signallab_pc.symbolic import execute
 
 class ExpressionMeasureTests(unittest.TestCase):
     def measure(self,expression,**options):return execute(dict(operation='signal_measures_expression',expression=expression,**options))
+    def test_bilateral_rational_tails_distinguish_poles_between_samples_from_on_grid_poles(self):
+        import sympy as sp
+        from signallab_pc.harmonic_measures import rational_tail_measures
+        n=sp.Symbol('n',integer=True)
+        t=sp.Symbol('t',real=True)
+        for variable in (n,t):
+            self.assertEqual(rational_tail_measures((variable+2)**2/(1+variable**2),variable),(sp.oo,1))
+            self.assertIsNone(rational_tail_measures(1/(1+variable**2),variable))
+            self.assertEqual(rational_tail_measures(sp.Piecewise((1,variable<0),(9,True)),variable),(sp.oo,5))
+        self.assertEqual(rational_tail_measures(1/(t-1)**2,t),(sp.oo,sp.oo))
+        self.assertIsNone(rational_tail_measures(1/(n-1)**2,n))
+        self.assertIsNone(rational_tail_measures(1/(2*n-1)**2,n))
+        self.assertEqual(rational_tail_measures((2*n+1)**2/(2*n-1)**2,n),(sp.oo,1))
+        self.assertEqual(rational_tail_measures(sp.Piecewise((1/(t-2)**2,t<0),(4,True)),t),(sp.oo,2))
+        self.assertIsNone(rational_tail_measures(sp.Piecewise((1,t<0)),t))
+        self.assertIsNone(rational_tail_measures(sp.Piecewise((1,sp.Mod(n,2)>0),(0,True)),n))
+
+    def test_oscillatory_energy_certificates_distinguish_asymptotic_growth_from_exact_energy(self):
+        import sympy as sp
+        from signallab_pc.oscillatory_measures import oscillatory_measures
+        t=sp.Symbol('t',real=True)
+        n=sp.Symbol('n',integer=True)
+        # The Fourier integral of (1+t²)⁻² at frequency 1 is π/e.
+        density=(1+sp.cos(t))/(1+t**2)**2
+        mean,energy,converges=oscillatory_measures(density,t)
+        self.assertTrue(converges)
+        self.assertEqual(mean,0)
+        self.assertEqual(sp.simplify(energy-sp.pi/2-sp.pi/sp.E),0)
+        for variable in (t,n):
+            self.assertEqual(oscillatory_measures(variable**2*(1+sp.cos(variable)),variable),(sp.oo,sp.oo,False))
+            self.assertIsNone(oscillatory_measures(variable*sp.cos(variable),variable))
+            self.assertIsNone(oscillatory_measures(sp.cos(variable)/variable**2,variable))
+            self.assertIsNone(oscillatory_measures(1+sp.cos(variable**2),variable))
+            self.assertEqual(oscillatory_measures((1+sp.cos(variable))/(2+variable**4),variable),(0,None,True))
+            self.assertEqual(oscillatory_measures((1+sp.cos(variable))/(1+variable**2)**3,variable)[0],0)
+        self.assertEqual(oscillatory_measures((1+sp.cos(n))/(1+(n-sp.Rational(1,2))**2),n),(0,None,True))
+        self.assertEqual(oscillatory_measures((1+sp.cos(t))*(1+t**2)/(1+t**4),t),(0,None,True))
+        self.assertEqual(oscillatory_measures(sp.Piecewise((1+sp.cos(t),t<0),(0,t<1),(4,True)),t),
+                         (sp.Rational(5,2),sp.oo,False))
+
+    def test_exponential_tail_integrals_and_finite_interior_do_not_confuse_power_with_energy(self):
+        import sympy as sp
+        from signallab_pc.harmonic_measures import exponential_energy,piecewise_harmonic_power
+        t=sp.Symbol('t',real=True)
+        def integral(low,high,density):
+            return sp.integrate(density,(t,low,high))
+        density=sp.Piecewise((sp.exp(2*t),t<0),(4,t<1),(sp.exp(1-t),True))
+        self.assertEqual(exponential_energy(density,t,integral),sp.Rational(11,2))
+        growing=sp.Piecewise((sp.exp(-2*t),t<0),(4,t<1),(sp.exp(1-t),True))
+        self.assertIsNone(exponential_energy(growing,t,integral))
+        pole=sp.Piecewise((0,t<0),(1/(t-1)**2,t<2),(0,True))
+        self.assertIsNone(exponential_energy(pole,t,integral))
+        self.assertIsNone(piecewise_harmonic_power(pole,t,integral))
+        incomplete=sp.Piecewise((sp.exp(t),t<0))
+        self.assertIsNone(exponential_energy(incomplete,t,integral))
+        self.assertIsNone(piecewise_harmonic_power(incomplete,t,integral))
+        self.assertIsNone(exponential_energy(sp.exp(t),t,integral))
+        # A constant has no unique period. Its power does not depend on the selected duration.
+        with self.assertRaisesRegex(ValueError,'período'):
+            self.measure('7',mode='periodic')
+        result=self.measure('7',mode='periodic',period='2')
+        self.assertEqual(result['mean_square']['exact'],'49')
+        self.assertEqual(result['period_energy']['exact'],'98')
+
     def test_literal_train_period_matches_symbolic_geometry(self):
         from signallab_pc.signal_period import formula_period, literal_train_period
 

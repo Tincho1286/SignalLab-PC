@@ -11,6 +11,53 @@ from signallab_pc import spectral_measurements as m
 
 
 class Measures(unittest.TestCase):
+    def test_spectral_inputs_require_an_appropriate_grid_and_normalization(self):
+        from signallab_pc.operations import dft
+        source=dft(Signal([1,2,3,4]),centered=True)
+        for changes,reason in (({'metadata':{**source.metadata,'N':3}},'longitud'),
+                                ({'step':source.step/2},'separación'),({'origin':.5},'origen')):
+            with self.subTest(reason=reason),self.assertRaisesRegex(ValueError,reason):
+                m.prepare(source.copy_with(**changes))
+        curve=Signal([1,0,2],0,1,'Hz','X','frequency')
+        for invalid,reason in ((Signal([1,2]),'espectro'),
+                               (Signal([1],0,1,'Hz','X','frequency'),'dos frecuencias'),
+                               (Signal([1,1],0,1,'rad/s','X','frequency',metadata={'operation':'DTFT'}),'DTFT')):
+            with self.subTest(reason=reason),self.assertRaisesRegex(ValueError,reason):
+                m.prepare(invalid)
+        with self.assertRaisesRegex(ValueError,'distinguir'):
+            curve.copy_with(origin=1e20)
+        with self.assertRaisesRegex(ValueError,'Interpretación'):
+            m.prepare(curve,'other')
+        with self.assertRaisesRegex(ValueError,'banda'):
+            m.analyze(curve,[])
+        with self.assertRaises(ValueError):
+            m.analyze(curve,[('total',None,None)],level_db=10)
+        with self.assertRaises(ValueError):
+            m.quantity(float('nan'))
+        from signallab_pc.fourier import spectral_density
+        density=spectral_density(Signal([1,0,1,0]),100,method='periodogram',window='boxcar')
+        with self.assertRaisesRegex(ValueError,'densidad'):
+            m.prepare(density,'spectrum')
+
+    def test_window_energy_tracks_the_spectrum_clock_and_rejects_missing_gain(self):
+        from signallab_pc.stft_tools import analyze,spectrum
+        x=Signal([1,2,3,4,1,2,3,4],-3,metadata={'sample_rate_hz':100})
+        data=analyze(x,4,2,8,'boxcar')
+        for physical in (False,True):
+            spec=spectrum(data,0,physical=physical)
+            result=m.analyze(spec,[('total',None,None)])
+            self.assertAlmostEqual(result['total']['value'],30.)
+            self.assertAlmostEqual(result['limits'][1],np.pi*(100 if physical else 1))
+            with self.assertRaisesRegex(ValueError,'normalización'):
+                m.prepare(spec.copy_with(metadata={**spec.metadata,'window_gain':0}))
+        series=m.stft_band_series(data,[('total',None,None)],physical=True)[0]
+        self.assertIn('relativos',series.metadata['time_reference'])
+        assert_allclose(series.axis,[.015,.035,.055])
+        assert_allclose(series.values,[7.5,7.5,7.5])
+        continuous=Signal([1,2,3,4],0,.01,'s','x','continuous')
+        spec=spectrum(analyze(continuous,4,0,8,'boxcar'),0)
+        self.assertAlmostEqual(m.analyze(spec,[('total',None,None)])['total']['value'],.3)
+
     def test_linear_density_bands_centroid_and_rms_against_closed_integrals(self):
         source=Signal([0,1],0,1,'Hz','P','frequency');result=m.analyze(source,[('todo',None,None),('medio',.25,.75)],interpretation='power_density')
         self.assertAlmostEqual(result['total']['value'],.5);self.assertAlmostEqual(result['bands'][1]['measure']['value'],.25)
