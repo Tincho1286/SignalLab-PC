@@ -507,6 +507,44 @@ class RFWorkbenchTests(DesktopSessionFixture):
                     assert_allclose(data.delivered_power_fraction,1-abs(data.reflection)**2,atol=2e-14)
         self.warning.assert_not_called()
 
+    def test_chirp_contour_and_complex_components_match_the_same_stored_transform(self):
+        from signallab_pc.model import Signal
+        window=self.window()
+        panel=self.panel(window,'spectral')
+        values=np.array([1+1j,-2,3])
+        signal=Signal(values,origin=-1)
+        key=window.publish(signal)
+        panel.source.set_source(signal,key)
+        panel.mode.setCurrentIndex(panel.mode.findData('czt'))
+        for field,text in (('count','5'),('initial_radius','2'),('radius_ratio','1'),
+                           ('initial_angle_rad','0'),('angle_step_rad','pi/4')):
+            panel.editors[field].setText(text)
+        panel.calculate()
+        self.wait_for_calculation(window)
+        result=panel.active_result
+        z=2*np.exp(1j*np.arange(5)*np.pi/4)
+        expected=z*(1+1j)-2+3/z
+        assert_allclose(result.signal.values,expected,atol=1e-12)
+        before=window.project.document()
+        panel._reuse()
+        self.assertTrue(panel.reuse_menu.actions())
+        for mode,curves in (('complex',[expected.real,expected.imag]),('contour',[z.imag])):
+            panel.figure_choice.setCurrentIndex(panel.figure_choice.findData(mode))
+            panel.draw()
+            axis=panel.figure.axes[0]
+            self.assertEqual(len(axis.lines),len(curves))
+            for line,values in zip(axis.lines,curves,strict=True):
+                assert_allclose(line.get_ydata(),values,atol=1e-12)
+                assert_allclose(line.get_xdata(),z.real if mode=='contour' else np.arange(5),atol=1e-12)
+        self.assertEqual(window.project.document(),before)
+        panel.editors['angle_step_rad'].setText('pi/2')
+        panel.calculate()
+        self.wait_for_calculation(window)
+        panel.figure_choice.setCurrentIndex(panel.figure_choice.findData('contour'))
+        line=panel.figure.axes[0].lines[0]
+        assert_allclose(line.get_xdata(),[2,0,-2,0,2],atol=1e-12)
+        assert_allclose(line.get_ydata(),[0,2,0,-2,0],atol=1e-12)
+
     def test_zoom_preserves_origin_and_bessel_control_is_contextual(self):
         window=self.window()
         panel=self.panel(window,'spectral')

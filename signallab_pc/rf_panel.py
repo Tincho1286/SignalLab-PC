@@ -806,7 +806,8 @@ class RFPanel(QWidget):
                 VisibleCurve(axis,replicas,values,label=scenario.name)
             axis.set(xlabel='Réplicas',ylabel='Margen (dB)' if data.spec.metric=='mean' else 'Probabilidad')
         elif mode=='contour':
-            VisibleCurve(axis,data.z.real,data.z.imag,label='z[k]')
+            # A contour follows k, so its real coordinate can reverse or repeat.
+            axis.plot(data.z.real,data.z.imag,label='z[k]',marker='o' if data.z.size==1 else None)
             axis.set(xlabel='Parte real',ylabel='Parte imaginaria',aspect='equal')
         else:
             signal=result.signal

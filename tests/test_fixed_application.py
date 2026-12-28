@@ -85,6 +85,56 @@ raise SystemExit(status)
         key = store_fixed(project, run_fixed(request))
         self.assertEqual(project.get(key)['output']['code'], '2')
 
+    def test_precision_output_exports_reference_and_ignores_results_from_a_closed_project(self):
+        from PySide6.QtWidgets import QApplication,QFileDialog
+        from signallab_pc.precision_panel import PrecisionPanel
+        from signallab_pc.filters import Transfer
+        from signallab_pc.model import Signal
+        from unittest.mock import patch
+        import csv
+        app=QApplication.instance() or QApplication([])
+        window=SynchronousWindow()
+        panel=PrecisionPanel(window)
+        try:
+            with self.assertRaisesRegex(ValueError,'H'):
+                panel.set_system(Transfer([1],[1,1],'analog'))
+            panel.export_result()
+            panel.study.setCurrentIndex(4)
+            panel.quantization_input.set_source(Signal([0,.5,-.25],origin=-1))
+            panel.quantization_float.setCurrentIndex(panel.quantization_float.findData('float32'))
+            panel.calculate_quantization(panel.result_state.snapshot())
+            self.assertIn('Referencia de coma flotante',panel.report.toPlainText())
+            self.assertEqual(panel.result['metrics']['float_comparison']['overflow_count'],0)
+            self.assertEqual(panel.result['metrics']['float_comparison']['mse_exact'],'0')
+            pending=[]
+            with patch.object(window,'_run_operation',side_effect=lambda label,job,accept:pending.append((job,accept))):
+                panel.calculate_quantization(panel.result_state.snapshot())
+            job,accept=pending.pop()
+            window.project=Project()
+            accept(job())
+            self.assertFalse(window.project.headers())
+            window.publish=window.project.add
+            panel.study.setCurrentIndex(1)
+            panel.set_system(Transfer([1],[1,-.5]))
+            with patch('signallab_pc.precision_panel.show_input_error',side_effect=lambda parent,title,error: self.fail(str(error))):
+                panel.calculate()
+            with TemporaryDirectory() as folder:
+                path=Path(folder)/'coefficients.csv'
+                with patch.object(QFileDialog,'getSaveFileName',return_value=('', '')) as save,\
+                     patch('PySide6.QtWidgets.QMessageBox.warning',side_effect=lambda *args:self.fail(args[-1])):
+                    panel.export_result()
+                    self.assertFalse(path.exists())
+                    save.return_value=(str(path),'')
+                    panel.export_result()
+                with path.open(encoding='utf8',newline='') as stream:
+                    rows=list(csv.DictReader(stream))
+                # a[0] is fixed to unity and is not quantized.
+                self.assertEqual({row['coefficient']:float(row['stored']) for row in rows},
+                                 {'b[0]':1.,'a[1]':-.5})
+        finally:
+            panel.deleteLater()
+            app.processEvents()
+
     def test_quantization_profiles_and_rejected_edits_preserve_the_record(self):
         from PySide6.QtWidgets import QApplication
         from signallab_pc.fixed_quantization import MAX_PROFILES, MAX_VECTOR_WORD_BITS
