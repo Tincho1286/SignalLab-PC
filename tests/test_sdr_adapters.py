@@ -474,7 +474,86 @@ class SoapySdrTests(unittest.TestCase):
         self.assertIn(('read', 17, 100_000), device.actions)
         sdr.close()
 
-    def test_tx_burst_requires_explicit_request_and_closes_on_all_outcomes(self):
+    def test_soapy_input_discovery_and_failed_setup_leave_no_active_stream(self):
+        from signallab_pc.sdr_soapy import pluto_packed_rx
+        with self.assertRaisesRegex(ValueError,'SoapySDR'):
+            SoapySdr(replace(self.descriptor,provider='virtual'),binding=self.api)
+        with self.assertRaisesRegex(ValueError,'USB'):
+            pluto_packed_rx(self.descriptor)
+        with patch.object(self.api.Device,'getNumChannels',return_value=257):
+            with self.assertRaises(SdrError):
+                SoapySdr(self.descriptor,binding=self.api).open()
+        sdr=SoapySdr(replace(self.descriptor,driver='unknown'),binding=self.api)
+        sdr.open()
+        device=sdr._device
+        self.assertNotEqual(device.address.get('driver'),'unknown')
+        settings=SdrConfiguration(433e6,2e6)
+        sdr.configure(settings)
+        for failure,expected in ((OperationCancelled('Cancelado'),OperationCancelled),
+                                 (OSError('Error de configuración'),SdrError)):
+            with patch.object(device,'setupStream',side_effect=failure):
+                with self.assertRaises(expected):sdr.start_rx()
+            self.assertEqual(sdr.telemetry.state,'idle')
+            self.assertEqual(device.actions,[])
+        sdr.start_rx()
+        self.assertEqual(sdr.telemetry.state,'receiving')
+        sdr.close()
+        self.assertEqual(device.actions[-2:],['deactivate','close'])
+
+    def test_tx_bounds_and_cancelled_preparation_do_not_start_transmission(self):
+        sdr,settings,source=self.tx_fixture()
+        device=sdr._device
+        for changes,reason in (({'maximum_seconds':1.5},'1 segundo'),
+                               ({'maximum_seconds':1e-6},'duración')):
+            with self.assertRaisesRegex(SdrError,reason):
+                sdr.transmit_burst(settings,source,confirmed=True,**changes)
+        from signallab_pc.sdr_transmission import transmit_record
+        inconsistent=source.copy_with(metadata={**source.metadata,'amplitude_units':'V'})
+        with self.assertRaisesRegex(ValueError,'unidades de amplitud'):
+            transmit_record(sdr,inconsistent,settings,confirmed=True)
+        with self.assertRaisesRegex(ValueError,'unidades de amplitud'):
+            sdr.transmit_burst(settings,inconsistent,confirmed=True)
+        volts=generate_signal(GeneratorPlan('tone',2e6,8,center_hz=433e6,frequency_hz=100e3,amplitude=.5,units='V'))
+        with self.assertRaisesRegex(SdrError,'adimensionales'):
+            sdr.transmit_burst(settings,volts,confirmed=True)
+        stop=Event()
+        stop.set()
+        with self.assertRaises(OperationCancelled):
+            sdr.transmit_burst(settings,source,confirmed=True,stop=stop)
+        self.assertEqual(device.actions,[])
+        for method,actions in (('getGain',[]),('getStreamMTU',['setup','close'])):
+            stop.clear()
+            device.actions.clear()
+            original=getattr(device,method)
+            def stop_after_read(*args):
+                stop.set()
+                return original(*args)
+            with patch.object(device,method,side_effect=stop_after_read):
+                receipt=sdr.transmit_burst(settings,source,confirmed=True,stop=stop)
+            self.assertEqual(receipt.accepted_samples,0)
+            self.assertEqual([a[0] if isinstance(a,tuple) else a for a in device.actions],actions)
+            self.assertEqual(sdr.telemetry.state,'idle')
+        sdr.close()
+        with self.assertRaisesRegex(SdrError,'detenido'):
+            sdr.transmit_burst(settings,source,confirmed=True)
+
+    def test_tx_invalid_driver_acknowledgements_and_deadlines_close_the_stream(self):
+        sdr,settings,source=self.tx_fixture()
+        device=sdr._device
+        for method,value,reason in (('activateStream',-1,'activación'),('writeStream',SimpleNamespace(ret=True),'entero')):
+            with patch.object(device,method,return_value=value),self.assertRaisesRegex(SdrError,reason):
+                sdr.transmit_burst(settings,source,confirmed=True)
+            self.assertEqual(device.actions[-2:],['deactivate','close'])
+            self.assertEqual(sdr.telemetry.state,'idle')
+        with patch('signallab_pc.sdr_soapy.monotonic',side_effect=[1.,2.]):
+            with self.assertRaisesRegex(TimeoutError,'plazo'):
+                sdr.transmit_burst(settings,source,confirmed=True)
+        self.assertEqual(device.actions[-2:],['deactivate','close'])
+        self.assertEqual(sdr.telemetry.transmitted_samples,0)
+        self.assertEqual(sdr.transmit_burst(settings,source,confirmed=True).accepted_samples,8)
+        sdr.close()
+
+    def tx_fixture(self):
         class TxDevice(_FakeSoapyDevice):
             def getNumChannels(self, direction): return 1
             def setSampleRate(self, direction, channel, value): self.rate = value
@@ -495,6 +574,10 @@ class SoapySdrTests(unittest.TestCase):
         sdr.open()
         settings = SdrConfiguration(433e6, 2e6, gain_db=6.,buffer_samples=3)
         source = generate_signal(GeneratorPlan('tone', 2e6, 8, center_hz=433e6, frequency_hz=100e3, amplitude=.5))
+        return sdr,settings,source
+
+    def test_tx_burst_requires_explicit_request_and_closes_on_all_outcomes(self):
+        sdr,settings,source=self.tx_fixture()
         device = sdr._device
         with self.assertRaises(SdrError):
             sdr.transmit_burst(settings, source)

@@ -18,6 +18,102 @@ def step(label,operation,sources,/,**params):
 
 
 class LiveBoundaries(unittest.TestCase):
+    def test_live_pair_uses_only_shared_indices_and_recovers_after_a_gap(self):
+        from dataclasses import replace
+        from signallab_pc.live_processors import LivePair
+        from signallab_pc.experimental_signal import MAX_BLOCK_SAMPLES
+        ctx=ExperimentalContext(ExperimentalClock(100,anchor_time_s=0),representation='real',
+                                amplitude_units='V',calibrated_watts_per_unit2=2)
+        other=replace(ctx,calibrated_watts_per_unit2=3)
+        add=LivePair('signal_sum')
+        left=SampleBlock([1,2,3],0,ctx)
+        right=SampleBlock([10,20,30],4,other)
+        empty,state=add.process((left,right))
+        self.assertIsNone(empty)
+        self.assertIsNone(state[0][0])
+        self.assertEqual(state[0][1].first_index,4)
+        output,state=add.process((SampleBlock([5,6],4,ctx,'restart',0),None),state)
+        np.testing.assert_equal(output.values,[15,26])
+        self.assertIsNone(output.context.calibrated_watts_per_unit2)
+        self.assertEqual(output.discontinuity,'restart')
+        output,_=add.process((SampleBlock([7,8],6,ctx),None),state)
+        np.testing.assert_equal(output.values,[37])
+        self.assertEqual(output.first_index,6)
+        self.assertEqual(output.discontinuity,'continuous')
+        _,full=add.process((SampleBlock(np.zeros(MAX_BLOCK_SAMPLES),0,ctx),None))
+        with self.assertRaisesRegex(ValueError,'demasiadas'):
+            add.process((SampleBlock([1],MAX_BLOCK_SAMPLES,ctx),None),full)
+        self.assertEqual(len(full[0][0].values),MAX_BLOCK_SAMPLES)
+
+    def test_live_pair_validates_physical_alignment_units_and_center(self):
+        from dataclasses import replace
+        from signallab_pc.live_processors import LivePair
+        ctx=ExperimentalContext(ExperimentalClock(100),amplitude_units='V')
+        a=SampleBlock([1,2],0,ctx)
+        for changes,reason in (({'clock':ExperimentalClock(101)},'Fs'),({'center_hz':50},'centro'),
+                ({'amplitude_units':'A'},'unidades')):
+            b=SampleBlock([3,4],0,replace(ctx,**changes))
+            with self.subTest(reason=reason),self.assertRaisesRegex(ValueError,reason):
+                LivePair('signal_sum').process((a,b))
+        b=SampleBlock([3,4],0,replace(ctx,amplitude_units='A'))
+        product,_=LivePair('signal_product').process((a,b))
+        np.testing.assert_equal(product.values,[3,8])
+        self.assertEqual(product.context.amplitude_units,'V·A')
+        diff,_=LivePair('compare').process((a,a))
+        np.testing.assert_equal(diff.values,[0,0])
+        with self.assertRaisesRegex(ValueError,'alineación física'):
+            LivePair('compare','physical').process((a,a))
+        for origin in (0,.01):
+            timed=SampleBlock([1,2],0,replace(ctx,clock=ExperimentalClock(100,anchor_time_s=origin)))
+            reference=SampleBlock([2,3],0,replace(ctx,clock=ExperimentalClock(100,anchor_time_s=0)))
+            if origin:
+                with self.assertRaisesRegex(ValueError,'alineación física'):
+                    LivePair('signal_sum').process((timed,reference))
+            else:
+                result,_=LivePair('compare','physical').process((timed,reference))
+                np.testing.assert_equal(result.values,[-1,-1])
+
+    def test_live_fixed_reference_and_validation_of_temporal_inputs(self):
+        from dataclasses import replace
+        from signallab_pc.fixed_filter import FixedFilterRequest
+        from signallab_pc.live_processors import StreamingFixedFilter,LiveTaper,LiveInterval
+        request=FixedFilterRequest.from_document(initial(FIELDS['fixed_realize']))
+        ctx=ExperimentalContext(ExperimentalClock(100),representation='real')
+        values=SampleBlock([.5,0,0,0],0,ctx)
+        system=Transfer([1],[1,-.5],sample_period_s=.01)
+        processor=StreamingFixedFilter(system,request,'reference')
+        output,_=processor.process(values)
+        np.testing.assert_equal(output.values,[.5,.25,.125,.0625])
+        with self.assertRaisesRegex(ValueError,'período'):
+            processor.process(SampleBlock([1],0,replace(ctx,clock=ExperimentalClock(99))))
+        with self.assertRaisesRegex(ValueError,'límite'):
+            processor.process(SampleBlock(np.zeros(processor.limit+1),0,ctx))
+        for change in ({'tail':1},{'trace_states':True}):
+            with self.assertRaisesRegex(ValueError,'traza'):
+                StreamingFixedFilter(system,replace(request,**change))
+        with self.assertRaisesRegex(ValueError,'reales'):
+            StreamingFixedFilter(Transfer([1j],[1]),request)
+        with self.assertRaisesRegex(ValueError,'adimensionales'):
+            LiveTaper(Signal([1,1],metadata={'amplitude_units':'V'}),False)
+        cut,_=LiveInterval(1,3).process(values)
+        self.assertEqual((cut.first_index,cut.discontinuity),(1,'restart'))
+        np.testing.assert_equal(cut.values,[0,0])
+
+    def test_live_silence_and_pending_frames_have_bounded_output(self):
+        from signallab_pc.live_processors import WindowedLiveTransform
+        from signallab_pc.experimental_signal import MAX_BLOCK_SAMPLES
+        ctx=ExperimentalContext(ExperimentalClock(8000))
+        normalizer=WindowedLiveTransform('exp_normalize',{'mode':'power','target':2.},3)
+        out,state=normalizer.process(SampleBlock([0,0],0,ctx))
+        self.assertIsNone(out)
+        out,state=normalizer.process(SampleBlock([0,1,1,1],2,ctx),state)
+        np.testing.assert_allclose(out.values,[0,0,0,*([np.sqrt(2)]*3)])
+        self.assertEqual(out.context.amplitude_units,'1')
+        _,pending=normalizer.process(SampleBlock([1,2],0,ctx))
+        with self.assertRaisesRegex(ValueError,'máximo'):
+            normalizer.process(SampleBlock(np.zeros(MAX_BLOCK_SAMPLES),2,ctx),pending)
+        self.assertEqual(pending.next_index,2)
+
     def setUp(self):
         self.project=Project()
         self.h=self.project.add(Transfer([1],[1,-.5]))

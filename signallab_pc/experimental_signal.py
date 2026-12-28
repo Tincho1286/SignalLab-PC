@@ -273,6 +273,8 @@ class SampleBlock:
                 raise ValueError('El reloj experimental no coincide con el origen temporal del registro.')
         if source.metadata.get('center_frequency_hz') is not None and source.metadata['center_frequency_hz'] != context.center_hz:
             raise ValueError('La frecuencia central experimental no coincide con la del registro.')
+        if source.metadata.get('amplitude_units') is not None and source.metadata['amplitude_units'] != context.amplitude_units:
+            raise ValueError('Las unidades de amplitud del registro y del contexto experimental deben coincidir.')
         return cls(source.values[start:stop], source.origin + start, context,
                    source.metadata.get('discontinuity', 'continuous') if not start else 'continuous',
                    source.metadata.get('lost_before', 0) if not start else 0)
