@@ -172,6 +172,109 @@ class VariantInputContracts(DesktopSessionFixture):
         self.assertEqual(other.loaded_reference_id,key)
         self.assertEqual(other.read(register=False).origin,-1)
 
+    def test_saved_state_models_offer_only_compatible_destinations_and_round_trip_json(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+        from PySide6.QtWidgets import QFileDialog,QInputDialog
+        from signallab_pc.state_result_actions import StateModelResultActions,read_model_results
+        from signallab_pc.project import Project
+        window=self.window()
+        continuous=StateModel([[-2]],[[3]],[[1]],[[0]],name='Continuo')
+        digital=StateModel([[.5]],[[1]],[[2]],[[.25]],.01,name='Discreto')
+        actions=StateModelResultActions(window,'simulation')
+        self.addCleanup(actions.deleteLater)
+        actions.prepare_menu()
+        actions.send_to_cas()
+        actions.export()
+        self.assertFalse(actions.menu.actions())
+        self.assertFalse(actions.isEnabled())
+        for model in (continuous,digital):
+            actions.set_result(model,window.publish(model))
+            actions.prepare_menu()
+            labels=[a.text() for a in actions.menu.actions()]
+            self.assertNotIn('Respuesta temporal',labels)
+            self.assertEqual('Discretizar modelo' in labels,model.dt is None)
+            self.assertEqual('Filtro de Kalman' in labels,model.dt is not None)
+            self.assertIn('Obtener transferencia',labels)
+        with TemporaryDirectory() as folder:
+            path=Path(folder)/'modelo.json'
+            with patch.object(QFileDialog,'getSaveFileName',return_value=('', '')) as save:
+                actions.export()
+                self.assertFalse(path.exists())
+                save.return_value=(str(path),'')
+                actions.export()
+            [(title,restored)]=read_model_results(path)
+            self.assertEqual(restored.dt,.01)
+            np.testing.assert_array_equal(restored.A,digital.A)
+            with self.assertRaisesRegex(ValueError,'continuo'):
+                read_model_results(path,continuous_only=True)
+            models=Project()
+            models.add(continuous)
+            models.add(digital)
+            models.save(path)
+            self.assertEqual(len(read_model_results(path,continuous_only=True)),1)
+            route=ROUTES['state_space','simulation']
+            window.open_tool(route)
+            panel=window.pages[route].panel
+            panel.set_model(continuous)
+            with patch.object(QFileDialog,'getOpenFileName',return_value=('', '')) as choose,\
+                 patch.object(QInputDialog,'getItem',return_value=('',False)) as model_choice:
+                load=panel.model_import.actions()[1].trigger
+                load()
+                choose.return_value=(str(path),'')
+                load()
+                self.assertIsNone(panel.read_model().dt)
+                model_choice.side_effect=lambda *args:(next(text for text in args[3] if 'Discreto' in text),True)
+                load()
+                self.assertEqual(panel.read_model().dt,.01)
+                np.testing.assert_array_equal(panel.read_model().C,digital.C)
+            self.assertEqual(window.project.dependencies()[panel.model_parent],())
+
+    def test_static_model_validation_and_channel_export_keep_complex_values_and_missing_cells(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+        from PySide6.QtWidgets import QFileDialog
+        import csv
+        window=self.window()
+        route=ROUTES['state_space','discretize']
+        window.open_tool(route)
+        panel=window.pages[route].panel
+        with self.assertRaisesRegex(ValueError,'continuo'):
+            panel.receive_model(StateModel([[.5]],[[1]],[[1]],[[0]],.1))
+        for field in panel.fields.values():
+            field.setText('')
+        with self.assertRaisesRegex(ValueError,'matriz D'):
+            panel.read_model()
+        panel.fields['D'].setText('2')
+        panel.fields['C'].setText('1')
+        with self.assertRaisesRegex(ValueError,'Sin estados'):
+            panel.read_model()
+        panel.fields['C'].setText('')
+        model=panel.read_model()
+        self.assertEqual(model.states,0)
+        np.testing.assert_array_equal(model.D,[[2]])
+        route=ROUTES['state_space','frequency']
+        window.open_tool(route)
+        panel=window.pages[route].panel
+        panel.export_channels()
+        panel.plot_data=(np.array([0.,1.]),[np.array([1+2j,np.nan]),np.array([3.,4.])],
+                         ['H1','H2'],'ω',None)
+        with TemporaryDirectory() as folder:
+            file=Path(folder)/'channel.csv'
+            with patch.object(QFileDialog,'getSaveFileName',return_value=('', '')) as save:
+                panel.export_channels()
+                self.assertFalse(file.exists())
+                save.return_value=(str(file.with_suffix('')),'')
+                panel.export_channels()
+            with file.open(encoding='utf-8-sig',newline='') as stream:
+                rows=list(csv.reader(stream))
+            self.assertEqual(rows[0],['ω','H1 real','H1 imag','H2 real','H2 imag'])
+            self.assertEqual(list(map(float,rows[1])),[0,1,2,3,0])
+            self.assertEqual(rows[2][1:3],['',''])
+            self.assertEqual(list(map(float,rows[2][3:])),[4,0])
+
     def test_state_copy_preserves_a_continuous_draft_and_rejects_discrete_discretization(self):
         window=self.window()
         simulation_key=('state_space','simulation')
