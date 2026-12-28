@@ -30,6 +30,60 @@ class WorksheetControlContracts(DesktopSessionFixture):
         self.assertEqual(entry['status'],'done',entry.get('error'))
         return restore(sheet.state['results'][str(entry['cell'])])
 
+    def test_cas_history_and_partial_fractions_retain_their_own_references(self):
+        from PySide6.QtCore import QUrl
+        from PySide6.QtWidgets import QInputDialog,QMessageBox
+        from unittest.mock import patch
+        window,sheet=self.worksheet()
+        sheet.show_result()
+        sheet.operate_result('apart')
+        sheet.jump_to_cell(-1)
+        sheet.follow_link(QUrl('cas-input:999'))
+        sheet.follow_link(QUrl('file:1'))
+        self.assertFalse(sheet.entries)
+        self.assertFalse(sheet.formula_dialogs)
+        with patch.object(window,'choose_record',return_value=None):
+            sheet.choose_source()
+        self.assertFalse(sheet.entries)
+        value=self.evaluation(window,sheet,'1/(x*(x+y))')
+        parent=sheet.selected_entry()['result_id']
+        with patch.object(QInputDialog,'getItem',return_value=('',False)) as choose:
+            sheet.operate_result('apart')
+            self.assertEqual(len(sheet.entries),1)
+            choose.return_value=('x',True)
+            sheet.operate_result('apart')
+        self.wait_for_calculation(window)
+        self.assertEqual(sheet.entries[-1]['status'],'done')
+        result=restore(sheet.state['results']['2'])
+        self.assertEqual(sp.simplify(result-value),0)
+        self.assertEqual(window.project.dependencies()[sheet.entries[-1]['result_id']],(parent,))
+        sheet.follow_link(QUrl('cas-input:1'))
+        self.assertEqual(sheet.input.toPlainText(),'1/(x*(x+y))')
+        sheet.follow_link(QUrl('cas-exact:1'))
+        self.assertEqual(sheet.selected,1)
+        self.assertEqual(len(sheet.formula_dialogs),1)
+        sheet.formula_dialogs[0].close()
+        self.evaluation(window,sheet,'[1,2]')
+        with patch.object(QMessageBox,'information') as alert:
+            sheet.operate_result('apart')
+            self.assertIn('escalar',alert.call_args.args[2])
+        self.assertEqual(len(sheet.entries),3)
+
+    def test_cas_rejects_an_unresolved_handoff_before_replacing_the_destination(self):
+        from PySide6.QtWidgets import QMessageBox
+        from unittest.mock import patch
+        window,sheet=self.worksheet()
+        for formula,destination,reason in (('x+1','frequency','w'),('n+2','analog','s'),
+                                           ('f(n)','discrete','evaluada'),('x+y','digital','parámetros')):
+            with self.subTest(formula=formula):
+                self.evaluation(window,sheet,formula)
+                before=window.project.document()
+                with patch.object(QMessageBox,'information') as alert:
+                    sheet.send_result(destination)
+                self.assertIn(reason,alert.call_args.args[2])
+                self.assertEqual(window.project.document(),before)
+                self.assertEqual(window.current_operation,CAS_ROUTE)
+
     def test_root_commands_solve_and_reuse_an_equation_with_provenance(self):
         window, sheet = self.worksheet()
         self.assertEqual(self.evaluation(window, sheet, 'solve_real(x^2=2,x)'),

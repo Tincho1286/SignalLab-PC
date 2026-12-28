@@ -7,6 +7,19 @@ from signallab_pc.symbolic import N
 from signallab_pc.engine import evaluate_expression,ExpressionError
 
 class SignalNotationTests(unittest.TestCase):
+    def test_notation_preserves_open_integer_boundaries_and_exact_decimal_coefficients(self):
+        for condition,expected in (('n>1',2),('n<1',0),('n<=1',1),('1>n',0)):
+            expression=read(f'Piecewise((0.125,{condition}),(0,True))',('n',))
+            self.assertEqual(expression.subs(N,expected),sp.Rational(1,8))
+            normalized=normalize(expression)
+            for index in range(-3,5):
+                self.assertEqual(normalized.subs(N,index),expression.subs(N,index))
+        indexed=read('a[n-2]',('n',))
+        self.assertEqual(indexed.indices,(N-2,))
+        for invalid in ('2**4097','_function(n)','RootOf(n,0)','CRootOf(n,0)','RootSum(n)'):
+            with self.subTest(invalid=invalid),self.assertRaises(ValueError):
+                read(invalid,('n',))
+
     def test_z_right_left_and_endpoints(self):
         for mode,wanted in [('right','(1/2)**n*step(n)'),('left','-(1/2)**n*step(-n-1)')]:
             answer=inverse(dict(expression='z/(z-1/2)',roc=mode,start=-5,count=11))

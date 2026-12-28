@@ -4,6 +4,47 @@ from signallab_pc.cas_engine import calculate,empty_state,restore
 
 
 class CasWorksheetTests(unittest.TestCase):
+    def test_preview_separates_close_roots_without_rounding_the_stored_solutions(self):
+        from signallab_pc.cas_engine import numeric_set_preview
+        a=sp.Rational(10**340+1,10**340)
+        for distance,coincident in ((sp.Rational(1,10**15),False),(sp.Rational(1,10**75),True)):
+            roots=sp.FiniteSet(a,a+distance)
+            preview=numeric_set_preview(roots,str(roots))
+            self.assertGreater(preview['digits'],12)
+            self.assertEqual(preview['coincident_at_display_precision'],coincident)
+            self.assertEqual(len(set(preview['rows'])),1 if coincident else 2)
+            self.assertEqual(roots,sp.FiniteSet(a,a+distance))
+        for roots in (sp.FiniteSet(a,sp.Symbol('c')),sp.FiniteSet(a,sp.Float('.5')),sp.FiniteSet(a,sp.oo)):
+            self.assertIsNone(numeric_set_preview(roots,str(roots)))
+
+    def test_cas_commands_preserve_exact_complex_values_and_reject_ambiguous_bindings(self):
+        x,y=sp.symbols('x y')
+        self.assertEqual(self.run_cas('1.25+0.5j'),sp.Rational(5,4)+sp.I/2)
+        self.assertEqual(self.run_cas('(x<0)|(x>1)'),sp.Or(x<0,x>1))
+        self.assertEqual(self.run_cas('sum(k,k,1,4)'),10)
+        self.assertEqual(self.run_cas('product(k,k,1,4)'),24)
+        self.assertEqual(self.run_cas('div(x^2-y^2,x-y)'),(x+y,0))
+        self.assertEqual(self.run_cas('rem(x^3+1,x+1)'),0)
+        self.assertEqual(self.run_cas('from_polar(2,pi/2)'),2*sp.I)
+        self.assertEqual(self.run_cas('exponential(x)'),x)
+        for command in ('poly_div(x,x+1)','coeff(x,2)','from_polar(1)','polar(1,2)'):
+            with self.subTest(command=command),self.assertRaises(ValueError):
+                calculate({'source':command,'cell':1})
+        state=calculate({'source':'x:=3','cell':1})['state']
+        with self.assertRaisesRegex(ValueError,'símbolo libre'):
+            calculate({'source':'assume(x>0)','state':state,'cell':2})
+        self.assertEqual(restore(state['variables']['x']),3)
+        function=calculate({'source':'f(t):=t+1','cell':1})['state']
+        with self.assertRaisesRegex(ValueError,'Purgá'):
+            calculate({'source':'assume(f>0)','state':function,'cell':2})
+
+    def test_cas_numeric_root_must_satisfy_the_assumed_domain(self):
+        state=calculate({'source':'assume(x>0)','cell':1})['state']
+        with self.assertRaisesRegex(ValueError,'dominio|supuestos'):
+            calculate({'source':'nsolve(x^2-4,x,-1)','cell':2,'state':state})
+        result=calculate({'source':'nsolve(x^2-4,x,1)','cell':2,'state':state})
+        self.assertAlmostEqual(float(restore(result['state']['results']['2'])),2)
+
     def test_equations_retain_both_sides_across_history_and_reopening(self):
         import json
         x=sp.Symbol('x')
