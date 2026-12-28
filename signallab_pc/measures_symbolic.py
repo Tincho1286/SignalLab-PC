@@ -257,7 +257,10 @@ def measure_expression(request):
                 if power_density.is_rational_function(variable):
                     try:energy=accumulated(lower,upper)
                     except (NotImplementedError,RecursionError):pass
-            scope='El promedio se obtiene de la componente constante de la densidad en cada semieje. Las componentes oscilatorias con amplitud acotada tienen promedio nulo cuando su frecuencia efectiva es distinta de cero.'
+            if power == sp.oo:
+                scope='La componente de frecuencia cero de la densidad crece en al menos un semieje. Los términos oscilatorios de igual o menor grado no cancelan ese crecimiento al promediar.'
+            else:
+                scope='El promedio se obtiene de la componente de frecuencia cero de la densidad en cada semieje. Las componentes oscilatorias con amplitud acotada tienen promedio nulo cuando su frecuencia efectiva es distinta de cero.'
             if energy_converges and unresolved(energy):
                 scope+=' El decaimiento de la densidad certifica que la energía total es finita.'
         else:

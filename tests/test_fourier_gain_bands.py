@@ -11,6 +11,40 @@ from signallab_pc.symbolic import N, T, W, execute, parse
 
 
 class FourierGainBands(unittest.TestCase):
+    def test_frequency_definition_distinguishes_a_partial_view_from_a_periodic_system(self):
+        for variable in ('n', 's', 'z', 't'):
+            with self.subTest(variable=variable), self.assertRaisesRegex(ValueError, 'usa w'):
+                frequency_definition(dict(domain='discrete', expression='w+'+variable))
+        response = '1/(1-exp(-i*w)/2)'
+        partial = frequency_definition(dict(domain='discrete', expression=response, canonical_period=False))
+        self.assertIsNone(partial['inverse'])
+        recovered = frequency_definition(dict(domain='discrete', expression=response, canonical_period=False,
+                                              period_origin='0'))
+        inverse = restore(recovered['inverse']['cas_encoded'])
+        for index in range(-3, 5):
+            self.assertEqual(inverse.subs(N, index), sp.S.Half**index if index >= 0 else 0)
+        high_order = frequency_definition(dict(domain='discrete', expression='1/(1-exp(-7*i*w)/2)'))
+        self.assertIsNone(high_order['inverse'])
+        exact = restore(high_order['definition']['cas_encoded'])
+        self.assertEqual(sp.simplify(exact.subs(W, 2*sp.pi)-2), 0)
+        asymmetrical = frequency_definition(dict(domain='continuous', expression='where(w>0,1,0)'))
+        self.assertIsNone(asymmetrical['inverse'])
+        self.assertEqual(asymmetrical['definition']['frequency_units'], 'rad/s')
+
+    def test_modular_bands_reject_unsupported_coordinates_without_inventing_energy(self):
+        for expression in ('where(Mod(w,a)<1,1,0)', 'where(Mod(w^2,2*pi)<1,1,0)',
+                           'where(Mod(w,2*pi)<a,1,0)', 'where(Mod(300*w,2*pi)<1,1,0)'):
+            with self.subTest(expression=expression):
+                value = parse(expression)
+                self.assertIsNone(discrete_band_energy(value, W))
+                self.assertIsNone(inverse_bands(value, W, N, discrete=True))
+        # Point values have zero measure, but an impulse on the same point does not.
+        isolated = sp.Piecewise((3, sp.Eq(W, 0)), (0, True))
+        self.assertEqual(discrete_band_energy(isolated, W), 0)
+        self.assertEqual(inverse_bands(isolated, W, N, discrete=True), 0)
+        self.assertIsNone(discrete_band_energy(isolated + sp.DiracDelta(W), W))
+        self.assertIsNone(inverse_bands(isolated + sp.DiracDelta(W), W, N, discrete=True))
+
     def test_folded_negative_slope_and_non_affine_guards_match_exact_fourier_coefficients(self):
         # Mod(-2w+π/3,2π) < π covers a half period twice. Only
         # even indices remain, with the phase of the shift π/6.

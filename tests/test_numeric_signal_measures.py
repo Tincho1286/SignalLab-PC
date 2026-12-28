@@ -95,6 +95,33 @@ class NumericSignalMeasures(unittest.TestCase):
         self.assertEqual(len(window['samples']),257)
         self.assertAlmostEqual(window['energy'],math.pi)
 
+    def test_quadrature_respects_symbolic_boundaries_and_refuses_invalid_integrands(self):
+        import sympy as sp
+        from signallab_pc.numeric_integration import breakpoints, expression_function, integrate, integration_spans
+        from signallab_pc.resources import ResourceLimitError
+        from signallab_pc.symbolic import T, parse
+
+        for expression, message in ((T*sp.Symbol('a'), 'parámetros'), (sp.DiracDelta(T), 'distribución'),
+                                    (sp.Integral(sp.cos(T), T), 'integral pendiente')):
+            with self.assertRaisesRegex(ValueError, message):
+                expression_function(expression, T)
+        with self.assertRaisesRegex(ValueError, 'sin definir'):
+            expression_function(1/T, T)(np.array([-1., 0., 1.]))
+        with self.assertRaisesRegex(ResourceLimitError, 'subdivisiones'):
+            integrate(lambda t: t, 0., 1., np.arange(1, 2049)/2049)
+        with self.assertRaisesRegex(ValueError, 'precisión del eje'):
+            list(integration_spans(T, T, sp.Integer(10**16), sp.Integer(10**16+1)))
+        with self.assertRaisesRegex(ValueError, 'decaimiento exponencial'):
+            breakpoints(sp.exp(-10**18*T), T, 1., 2.)
+        self.assertEqual(breakpoints(parse('Step(sin(4*pi*t))'), T, 0., 1.), [.25, .5, .75])
+        for source, energy in (('Step(sin(4*pi*t))', .5), ('PulseTrain(t,1/4,1/16)', .25),
+                               ('exp(-10^6*(t-1/2)^2)', math.sqrt(math.pi/2e6))):
+            with self.subTest(source=source):
+                result = self.calculate(source)
+                self.assertTrue(math.isclose(result['energy'], energy, rel_tol=1e-8))
+        with self.assertRaisesRegex(ValueError, 'período indicado'):
+            self.calculate('cos(t)', mode='periodic', period='1')
+
     def test_incompatible_requests_cannot_be_interpreted_as_default_windows(self):
         for changes in (dict(domain='frequency'),dict(mode='global'),dict(mode='periodic',period=''),
                         dict(mode='periodic',period='0'),dict(mode='periodic',period='1'),

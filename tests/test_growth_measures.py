@@ -23,6 +23,43 @@ class GrowthMeasures(unittest.TestCase):
                     for key in ('energy','mean_square','rms'):
                         self.assertEqual(result[key], {'exact':'oo','status':'divergent'})
 
+    def test_rational_envelopes_distinguish_growth_from_alias_cancellation(self):
+        for variable, domain in (('t', 'continuous'), ('n', 'discrete')):
+            for expression in ('sqrt(1+u^2)*cos(u)', 'sqrt(1+u^4)*sin(2*u)',
+                               'sqrt(1+u^2)*cos(u)*Step(-u)'):
+                with self.subTest(domain=domain, expression=expression):
+                    result = self.measure(expression.replace('u', variable), domain)
+                    for key in ('energy', 'mean_square', 'rms'):
+                        self.assertEqual(result[key], {'exact': 'oo', 'status': 'divergent'})
+        result = self.measure('sqrt(1+n^2)*sin(pi*n)')
+        self.assertEqual(result['energy']['exact'], '0')
+        self.assertEqual(result['mean_square']['exact'], '0')
+        result = self.measure('sqrt(1+n^2)*(cos(n)-cos((1+2*pi)*n))')
+        self.assertEqual(result['energy']['exact'], '0')
+        self.assertEqual(result['mean_square']['exact'], '0')
+
+    def test_rational_envelopes_have_the_correct_energy_and_tail_power(self):
+        for expression, expected in (
+            ('cos(t)/(1+t^2)', sp.pi*(1+3*sp.exp(-2))/4),
+            ('sin(t)/(1+t^2)', sp.pi*(1-3*sp.exp(-2))/4),
+            ('cos(t)/sqrt(1+(t-1)^2)', sp.pi*(1+sp.cos(2)*sp.exp(-2))/2),
+        ):
+            result = self.measure(expression, 'continuous')
+            self.assertEqual(result['mean_square']['exact'], '0')
+            self.assertEqual(sp.simplify(parse(result['energy']['exact'])-expected), 0)
+        result = self.measure('cos(n)/(1+n^2)')
+        self.assertEqual(result['mean_square']['exact'], '0')
+        # The bilateral remainder beyond |n|=500 is bounded by 2/(3*500³).
+        import numpy as np
+        indices = np.arange(-500, 501)
+        expected = np.sum((np.cos(indices)/(1+indices**2))**2)
+        self.assertLess(abs(result['energy']['approximation']-expected), 2/(3*500**3))
+        for expression, mean in (('t*cos(t)/sqrt(1+t^2)', '1/2'),
+                                 ('t*cos(t)^2/sqrt(1+t^2)', '3/8')):
+            result = self.measure(expression, 'continuous')
+            self.assertEqual(result['energy']['exact'], 'oo')
+            self.assertEqual(result['mean_square']['exact'], mean)
+
     def test_exponentially_decaying_polynomial_is_not_classified_as_zero_energy(self):
         # Sum n² r^n = r(1+r)/(1-r)^3 at r=1/4. Integral t² exp(-2t) = 2!/2³.
         for source,domain,expected in (('n*2^(-n)*Step(n)','discrete',sp.Rational(20,27)),

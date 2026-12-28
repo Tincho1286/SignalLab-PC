@@ -8,7 +8,7 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QComboBox, QDialog, QFileDialog, QInputDialog, QMessageBox, QWidget
 
 from signallab_pc.catalog_delegate import TARGET
-from signallab_pc.command_palette import TaskSearch
+from signallab_pc.command_palette import TaskSearch, open_search
 from signallab_pc.model import Signal
 from signallab_pc.realization_editor import RealizationEditor
 from signallab_pc.realization_graph import Block, LEFT_INPUT, LOWER_INPUT, RealizationGraph
@@ -18,6 +18,97 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class WorkbenchNavigationContracts(DesktopSessionFixture):
+    def test_command_palette_dispatches_actions_and_preserves_open_drafts(self):
+        from signallab_pc.cas_reference import CAS_ROUTE
+
+        window = self.window()
+        window.show()
+        route = ROUTES['basic', 'generate']
+        window.open_tool(route)
+        draft = window.pages[route].first.expression
+        draft.setText('cos(pi*n/7)')
+        key = window.publish(Signal([1, -2], origin=-4), title='Patrón de prueba')
+        window.publish(Signal([0, 1], origin=-4), title='Segundo patrón')
+        document = window.documents.tabData(window.documents.currentIndex())
+
+        def choose(query, target):
+            def select(dialog):
+                item = next(item for i in range(dialog.list.count())
+                            if (item := dialog.list.item(i)).data(TARGET) == target)
+                dialog.choose(item)
+                return dialog.result()
+
+            with patch.object(TaskSearch, 'exec', select):
+                open_search(window, query)
+            self.app.processEvents()
+            self.assertEqual(draft.text(), 'cos(pi*n/7)')
+
+        with patch.object(TaskSearch, 'exec', return_value=QDialog.DialogCode.Rejected):
+            open_search(window, 'CAS')
+        self.assertEqual(window.current_operation, route)
+        choose('patrón de prueba', ('result', key))
+        self.assertEqual(window.visible_records[window.project_list.currentRow()]['id'], key)
+        choose('cas', ('command', 'cas'))
+        self.assertEqual(window.current_operation, CAS_ROUTE)
+        choose('resultados', ('command', 'results'))
+        self.assertEqual(window.category, 'Proyecto')
+        choose('biblioteca', ('command', 'library'))
+        self.assertEqual(window.category, 'Biblioteca')
+        choose('inicio', ('command', 'home'))
+        self.assertEqual(window.category, 'Inicio')
+        choose('comparar', ('command', 'compare'))
+        self.assertTrue(window._result_comparison.isVisible())
+        window._result_comparison.close()
+        choose('flujos', ('command', 'workflow-builder'))
+        self.assertTrue(window._workflow_builder.isVisible())
+        window._workflow_builder.back_button.click()
+        choose('', ('document', document))
+        self.assertEqual(window.current_operation, route)
+        self.assertEqual(len(window.project.headers()), 2)
+
+    def test_section_catalog_updates_across_compact_and_wide_layouts(self):
+        from signallab_pc.theory_panel import TheoryPanel
+
+        panel = TheoryPanel()
+        self.addCleanup(panel.close)
+        self.addCleanup(panel.deleteLater)
+        panel.resize(940, 640)
+        panel.show()
+        self.app.processEvents()
+        self.assertFalse(panel.compact)
+        panel.select_functions()
+        article = panel.selected_article_id
+        row = panel.selected_index()
+        self.assertIsNotNone(row)
+        panel.resize(650, 580)
+        self.app.processEvents()
+        self.assertTrue(panel.compact)
+        panel.topic_toggle.setChecked(True)
+        self.assertTrue(panel.index_panel.isVisible())
+        panel.activate_topic(panel.nodes[row])
+        self.assertTrue(panel.article_panel.isVisible())
+        self.assertFalse(panel.index_panel.isVisible())
+        panel.hide()
+        panel.refresh_theme()
+        panel.show()
+        self.app.processEvents()
+        self.assertEqual(panel.selected_article_id, article)
+        panel.select_article(article)
+        panel.show_section(None)
+        panel.select_topic(None)
+        panel.select_index(-1)
+        panel.follow_reference(QUrl('library:diagram/999'))
+        panel.follow_reference(QUrl('library:copy-formula/999'))
+        panel.follow_reference(QUrl('https://example.invalid/'))
+        self.assertEqual(panel.selected_article_id, article)
+        panel.resize(980, 620)
+        self.app.processEvents()
+        self.assertTrue(panel.index_panel.isVisible())
+        self.assertTrue(panel.article_panel.isVisible())
+        panel.follow_reference(QUrl('library:glossary'))
+        self.assertEqual(panel.search.text(), 'Glosario')
+        self.assertTrue(panel.filtered)
+
     def test_interpolation_table_fits_initial_rows_and_scrolls_for_more(self):
         window = self.window()
         window.show()

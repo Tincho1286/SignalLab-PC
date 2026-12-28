@@ -12,6 +12,48 @@ from signallab_pc.symbolic import execute,parse,T,TAU
 def temporal(values,origin=0,step=.25):return Signal(values,origin,step,'s','x','continuous')
 
 class CorrelationVariantsTests(unittest.TestCase):
+    def test_algebraic_preview_tracks_one_sided_support_and_impulse_weights(self):
+        from signallab_pc.cas_engine import restore
+
+        for left, origin, expected in (
+            ('Step(t)*exp(-t)', -3, lambda tau: np.where(tau >= -2, np.exp(-tau-2), 0)),
+            ('Step(-t)*exp(t)', -11, lambda tau: np.where(tau <= -2, np.exp(tau+2), 0)),
+            ('0', -5, np.zeros_like),
+        ):
+            with self.subTest(left=left):
+                result = execute(dict(operation='continuous_correlation', left=left, right='Dirac(t-2)',
+                                      plot_window=[]))
+                self.assertTrue(result['evaluated'])
+                grid = result['plot']
+                self.assertEqual(grid['origin'], origin)
+                self.assertEqual(len(grid['samples']), 1001)
+                tau = origin + np.arange(1001)*grid['step']
+                actual = np.array(grid['samples'])[:, 0]
+                np.testing.assert_allclose(actual, expected(tau), atol=1e-13)
+                self.assertEqual(float(restore(result['cas_encoded']).subs(TAU, -2)), expected(-2.))
+        result = execute(dict(operation='continuous_correlation', left='Dirac(t-1)+2*Dirac(t+1)',
+                              right='Step(t)*exp(-t)', plot_window=[-2, 2]))
+        curve = restore(result['cas_encoded'])
+        for lag in (-2, -1, 0, 1, 2):
+            expected = sum(weight*np.exp(lag-position) for position, weight in ((1, 1), (-1, 2))
+                           if lag <= position)
+            self.assertAlmostEqual(float(curve.subs(TAU, lag)), expected)
+        self.assertEqual(result['plot']['origin'], -2)
+
+    def test_periodic_nonharmonic_signals_use_the_actual_integral(self):
+        from signallab_pc.cas_engine import restore
+
+        for left, right, expected in (('Abs(sin(pi*t))', '1', 2/sp.pi),
+                                      ('sin(2*pi*t)^2', 'sin(2*pi*t)^2', sp.Rational(1, 4)
+                                       + sp.cos(4*sp.pi*TAU)/8)):
+            result = execute(dict(operation='continuous_correlation', left=left, right=right,
+                                  period='1', plot_window=[]))
+            self.assertEqual(sp.simplify(restore(result['cas_encoded'])-expected), 0)
+            self.assertEqual(result['plot']['origin'], -.5)
+            self.assertAlmostEqual(result['plot']['step']*1000, 1.)
+        with self.assertRaisesRegex(ValueError, 'período común'):
+            execute(dict(operation='continuous_correlation', left='t', right='1', period='1'))
+
     def test_periodic_algebraic_correlations_use_only_matching_harmonics(self):
         from signallab_pc.cas_engine import restore
         cases=(

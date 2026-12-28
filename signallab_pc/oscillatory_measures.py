@@ -94,12 +94,15 @@ def oscillatory_measures(density, variable):
     logarithmic_growth = False
     has_harmonics = False
     whole_axis_components = None
+    growing_mean = False
     for expression, lower, upper in intervals:
         components = rational_components(expression, variable)
         if components is None:
             return None
         sample_mean = sp.S.Zero
         infinite = lower == -sp.oo or upper == sp.oo
+        highest_degree = 0
+        growing_dc = None
         for frequency, numerator, denominator in components:
             has_harmonics |= frequency != 0
             if not _no_axis_poles(denominator, variable, lower, upper):
@@ -108,7 +111,10 @@ def oscillatory_measures(density, variable):
                 continue
             degree = numerator.degree()-denominator.degree()
             if degree > 0:
-                return None
+                highest_degree = max(highest_degree, degree)
+                if frequency == 0:
+                    growing_dc = degree, numerator.LC()/denominator.LC()
+                continue
             if degree == 0:
                 convergent = False
             if degree == 0 and frequency == 0:
@@ -120,6 +126,17 @@ def oscillatory_measures(density, variable):
                 side = 1 if upper == sp.oo else -1
                 logarithmic_growth |= (side*leading).is_positive is True
                 convergent = False
+        if highest_degree:
+            # A nonzero harmonic of degree d contributes O(R**d) to the
+            # integral or sum, while a DC term of that degree grows as R**(d+1).
+            # Require a positive leading coefficient on each unbounded side.
+            if growing_dc is None or growing_dc[0] != highest_degree:
+                return None
+            leading = growing_dc[1]
+            if (upper == sp.oo and leading.is_positive is not True
+                    or lower == -sp.oo and ((-1)**highest_degree*leading).is_positive is not True):
+                return None
+            growing_mean = True
         if lower == -sp.oo:
             averages[-1] = sample_mean
         if upper == sp.oo:
@@ -129,6 +146,8 @@ def oscillatory_measures(density, variable):
 
     if not has_harmonics or len(averages) != 2:
         return None
+    if growing_mean:
+        return sp.oo, sp.oo, False
     mean = sp.simplify(sp.re((averages[-1]+averages[1])/2))
     if mean.is_nonnegative is not True:
         return None

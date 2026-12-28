@@ -282,3 +282,20 @@ python -B -X utf8 tools/check_branch_tracing.py
 python -B -X utf8 -m unittest test_baseline_integrity
 python -B -X utf8 -m unittest test_workbench_diagram_exchange test_realization.RealizationGraphTests test_arma_desktop
 ```
+
+## Potencia de señales con envolvente creciente
+
+La densidad de energía de √(1+t²) cos(t) contiene una componente de frecuencia cero proporcional a 1+t². El motor abandonaba el análisis cuando encontraba un coeficiente racional de grado positivo. La integración genérica podía devolver una energía indefinida aunque la energía y el promedio cuadrático divergen.
+
+El cálculo ahora agrupa las frecuencias equivalentes y compara los grados en cada semieje. Si el término de frecuencia cero de grado d tiene coeficiente dominante positivo y los armónicos restantes tienen grado menor o igual, su integral o suma crece como R^(d+1). Los términos de frecuencia no nula crecen a lo sumo como R^d. Dividir por la duración de la ventana conserva la divergencia para d positivo. En discreto se eliminan primero las cancelaciones entre frecuencias separadas por un múltiplo de 2π.
+
+Pasaron 12 pruebas de energía y potencia en Windows. Se comprobaron también los casos con potencia finita, los pares seno y coseno con energía finita y la suma bilateral de una secuencia con una cota explícita del resto. Los lotes de navegación, correlación, cuadratura y bandas de Fourier verificaron la conservación de los borradores, la fase y el soporte de los impulsos, los cortes de integración y la distinción entre una vista parcial y una definición periódica.
+
+```powershell
+$env:COVERAGE_CORE = 'ctrace'
+python -B -X utf8 -m coverage run --branch --data-file=.coverage.growth2 --include=signallab_pc/oscillatory_measures.py,signallab_pc/harmonic_measures.py,signallab_pc/measures_symbolic.py -m unittest test_growth_measures test_expression_measures.ExpressionMeasureTests.test_oscillatory_envelopes_have_exact_zero_power test_expression_measures.ExpressionMeasureTests.test_global_energy_and_power_with_mixed_tails test_expression_measures.ExpressionMeasureTests.test_harmonic_power_without_requiring_a_period test_expression_measures.ExpressionMeasureTests.test_cosine_power_preserves_phase_at_exact_discrete_aliases test_expression_measures.ExpressionMeasureTests.test_zero_and_unbounded_power test_expression_measures.ExpressionMeasureTests.test_bilateral_energy_of_ideal_bands_and_colliding_harmonics
+python -B -X utf8 -m coverage run --branch --data-file=.coverage.corr1 --include=signallab_pc/continuous_algebra.py -m unittest test_correlation_variants.CorrelationVariantsTests.test_algebraic_preview_tracks_one_sided_support_and_impulse_weights test_correlation_variants.CorrelationVariantsTests.test_periodic_nonharmonic_signals_use_the_actual_integral test_correlation_variants.CorrelationVariantsTests.test_periodic_algebraic_correlations_use_only_matching_harmonics
+python -B -X utf8 -m coverage run --branch --data-file=.coverage.q1 --include=signallab_pc/numeric_integration.py -m unittest test_numeric_signal_measures.NumericSignalMeasures.test_quadrature_respects_symbolic_boundaries_and_refuses_invalid_integrands test_numeric_signal_measures.NumericSignalMeasures.test_local_time_preserves_short_spans_at_large_exact_origins
+python -B -X utf8 -m coverage run --branch --data-file=.coverage.bandn1 --include=signallab_pc/fourier_bands.py -m unittest test_fourier_gain_bands.FourierGainBands.test_frequency_definition_distinguishes_a_partial_view_from_a_periodic_system test_fourier_gain_bands.FourierGainBands.test_modular_bands_reject_unsupported_coordinates_without_inventing_energy
+python -B -X utf8 -m coverage run --branch --data-file=.coverage.search1 --include=signallab_pc/theory_panel.py,signallab_pc/command_palette.py -m unittest test_workbench_navigation.WorkbenchNavigationContracts.test_command_palette_dispatches_actions_and_preserves_open_drafts test_workbench_navigation.WorkbenchNavigationContracts.test_section_catalog_updates_across_compact_and_wide_layouts
+```
