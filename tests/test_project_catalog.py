@@ -101,6 +101,75 @@ class ProjectCatalogTests(unittest.TestCase):
                 key=self.project.add(document)
                 self.assertEqual(self.project.describe(key)['status'],status)
 
+    def test_cli_invalid_requests_preserve_sources_and_previous_exports(self):
+        with TemporaryDirectory() as folder:
+            path = Path(folder)
+            original = path/'original.slproj'
+            request = path/'request.json'
+            target = path/'target.slproj'
+            session.save(original, self.project, session.empty_workspace())
+            before = original.read_bytes()
+            target.write_bytes(b'previous')
+            request.write_text('{}', encoding='utf-8')
+            common = ['--session', original, '--record', self.source]
+            campaign = path/'campaign'
+            campaign.mkdir()
+            for args, diagnostic in (
+                (['compare', '--session', original, '--request', request, '--output', request], 'rutas distintas'),
+                (['workflow', '--definition', request, '--output', request], 'rutas distintas'),
+                (['workflow', '--record', self.spectrum, '--validate-only'], '--session'),
+                (['organize', *common, '--changes', request, '--output', request], 'documento de cambios'),
+                (['organize', *common, '--changes', request, '--output', target], 'documento de cambios'),
+                (['remove', *common, '--output', target], 'archivo nuevo'),
+                (['export-signal', *common, '--output', original], 'ruta distinta'),
+                (['export-signal', '--session', original, '--record', self.system, '--output', target], 'señal'),
+                (['campaign', '--manifest', request, '--resume-record', self.source, '--output', target], '--session'),
+                (['campaign', '--manifest', request, '--output', target], 'fuera de la carpeta'),
+                (['campaign', '--manifest', campaign/'campaign.json', '--output', target, '--csv', target],
+                 'ruta distinta'),
+                (['from-cas', *common, '--request', request, '--output', request], 'Separá la solicitud'),
+                (['from-cas', *common, '--request', request, '--output', target], 'esquema 1'),
+            ):
+                error = StringIO()
+                with self.subTest(args=args), redirect_stderr(error), redirect_stdout(StringIO()):
+                    self.assertEqual(main(list(map(str, args))), 1)
+                    self.assertIn(diagnostic, error.getvalue())
+                    self.assertEqual(target.read_bytes(), b'previous')
+                    self.assertEqual(original.read_bytes(), before)
+                    self.assertEqual(request.read_text(encoding='utf-8'), '{}')
+            self.assertEqual(session.load(original)[0].dependencies()[self.spectrum], (self.source,))
+
+    def test_cli_workflow_requires_bindings_and_preserves_the_discrete_origin(self):
+        with TemporaryDirectory() as folder:
+            path = Path(folder)
+            source, definition, bindings, output = (path/name for name in
+                                                     ('input.slproj', 'flow.json', 'bindings.json', 'output.slproj'))
+            session.save(source, self.project, session.empty_workspace())
+            before = source.read_bytes()
+            flow = dict(schema=1, title='DFT', inputs=['x'], outputs=['X'],
+                        steps=[dict(id='X', operation='dft', inputs=['x'], parameters={})])
+            definition.write_text(json.dumps(flow), encoding='utf-8')
+            args = ['workflow', '--session', source, '--definition', definition, '--output', output]
+            error = StringIO()
+            with redirect_stderr(error), redirect_stdout(StringIO()):
+                self.assertEqual(main(list(map(str, args))), 1)
+            self.assertIn('--bindings', error.getvalue())
+            self.assertFalse(output.exists())
+            bindings.write_text(json.dumps({'x': self.source}), encoding='utf-8')
+            reply = StringIO()
+            with redirect_stdout(reply):
+                self.assertEqual(main(list(map(str, args+['--bindings', bindings]))), 0)
+            stored, _ = session.load(output)
+            key = json.loads(reply.getvalue())['outputs']['X']
+            self.assertEqual(stored.dependencies()[key], (self.source,))
+            import numpy as np
+            expected = [sum(v*np.exp(-2j*np.pi*k*n/3) for n, v in enumerate([1, 2, 3], -1))
+                        for k in (-1, 0, 1)]
+            actual = stored.get(key)
+            np.testing.assert_allclose(actual.axis, np.array([-1, 0, 1])*2*np.pi/3, atol=1e-13)
+            np.testing.assert_allclose(actual.values, expected, atol=1e-13)
+            self.assertEqual(source.read_bytes(), before)
+
     def test_cli_search_and_cleanup_save_a_new_session(self):
         with TemporaryDirectory() as folder:
             original,organized,clean,edit=(Path(folder)/name for name in

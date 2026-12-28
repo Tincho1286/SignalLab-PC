@@ -309,3 +309,15 @@ La prueba MATLAB contrasta las muestras y el inicio temporal de un canal recorta
 ```powershell
 python -B -X utf8 -m coverage run --branch --data-file=.coverage.file4 --include=signallab_pc/matlab_channels.py,signallab_pc/sample_file.py,signallab_pc/storage.py,signallab_pc/table_channels.py -m unittest test_matlab_channels.MatlabChannels.test_discrete_clock_proposal_rejects_ambiguous_axes_and_inconsistent_rates test_matlab_channels.MatlabChannels.test_mat_import_rejects_invalid_selection_and_stale_clock_then_reopens test_sample_file.SampleFiles.test_extensible_wav_respects_valid_bits_and_rejects_ambiguous_chunks test_sample_file.SampleFiles.test_numpy_selection_validates_time_units_and_channels_before_import test_csv_definitions test_math_numpy_exchange.NumpyExchangeTests.test_incompatible_shapes_and_numeric_precision_are_reported
 ```
+
+## Generación de señales y ejecución desde consola
+
+Sobre `d985e14`, las 11 pruebas dirigidas de Windows ejercitaron 21 ramas pendientes de RC1 en el evaluador de señales y otras 20 en la consola de proyectos. Se verificaron los límites de índices, el soporte de las señales con escalones y la repetición de muestras complejas. Una división externa por cero sigue siendo indefinida aunque su numerador sea cero.
+
+La consola debe conservar los archivos de entrada y los resultados anteriores ante una solicitud inválida. La DFT de un flujo con origen −1 se contrastó con la suma directa para k = −1, 0 y 1. El sistema matricial procedente del CAS conserva ambos operandos como dependencias y devuelve la solución [2, 1]ᵀ.
+
+El inventario local en esta revisión tiene 37.644 ramas. El 90 % requiere 33.880. Al combinar los recorridos de los lotes locales con los de RC1 que conservan sus extremos, la estimación de Windows es de 32.733 ramas cubiertas. El informe definitivo usa la medición completa del candidato por plataforma.
+
+```powershell
+python -B -X utf8 -m coverage run --branch --data-file=.coverage.apis3 --include=signallab_pc/engine.py,signallab_pc/project_cli.py -m unittest test_first_flow test_project_catalog.ProjectCatalogTests.test_cli_invalid_requests_preserve_sources_and_previous_exports test_project_catalog.ProjectCatalogTests.test_cli_workflow_requires_bindings_and_preserves_the_discrete_origin test_cas_numerical_handoff.CasNumericalHandoffTests.test_cli_matrix_request_checks_schema_and_reuses_both_saved_operands
+```

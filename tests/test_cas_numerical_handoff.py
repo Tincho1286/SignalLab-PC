@@ -376,6 +376,36 @@ class CasNumericalHandoffTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'difiere'):
             run_cas_matrix(project,MatrixRequest('solve',[[1,0],[0,1]],[[5],[4]]),{'a':left})
 
+    def test_cli_matrix_request_checks_schema_and_reuses_both_saved_operands(self):
+        from contextlib import redirect_stderr, redirect_stdout
+        from io import StringIO
+        from signallab_pc.project_cli import main
+
+        project = Project()
+        left, _, _ = calculate_record(project, 'matrix([[2,1],[1,2]])')
+        right, _, _ = calculate_record(project, 'matrix([[5],[4]])')
+        with TemporaryDirectory() as folder:
+            path, request, output = (Path(folder)/name for name in ('cas.slproj', 'matrix.json', 'result.slproj'))
+            session.save(path, project, session.empty_workspace())
+            args = ['from-cas', '--session', str(path), '--request', str(request), '--record', left,
+                    '--output', str(output), '--rhs-record', right]
+            document = {'schema': 1, 'kind': 'matrix', 'operation': 'solve'}
+            for invalid in ({'kind': 'scalar'}, {'rcond': True}, {'unknown': 1}):
+                request.write_text(json.dumps(document | invalid), encoding='utf-8')
+                with redirect_stderr(StringIO()), redirect_stdout(StringIO()):
+                    self.assertEqual(main(args), 1)
+                self.assertFalse(output.exists())
+            request.write_text(json.dumps(document), encoding='utf-8')
+            reply = StringIO()
+            with redirect_stdout(reply):
+                self.assertEqual(main(args), 0)
+            stored, _ = session.load(output)
+            key = json.loads(reply.getvalue())['result_id']
+            self.assertEqual(stored.dependencies()[key], (left, right))
+            values = stored.get(key)['study']['arrays']['solution']
+            self.assertEqual(values['shape'], [2, 1])
+            np.testing.assert_allclose(values['values'], [[2, 0], [1, 0]], atol=2e-14)
+
     def test_headless_cli_reuses_saved_equation(self):
         project=Project()
         key,_,_=calculate_record(project,'x^2=2')
