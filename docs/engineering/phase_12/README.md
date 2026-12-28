@@ -6,7 +6,18 @@ Para publicar `3.0.0-rc.2` en Preview se exige **al menos 90 % de cobertura glob
 
 Con el inventario de RC1, el objetivo equivale a cubrir 33.707 de 37.452 ramas. Desde esa medición faltaban 1.918 en Windows y 1.919 en Linux. El umbral se recalcula con el inventario del nuevo candidato.
 
-El código de `a56946b` tiene 37.632 ramas. El 90 % exige 33.869. Los [lotes locales de Windows](BRANCH_TRACING.md#análisis-de-sistemas-y-comunicaciones) permiten estimar el avance y priorizar las pruebas pendientes. El porcentaje definitivo se mide en cada plataforma sobre el candidato.
+### Continuidad del trabajo en main
+
+El corte de trabajo `74e32da` reúne el código y las pruebas previas a RC2. La estimación es de **33.192 ramas cubiertas sobre 37.646 (88,17 %)** en cada plataforma. Para llegar a 33.882 faltan **690 ramas por plataforma**. El [inventario por archivo](evidence/rc2-branch-inventory.json) identifica las 4.454 ramas pendientes de comprobación en cada sistema. El [registro de pruebas](BRANCH_TRACING.md) documenta los casos, resultados y comandos.
+
+La estimación cruza la matriz de RC1 con las pruebas dirigidas de Windows. Para los archivos modificados se trasladaron los recorridos cuyos extremos coinciden en el código actual. La proyección de Linux usa la misma evidencia local. La medición oficial exige ejecutar ambas plataformas sobre el mismo candidato limpio.
+
+1. Partí de `main` y comprobá la revisión con `git status --short --branch` y `git rev-parse HEAD`. Consultá los [paquetes de trabajo](#paquetes-de-trabajo-y-dependencias) y la [auditoría complementaria](AUDIT.md).
+2. Usá CPython 3.14.10 y un entorno virtual. Instalá las dependencias con `python -m pip install -r requirements-lock.txt -r requirements-quality.txt -r requirements-engineering.txt`.
+3. Para priorizar los casos, leé `pending_by_source` en el inventario. Cada par indica línea de origen y destino. Un destino negativo representa una salida de función. Contrastá los casos con la versión actual antes de agregar pruebas. Entre las áreas pendientes están Fourier periódico, escalas verticales, SDR y navegación. El inventario es suficiente para retomar la selección sin los archivos locales de cobertura.
+4. Para reproducir un lote de Windows, usá las variables de entorno del [registro de pruebas](BRANCH_TRACING.md). Los cálculos en hilos de Qt requieren el trazador de `tools/check_engineering_baseline.py`. Al preparar el candidato, ejecutá la matriz completa una vez y aplicá los [criterios de calificación](#criterios-de-calificación) y el [protocolo del candidato](#evaluar-el-candidato).
+
+La última candidata publicada es [3.0.0-rc.1](../../releases/v3.0.0-rc.1.md). RC2 sigue en preparación. La aceptación del propietario y la autorización expresa de publicación de 3.0.0 Stable son hitos posteriores. La distribución LTS pertenece a la familia 2.0.x.
 
 La calificación de RC2 incluye las pruebas acumulativas, las cinco revisiones y la verificación de los paquetes. El cierre de la Fase 12 conserva los seis objetivos del 99 %.
 
