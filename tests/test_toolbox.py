@@ -39,6 +39,125 @@ class ToolboxTests(unittest.TestCase):
         menu=next(action.menu() for action in self.window.menuBar().actions() if action.text()=='Control')
         menu.actions()[0].trigger();self.assertEqual(self.window.title.text(),'Análisis en espacio de estados')
         self.assertEqual(self.window.project.headers(),[])
+
+    def test_empty_search_and_tab_closure_preserve_inactive_drafts(self):
+        from PySide6.QtWidgets import QListWidget
+        window=self.window
+        home=window.pages[('menu','Inicio')]
+        window.tool_search.setText('xyz999noexiste')
+        matches=home.findChild(QListWidget)
+        self.assertIn('No hay coincidencias',matches.item(0).text())
+        self.assertFalse(matches.item(0).flags())
+        window.tool_search.clear()
+        first=self.open('Señales','Generar y graficar')
+        first.first.expression.setText('n+5')
+        second=self.open('Señales','Tabla y edición de muestras')
+        window.close_document(0)
+        self.assertIs(window.stack.currentWidget(),second)
+        window.open_tool(window.documents.tabData(0))
+        self.assertEqual(window.documents.count(),1)
+        self.assertIs(self.open('Señales','Generar y graficar'),first)
+        self.assertEqual(first.first.expression.text(),'n+5')
+        window.close_document(1)
+        self.assertIs(window.stack.currentWidget(),second)
+        window.close_document(0)
+        self.assertIs(window.stack.currentWidget(),window.pages[('menu','Señales')])
+        window.show_menu('Biblioteca')
+        self.assertEqual(window.category,'Biblioteca')
+        self.assertIs(window.stack.currentWidget(),window.pages[('menu','Biblioteca')])
+
+    def test_result_catalog_opens_each_saved_type_and_preserves_original_data(self):
+        from signallab_pc.filters import Transfer
+        from signallab_pc.cas_engine import calculate
+        from signallab_pc.cas_transfer import saved_answer
+        window=self.window
+        window.show_menu('Proyecto')
+        window.open_selected_signal()
+        self.assertFalse(window.view_selection.isEnabled())
+        calculation=calculate({'source':'x+2','state':None,'cell':1})
+        answer=saved_answer(calculation,calculation['state'],1)
+        for value,title in ((Signal([3,1],name='x'),'Señal'),
+                            (Transfer([2],[1,-.5]),'Respuesta'),
+                            ({'cas_answer':answer,'source':'x+2'},'Álgebra'),
+                            ({'report':'Resultado documentado'},'Informe')):
+            key=window.publish(value,title=title,operation=title)
+            row=next(i for i,entry in enumerate(window.visible_records) if entry['id']==key)
+            window.project_list.setCurrentRow(row)
+            window.show_record(row)
+            window.prepare_selected_reuse()
+            if isinstance(value,Transfer):
+                self.assertTrue(window.reuse_groups)
+            before=window.project.document()
+            window.open_selected_signal()
+            page=window.stack.currentWidget()
+            self.assertEqual(window.title.text(),title)
+            self.assertIs(page,window.pages[('saved_signal_view',key)])
+            window.open_selected_signal()
+            self.assertIs(window.stack.currentWidget(),page)
+            self.assertEqual(window.project.document(),before)
+            window.show_menu('Proyecto')
+
+    def test_dialog_cancellation_and_session_save_do_not_discard_unsaved_data(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from PySide6.QtGui import QCloseEvent
+        from PySide6.QtWidgets import QFileDialog,QMessageBox
+        from signallab_pc.filters import Transfer
+        window=self.window
+        window.show_menu('Proyecto')
+        system=Transfer([1],[1,-.5])
+        key=window.publish(system,title='Sistema')
+        window.project_list.setCurrentRow(0)
+        before=window.project.document()
+        with patch.object(QFileDialog,'getSaveFileName',return_value=('','')),\
+             patch.object(QFileDialog,'getOpenFileName',return_value=('','')),\
+             patch.object(QMessageBox,'question',return_value=QMessageBox.StandardButton.Save):
+            window.export_selected()
+            window.export_transfer(system)
+            window.import_project()
+            event=QCloseEvent()
+            window.closeEvent(event)
+            self.assertFalse(event.isAccepted())
+            self.assertTrue(window.project.dirty)
+            self.assertEqual(before,window.project.document())
+        with TemporaryDirectory() as folder:
+            path=Path(folder)/'session.signallab.json'
+            with patch.object(QFileDialog,'getSaveFileName',return_value=(str(path),'')),\
+                 patch.object(QMessageBox,'question',return_value=QMessageBox.StandardButton.Save):
+                event=QCloseEvent()
+                window.closeEvent(event)
+                self.assertTrue(event.isAccepted())
+                self.assertFalse(window.project.dirty)
+            from signallab_pc.project import Project
+            import json
+            restored=Project.from_document(json.loads(path.read_text(encoding='utf8')))
+            self.assertEqual(restored.get(key).to_document(),system.to_document())
+
+    def test_system_handoff_preserves_other_input_when_connection_is_cancelled(self):
+        from PySide6.QtWidgets import QInputDialog
+        from signallab_pc.filters import Transfer
+        from signallab_pc.workspaces import ROUTES
+        window=self.window
+        system=Transfer([1],[1,-.5])
+        key=window.publish(system)
+        route=ROUTES['interconnection',0]
+        with patch.object(QInputDialog,'getItem',return_value=('',False)):
+            self.assertIsNone(window.send_system(system,key,route))
+        panel=window.pages[route].panel
+        self.assertEqual(panel.parents,[None,None])
+        with patch.object(QInputDialog,'getItem',side_effect=lambda *args:(args[3][1],True)):
+            self.assertIs(window.send_system(system,key,route),panel)
+        self.assertEqual(panel.parents,[None,key])
+        self.assertEqual(panel.input_tabs.currentIndex(),1)
+        source=Signal([2,4],origin=-1)
+        field=window.send_signal(source,None,ROUTES['signal_editor',0])
+        self.assertEqual(field.source.read(register=False).origin,-1)
+        self.assertEqual(list(field.source.read(register=False).values),[2,4])
+        with self.assertRaisesRegex(ValueError,'discreta'):
+            window.send_signal(Signal([1,2],step=.1,domain='continuous',units='s'),None,
+                               ROUTES['transform_lab','z'])
+        self.assertEqual(len(window.project.headers()),2)
+
     def test_state_simulation_channels_and_provenance(self):
         import numpy as np
         panel=self.open('Control','Simulación en espacio de estados').panel
