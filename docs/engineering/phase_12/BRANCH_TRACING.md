@@ -228,3 +228,12 @@ $radio = 'test_communications_desktop.CommunicationsDesktopTests.test_'
 python -B -X utf8 -m coverage run --branch --data-file=.coverage.sys1 --include=signallab_pc/system_analysis_panel.py,signallab_pc/realization_state.py,signallab_pc/realization_graph.py,signallab_pc/frequency_analysis.py -m unittest "${system}loop_plots_share_the_response_and_invalidate_only_after_recalculation" "${system}system_picker_preserves_exact_inputs_and_complex_coefficients" "${system}simulation_cancellation_and_clock_for_a_discrete_delay"
 python -B -X utf8 -m coverage run --branch --data-file=.coverage.com1 --include=signallab_pc/communications_panel.py,signallab_pc/communications_sweep.py,signallab_pc/communications_metrics.py -m unittest "${radio}quality_report_distinguishes_few_errors_from_an_undefined_evm" "${radio}sweep_validates_extra_axes_and_exports_every_combination"
 ```
+
+## Cuantización de registros
+
+En Windows pasaron tres pruebas de escritorio. Se ejercitaron 28 de las 46 ramas pendientes en `precision_panel.py` al medir RC1. La comparación de perfiles verifica los códigos de saturación y de vuelta modular sobre las mismas cuatro muestras. El barrido conserva el origen de la señal, elimina perfiles repetidos y rechaza longitudes inválidas antes de registrar cambios. La tabla conserva el punto binario y muestra el valor completo al consultar el detalle.
+
+```powershell
+$fixed = 'test_fixed_application.FixedApplicationTests.test_'
+python -B -X utf8 -m coverage run --branch --data-file=.coverage.pre2 --include=signallab_pc/precision_panel.py -m unittest "${fixed}quantization_profiles_and_rejected_edits_preserve_the_record" "${fixed}coefficient_table_preserves_binary_point_and_full_tooltip" "${fixed}desktop_action_uses_same_contract_and_keeps_its_draft"
+```

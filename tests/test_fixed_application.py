@@ -20,6 +20,17 @@ from signallab_pc.project import Project
 from signallab_pc.resources import ResourceLimitError
 
 
+class SynchronousWindow:
+    def __init__(self):
+        self.project = Project()
+
+    def _run_operation(self, label, work, accept):
+        accept(work())
+
+    def refresh_project(self):
+        pass
+
+
 class FixedApplicationTests(unittest.TestCase):
     def test_headless_cli_persists_same_exact_receipt_as_python(self):
         base = Encoding('fixed', 3, 1)
@@ -74,6 +85,82 @@ raise SystemExit(status)
         key = store_fixed(project, run_fixed(request))
         self.assertEqual(project.get(key)['output']['code'], '2')
 
+    def test_quantization_profiles_and_rejected_edits_preserve_the_record(self):
+        from PySide6.QtWidgets import QApplication
+        from signallab_pc.fixed_quantization import MAX_PROFILES, MAX_VECTOR_WORD_BITS
+        from signallab_pc.model import Signal
+        from signallab_pc.precision_panel import PrecisionPanel
+        from signallab_pc.validation import FieldError
+
+        app = QApplication.instance() or QApplication([])
+
+        window = SynchronousWindow()
+        panel = PrecisionPanel(window)
+        try:
+            panel.study.setCurrentIndex(4)
+            panel.quantization_input.set_source(Signal([-.125, .375, .625, 1.125], origin=-3))
+            panel.integer_bits.setText('1')
+            panel.fractional_bits.setText('2')
+            panel.rounding.setCurrentIndex(panel.rounding.findData('nearest_even'))
+            sweep = panel.quantization_sweep
+            sweep.setCurrentIndex(sweep.findData('overflow'))
+            panel.calculate_quantization(panel.result_state.snapshot())
+            self.assertEqual(panel._quantization_selection.count(), 2)
+            self.assertIn('Comparación de perfiles', panel.report.toPlainText())
+            for index, codes in enumerate(([0, 2, 2, 3], [0, 2, 2, -4])):
+                panel._quantization_selection.setCurrentIndex(index)
+                self.assertEqual(window.project.get(panel.result_id)['codes'], codes)
+                self.assertEqual(panel.quantization_results[index].output.origin, -3)
+            before = window.project.headers()
+            panel.show_quantization(-1)
+            self.assertEqual(panel.result['codes'], [0, 2, 2, -4])
+            for mode, values, expected in (
+                ('width', '3, 4, 4', [(1, 2), (2, 2)]),
+                ('fraction', '1, 3', [(1, 1), (1, 3)]),
+                ('amplitude', '1/2, 2', [(1, 2), (1, 2)]),
+            ):
+                sweep.setCurrentIndex(sweep.findData(mode))
+                panel.quantization_values.setText(values)
+                profiles = panel.quantization_profiles()
+                self.assertEqual([(p.encoding.integer_bits, p.encoding.fractional_bits)
+                                  for p in profiles], expected)
+            self.assertEqual([p.amplitude for p in profiles], [Fraction(1, 2), 2])
+            sweep.setCurrentIndex(sweep.findData('rounding'))
+            profiles = panel.quantization_profiles()
+            self.assertEqual({p.encoding.rounding for p in profiles},
+                             {'round', 'truncate', 'floor', 'ceil', 'nearest_even', 'nearest_up'})
+            sweep.setCurrentIndex(sweep.findData('width'))
+            for value in ('2', '5/2', '-1', str(MAX_VECTOR_WORD_BITS+1),
+                          ','.join(str(i+3) for i in range(MAX_PROFILES+1))):
+                panel.quantization_values.setText(value)
+                with self.assertRaises(FieldError):
+                    panel.calculate_quantization(panel.result_state.snapshot())
+            panel.integer_bits.setText(str(MAX_VECTOR_WORD_BITS))
+            with self.assertRaises(FieldError):
+                panel.quantization_profiles()
+            self.assertEqual(window.project.headers(), before)
+        finally:
+            panel.deleteLater()
+            app.processEvents()
+
+    def test_coefficient_table_preserves_binary_point_and_full_tooltip(self):
+        from PySide6.QtCore import Qt
+        from signallab_pc.precision_panel import CoefficientTable
+
+        table = CoefficientTable()
+        word = '11' + '1' * 14
+        text = '1' * 150
+        table.set_rows([{'coefficient': text, 'word': word, 'original': .125}],
+                       Encoding('fixed', 2, 14, 'nearest_even'))
+        self.assertEqual(table.data(table.index(0, 6)), '11.' + '1' * 14)
+        self.assertEqual(table.data(table.index(0, 2)), '0.125')
+        self.assertIn('…', table.data(table.index(0, 0)))
+        self.assertEqual(table.data(table.index(0, 0), Qt.ItemDataRole.ToolTipRole), text)
+        self.assertIsNone(table.data(table.index(0, 0), Qt.ItemDataRole.DecorationRole))
+        self.assertIsNone(table.data(table.index(1, 0)))
+        table.set_rows([{'word': word}])
+        self.assertEqual(table.data(table.index(0, 6)), word)
+
     def test_desktop_action_uses_same_contract_and_keeps_its_draft(self):
         from PySide6.QtWidgets import QApplication
         from signallab_pc.precision_panel import PrecisionPanel
@@ -82,16 +169,7 @@ raise SystemExit(status)
 
         app = QApplication.instance() or QApplication([])
 
-        class Window:
-            project = Project()
-
-            def _run_operation(self, label, work, accept):
-                accept(work())
-
-            def refresh_project(self):
-                pass
-
-        window = Window()
+        window = SynchronousWindow()
         panel = PrecisionPanel(window)
         try:
             panel.study.setCurrentIndex(3)
