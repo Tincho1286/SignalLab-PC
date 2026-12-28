@@ -6,6 +6,46 @@ from signallab_pc.precision import Encoding,represent,quantize_coefficients
 from signallab_pc.filters import Transfer
 
 class PrecisionTests(unittest.TestCase):
+    def test_precision_validation_and_bit_display_preserve_the_exact_word(self):
+        from signallab_pc.precision import binary_point,ratio_text,precision_summary
+        for changes in ({'kind':'float8'},{'signed':1},{'integer_bits':True},{'fractional_bits':-1},
+                        {'integer_bits':0,'fractional_bits':0,'signed':False},
+                        {'kind':'float32','signed':False},{'rounding':'unknown'}):
+            with self.subTest(changes=changes),self.assertRaises(ValueError):
+                Encoding(**changes)
+        with self.assertRaises(ValueError):
+            _=Encoding('float64').code_range
+        for expression in ('x','1+i','oo'):
+            with self.subTest(expression=expression),self.assertRaises(ValueError):
+                represent(expression,Encoding())
+        data=represent('-1/2',Encoding('fixed',2,160))
+        self.assertEqual(data['word'],'11'+'1'+'0'*159)
+        shown=binary_point(data['word'],2,limit=128)
+        self.assertTrue(shown.startswith('11.1'))
+        self.assertIn('…',shown)
+        self.assertIn(('Palabra binaria',shown),precision_summary(data).sections[0].rows)
+        self.assertEqual(ratio_text(Fraction(1,2**3100)),'0x1 / '+hex(2**3100))
+        self.assertEqual(represent('-1/8',Encoding('fixed',2,2))['represented_exact'],'-1/4')
+        self.assertEqual(represent('-1/8',Encoding('fixed',2,2,rounding='nearest_even'))['represented_exact'],'0')
+
+    def test_quantization_relocates_roc_without_changing_the_number_of_interior_poles(self):
+        from signallab_pc.precision import precision_summary
+        encoder=Encoding('fixed',3,2)
+        for pole,radius,expected in ((.39,.4,1.5),(.61,.6,.25),(.1,.2,None)):
+            original=Transfer([1],[1,-pole],roc={'mode':'radius','radius':radius})
+            result=quantize_coefficients(original,encoder)
+            stored=result['system']
+            self.assertEqual(original.roc['radius'],radius)
+            if expected is None:
+                self.assertIsNone(stored.roc)
+                self.assertIn('no se puede identificar',result['roc_note'])
+            else:
+                self.assertEqual(stored.roc['radius'],expected)
+                self.assertEqual(abs(stored.a[1])<expected,pole<radius)
+            self.assertTrue(any('polos' in section.title.lower() for section in precision_summary(result).sections))
+        with self.assertRaisesRegex(ValueError,'avance'):
+            quantize_coefficients(Transfer([1],[1],advance=1),encoder)
+
     def test_ieee_bits_rounding_and_no_double_round(self):
         for kind,hexword in [('float16','0x399a'),('float32','0x3f333333'),('float64','0x3fe6666666666666')]:
             self.assertEqual(represent('0.7',Encoding(kind))['hex'],hexword)

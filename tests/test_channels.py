@@ -46,6 +46,57 @@ class ScientificChannels(TestCase):
             prepare_batch(p,[keys[0],p.add(Signal([1j,2]))],'analytic')
         self.assertEqual(p.active_count(),count+1)
 
+    def test_batch_rejects_invalid_selections_and_operations_before_publication(self):
+        from signallab_pc.channels import validate_view,channel_plan
+        p=self.project
+        before=p.document()
+        for keys in ([],self.keys*2,['missing']):
+            with self.subTest(keys=keys),self.assertRaises(ValueError):
+                prepare_batch(p,keys,'statistics')
+        for operation,options in (('bad',{}),('filter',{}),('filter',{'system':self.keys[0]}),
+                                  ('resample',{'ratio':(0,1)}),('scale',{}),('crop',{}),('idft',{})):
+            with self.subTest(operation=operation),self.assertRaises(ValueError):
+                prepare_batch(p,self.keys,operation,**options)
+        with self.assertRaises(ValueError):
+            channel_plan([])
+        with self.assertRaises(ValueError):
+            validate_view({'visible':True},'system')
+        self.assertEqual(p.document(),before)
+
+    def test_linked_frequency_channels_require_matching_grids_and_units(self):
+        from signallab_pc.operations import dft
+        p=self.project
+        spectrum=dft(Signal([1,2,3,4]),centered=True)
+        a=spectrum.copy_with(name='A',metadata={**spectrum.metadata,'amplitude_units':'V'})
+        b=spectrum.copy_with(name='B',metadata={**spectrum.metadata,'amplitude_units':'A'})
+        ids=[p.add(a),p.add(b)]
+        with self.assertRaisesRegex(ValueError,'unidades'):
+            plot_inputs(p,ids,shared_units=True)
+        self.assertEqual(len(plot_inputs(p,ids)),2)
+        shifted=p.add(dft(Signal([1,2,3,4,5]),centered=True))
+        with self.assertRaisesRegex(ValueError,'grillas'):
+            plot_inputs(p,[ids[0],shifted])
+        self.assertEqual(len(plot_inputs(p,[ids[0],shifted],linked=False)),2)
+
+    def test_channel_stft_retains_independent_continuous_clocks_and_coefficients(self):
+        from signallab_pc.stft_storage import restore
+        p=self.project
+        x=Signal(np.ones(64),.5,.01,'s','A','continuous')
+        y=x.copy_with(values=x.values*3,name='B')
+        ids=[p.add(x),p.add(y)]
+        aligned(x,y)
+        batch=prepare_batch(p,ids,'stft',stft_settings={'length':16,'overlap':8,'nfft':16})
+        keys=batch.commit(p)
+        first,second=[restore(p,key) for key in keys]
+        np.testing.assert_allclose(second['values'],3*first['values'],atol=1e-13)
+        np.testing.assert_array_equal(first['centers'],second['centers'])
+        self.assertEqual(first['metadata']['input_domain'],'continuous')
+        self.assertEqual(p.dependencies()[keys[0]],(ids[0],))
+        self.assertEqual(p.dependencies()[keys[1]],(ids[1],))
+        shifted=p.add(y.copy_with(origin=1))
+        with self.assertRaisesRegex(ValueError,'grilla'):
+            prepare_batch(p,[ids[0],shifted],'stft')
+
     def test_batch_statistics_keeps_different_energy_conventions(self):
         p=self.project
         keys=[p.add(Signal([0,1])),p.add(Signal([0,1],0,1,'s',domain='continuous'))]
