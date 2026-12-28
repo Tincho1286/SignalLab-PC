@@ -13,6 +13,61 @@ from signallab_pc.fir_comparison import compare,export_csv
 
 
 class InteractiveMath(unittest.TestCase):
+    def test_filter_design_uses_the_correct_bands_and_meets_independent_response_bounds(self):
+        from signallab_pc.amplitude_design import design,masks
+        from scipy.signal import sosfreqz
+        grid=np.linspace(0,np.pi,4097)
+        edges=(.2,.6)
+        for kind,wp,ws in (('highpass',[.6],[.2]),('bandpass',[.35,.65],[.15,.85])):
+            wp=np.array(wp)*np.pi
+            ws=np.array(ws)*np.pi
+            passing,stop=masks(grid,wp,ws,kind)
+            if kind=='highpass':
+                expected_pass=grid>=edges[1]*np.pi
+                expected_stop=grid<=edges[0]*np.pi
+            else:
+                expected_pass=(grid>=.35*np.pi)&(grid<=.65*np.pi)
+                expected_stop=(grid<=.15*np.pi)|(grid>=.85*np.pi)
+            np.testing.assert_equal(passing[0],expected_pass)
+            np.testing.assert_equal(stop,expected_stop)
+            result=design(wp,ws,.1,.1,'kaiser',window='hann',fixed_length=51)
+            coeff=result['systems'][0].b
+            amplitude=np.abs(np.exp(-1j*grid[:,None]*np.arange(51))@coeff)
+            self.assertLess(np.max(abs(amplitude[expected_pass]-1)),.1)
+            self.assertLess(np.max(amplitude[expected_stop]),.1)
+        comparison=design([.2*np.pi],[.6*np.pi],.1,.1,'compare',amplitudes=(2,))
+        self.assertEqual(len(comparison['systems']),4)
+        for system in comparison['systems']:
+            _,response=sosfreqz(system.sos,worN=grid)
+            self.assertGreaterEqual(abs(response[0]),1.9-1e-10)
+            self.assertLessEqual(np.max(abs(response[grid>=.6*np.pi])),.1+1e-10)
+            self.assertEqual(system.roc,{'mode':'right'})
+        for kind,wp,ws in (('lowpass',[1],[3]),('bandstop',[1,8],[2,4]),('bandpass',[2,4],[1,8])):
+            amplitudes=(1,1) if kind=='bandstop' else (1,)
+            result=design(wp,ws,.1,.1,'butter',analog=True,amplitudes=amplitudes)
+            self.assertEqual(result['specifications']['kind'],kind)
+            system=result['systems'][0]
+            for frequency in wp+ws:
+                s=1j*frequency
+                value=abs(np.polyval(system.b,s)/np.polyval(system.a,s))
+                if frequency in wp:self.assertGreaterEqual(value,.9-1e-9)
+                else:self.assertLessEqual(value,.1+1e-9)
+
+    def test_fir_search_reports_its_limit_and_rejects_ambiguous_lengths(self):
+        from signallab_pc.amplitude_design import design
+        arguments=([.2*np.pi],[.5*np.pi],.1,.1,'kaiser')
+        for options in ({'window':'invalid'},{'fixed_length':True},{'fixed_length':0},{'taps':-1}):
+            with self.subTest(options=options),self.assertRaises(ValueError):
+                design(*arguments,**options)
+        with self.assertRaisesRegex(ValueError,'límite indicado'):
+            design(*arguments,search=2)
+        with patch('signallab_pc.amplitude_design._AUTOMATIC_FIR_WORK',512):
+            with self.assertRaisesRegex(ValueError,'límite automático'):
+                design(*arguments)
+        result=design(*arguments)
+        self.assertTrue(result['specification_met'])
+        self.assertGreater(len(result['systems'][0].b),2)
+
     def test_recurrence_nonzero_start_and_original_initial_condition(self):
         result=solve(dict(coefficients=['2','-1'],expression='1',start=10,count=3,rest=False,initial=['3']))
         assert_allclose(np.asarray(result['numeric_samples'])[:,0],[2,1.5,1.25])

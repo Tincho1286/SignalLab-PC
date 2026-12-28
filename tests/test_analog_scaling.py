@@ -13,6 +13,47 @@ from signallab_pc.temporal_analysis import step_metrics
 
 
 class AnalogScaling(TestCase):
+    def test_temporal_inputs_require_compatible_support_and_respect_physical_clock(self):
+        from signallab_pc.temporal_analysis import extend_input,unit_input,suggest_window
+        digital=Transfer([1],[1,-.5],sample_period_s=.125)
+        analog=Transfer([1],[1,1],'analog')
+        impulse=unit_input(digital,4,'impulse')
+        self.assertEqual(impulse.metadata['sample_rate_hz'],8)
+        self.assertEqual(impulse.metadata['time_start_s'],0)
+        assert_array_equal(impulse.values,[1,0,0,0])
+        assert_array_equal(extend_input(impulse,2).values,[1,0,0,0,0,0])
+        self.assertEqual(len(impulse.values),4)
+        for count,kind,duration in ((True,'step',1),(1,'step',1),(2,'noise',1),(3,'step',None),(3,'impulse',0)):
+            with self.subTest(count=count,kind=kind),self.assertRaises(ValueError):
+                unit_input(analog,count,kind,duration)
+        with self.assertRaisesRegex(ValueError,'extensión'):
+            extend_input(impulse,-1)
+        with self.assertRaisesRegex(ValueError,'temporal'):
+            extend_input(Signal([1,2],domain='frequency',units='Hz'),1)
+        with self.assertRaisesRegex(ValueError,'avances'):
+            suggest_window(Transfer([1],[1],advance=1))
+
+    def test_pole_memory_and_step_time_of_an_instantaneous_gain(self):
+        from signallab_pc.temporal_analysis import suggest_window,unit_input
+        # The zero pole of a delay contributes memory, but its impulse response has finite support.
+        delay=Transfer([0,0,1],[1])
+        window=suggest_window(delay,include_memory=True)
+        self.assertGreaterEqual(window['count'],3)
+        self.assertTrue(window['stable'])
+        system=Transfer([2],[1],'analog')
+        step=unit_input(system,5,'step',2)
+        output=step.copy_with(values=2*step.values)
+        metrics=step_metrics(system,output)
+        self.assertEqual(metrics['settling_from_start'],0)
+        self.assertEqual(metrics['rise_time'],0)
+        self.assertEqual(metrics['final_value'],2)
+        with self.assertRaisesRegex(ValueError,'porcentaje'):
+            step_metrics(system,output,percent=0)
+        with self.assertRaisesRegex(ValueError,'dominio'):
+            step_metrics(system,Signal([2,2]))
+        complex_output=output.copy_with(values=output.values+1j)
+        self.assertFalse(step_metrics(system,complex_output)['available'])
+
     def test_repeated_poles_keep_physical_time_and_impulse_area(self):
         u = np.linspace(0, 30, 1001)
         for m in (2, 4, 8, 12):

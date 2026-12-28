@@ -210,6 +210,106 @@ class FourierVariantContracts(DesktopSessionFixture):
                 self.assertEqual([action.text() for action in selector.short_choice.menu().actions()],
                                  ['Dirección','Método'])
 
+    def test_inverse_system_handoffs_require_an_explicit_roc_and_preserve_the_selected_side(self):
+        from signallab_pc.filters import Transfer
+        from signallab_pc.validation import FieldError
+        window=self.window()
+        for kind,domain,denominator,region,position in (
+                ('z','digital',[1,-.5],{'mode':'radius','radius':.25},.25),
+                ('laplace','analog',[1,1],{'mode':'line','sigma':-2},-2)):
+            with self.subTest(kind=kind):
+                route=ROUTES['transform_lab',kind]
+                window.open_tool(route)
+                panel=window.pages[route].panel
+                panel.set_system(Transfer([1],denominator,domain))
+                self.assertEqual(panel.mode.currentIndex(),1)
+                choice=panel.roc if kind=='z' else panel.laplace_roc
+                self.assertEqual(choice.currentIndex(),-1)
+                with self.assertRaises(FieldError):
+                    panel.validate_fields()
+                system=Transfer([1],denominator,domain,roc=region)
+                key=window.publish(system,operation='Sistema con ROC')
+                panel.set_system(system,key)
+                self.assertEqual(choice.currentIndex(),2)
+                self.assertEqual(float((panel.radius if kind=='z' else panel.sigma).text()),position)
+                panel.validate_fields()
+                panel.set_system(Transfer([1],denominator,domain,roc={'mode':'left'}))
+                self.assertEqual(choice.currentIndex(),1)
+                panel.validate_fields()
+                panel.mode.setCurrentIndex(0)
+                panel.explore_roc()
+                self.assertIsNone(getattr(panel,'roc_picker',None))
+
+    def test_roc_exploration_discards_obsolete_results_and_preserves_the_current_formula(self):
+        from unittest.mock import patch
+        from signallab_pc.symbolic import execute
+        window=self.window()
+        route=ROUTES['transform_lab','z']
+        window.open_tool(route)
+        panel=window.pages[route].panel
+        panel.mode.setCurrentIndex(1)
+        panel.expression.setText('z/(z-1/2)')
+        before=window.project.document()
+        pending=[]
+        with patch.object(window,'_run_operation',side_effect=lambda label,work,accept:pending.append(accept)):
+            panel.explore_roc()
+        data=execute({'operation':'roc_regions','kind':'z','expression':'z/(z-1/2)'})
+        panel.expression.setText('z/(z-2)')
+        pending.pop()(data)
+        self.assertEqual(window.project.document(),before)
+        self.assertIn('cambió',window.statusBar().currentMessage())
+        self.assertIsNone(getattr(panel,'roc_picker',None))
+        panel.expression.setText('z/(z-1/2)')
+        panel.explore_roc()
+        self.wait_for_calculation(window)
+        picker=panel.roc_picker
+        self.assertEqual(len(picker.data['regions']),2)
+        self.assertEqual(panel.expression.text(),'z/(z-1/2)')
+        self.assertEqual(window.project.headers()[-1]['operation'],'Explorar ROC')
+        picker.close()
+
+    def test_transform_result_menus_distinguish_definitions_and_independent_samples(self):
+        from unittest.mock import patch
+        window=self.window()
+        route=ROUTES['transform_lab','z']
+        window.open_tool(route)
+        panel=window.pages[route].panel
+        panel.prepare_reuse()
+        panel.prepare_cas()
+        self.assertFalse(panel.cas_menu.actions())
+        self.assertFalse(panel.reuse_button.menu().actions())
+        panel.to_system()
+        panel.to_inverse()
+        panel.to_cas()
+        self.assertEqual(window.project.headers(),[])
+        key=window.publish({'result':{'result':'(1/2)^n','output_variable':'n'}},operation='Secuencia')
+        with patch.object(window,'choose_record',return_value=None):
+            previous=panel.expression.text()
+            panel.choose_expression()
+            self.assertEqual(panel.expression.text(),previous)
+        with patch.object(window,'choose_record',return_value=key):
+            panel.choose_expression()
+        self.assertEqual(panel.expression.text(),window.project.expression(key).source)
+        panel.mode.setCurrentIndex(1)
+        panel.roc.setCurrentIndex(0)
+        panel.expression.setText('z/(z-1/2)')
+        panel.include_samples.setChecked(True)
+        panel.sample_scope.setCurrentIndex(0)
+        panel.start.setText('0')
+        panel.count.setText('4')
+        window.calculate_active()
+        self.wait_for_calculation(window)
+        self.warning.assert_not_called()
+        panel.prepare_cas()
+        panel.prepare_reuse()
+        self.assertEqual([item.text() for item in panel.cas_menu.actions()],
+                         ['Fórmula de la secuencia','Muestras de la inversa'])
+        self.assertIn('Muestras de la inversa',[item.text() for item in panel.reuse_button.menu().actions()])
+        record=panel.records[panel.record_key()]
+        sample_key=panel._sample_ids[record[2]]
+        self.assertEqual(window.project.dependencies()[sample_key],(record[2],))
+        np.testing.assert_allclose(window.project.get(sample_key).values,[1,.5,.25,.125])
+
     def test_forced_numeric_dtft_inverse_publishes_a_signal_without_a_formula(self):
         window=self.window()
         route=ROUTES['dtft_symbolic',1]
