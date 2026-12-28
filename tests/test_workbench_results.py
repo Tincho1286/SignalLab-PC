@@ -11,6 +11,53 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class WorkbenchResultContracts(DesktopSessionFixture):
+    def test_catalog_links_restore_the_previous_report_and_discard_invalid_navigation(self):
+        from PySide6.QtCore import QUrl
+        window=self.window()
+        source=window.publish(Signal([2,3,4],-1),title='Original')
+        result=window.publish({'report':'Resultado'},title='Medida',parents=[source])
+        window.focus_result(result)
+        browser=window.result_browser
+        tab=browser.detail_tabs.currentIndex()
+        self.assertFalse(browser.focus_record('missing'))
+        browser.follow_record(result)
+        browser.follow_back()
+        for link in ('result:99','result:abc','file:0'):
+            browser.open_link(QUrl(link))
+        self.assertEqual(browser.active_record['id'],result)
+        self.assertEqual(browser.trail,[])
+        self.assertIsNone(browser.prepare_signal_plot())
+        browser.open_link(QUrl('result:0'))
+        self.assertEqual(browser.active_record['id'],source)
+        self.assertEqual(browser.trail,[(result,tab)])
+        canvas=browser.prepare_signal_plot()
+        self.assertIs(canvas,browser.prepare_signal_plot())
+        np.testing.assert_array_equal(browser.signal_plot.signal.values,[2,3,4])
+        browser.follow_back()
+        self.assertEqual(browser.active_record['id'],result)
+        self.assertEqual(browser.detail_tabs.currentIndex(),tab)
+        self.assertIsNone(browser.signal_plot.signal)
+        self.assertFalse(browser.trail)
+        self.assertEqual(window.project.dependencies()[result],(source,))
+
+    def test_empty_catalog_actions_do_not_create_records_or_change_the_active_tool(self):
+        from PySide6.QtCore import QPoint
+        window=self.window()
+        window.show_menu('Proyecto')
+        browser=window.result_browser
+        before=window.project.document()
+        browser.result_context_menu(QPoint(0,0))
+        browser.rename_current_record()
+        browser.edit_current_record()
+        browser.archive_current_record()
+        browser.show_current_detail()
+        browser.open_tool()
+        browser.open_detail()
+        browser.send_cas()
+        self.assertIsNone(browser.active_record)
+        self.assertEqual(window.category,'Proyecto')
+        self.assertEqual(window.project.document(),before)
+
     def test_cross_domain_pair_handoff_changes_domain_only_after_acceptance(self):
         window = self.window()
         source = Signal([2, 3, 4], -1, name='Registro')

@@ -368,6 +368,52 @@ class WorkflowBuilderTests(unittest.TestCase):
         self.assertEqual(plan.stages[0][-1].rate_plan.down,2)
         self.assertFalse(self.project.headers())
 
+    def test_renaming_live_input_preserves_source_binding_and_connections_until_removal(self):
+        self.editor=editor=WorkflowBuilder(self.host)
+        editor.open_live_example()
+        editor.select_canvas_block('sdr')
+        editor.set_live_source('sdr','network',refresh=False)
+        before=editor.canvas.positions()['sdr']
+        with patch('signallab_pc.workflow_builder.QInputDialog.getText',return_value=('',False)):
+            editor._edit_input('sdr')
+        self.assertEqual(editor.live_source,('sdr','network'))
+        with patch('signallab_pc.workflow_builder.QInputDialog.getText',return_value=('antena',True)):
+            editor._edit_input('sdr')
+        self.assertEqual(editor.live_source,('antena','network'))
+        self.assertEqual(editor.selection_name(),'antena')
+        self.assertEqual(editor.canvas.positions()['antena'],before)
+        self.assertIn('antena',editor.draft.inputs)
+        self.assertNotIn('sdr',editor.draft.inputs)
+        self.assertTrue(any('antena' in row['inputs'] for row in editor.draft.steps))
+        editor._edit_input('antena',remove=True)
+        self.assertIsNone(editor.live_source)
+        self.assertNotIn('antena',editor.canvas.nodes)
+        self.assertTrue(any('' in row['inputs'] for row in editor.draft.steps))
+        self.assertEqual(editor.execute.text(),'Ejecutar flujo')
+        self.assertFalse(self.project.headers())
+
+    def test_invalid_output_or_removed_binding_cannot_leave_a_stale_live_source(self):
+        self.inputs()
+        self.editor=editor=WorkflowBuilder(self.host)
+        editor.add_project_record(self.record,replay=True)
+        editor.insert_operation('dft')
+        editor.connect_blocks('entrada_1','dft_1',0)
+        editor.set_live_source('entrada_1','record',refresh=False)
+        self.assertEqual(editor.draft.bindings['entrada_1'],self.record)
+        editor.assign('entrada_1',None)
+        self.assertNotIn('entrada_1',editor.draft.bindings)
+        editor.set_live_source('entrada_1',None,refresh=False)
+        self.assertIsNone(editor.live_source)
+        self.assertEqual(editor.execute.text(),'Ejecutar flujo')
+        editor.set_output('entrada_1',True)
+        self.assertNotIn('entrada_1',editor.draft.outputs)
+        editor.set_output('dft_1',False)
+        self.assertEqual(editor.draft.outputs,[])
+        editor.set_output('dft_1',True)
+        self.assertEqual(editor.draft.outputs,['dft_1'])
+        self.assertEqual(editor.draft.steps[0]['inputs'],['entrada_1'])
+        self.assertEqual(self.project.active_count(),2)
+
     def test_sdr_is_assigned_from_an_input_and_used_by_the_selected_output(self):
         self.editor = WorkflowBuilder(self.host)
         self.editor.open_live_example()
