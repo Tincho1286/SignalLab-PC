@@ -299,3 +299,13 @@ python -B -X utf8 -m coverage run --branch --data-file=.coverage.q1 --include=si
 python -B -X utf8 -m coverage run --branch --data-file=.coverage.bandn1 --include=signallab_pc/fourier_bands.py -m unittest test_fourier_gain_bands.FourierGainBands.test_frequency_definition_distinguishes_a_partial_view_from_a_periodic_system test_fourier_gain_bands.FourierGainBands.test_modular_bands_reject_unsupported_coordinates_without_inventing_energy
 python -B -X utf8 -m coverage run --branch --data-file=.coverage.search1 --include=signallab_pc/theory_panel.py,signallab_pc/command_palette.py -m unittest test_workbench_navigation.WorkbenchNavigationContracts.test_command_palette_dispatches_actions_and_preserves_open_drafts test_workbench_navigation.WorkbenchNavigationContracts.test_section_catalog_updates_across_compact_and_wide_layouts
 ```
+
+## Intercambio de muestras y relojes
+
+En Windows pasaron 12 pruebas sobre `ad32a5c`. Se ejercitaron 59 ramas pendientes de RC1 en los lectores y escritores de señales. El lote cubre 24 en almacenamiento, 16 en la selección de canales MATLAB, 15 en archivos de muestras y 4 en tablas.
+
+La prueba MATLAB contrasta las muestras y el inicio temporal de un canal recortado. Rechaza la selección de un reloj incompatible y comprueba que volver a inspeccionar un archivo reemplazado recupera su nueva frecuencia. En WAV se valida la cabecera extensible y se rechazan bloques duplicados o incompletos. En CSV se verifica que una cabecera contradictoria impida la importación y que un desborde del eje durante la exportación conserve los bytes anteriores.
+
+```powershell
+python -B -X utf8 -m coverage run --branch --data-file=.coverage.file4 --include=signallab_pc/matlab_channels.py,signallab_pc/sample_file.py,signallab_pc/storage.py,signallab_pc/table_channels.py -m unittest test_matlab_channels.MatlabChannels.test_discrete_clock_proposal_rejects_ambiguous_axes_and_inconsistent_rates test_matlab_channels.MatlabChannels.test_mat_import_rejects_invalid_selection_and_stale_clock_then_reopens test_sample_file.SampleFiles.test_extensible_wav_respects_valid_bits_and_rejects_ambiguous_chunks test_sample_file.SampleFiles.test_numpy_selection_validates_time_units_and_channels_before_import test_csv_definitions test_math_numpy_exchange.NumpyExchangeTests.test_incompatible_shapes_and_numeric_precision_are_reported
+```

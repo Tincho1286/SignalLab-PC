@@ -26,6 +26,49 @@ class SampleFiles(TestCase):
         self.npy=Path(directory.name)/'capture.npy'
         self.wav=self.npy.with_suffix('.wav')
 
+    def test_extensible_wav_respects_valid_bits_and_rejects_ambiguous_chunks(self):
+        from struct import pack
+
+        def chunk(tag, data):
+            return tag + pack('<I', len(data)) + data
+
+        def write(*chunks):
+            payload = b'WAVE' + b''.join(chunks)
+            self.wav.write_bytes(b'RIFF' + pack('<I', len(payload)) + payload)
+
+        header = pack('<HHIIHHHHII', 65534, 1, 8000, 16000, 2, 16, 22, 16, 4, 1)
+        fmt = chunk(b'fmt ', header + bytes.fromhex('00001000800000aa00389b71'))
+        audio = chunk(b'data', pack('<hhh', -32768, 0, 32767))
+        write(fmt, audio)
+        signal = read_samples(inspect_samples(self.wav), domain='continuous')
+        assert_array_equal(signal.values, [-32768, 0, 32767])
+        self.assertEqual(signal.step, 1/8000)
+        for invalid in ((fmt, fmt, audio), (fmt, audio, audio), (fmt,), (audio,),
+                        (fmt, chunk(b'data', b'')), (fmt, audio[:-1]), (fmt, audio, b'xx'),
+                        (chunk(b'fmt ', header), audio), (chunk(b'fmt ', header[:12]), audio),
+                        (chunk(b'fmt ', header + b'\0'*12), audio)):
+            with self.subTest(size=sum(map(len, invalid))), self.assertRaises(ValueError):
+                write(*invalid)
+                inspect_samples(self.wav)
+
+    def test_numpy_selection_validates_time_units_and_channels_before_import(self):
+        np.save(self.npy, np.arange(8).reshape(4, 2))
+        src = inspect_samples(self.npy)
+        for options in ({'rows': 2}, {'interval': (0, 5)}, {'interval': (1, 1)},
+                        {'channels': []}, {'channels': [0, 1]}, {'channels': [2]},
+                        {'channels': [0, 0], 'project': True}, {'domain': 'continuous', 'units': 'Hz'},
+                        {'domain': 'frequency', 'rate': 8}, {'domain': 'continuous', 'rate': 8, 'step': .5},
+                        {'domain': 'continuous'}, {'rate': 0}, {'rate': float('inf')}):
+            with self.subTest(options=options), self.assertRaises(ValueError):
+                read_samples(src, **({'channels': [0], 'rows': False} | options))
+        result = read_samples(src, channels=[1], rows=False, domain='continuous', interval=(1, 3), rate=8)
+        self.assertEqual(result.origin, .125)
+        self.assertEqual(result.step, .125)
+        assert_array_equal(result.values, [3, 5])
+        np.save(self.npy, np.arange(5))
+        with self.assertRaisesRegex(ValueError, 'filas'):
+            read_samples(inspect_samples(self.npy), rows=True)
+
     def test_stereo_signed_pcm24_little_endian_and_shared_clock(self):
         values=np.array([[-8388608,8388607],[0,-1],[-123,456],[50000,-50000],[1,0]])
         with wave.open(str(self.wav),'wb') as stream:

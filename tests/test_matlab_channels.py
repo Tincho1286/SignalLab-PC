@@ -13,6 +13,59 @@ from signallab_pc.project import Project
 
 
 class MatlabChannels(TestCase):
+    def test_discrete_clock_proposal_rejects_ambiguous_axes_and_inconsistent_rates(self):
+        from signallab_pc.matlab_channels import clock_from_time
+
+        for axis in ([0], [1j, 2], [0, np.inf]):
+            with self.assertRaisesRegex(ValueError, 'eje temporal real'):
+                clock_from_time(axis)
+        for rate in (True, 0, -1, np.inf):
+            with self.assertRaisesRegex(ValueError, 'Fs debe'):
+                clock_from_time([0, 1], rate)
+        path = self.path/'clocks.m'
+        for declaration, diagnostic in (
+            ('t=[0,1,2];', 'dimensiones'),
+            ('t=0:15; tiempo=0:15;', 'varios ejes'),
+            ('Fs=1; dt=2;', 'no coinciden'),
+            ('Fs=-1;', 'positivo'),
+            ('dt=1e-310;', 'rango numérico'),
+            ('t=[0:14,16];', 'uniforme'),
+            ('Fs=1; dt=1; Ts=1; sample_rate=1; samplerate=1;', 'varios relojes'),
+        ):
+            path.write_text('x=[1:16; 17:32]; '+declaration, encoding='utf-8')
+            with self.subTest(declaration=declaration):
+                proposal = inspect_matlab(path).suggestion
+                self.assertIsNone(proposal.rate)
+                self.assertIn(diagnostic, proposal.note)
+        path.write_text('x=[1:16; 17:32]; Fs=8;', encoding='utf-8')
+        proposal = inspect_matlab(path).suggestion
+        self.assertTrue(proposal.rows)
+        self.assertEqual(proposal.rate, 8)
+
+    def test_mat_import_rejects_invalid_selection_and_stale_clock_then_reopens(self):
+        path = self.path/'clock.mat'
+        values = np.arange(16.).reshape(8, 2)
+        savemat(path, {'x': values, 't': .5 + np.arange(8)/8, 'Fs': 8})
+        data = inspect_matlab(path)
+        for changes in ({'variable': ''}, {'interval': (-1, 4)}, {'interval': (1, 9)},
+                        {'channels': []}, {'channels': [2]}, {'channels': [0, 1]},
+                        {'axis': None}, {'domain': 'frequency'}, {'rate': 16}):
+            with self.subTest(changes=changes), self.assertRaises(ValueError):
+                read_channels(data, **(dict(variable='x', channels=[0], domain='discrete',
+                                           axis='t', time_axis=True) | changes))
+        with self.assertRaisesRegex(ValueError, 'señal temporal'):
+            read_channels(data, 'x', [0], 'frequency', rate=8)
+        signal = read_channels(data, 'x', [1], 'discrete', 't', time_axis=True, interval=(2, 6))
+        np.testing.assert_array_equal(signal.values, values[2:6, 1])
+        self.assertEqual(signal.metadata['time_start_s'], .75)
+        self.assertEqual(signal.metadata['sample_rate_hz'], 8)
+        savemat(path, {'x': values[:6], 't': np.arange(6)/4, 'Fs': 4})
+        with self.assertRaisesRegex(ValueError, 'cambió'):
+            read_channels(data, 'x', [0], 'discrete', 't', time_axis=True)
+        updated = read_channels(inspect_matlab(path), 'x', [0], 'discrete', 't', time_axis=True)
+        self.assertEqual(updated.metadata['sample_rate_hz'], 4)
+        np.testing.assert_array_equal(updated.values, values[:6, 0])
+
     def test_preview_is_bounded_and_checks_file_revision_before_reuse(self):
         from signallab_pc.matlab_process import _preview_names
         self.assertFalse(_preview_names({'x':(5_000_000,2)}))
