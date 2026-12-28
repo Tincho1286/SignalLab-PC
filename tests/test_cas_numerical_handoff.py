@@ -27,6 +27,73 @@ def calculate_record(project, expression, state=None, cell=1):
 
 
 class CasNumericalHandoffTests(unittest.TestCase):
+    def test_measurements_keep_exact_and_approximate_values_distinct_on_import(self):
+        from signallab_pc.symbolic import execute
+
+        for method in ('expression', 'numerical'):
+            operation = 'signal_measures_' + method
+            request = dict(operation=operation, expression='t', lower=0, upper=1, start=0, stop=1,
+                           count=65, domain='continuous', mode='interval')
+            result = execute(request)
+            if method == 'numerical':
+                result.update(operation=operation, calculation_status='approximate')
+            data = payload({'request': request, 'result': result})
+            self.assertEqual(data['kind'], 'measures')
+            self.assertIn(result['scope'], data['conditions'])
+            answer = import_result({'cell': 1, 'payload': data})
+            values = {str(key): value for key, value in restore(answer['state']['results']['1']).items()}
+            self.assertEqual(answer['result_status'], 'exact' if method == 'expression' else 'approximate')
+            if method == 'expression':
+                self.assertEqual(values['energy'], sp.Rational(1, 3))
+                self.assertEqual(values['rms'], sp.sqrt(3)/3)
+            else:
+                self.assertAlmostEqual(float(values['energy']), 1/3)
+                self.assertAlmostEqual(float(values['rms']), math.sqrt(1/3))
+            self.assertEqual(values['mean_square'], values['energy'])
+
+    def test_array_shapes_and_complex_components_survive_transfer(self):
+        from dataclasses import dataclass
+        from signallab_pc.cas_transfer import can_send
+
+        @dataclass
+        class Measurement:
+            peak: complex
+            samples: np.ndarray
+
+        measurement = Measurement(1-2j, np.array([[1, -1j], [2j, 0]]))
+        self.assertTrue(can_send(measurement))
+        answer = import_result({'cell': 1, 'payload': payload(measurement)})
+        values = {str(k): v for k, v in restore(answer['state']['results']['1']).items()}
+        self.assertEqual(complex(values['peak']), measurement.peak)
+        np.testing.assert_array_equal(np.asarray(values['samples'], dtype=complex), measurement.samples)
+        cube = np.arange(12).reshape(2, 2, 3)
+        answer = import_result({'cell': 1, 'payload': payload(cube)})
+        np.testing.assert_array_equal(restore(answer['state']['results']['1']), cube)
+        for value, expected in ((np.inf, sp.oo), (-np.inf, -sp.oo), (np.nan, sp.nan)):
+            answer = import_result({'cell': 1, 'payload': payload(value)})
+            self.assertEqual(restore(answer['state']['results']['1']), expected)
+        data = payload({'dtype': 'float64', 'shape': [2, 1], 'values': [1, -3]})
+        self.assertEqual(data['values'], [[1, 0], [-3, 0]])
+
+    def test_circular_references_and_unavailable_results_do_not_enter_the_cas(self):
+        from types import SimpleNamespace
+        from signallab_pc.cas_transfer import send_to_cas
+        from unittest.mock import patch
+
+        project = Project()
+        first = project.add({'record': 'second'})
+        second = project.add({'record': first})
+        project_view = SimpleNamespace(get=lambda key: project.get(second if key == 'second' else key))
+        window = SimpleNamespace(project=project_view)
+        with self.assertRaisesRegex(ValueError, 'Referencia circular'):
+            payload({'record': first}, window)
+        with patch('PySide6.QtWidgets.QMessageBox.warning') as warning:
+            send_to_cas(window)
+            self.assertIn('seleccioná un resultado', warning.call_args.args[2])
+            send_to_cas(window, value={'report': 'Sin datos'})
+            self.assertIn('expresión evaluada', warning.call_args.args[2])
+        self.assertEqual(len(project.headers()), 2)
+
     def test_conversion_cache_preserves_conditions_precision_and_cancellation(self):
         from threading import Event
         from unittest.mock import patch

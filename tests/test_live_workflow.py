@@ -126,6 +126,64 @@ class LiveWorkflowTests(unittest.TestCase):
         np.testing.assert_allclose(output.values,expected,atol=3e-14)
         np.testing.assert_allclose(spectrum.values,np.fft.fftshift(np.fft.fft(expected)),atol=3e-13)
 
+    def test_live_windows_reject_incompatible_analyses_and_recover_exact_origin(self):
+        document = dict(schema=1, title='Ventanas de IQ', inputs=['sdr'], outputs=['spectrum'],
+                        steps=[dict(id='spectrum', operation='psd', inputs=['sdr'],
+                                    parameters={'sidedness': 'one-sided'})])
+        def compile_plan():
+            return compile_live_workflow(self.project, WorkflowDefinition(document), {}, 'sdr',
+                                         document['outputs'][0])
+
+        with self.assertRaisesRegex(ValueError, 'bilateral'):
+            compile_plan()
+        spectrum = document['steps'][0]
+        spectrum.update(operation='dft', parameters={'length': 7, 'centered': True,
+                                                     'phase_reference': 'sample_indices'})
+        document['steps'].append(dict(id='out', operation='idft', inputs=['spectrum'],
+                                      parameters={'restore_origin': False}))
+        document['outputs'] = ['out']
+        with self.assertRaisesRegex(ValueError, 'restaurar los índices'):
+            compile_plan()
+        document['steps'][1]['parameters']['restore_origin'] = True
+        plan = compile_plan()
+        context = ExperimentalContext(ExperimentalClock(96000))
+        values = np.arange(14) + 1j * np.arange(14, 0, -1)
+        first, state = plan.process(SampleBlock(values[:4], -11, context))
+        self.assertIsNone(first)
+        result, _ = plan.process(SampleBlock(values[4:], -7, context), state)
+        self.assertEqual(result.first_index, -11)
+        self.assertEqual(result.context.clock.sample_rate_hz, 96000)
+        np.testing.assert_allclose(result.values, values, atol=1e-13)
+        document['steps'][1].update(operation='scope_time', parameters={})
+        with self.assertRaisesRegex(ValueError, 'muestras temporales'):
+            compile_plan()
+        document['steps'][1].update(operation='scope_frequency')
+        self.assertEqual(compile_plan().monitors[0].source, 'sdr')
+        self.assertFalse(self.project.headers('signal'))
+
+    def test_live_fir_requires_a_causal_same_length_filter_and_an_independent_resource(self):
+        step = self.document['steps'][0]
+        step.update(operation='apply_fir', parameters={'mode': 'full'})
+        self.document.update(steps=[step], outputs=['filtro'])
+        definition = WorkflowDefinition(self.document)
+        before = self.project.headers()
+        with self.assertRaisesRegex(ValueError, 'Asigná un sistema'):
+            compile_live_workflow(self.project, definition, {}, 'sdr', 'filtro')
+        with self.assertRaisesRegex(ValueError, 'FIR causal'):
+            compile_live_workflow(self.project, definition, {'h': self.system}, 'sdr', 'filtro')
+        step['parameters']['mode'] = 'same'
+        with self.assertRaisesRegex(ValueError, 'FIR causal'):
+            compile_live_workflow(self.project, WorkflowDefinition(self.document),
+                                  {'h': self.system}, 'sdr', 'filtro')
+        self.assertEqual(self.project.headers(), before)
+        key = self.project.add(Transfer([.25, .5, .25], [1]))
+        plan = compile_live_workflow(self.project, WorkflowDefinition(self.document), {'h': key}, 'sdr', 'filtro')
+        context = ExperimentalContext(ExperimentalClock(32000))
+        first, state = plan.process(SampleBlock([1, 0], 0, context))
+        second, _ = plan.process(SampleBlock([0, 0], 2, context), state)
+        np.testing.assert_allclose(np.r_[first.values, second.values], [.25, .5, .25, 0])
+        self.assertEqual(second.first_index, 2)
+
     def test_rejects_finite_tail_and_non_streaming_operations(self):
         self.document['steps'][-1]['parameters']['flush'] = True
         with self.assertRaisesRegex(ValueError,'vaciado'):

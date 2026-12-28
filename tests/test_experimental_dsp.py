@@ -10,7 +10,8 @@ import numpy as np
 
 from signallab_pc.execution import ExecutionContext
 from signallab_pc.experimental_dsp import (
-    ConversionPlan, OscillatorState, StreamingFilter, convert_frequency, convert_record, finish_conversion, oscillate,
+    ConversionPlan, OscillatorState, StreamingFilter, convert_frequency, convert_record, filter_record,
+    finish_conversion, oscillate,
 )
 from signallab_pc.experimental_signal import ExperimentalClock, ExperimentalContext, SampleBlock, concatenate_blocks
 from signallab_pc.experimental_stream_analysis import (
@@ -18,6 +19,7 @@ from signallab_pc.experimental_stream_analysis import (
 )
 from signallab_pc.filters import Transfer
 from signallab_pc.jobs import OperationCancelled
+from signallab_pc.model import Signal
 from signallab_pc.multirate_stream import PolyphasePlan
 from signallab_pc.resources import ResourceLimitError
 
@@ -29,6 +31,65 @@ def chunks(values, boundaries, origin, context):
 class ExperimentalDspTests(unittest.TestCase):
     def setUp(self):
         self.context = ExperimentalContext(ExperimentalClock(64., -17, 2.125, 'synthetic'), center_hz=100e6)
+
+    def test_clocked_record_slice_keeps_origin_and_rejects_context_substitution(self):
+        source = Signal([1, 2, 3], origin=-17, metadata={'sample_rate_hz': 64.,
+                        'time_start_s': 2.125, 'center_frequency_hz': 100e6})
+        for invalid in ('reloj', replace(self.context, clock=ExperimentalClock(32)),
+                        replace(self.context, clock=ExperimentalClock(64, -17, 0.0)),
+                        replace(self.context, center_hz=99e6)):
+            with self.assertRaisesRegex(ValueError, 'contexto|reloj|frecuencia central'):
+                SampleBlock.from_signal(source, context=invalid)
+        for start, stop in ((.5, 2), (0, 3.0), (-1, 2), (1, 4), (2, 2)):
+            with self.assertRaisesRegex(ValueError, 'intervalo'):
+                SampleBlock.from_signal(source, start=start, stop=stop)
+        part = SampleBlock.from_signal(source, context=self.context, start=1, stop=3)
+        self.assertEqual(part.first_index, -16)
+        self.assertEqual(part.context.clock.time_at(part.first_index), 2.125 + 1/64)
+        np.testing.assert_array_equal(part.values, [2, 3])
+        self.assertFalse(part.values.flags.writeable)
+        np.testing.assert_array_equal(source.values, [1, 2, 3])
+
+    def test_block_schema_rejects_unrepresentable_clocks_and_real_iq_mismatch(self):
+        from signallab_pc.experimental_signal import MAX_METADATA_BYTES
+
+        with self.assertRaisesRegex(ValueError, 'contrato de reloj'):
+            ExperimentalContext(None)
+        with self.assertRaisesRegex(ValueError, 'longitud acotada'):
+            replace(self.context, configuration_json='{"name":"' + 'a'*MAX_METADATA_BYTES + '"}')
+        with self.assertRaisesRegex(ResourceLimitError, 'metadatos'):
+            replace(self.context, configuration_json='{"name":"' + 'ñ'*(MAX_METADATA_BYTES//2) + '"}')
+        clock = ExperimentalClock(1e-300, anchor_time_s=0.)
+        with self.assertRaisesRegex(ValueError, 'no representa'):
+            clock.time_at(10**10)
+        with self.assertRaisesRegex(ValueError, 'contexto'):
+            SampleBlock([1], 0, None)
+        real = replace(self.context, representation='real')
+        with self.assertRaisesRegex(ValueError, 'componente Q'):
+            SampleBlock([1+1j], 0, real)
+        np.testing.assert_array_equal(SampleBlock([1+0j], 0, real).values, [1.])
+
+    def test_filter_rejects_overflow_without_poisoning_the_previous_state(self):
+        transfer = Transfer([2], [1])
+        source = Signal([1, -2, 3], metadata={'sample_rate_hz': 64.})
+        for size in (0, 1.5, True):
+            with self.assertRaisesRegex(ValueError, 'por bloque'):
+                filter_record(source, transfer, block_size=size)
+        np.testing.assert_array_equal(filter_record(source, transfer, block_size=1).values, [2, -4, 6])
+        stream = StreamingFilter(transfer)
+        _, state = stream.process(SampleBlock([1], 0, self.context))
+        with np.errstate(over='ignore'), self.assertRaisesRegex(FloatingPointError, 'float64'):
+            stream.process(SampleBlock([1e308], 1, self.context), state)
+        recovered, _ = stream.process(SampleBlock([-3], 1, self.context), state)
+        np.testing.assert_array_equal(recovered.values, [-6])
+
+    def test_conversion_requires_an_explicit_tail_policy_and_a_positive_record(self):
+        plan = ConversionPlan('ddc', 0., PolyphasePlan(1, 2, [1., .5, .25]))
+        for count, flush in ((0, False), (True, True), (3, 1)):
+            with self.assertRaisesRegex(ValueError, 'vaciado explícito'):
+                plan.output_count(count, flush=flush)
+        self.assertEqual(plan.output_count(4), 2)
+        self.assertEqual(plan.output_count(4, flush=True), 3)
 
     def test_oscillator_is_partition_invariant_and_retunes_at_next_sample(self):
         full, final = oscillate(OscillatorState.start(32, 7, .4), 20)

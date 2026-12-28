@@ -129,6 +129,54 @@ class ExpressionMeasureTests(unittest.TestCase):
         r=self.measure('exp(i*pi*n/2)',domain='discrete',mode='periodic',period='4')
         self.assertEqual(r['mean_square']['exact'],'1');self.assertEqual(r['period_energy']['exact'],'4')
         with self.assertRaises(ValueError):self.measure('sin(t)',mode='periodic',period='1')
+    def test_partial_cycles_and_gated_intervals_include_only_active_samples(self):
+        import sympy as sp
+
+        for first, last in ((-6, -5), (-1, 0), (1, 1), (-11, 17)):
+            for expression, include in (('Repeat(n,n,4,1)', lambda n: True),
+                                        ('Repeat(n,n,4,1)*Step(n)', lambda n: n >= 0)):
+                with self.subTest(first=first, last=last, expression=expression):
+                    result = self.measure(expression, domain='discrete', mode='interval',
+                                          lower=str(first), upper=str(last))
+                    energy = sum((1 + (n-1) % 4)**2 for n in range(first, last+1) if include(n))
+                    self.assertEqual(sp.Rational(result['energy']['exact']), energy)
+                    self.assertEqual(sp.Rational(result['mean_square']['exact']),
+                                     sp.Rational(energy, last-first+1))
+        for first, last, expected in (('-1', '0', 0), ('-1', '1/2', sp.Rational(1, 24)),
+                                       ('1/2', '3/2', sp.Rational(1, 3))):
+            result = self.measure('Repeat(t,t,1)*Step(t)', mode='interval', lower=first, upper=last)
+            self.assertEqual(sp.Rational(result['energy']['exact']), expected)
+
+    def test_bilateral_energy_of_ideal_bands_and_colliding_harmonics(self):
+        import sympy as sp
+
+        for cutoff, shift in (('1/2', 0), ('3/10', 4), ('1', -7)):
+            result = self.measure(f'sin({cutoff}*pi*(n-({shift})))/(pi*(n-({shift})))',
+                                  domain='discrete', mode='global')
+            self.assertEqual(sp.Rational(result['energy']['exact']), sp.Rational(cutoff))
+            self.assertEqual(result['mean_square']['exact'], '0')
+        for variable, domain in (('t', 'continuous'), ('n', 'discrete')):
+            result = self.measure(f'{variable}*cos({variable})', domain=domain, mode='global')
+            self.assertEqual(result['energy']['exact'], 'oo')
+            self.assertEqual(result['mean_square']['exact'], 'oo')
+        result = self.measure('n*cos(n) - n*cos((1+2*pi)*n) + 2*cos(n)',
+                              domain='discrete', mode='global')
+        self.assertEqual(result['mean_square']['exact'], '2')
+
+    def test_periodic_energy_keeps_nonzero_origins_and_zero_signals(self):
+        for domain, expression, period, energy in (
+            ('continuous', '0', '2', '0'), ('discrete', '0', '5', '0'),
+            ('continuous', 'Repeat(t,t,1)', '3', '1'),
+            ('discrete', 'Repeat(n,n,4,1)', '8', '60'),
+        ):
+            result = self.measure(expression, domain=domain, mode='periodic', period=period)
+            self.assertTrue(result['period_verified'])
+            self.assertEqual(result['period_energy']['exact'], energy)
+            self.assertEqual(result['energy']['exact'], '0' if energy == '0' else 'oo')
+        for expression, domain in (('0', 'continuous'), ('1', 'discrete')):
+            with self.assertRaisesRegex(ValueError, 'período'):
+                self.measure(expression, domain=domain, mode='periodic', period='')
+
     def test_periodic_waveforms_use_one_complete_cycle(self):
         cases=(('discrete','Repeat(n,n,4,1)','15/2'),('discrete','ImpulseTrain(n-1,5)','1/5'),
                ('discrete','PulseTrain(n-1,5,2)','2/5'),('continuous','Repeat(t,t,1)','1/3'),

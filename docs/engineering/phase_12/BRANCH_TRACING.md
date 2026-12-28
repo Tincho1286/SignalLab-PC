@@ -237,3 +237,25 @@ En Windows pasaron tres pruebas de escritorio. Se ejercitaron 28 de las 46 ramas
 $fixed = 'test_fixed_application.FixedApplicationTests.test_'
 python -B -X utf8 -m coverage run --branch --data-file=.coverage.pre2 --include=signallab_pc/precision_panel.py -m unittest "${fixed}quantization_profiles_and_rejected_edits_preserve_the_record" "${fixed}coefficient_table_preserves_binary_point_and_full_tooltip" "${fixed}desktop_action_uses_same_contract_and_keeps_its_draft"
 ```
+
+## Flujos, adquisición, CAS y medidas
+
+Las 18 pruebas dirigidas pasaron en Windows sobre el código de producción de `aaa72ec`. Se identificaron **52 ramas adicionales** respecto a los lotes anteriores. Las cuatro ramas de Fourier alcanzadas al medir los ciclos ya figuraban en las pruebas de señales periódicas y se contaron una sola vez.
+
+| Componente | Ramas adicionales | Oráculo o condición verificada |
+| --- | ---: | --- |
+| Constructor de flujos | 17 | Renombrar una red conserva la referencia. Una entrada incompatible o una edición cancelada conserva el borrador. |
+| Procesamiento en vivo | 2 | Reconstrucción de bloques complejos con índice inicial negativo y respuesta al impulso de un FIR de tres coeficientes. |
+| Registros experimentales | 10 | Correspondencia de Fs, origen y frecuencia central, límite de metadatos en bytes, rechazo de desbordes y recuperación del estado anterior. |
+| CAS y transferencia | 20 | Fracciones exactas, aproximaciones, matrices y medidas, diagnóstico de referencias circulares y recuperación de la última celda válida. |
+| Energía y potencia | 3 | Sumas inclusivas de ciclos parciales, energía de una banda ideal según Parseval y cancelación de tonos equivalentes en tiempo discreto. |
+
+Para repetir las pruebas dirigidas con el entorno indicado anteriormente:
+
+```powershell
+python -B -X utf8 -m coverage run --branch --data-file=.coverage.wb1 --include=signallab_pc/workflow_builder.py -m unittest test_workflow_builder.WorkflowBuilderTests.test_reference_rename_preserves_the_network_and_removal_invalidates_the_plan test_workflow_builder.WorkflowBuilderTests.test_filter_reuses_the_selected_input_and_never_rebinds_an_incompatible_clock test_workflow_builder.WorkflowBuilderTests.test_live_replay_reports_unbound_filter_and_recovers_without_publishing test_workflow_builder.WorkflowBuilderTests.test_cancelled_stage_selection_and_output_edits_leave_the_draft_consistent
+python -B -X utf8 -m coverage run --branch --data-file=.coverage.lw1 --include=signallab_pc/live_workflow.py -m unittest test_live_workflow.LiveWorkflowTests.test_live_windows_reject_incompatible_analyses_and_recover_exact_origin test_live_workflow.LiveWorkflowTests.test_live_fir_requires_a_causal_same_length_filter_and_an_independent_resource
+python -B -X utf8 -m coverage run --branch --data-file=.coverage.dsp2 --include=signallab_pc/experimental_dsp.py,signallab_pc/experimental_signal.py -m unittest test_experimental_dsp.ExperimentalDspTests.test_clocked_record_slice_keeps_origin_and_rejects_context_substitution test_experimental_dsp.ExperimentalDspTests.test_block_schema_rejects_unrepresentable_clocks_and_real_iq_mismatch test_experimental_dsp.ExperimentalDspTests.test_filter_rejects_overflow_without_poisoning_the_previous_state test_experimental_dsp.ExperimentalDspTests.test_conversion_requires_an_explicit_tail_policy_and_a_positive_record
+python -B -X utf8 -m coverage run --branch --data-file=.coverage.casn2 --include=signallab_pc/cas_engine.py,signallab_pc/cas_transfer.py,signallab_pc/cas_import.py -m unittest test_cas_worksheet.CasWorksheetTests.test_invalid_commands_keep_the_sheet_usable_and_the_last_result_exact test_cas_worksheet.CasWorksheetTests.test_saved_constants_and_incompatible_sheet_versions test_cas_numerical_handoff.CasNumericalHandoffTests.test_measurements_keep_exact_and_approximate_values_distinct_on_import test_cas_numerical_handoff.CasNumericalHandoffTests.test_array_shapes_and_complex_components_survive_transfer test_cas_numerical_handoff.CasNumericalHandoffTests.test_circular_references_and_unavailable_results_do_not_enter_the_cas
+python -B -X utf8 -m coverage run --branch --data-file=.coverage.eng2 --include=signallab_pc/measures_symbolic.py,signallab_pc/periodic_fourier.py -m unittest test_expression_measures.ExpressionMeasureTests.test_partial_cycles_and_gated_intervals_include_only_active_samples test_expression_measures.ExpressionMeasureTests.test_periodic_energy_keeps_nonzero_origins_and_zero_signals test_expression_measures.ExpressionMeasureTests.test_bilateral_energy_of_ideal_bands_and_colliding_harmonics
+```

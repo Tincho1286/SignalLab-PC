@@ -386,7 +386,6 @@ class WorkflowBuilderTests(unittest.TestCase):
 
     def test_connector_hover_and_rx_fields_live_in_the_input_block(self):
         from PySide6.QtCore import Qt
-        from PySide6.QtWidgets import QLineEdit
         from signallab_pc.workflow_live_source import RxBlockEditor
         self.editor=WorkflowBuilder(self.host)
         self.editor.open_live_example()
@@ -657,6 +656,119 @@ class WorkflowBuilderTests(unittest.TestCase):
             self.assertEqual(self.editor.draft.definition().document(), exported.document())
             self.assertIsNone(self.editor.validate())
             self.assertIn('Asigná un registro', self.editor.status.text())
+
+    def test_reference_rename_preserves_the_network_and_removal_invalidates_the_plan(self):
+        self.editor = editor = WorkflowBuilder(self.host)
+        editor.open_example(RF_STUDY)
+        before = self.project.document()
+        _, inputs = editor.validate()
+        original = inputs['network']
+        editor.select_canvas_block('network')
+        with patch('signallab_pc.workflow_builder.QInputDialog.getText', return_value=('red', True)):
+            editor._edit_input('network')
+        editor.tabs.setCurrentWidget(editor.inputs_page)
+        combo = self.choose('Registro para red', original, container=editor.inputs_scroll)
+        self.assertIn('Touchstone', combo.currentText())
+        definition, inputs = editor.validate()
+        self.assertEqual(inputs, {'red': original})
+        self.assertEqual(definition.inputs, ('red',))
+        editor._edit_input('red', remove=True)
+        self.assertIsNone(editor.reference_network)
+        self.assertIsNone(editor.validate())
+        self.assertEqual(self.project.document(), before)
+
+    def test_filter_reuses_the_selected_input_and_never_rebinds_an_incompatible_clock(self):
+        from signallab_pc.filters import Transfer
+
+        self.inputs()
+        self.editor = editor = WorkflowBuilder(self.host)
+        editor.title.setText('Filtrado de registro')
+        source = editor.add_input()
+        editor.select_canvas_block(source)
+        key = self.project.add(Transfer([.5, .5], [1], sample_period_s=1/32))
+        params = initial(FIELDS['exp_filter'])
+        editor.add_operation_record(key, 'exp_filter', 1, 2, params)
+        self.assertEqual(editor.draft.steps[0]['inputs'][0], source)
+        editor.assign(source, self.record)
+        editor.select_canvas_block(source)
+        editor.add_operation_record(key, 'exp_filter', 1, 2, params)
+        self.assertEqual(editor.draft.steps[1]['inputs'][0], source)
+        editor.validate_diagram()
+        self.assertFalse(editor.issue_block, editor.status.text())
+        editor.set_live_source(source, 'record')
+        editor.set_live_source(editor.draft.steps[0]['inputs'][1], None)
+        self.assertEqual(editor.live_source, (source, 'record'))
+        editor.select_canvas_block(source)
+        editor.set_live_source(source, None)
+        editor.assign(source, self.continuous)
+        editor.tabs.setCurrentWidget(editor.inputs_page)
+        combo = self.choose('Registro para '+source, self.continuous, container=editor.inputs_scroll)
+        self.assertIn('fuera de las opciones', combo.currentText())
+        self.assertIsNone(editor.validate())
+        editor.assign(source, self.record)
+        self.assertIsNotNone(editor.validate())
+
+    def test_live_replay_reports_unbound_filter_and_recovers_without_publishing(self):
+        from signallab_pc.filters import Transfer
+
+        self.inputs()
+        self.editor = editor = WorkflowBuilder(self.host)
+        editor.title.setText('Reproducción')
+        editor.insert_operation('exp_generate')
+        self.click('Reproducir el registro del generador')
+        self.assertEqual(editor.live_source, ('exp_generate_1', 'generator'))
+        editor.remove_selection()
+        self.assertIsNone(editor.live_source)
+        source = editor.add_input()
+        editor.assign(source, self.record)
+        editor.set_live_source(source, 'record')
+        editor.insert_operation('exp_filter')
+        editor.connect_blocks(source, 'exp_filter_1', 0)
+        auxiliary = editor.add_input()
+        editor.connect_blocks(auxiliary, 'exp_filter_1', 1)
+        editor.validate_diagram()
+        self.assertEqual(editor.issue_block, auxiliary)
+        self.assertIn('Asigná un registro', editor.status.text())
+        key = self.project.add(Transfer([.5, .5], [1], sample_period_s=1/32))
+        before = self.project.headers()
+        editor.assign(auxiliary, key)
+        editor.validate_diagram()
+        self.assertFalse(editor.issue_block, editor.status.text())
+        self.assertEqual(editor.prepare_live_plan().output, 'exp_filter_1')
+        self.assertEqual(self.project.headers(), before)
+
+    def test_cancelled_stage_selection_and_output_edits_leave_the_draft_consistent(self):
+        self.editor = editor = WorkflowBuilder(self.host)
+        editor.title.setText('Diseño')
+        with patch('signallab_pc.workflow_builder._OperationPicker.exec', return_value=0):
+            editor.add_stage()
+        self.assertFalse(editor.draft.steps)
+        editor.insert_operation('design_fir')
+        editor.set_output('design_fir_1', False)
+        self.assertFalse(editor.draft.outputs)
+        editor.set_output('design_fir_1', True)
+        editor.set_output('eliminado', True)
+        self.assertEqual(editor.draft.outputs, ['design_fir_1'])
+        with patch('signallab_pc.workflow_builder.QInputDialog.getText', return_value=('', False)):
+            editor.rename_stage_at_selection()
+        self.assertEqual(editor.selection_name(), 'design_fir_1')
+        field = next(item for item in editor.stage_detail.findChildren(QLineEdit)
+                     if item.accessibleName() == 'Longitud FIR (coeficientes)')
+        field.setText('pi')
+        editor.add_input()
+        editor.add_stage()
+        editor.bind_inlet_record('inexistente', 'design_fir_1', 0)
+        editor.choose_inlet_record('design_fir_1', 0)
+        editor.add_operation_record('inexistente', 'dft', 0, 1, initial(FIELDS['dft']))
+        self.assertFalse(editor.draft.inputs)
+        self.assertEqual(len(editor.draft.steps), 1)
+        self.assertIn('Etapa design_fir_1', editor.status.text())
+        field.setText('17')
+        definition, _ = editor.validate()
+        self.assertEqual(definition.steps[0].options['taps'], 17)
+        editor.remove_selection()
+        editor.remove_selection()
+        self.assertFalse(editor.draft.steps)
 
     def test_reference_preflight_validates_without_publishing_the_bundled_network(self):
         self.editor = WorkflowBuilder(self.host)

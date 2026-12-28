@@ -61,6 +61,39 @@ class CasWorksheetTests(unittest.TestCase):
         self.assertEqual(self.run_cas('ans+r1'),15);self.run_cas('purge(a)');self.assertEqual(self.run_cas('a'),sp.Symbol('a'))
         self.run_cas('n:=5');self.assertEqual(self.run_cas('n+1'),6)
 
+    def test_invalid_commands_keep_the_sheet_usable_and_the_last_result_exact(self):
+        from copy import deepcopy
+
+        with self.assertRaisesRegex(ValueError, 'resultado para ans'):
+            self.run_cas('ans')
+        self.assertEqual(self.run_cas('1.25j'), 5*sp.I/4)
+        self.run_cas('a:=3')
+        saved = deepcopy(self.state)
+        for source, diagnostic in (('_a', 'comenzando con una letra'),
+                                   ('assume(a>0)', 'símbolo libre'),
+                                   ('matrix([[x,1]])^(-1)', 'matriz cuadrada'),
+                                   ('inv(matrix([[x,1]]))', 'matriz cuadrada'),
+                                   ('nsolve(x^2-2)', 'valor_inicial'),
+                                   ('poly_roots(x)', 'incógnita libre')):
+            with self.subTest(source=source), self.assertRaisesRegex(ValueError, diagnostic):
+                self.run_cas(source)
+            self.assertEqual(self.state, saved)
+        self.assertEqual(self.run_cas('ans+1'), 4)
+        self.assertEqual(self.run_cas('integrate(t,t,0,1)'), sp.Rational(1, 2))
+        condition = self.run_cas('(x<1)|(x>2)')
+        self.assertEqual([condition.subs('x', n) for n in (0, 1, 2, 3)],
+                         [sp.true, sp.false, sp.false, sp.true])
+        self.assertEqual(self.run_cas('r2'), 5*sp.I/4)
+
+    def test_saved_constants_and_incompatible_sheet_versions(self):
+        self.assertEqual(restore('pi'), sp.pi)
+        self.assertEqual(restore('I'), sp.I)
+        with self.assertRaisesRegex(ValueError, 'Estado simbólico'):
+            restore("Symbol('x', _private=True)")
+        with self.assertRaisesRegex(ValueError, 'Versión de hoja'):
+            calculate({'cell': 1, 'source': '1', 'state': {**empty_state(), 'version': 2}})
+        self.assertEqual(self.run_cas('pi/2'), sp.pi/2)
+
     def test_quartic_preview_keeps_exact_roots_and_shows_accurate_decimals(self):
         import numpy as np
 
