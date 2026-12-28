@@ -102,7 +102,12 @@ class DesktopSessionFixture(unittest.TestCase):
 
     def close_windows(self):
         for window in self.windows:
-            window.close()
+            if not window.close() and window.sessions.closing:
+                # The writer schedules a second close after releasing its snapshot.
+                # Deleting the window first prevents the recovery lock from being released.
+                self.wait_for_recovery(window)
+                self.app.processEvents()
+                self.assertFalse(window.sessions.lock.isLocked())
             window.deleteLater()
         # The offscreen suite has no application exec() loop to deliver these.
         QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)

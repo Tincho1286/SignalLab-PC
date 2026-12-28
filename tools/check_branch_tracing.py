@@ -28,28 +28,50 @@ def inspect_guard():
 
 
 def check():
+    from PySide6.QtCore import QThreadPool
+    from check_engineering_baseline import trace_qt_workers
+    from signallab_pc.ui import _OperationWorker
+
     execute,path,normal,error=inspect_guard()
-    observations={}
-    for domain in ('analog','unknown'):
-        # Neither observation writes a database or contributes hits to the suite.
-        probe=Coverage(data_file=None,branch=True,source=[str(ROOT/'signallab_pc')],config_file=False)
+    pool = QThreadPool()
+    pool.setMaxThreadCount(1)
+
+    def observe(domain, *, threaded):
+        # The calibration never writes a database or contributes hits to the suite.
+        results = []
+
+        def compute():
+            try:
+                result = execute(dict(operation='system_analysis', domain=domain, b=[2], a=[1]))
+                results.append(result['transfer'])
+            except ValueError as exc:
+                if 'Dominio' not in str(exc):
+                    raise
+                results.append('rejected')
+
+        probe = Coverage(data_file=None, branch=True, source=[str(ROOT/'signallab_pc')], config_file=False)
         probe.start()
         try:
-            request=dict(operation='system_analysis',domain=domain,b=[2],a=[1])
-            if domain=='analog':
-                if execute(request)['transfer']!='2':raise ValueError('Ganancia de control incorrecta.')
+            if threaded:
+                pool.start(_OperationWorker(compute))
+                if not pool.waitForDone(15000):
+                    raise RuntimeError('El control del hilo Qt no terminó a tiempo.')
             else:
-                try:execute(request)
-                except ValueError as exc:
-                    if 'Dominio' not in str(exc):raise
-                else:raise ValueError('Se aceptó un dominio inválido.')
+                compute()
         finally:
             probe.stop()
-        arcs=set(probe.get_data().arcs(path) or ())
-        observations[domain]=dict(continued=normal in arcs,raised=error in arcs)
+        if results != ['2' if domain == 'analog' else 'rejected']:
+            raise ValueError('Resultado incorrecto en la calibración del dominio ' + domain)
+        arcs = set(probe.get_data().arcs(path) or ())
+        return dict(continued=normal in arcs, raised=error in arcs)
+
+    expected = {'analog':dict(continued=True,raised=False), 'unknown':dict(continued=False,raised=True)}
+    observations = {domain: observe(domain, threaded=False) for domain in expected}
+    with trace_qt_workers():
+        qt_observations = {domain: observe(domain, threaded=True) for domain in expected}
     return dict(core=os.environ.get('COVERAGE_CORE','auto'),observations=observations,
-                passed=observations=={'analog':dict(continued=True,raised=False),
-                                      'unknown':dict(continued=False,raised=True)})
+                qt_observations=qt_observations,
+                passed=observations==qt_observations==expected)
 
 
 if __name__=='__main__':

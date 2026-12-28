@@ -287,7 +287,7 @@ class EditorView(DiagramView):
         scale = self.transform().m11()
         super().wheelEvent(event)
         if self.transform().m11() != scale:
-            self.editor.fit_mode = False
+            self.editor.keep_manual_zoom()
 
     def block_at(self, position):
         item = self.itemAt(position)
@@ -601,7 +601,12 @@ class RealizationEditor(QDialog):
         view = self.view
         if .25 <= view.transform().m11() * factor <= 4:
             view.scale(factor, factor)
-            self.fit_mode = False
+            self.keep_manual_zoom()
+
+    def keep_manual_zoom(self):
+        # A resize or a tab change can still have a pending automatic fit.
+        self.fit_timer.stop()
+        self.fit_mode = False
 
     def showEvent(self, event):
         super().showEvent(event)

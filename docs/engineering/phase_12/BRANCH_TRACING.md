@@ -259,3 +259,26 @@ python -B -X utf8 -m coverage run --branch --data-file=.coverage.dsp2 --include=
 python -B -X utf8 -m coverage run --branch --data-file=.coverage.casn2 --include=signallab_pc/cas_engine.py,signallab_pc/cas_transfer.py,signallab_pc/cas_import.py -m unittest test_cas_worksheet.CasWorksheetTests.test_invalid_commands_keep_the_sheet_usable_and_the_last_result_exact test_cas_worksheet.CasWorksheetTests.test_saved_constants_and_incompatible_sheet_versions test_cas_numerical_handoff.CasNumericalHandoffTests.test_measurements_keep_exact_and_approximate_values_distinct_on_import test_cas_numerical_handoff.CasNumericalHandoffTests.test_array_shapes_and_complex_components_survive_transfer test_cas_numerical_handoff.CasNumericalHandoffTests.test_circular_references_and_unavailable_results_do_not_enter_the_cas
 python -B -X utf8 -m coverage run --branch --data-file=.coverage.eng2 --include=signallab_pc/measures_symbolic.py,signallab_pc/periodic_fourier.py -m unittest test_expression_measures.ExpressionMeasureTests.test_partial_cycles_and_gated_intervals_include_only_active_samples test_expression_measures.ExpressionMeasureTests.test_periodic_energy_keeps_nonzero_origins_and_zero_signals test_expression_measures.ExpressionMeasureTests.test_bilateral_energy_of_ideal_bands_and_colliding_harmonics
 ```
+
+## Diagramas, redes y modelos temporales
+
+El cambio de pestaña dejaba pendiente un ajuste automático. Si el usuario elegía un zoom manual antes de que se procesara ese ajuste, la vista cambiaba de escala al recibir el siguiente evento. El editor cancela el ajuste pendiente cuando se modifica el zoom con los botones o con la rueda. La prueba reproduce esa secuencia y verifica que el diagrama mantiene su función de transferencia.
+
+En Windows pasaron 13 pruebas del editor y sus conexiones, cuatro de redes RF y seis de modelos temporales. Se contrastaron el lazo con realimentación negativa, la restauración de la ganancia exacta, el intercambio Touchstone con impedancia de 75 Ω, la tensión estacionaria sobre una línea sin pérdidas y la varianza de las innovaciones calculada sobre el tramo de entrenamiento.
+
+## Medición de los cálculos en hilos de Qt
+
+Con CTracer, una solicitud de análisis de sistemas ejecutada directamente produjo 119 arcos en `symbolic.py`. La misma solicitud ejecutada por el trabajador real de Qt devolvió la misma ganancia y produjo cero arcos registrados en ese archivo. El grupo de hilos de Qt crea sus hilos fuera de `threading.Thread`, que instala el trazador de Python al iniciarse.
+
+El ejecutor de la línea base instala el trazador activo en cada hilo de Qt que carece de uno. El cambio se limita al proceso de pruebas. Se conservan los archivos medidos, las ramas posibles y los criterios de aceptación. El control previo contrasta tanto la ganancia de 2 como el rechazo de un dominio desconocido en ejecución directa y a través de Qt. Los dos recorridos deben coincidir en ambas modalidades. Los datos de calibración se mantienen en memoria y se descartan antes de medir la suite.
+
+En Windows se verificaron los dos recorridos con CTracer y pasaron las tres pruebas de integridad de la línea base. El primer lote de 15 pruebas de escritorio con el trazador activo comprobó resultados, validación de entradas y recuperación. La medición integral en Windows y Linux determinará el efecto global.
+
+En un segundo lote la prueba de DTFT completó las verificaciones de las muestras y del eje, pero falló al retirar el directorio temporal. El cierre podía aplazarse por un guardado de recuperación en curso. La preparación de las pruebas ahora espera la finalización de ese guardado y comprueba que se haya liberado el bloqueo antes de eliminar la ventana. Se repitió la prueba con los métodos algebraico y numérico y se verificó la transferencia al CAS de la DFT, la transformada Z y la correlación.
+
+```powershell
+$env:COVERAGE_CORE = 'ctrace'
+python -B -X utf8 tools/check_branch_tracing.py
+python -B -X utf8 -m unittest test_baseline_integrity
+python -B -X utf8 -m unittest test_workbench_diagram_exchange test_realization.RealizationGraphTests test_arma_desktop
+```

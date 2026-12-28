@@ -1,7 +1,10 @@
+from unittest.mock import patch
+
 import numpy as np
 from numpy.testing import assert_allclose
 from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QFileDialog, QInputDialog
 
 from signallab_pc.rf_storage import load_network
 from signallab_pc.workspaces import ROUTES
@@ -137,6 +140,119 @@ class RFWorkbenchTests(DesktopSessionFixture):
         route=ROUTES['rf',task]
         window.open_tool(route)
         return window.pages[route].panel
+
+    def test_network_picker_and_touchstone_export_preserve_the_complex_reference(self):
+        from signallab_pc.model import Signal
+        from signallab_pc.touchstone import read_touchstone
+
+        window = self.window()
+        panel = self.panel(window, 'network')
+        panel._reuse()
+        self.assertFalse(panel.reuse_menu.actions())
+        panel._select_project(0)
+        self.assertIn('Todavía no hay redes', window.statusBar().currentMessage())
+        path = self.path/'input.s1p'
+        path.write_text('# MHz S RI R 75\n1 .25 -.5\n2 .125 .25\n', encoding='ascii')
+        with patch.object(QFileDialog, 'getOpenFileName', return_value=('', '')) as choose:
+            panel._select_file(0)
+            self.assertIsNone(panel.inputs[0])
+            choose.return_value = (str(path), '')
+            panel._select_file(0)
+        self.assertEqual(panel.snapshot_network_sources(set()), {'0': {'path': str(path)}})
+        panel.restore_network_sources({'1': {'path': str(path)}}, window.project)
+        self.assertEqual(panel.inputs[1], (path, None))
+        original = panel.inputs.copy()
+        key = window.project.add(Signal([1, 2]))
+        for bad in ({'2': {'path': str(path)}}, {'1': {}}, {'0': {'record': key}}, {'0': {'path': ' '}}):
+            with self.assertRaises(ValueError):
+                panel.restore_network_sources(bad, window.project)
+            self.assertEqual(panel.inputs, original)
+        panel.mode.setCurrentIndex(panel.mode.findData('analyze'))
+        panel.calculate()
+        self.wait_for_calculation(window)
+        self.warning.assert_not_called()
+        panel.figure_choice.setCurrentIndex(panel.figure_choice.findData('complex'))
+        real, imag = panel.figure.axes[0].lines
+        assert_allclose(real.get_ydata(), [.25, .125])
+        assert_allclose(imag.get_ydata(), [-.5, .25])
+        with patch.object(QInputDialog, 'getItem', return_value=('', False)) as choose:
+            panel._select_project(1)
+            self.assertEqual(panel.inputs[1], (path, None))
+            choose.return_value = (choose.call_args.args[3][0], True)
+            panel._select_project(1)
+        self.assertIsNotNone(panel.inputs[1][1])
+        assert_allclose(load_network(window.project, panel.inputs[1][1]).values[:, 0, 0],
+                        [.25-.5j, .125+.25j])
+        out = self.path/'exported.ts'
+        with patch.object(QFileDialog, 'getSaveFileName', return_value=('', '')) as save:
+            panel._export()
+            self.assertFalse(out.exists())
+            save.return_value = (str(out), '')
+            panel._export()
+        exported = read_touchstone(out)
+        assert_allclose(exported.reference_ohm, 75)
+        assert_allclose(exported.frequencies_hz, [1e6, 2e6])
+        assert_allclose(exported.values[:, 0, 0], [.25-.5j, .125+.25j])
+
+    def test_invalid_references_and_port_selections_cannot_publish_an_rf_network(self):
+        window = self.window()
+        panel = self.panel(window, 'network')
+        panel.mode.setCurrentIndex(panel.mode.findData('define'))
+        panel.network_matrices.frequency.setText('100e6')
+        reference = panel.editors['reference']
+        for value in ('50+2i', '50,0', '50,75,100'):
+            reference.setText(value)
+            with self.assertRaises(ValueError):
+                panel._settings()
+        panel.mode.setCurrentIndex(panel.mode.findData('terminate'))
+        panel.editors['keep'].setText('1.5')
+        with self.assertRaisesRegex(ValueError, 'enteros'):
+            panel._settings()
+        panel.editors['keep'].setText('1')
+        with self.assertRaisesRegex(ValueError, 'Cargá las redes'):
+            panel._settings()
+        with self.assertRaisesRegex(ValueError, 'una o dos'):
+            panel.load_example_form({'example_networks': 3})
+        self.assertFalse(window.project.headers())
+
+    def test_matching_grid_keeps_the_design_frequency_and_displays_standing_waves(self):
+        window = self.window()
+        panel = self.panel(window, 'line')
+        panel.mode.setCurrentIndex(panel.mode.findData('match'))
+        panel.editors['method'].setCurrentIndex(panel.editors['method'].findData('quarter_wave'))
+        panel.editors['load'].setText('100')
+        panel.editors['minimum'].setText('500e6')
+        panel.editors['maximum'].setText('1500e6')
+        panel.editors['points'].setText('5')
+        for center, expected in ((1e9, 5), (1.1e9, 6), (2e9, 5)):
+            panel.editors['frequency_hz'].setText(str(center))
+            request, _, _ = panel._settings()
+            grid = request.parameters['frequencies_hz']
+            self.assertEqual(len(grid), expected)
+            self.assertEqual(grid.count(center), int(center <= 1.5e9))
+            self.assertEqual(grid, sorted(grid))
+        panel.editors['frequency_hz'].setText('1e9')
+        panel.calculate()
+        self.wait_for_calculation(window)
+        self.warning.assert_not_called()
+        network, record = panel._selected_network()
+        self.assertEqual(record, panel.active_record)
+        self.assertEqual(network.frequencies_hz[2], 1e9)
+        panel.mode.setCurrentIndex(panel.mode.findData('line'))
+        panel.editors['load'].setText('100')
+        panel.editors['attenuation_db_per_m'].setText('0')
+        panel.calculate()
+        self.wait_for_calculation(window)
+        self.warning.assert_not_called()
+        panel.channel.setCurrentIndex(panel.channel.findData(2))
+        panel.figure_choice.setCurrentIndex(panel.figure_choice.findData('standing'))
+        axis, = panel.figure.axes
+        self.assertIn('Distancia', axis.get_xlabel())
+        curve, = axis.lines
+        distance = curve.get_xdata()
+        assert_allclose(distance[[0, -1]], [0, .1])
+        beta = 2*np.pi*1e9/(.8*299792458)
+        assert_allclose(curve.get_ydata(), np.abs(1+np.exp(-2j*beta*distance)/3), atol=1e-12)
 
     def test_rf_network_definition_publishes_and_reuses_the_result(self):
         window=self.window()

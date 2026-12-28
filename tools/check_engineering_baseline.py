@@ -2,6 +2,7 @@
 
 import argparse
 from collections import deque
+from contextlib import contextmanager
 from hashlib import sha256
 from importlib.metadata import distributions, version
 import json
@@ -10,6 +11,7 @@ from pathlib import Path
 import platform
 import subprocess
 import sys
+import threading
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 from check_python_runtime import require_pinned_python
@@ -27,7 +29,26 @@ def clean_revision():
     return git('rev-parse', 'HEAD')
 
 
+@contextmanager
+def trace_qt_workers():
+    """Let native Qt pool threads inherit the Python tracer used by this run."""
+    from signallab_pc.ui import _OperationWorker
+
+    original = _OperationWorker.run
+
+    def traced_run(worker):
+        # QThreadPool starts threads in C++, bypassing threading.Thread's bootstrap.
+        trace = threading.gettrace()
+        if trace is not None and sys.gettrace() is None:
+            sys.settrace(trace)
+        return original(worker)
+
+    with patch.object(_OperationWorker, 'run', traced_run):
+        yield
+
+
 def isolated_integral(output, *, keep_going=False):
+    sys.path.insert(0, str(ROOT))
     from PySide6.QtCore import QSettings, QStandardPaths
     from check_integral import main
 
@@ -41,7 +62,7 @@ def isolated_integral(output, *, keep_going=False):
 
         QSettings.setDefaultFormat(QSettings.Format.IniFormat)
         QSettings.setPath(QSettings.Format.IniFormat, QSettings.Scope.UserScope, profile)
-        with patch.object(QStandardPaths, 'writableLocation', side_effect=scratch):
+        with patch.object(QStandardPaths, 'writableLocation', side_effect=scratch), trace_qt_workers():
             return main(['--verbose', '--desktop-first' if keep_going else '--fail-fast', '--report', str(output/'integral-checks.json')])
 
 

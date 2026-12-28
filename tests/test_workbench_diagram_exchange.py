@@ -7,7 +7,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QImageReader
 from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QFileDialog, QInputDialog
+from PySide6.QtWidgets import QFileDialog, QInputDialog, QMessageBox
 import sympy as sp
 
 from signallab_pc.filters import Transfer
@@ -16,11 +16,126 @@ from signallab_pc.realization_diagram import RealizationWindow
 from signallab_pc.realization_editor import RealizationEditor
 from signallab_pc.realization_graph import Block, RealizationGraph, Wire
 from signallab_pc.realization_transfer_input import TransferBlockDialog
+from signallab_pc.result_expressions import ExpressionResult
 from signallab_pc.symbolic import S, Z
 from test_desktop_session import DesktopSessionFixture
 
 
 class DiagramExchangeContracts(DesktopSessionFixture):
+    def test_sum_ports_and_feedback_preserve_the_exact_closed_loop(self):
+        window = self.window()
+        empty = RealizationGraph.empty('analog')
+        graph = RealizationGraph('analog', empty.blocks + (
+            Block(3, 'transfer', 170, 0, formula='1/(s+1)'), Block(4, 'sum', 390, 0)),
+            (Wire(1, 3), Wire(4, 2)))
+        editor = RealizationEditor(graph, window, owner=window)
+        self.addCleanup(editor.close)
+        editor.show()
+        self.app.processEvents()
+        view = editor.view
+        summer = editor.blocks[4]
+        start = view.mapFromScene(editor.blocks[3].output.scenePos())
+        left = view.mapFromScene(summer.inputs[1].scenePos())
+        lower = view.mapFromScene(summer.inputs[2].scenePos())
+        QTest.mousePress(view.viewport(), Qt.MouseButton.LeftButton, pos=start)
+        QTest.mouseMove(view.viewport(), lower)
+        self.assertIs(view.cable_target, summer.inputs[2])
+        QTest.mouseMove(view.viewport(), left)
+        self.assertIs(view.cable_target, summer.inputs[1])
+        QTest.mouseRelease(view.viewport(), Qt.MouseButton.LeftButton, pos=left)
+        self.assertIsNone(view.cable_source)
+        editor.start_connection(-1)
+        editor.connect_block(summer)
+        editor.connect_block(summer)
+        self.assertEqual(editor.graph().transfer(), 1/(2*(S+1)))
+        feedback = editor.wires[4, 4, 2]
+        editor.scene.clearSelection()
+        feedback.setSelected(True)
+        self.assertIn('entrada inferior', editor.selection_label.text())
+        editor.edit_selected_block()
+        editor.editor_tabs.setCurrentWidget(editor.equations_view)
+        editor.render_equations()
+        self.assertFalse(editor.equations_dirty)
+        editor.fit_diagram()
+        editor.editor_tabs.setCurrentIndex(0)
+        editor.fit_diagram()
+        self.assertTrue(editor.fit_timer.isActive())
+        editor.change_zoom(.5)
+        self.assertFalse(editor.fit_mode)
+        self.assertFalse(editor.fit_timer.isActive())
+        scale = view.transform().m11()
+        editor.change_zoom(.01)
+        self.assertEqual(view.transform().m11(), scale)
+        editor.resize(780, 560)
+        self.app.processEvents()
+        self.assertEqual(view.transform().m11(), scale)
+        editor.blocks[3].setPos(160, 95)
+        self.assertEqual(editor.graph().transfer(), 1/(2*(S+1)))
+        self.assertEqual(editor.graph().blocks[2].y, 95)
+        self.assertFalse(view.grab().isNull())
+        editor.scene.clearSelection()
+        editor.blocks[3].setSelected(True)
+        with patch.object(TransferBlockDialog, 'exec', return_value=0):
+            editor.edit_selected_block()
+            editor.add_block('transfer')
+        self.assertEqual(len(editor.blocks), 4)
+        self.assertEqual(editor.graph().transfer(), 1/(2*(S+1)))
+
+    def test_network_file_edits_are_reversible_and_keep_unsaved_changes(self):
+        window = self.window()
+        editor = RealizationEditor(RealizationGraph.empty('digital'), window, owner=window)
+        self.addCleanup(editor.close)
+        with patch.object(QInputDialog, 'getText', return_value=('1/3', True)):
+            editor.add_block('gain')
+        editor.finish_wire(Wire(1, 3))
+        editor.finish_wire(Wire(3, 2))
+        saved = editor.graph()
+        with patch.object(QFileDialog, 'getSaveFileName', return_value=('', '')):
+            editor.save_file()
+        self.assertNotEqual(editor.saved_graph, saved)
+        path = self.path/'gain'
+        with patch.object(QFileDialog, 'getSaveFileName', return_value=(str(path), '')):
+            editor.save_file()
+        self.assertEqual(editor.saved_graph, saved)
+        with patch.object(QInputDialog, 'getText', return_value=('4', True)):
+            editor.edit_selected_block()
+        self.assertEqual(editor.graph().transfer(), 4)
+        with patch.object(QMessageBox, 'question', return_value=QMessageBox.StandardButton.No):
+            editor.new_diagram()
+        self.assertEqual(editor.graph().transfer(), 4)
+        with patch.object(QFileDialog, 'getOpenFileName', return_value=('', '')):
+            editor.open_file()
+        self.assertEqual(editor.graph().transfer(), 4)
+        with patch.object(QFileDialog, 'getOpenFileName', return_value=(str(path.with_suffix('.json')), '')), \
+                patch.object(QMessageBox, 'question', return_value=QMessageBox.StandardButton.Yes):
+            editor.open_file()
+        self.assertEqual(editor.graph().transfer(), sp.Rational(1, 3))
+        self.assertEqual(editor.graph(), saved)
+        editor.new_diagram()
+        self.assertEqual(editor.graph(), RealizationGraph.empty('digital'))
+
+    def test_transfer_block_checks_domain_and_roc_before_replacing_the_clock(self):
+        window = self.window()
+        block = Block(3, 'transfer', 160, 0)
+        dialog = TransferBlockDialog(block, 'digital', None, window)
+        self.addCleanup(dialog.close)
+        expression = ExpressionResult('1/(z-1/2)', 'z')
+        record = {'request': {'roc_spec': {'mode': 'right'}}, 'result': {'sample_period_s': .02}}
+        dialog.load_expression(expression, record=record)
+        expected = dialog.definition()
+        self.assertEqual(expected.sample_period_s, .02)
+        self.assertEqual(expected.formula, expression.source)
+        with self.assertRaisesRegex(ValueError, 'en z'):
+            dialog.receive_system(Transfer([1], [1, 2], 'analog'))
+        with self.assertRaisesRegex(ValueError, 'en z'):
+            dialog.load_expression(ExpressionResult('1/(s+1)', 's'))
+        with self.assertRaisesRegex(ValueError, 'no es derecha'):
+            dialog.load_expression(expression, record={'request': {'roc_spec': {'mode': 'left'}}})
+        self.assertEqual(dialog.definition(), expected)
+        dialog.receive_system(Transfer([.5], [1, -.25], sample_period_s=.01))
+        self.assertEqual(dialog.definition().sample_period_s, .01)
+        self.assertNotEqual(dialog.definition().formula, expected.formula)
+
     def test_cancel_connection_delete_signed_wire_and_restore_gain(self):
         window = self.window()
         editor = RealizationEditor(RealizationGraph.empty('analog'),window,owner=window)

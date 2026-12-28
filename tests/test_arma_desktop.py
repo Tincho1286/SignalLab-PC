@@ -1,6 +1,9 @@
 """Exercise expanded family selection on the existing identification route."""
 
+from unittest.mock import patch
+
 import numpy as np
+from PySide6.QtWidgets import QFileDialog
 
 from signallab_pc.model import Signal
 from signallab_pc.time_series_identification import fit_arma
@@ -9,6 +12,79 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class TimeSeriesWorkbenchTests(DesktopSessionFixture):
+    def test_integrated_series_separates_stationary_differences_and_level_forecasts(self):
+        window = self.window()
+        route = ROUTES['random_model', 'fit']
+        source = Signal([1, 4, 6, 10, 12, 15, 19, 24, 28], origin=-4,
+                        metadata={'sample_rate_hz': 20})
+        window.send_signal(source, window.publish(source), route)
+        panel = window.pages[route].panel
+        panel.family.setCurrentIndex(panel.family.findData('arima'))
+        panel.order.setText('0')
+        panel.ma_order.setText('0')
+        panel.lag.setText('2')
+        panel.horizon.setText('3')
+        panel.points.setText('17')
+        panel.generate.setChecked(True)
+        panel.count.setText('12')
+        panel.origin.setText('-3')
+        window.calculate_active()
+        self.wait_for_calculation(window)
+        self.assertIn('serie diferenciada', panel.report.toPlainText())
+        self.assertAlmostEqual(panel.result['fit']['mean_differenced'], 27/8)
+        outputs = panel.result['signals']
+        forecast = next(s for s in outputs if s.metadata.get('operation') == 'arma_forecast')
+        np.testing.assert_allclose(forecast.values, 28 + np.arange(1, 4)*27/8)
+        generated = next(s for s in outputs if s.metadata.get('operation') == 'stationary_arma_realization')
+        self.assertEqual((generated.origin, len(generated.values)), (-3, 12))
+        self.assertEqual(generated.metadata['sample_rate_hz'], 20)
+        self.assertEqual(panel.result['system'].sample_period_s, .05)
+        self.assertTrue(panel.diagnostic_rows.rows)
+        panel.horizon.setText('0')
+        panel.generate.setChecked(False)
+        window.calculate_active()
+        self.wait_for_calculation(window)
+        self.assertFalse(any(s.metadata.get('operation') in ('arma_forecast', 'stationary_arma_realization')
+                             for s in panel.result['signals']))
+        with patch.object(QFileDialog, 'getSaveFileName', return_value=('', '')) as choose:
+            panel.export('orders')
+            choose.assert_called_once()
+        self.assertFalse(list(self.path.glob('*.csv')))
+
+    def test_degenerate_series_preserves_prediction_but_rejects_stationary_statistics(self):
+        window = self.window()
+        route = ROUTES['random_model', 'fit']
+        source = Signal([2, 4, 6, 8, 10], origin=4)
+        window.send_signal(source, window.publish(source), route)
+        panel = window.pages[route].panel
+        panel.family.setCurrentIndex(panel.family.findData('arima'))
+        panel.order.setText('0')
+        panel.ma_order.setText('0')
+        panel.horizon.setText('3')
+        panel.generate.setChecked(True)
+        window.calculate_active()
+        self.wait_for_calculation(window)
+        self.assertTrue(panel.result['fit']['near_exact'])
+        self.assertIn('degenerado', panel.report.toPlainText())
+        self.assertIn('estadísticas estacionarias fiables', panel.report.toPlainText())
+        self.assertFalse(any(s.metadata.get('operation') == 'stationary_arma_realization'
+                             for s in panel.result['signals']))
+        forecast = next(s for s in panel.result['signals'] if s.metadata.get('operation') == 'arma_forecast')
+        np.testing.assert_array_equal(forecast.values, [12, 14, 16])
+        panel.mode.setCurrentIndex(1)
+        panel.maximum.setText('5')
+        before = window.project.headers()
+        with self.assertRaisesRegex(ValueError, 'soporte de entrenamiento'):
+            panel._calculate_arma()
+        self.assertEqual(window.project.headers(), before)
+        panel.maximum.setText('0')
+        window.calculate_active()
+        self.wait_for_calculation(window)
+        self.assertIsNone(panel.comparison['selected'])
+        self.assertIsNone(panel.result)
+        self.assertFalse(panel.actions.reuse.isEnabled())
+        self.assertFalse(panel.diagnostic_rows.rows)
+
     def test_integrated_fit_exports_model_and_forecast_from_existing_panel(self):
         window = self.window()
         route = ROUTES['random_model','fit']
