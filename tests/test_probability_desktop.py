@@ -75,6 +75,69 @@ class ProbabilityWorkbenchTests(DesktopSessionFixture):
         self.assertIn('Probabilidad acumulada', panel.report.toPlainText())
         self.assertTrue(panel.replicas.isHidden())
 
+    def test_distribution_dispatch_uses_correct_observation_and_probability_model(self):
+        window,panel=self.open_generators()
+        def choose(box,value):
+            index=box.findData(value)
+            self.assertGreaterEqual(index,0)
+            box.setCurrentIndex(index)
+
+        def calculate(method):
+            choose(panel.method,method)
+            panel._calculate_distribution()
+            self.wait_for_calculation(window)
+            return panel.report.toPlainText()
+
+        choose(panel.distribution,'uniform')
+        panel.mean.setText('0')
+        panel.std.setText('1/sqrt(3)')
+        panel.argument.setText('0')
+        panel.upper.setText('1')
+        self.assertIn('0.5',calculate('interval'))
+        panel.order.setText('2')
+        self.assertIn('0.33333',calculate('moment'))
+        self.assertIn('0.5',calculate('cdf'))
+        panel.std.setText('0')
+        with self.assertRaisesRegex(ValueError,'positiva'):
+            panel._calculate_distribution()
+        choose(panel.distribution,'normal_vector')
+        self.assertEqual(panel.method.currentData(),'generate')
+        panel.observation.setText('0,0')
+        self.assertIn('0.15915',calculate('density'))
+        self.assertIn('Covarianza',calculate('population'))
+        choose(panel.distribution,'multinomial')
+        panel.fields['multinomial.trials'].setText('2')
+        panel.fields['multinomial.probabilities'].setText('1/2,1/2')
+        panel.observation.setText('1,1')
+        self.assertIn('0.5',calculate('density'))
+        for value in ('1.5,.5','1+i,1'):
+            panel.observation.setText(value)
+            with self.assertRaisesRegex(ValueError,'entero'):
+                panel._calculate_distribution()
+        panel.fields['multinomial.probabilities'].setText('1,i')
+        with self.assertRaisesRegex(ValueError,'reales'):
+            panel._calculate_distribution()
+
+    def test_markov_initial_vector_and_invalid_complex_probabilities(self):
+        window,panel=self.open_generators()
+        panel.distribution.setCurrentIndex(panel.distribution.findData('markov'))
+        panel.fields['markov.transition'].setText('0,1;1,0')
+        panel.fields['markov.initial'].setText('1,0')
+        panel.count.setText('6')
+        panel._calculate_distribution()
+        self.wait_for_calculation(window)
+        row=next(row for row in window.project.headers() if row['kind']=='signal')
+        np.testing.assert_array_equal(window.project.get(row['id']).values,[0,1,0,1,0,1])
+        before=window.project.document()
+        panel.fields['markov.initial'].setText('1,i')
+        with self.assertRaisesRegex(ValueError,'iniciales'):
+            panel._calculate_distribution()
+        panel.fields['markov.initial'].setText('1,0')
+        panel.fields['markov.transition'].setText('0,i;1,0')
+        with self.assertRaisesRegex(ValueError,'transición'):
+            panel._calculate_distribution()
+        self.assertEqual(window.project.document(),before)
+
     def test_cancel_generated_batch_leaves_the_project_untouched(self):
         window, panel = self.open_generators()
         panel.distribution.setCurrentIndex(panel.distribution.findData('poisson'))

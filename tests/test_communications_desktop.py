@@ -385,6 +385,45 @@ class CommunicationsDesktopTests(unittest.TestCase):
         np.testing.assert_array_equal(altered.values, source.values + .25)
         self.assertIn('Sin componente imagen', panel.result.text.toPlainText())
 
+    def test_fading_rejects_incomplete_doppler_and_unavailable_diagnostics(self):
+        _,panel=self.open('fading')
+        panel.fields['process'].setCurrentIndex(panel.fields['process'].findData('clarke'))
+        panel.fields['max_doppler_hz'].clear()
+        before=self.window.project.document()
+        with self.assertRaisesRegex(ValueError,'Doppler'):
+            panel._run_fading()
+        panel.fields['max_doppler_hz'].setText('0')
+        panel.fields['paths'].setPlainText('0 = 1')
+        for index in ('0','2'):
+            panel.fields['diagnostic_path'].setText(index)
+            with self.assertRaisesRegex(ValueError,'trayectoria'):
+                panel._run_fading()
+        self.assertEqual(self.window.project.document(),before)
+
+    def test_band_interference_validates_level_and_preserves_power_and_clock(self):
+        source=iq_signal(np.ones(128),SymbolClock(4000,2,-.25),origin=-3)
+        key=self.window.publish(source,operation='Entrada')
+        self.window.send_signal(source,key,ROUTES['communications','interference'])
+        _,panel=self.open('interference')
+        for name,choice in (('interference_mode','band'),('calibration','power')):
+            box=panel.fields[name]
+            box.setCurrentIndex(box.findData(choice))
+        panel.fields['bandwidth_hz'].setText('1000')
+        panel.fields['center_hz'].setText('0')
+        panel.fields['interference_power'].clear()
+        before=self.window.project.document()
+        with self.assertRaisesRegex(ValueError,'nivel'):
+            panel._run_interference()
+        self.assertEqual(self.window.project.document(),before)
+        panel.fields['interference_power'].setText('1/4')
+        self.calculate()
+        mix,_=panel.records['Salida con interferencia']
+        interference,_=panel.records['Componente interferente']
+        self.assertAlmostEqual(np.mean(abs(interference.values)**2),.25)
+        np.testing.assert_allclose(mix.values,source.values+interference.values)
+        self.assertEqual(mix.origin,-3)
+        self.assertEqual(mix.metadata['sample_rate_hz'],source.metadata['sample_rate_hz'])
+
     def test_interference_panel_switches_sources_and_saves_components(self):
         clock = SymbolClock(4000, 2, -0.25)
         desired = iq_signal([1]*16, clock, origin=-3)
