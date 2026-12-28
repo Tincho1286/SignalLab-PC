@@ -170,6 +170,84 @@ class InteractiveUi(unittest.TestCase):
         for widget in self.widgets:widget.close();widget.deleteLater()
         self.host.bar.close();self.host.bar.deleteLater();self.app.processEvents()
 
+    def test_filter_editor_rejects_bad_cutoffs_and_exports_the_evaluated_response(self):
+        from PySide6.QtWidgets import QFileDialog
+        from signallab_pc.systems_panel import SystemsPanel
+        from signallab_pc.filters import Transfer
+        editor=SystemsPanel(self.host)
+        self.widgets.append(editor)
+        editor.kind.setCurrentIndex(2)
+        editor.fields['f1'].setText('pi')
+        with self.assertRaisesRegex(ValueError,'frecuencia'):
+            editor.design_fir()
+        editor.fields['f1'].setText('pi/2')
+        editor.fields['f2'].setText('pi/4')
+        with self.assertRaisesRegex(ValueError,'banda'):
+            editor.design_fir()
+        editor.fields['q'].setText('0')
+        with self.assertRaisesRegex(ValueError,'Q'):
+            editor.design_biquad()
+        with self.assertRaisesRegex(ValueError,'respuesta'):
+            editor.export_response()
+        editor._accept_system(Transfer([1],[1,-.5]))
+        editor.fields['wmin'].setText('0')
+        editor.fields['wmax'].setText('pi')
+        editor.fields['points'].setText('1')
+        with self.assertRaisesRegex(ValueError,'puntos'):
+            editor.analyze()
+        editor.fields['points'].setText('9')
+        editor.spacing.setCurrentIndex(1)
+        with self.assertRaisesRegex(ValueError,'logarítmica'):
+            editor.analyze()
+        editor.spacing.setCurrentIndex(0)
+        editor.analyze()
+        with tempfile.TemporaryDirectory() as directory:
+            path=Path(directory)/'response.csv'
+            model=Path(directory)/'model.json'
+            with patch.object(QFileDialog,'getSaveFileName',return_value=('', '')) as save:
+                editor.export_response()
+                editor.save_system()
+                self.assertFalse(list(Path(directory).iterdir()))
+                save.return_value=(str(path),'')
+                editor.export_response()
+                save.return_value=(str(model),'')
+                editor.save_system()
+            omega,real,imag=np.loadtxt(path,delimiter=',').T
+            assert_allclose(omega,np.linspace(0,np.pi,9))
+            assert_allclose(real+1j*imag,1/(1-.5*np.exp(-1j*omega)))
+            editor._accept_system(Transfer([3],[1]))
+            with patch.object(QFileDialog,'getOpenFileName',return_value=('', '')) as choose:
+                editor.open_system()
+                assert_allclose(editor.system.b,[3])
+                choose.return_value=(str(model),'')
+                editor.open_system()
+            assert_allclose(editor.system.a,[1,-.5])
+            self.assertIsNone(editor.last_response)
+
+    def test_pole_editor_preserves_sections_on_gain_change_and_drops_stale_roc_on_pole_change(self):
+        from signallab_pc.systems_panel import SystemsPanel
+        from signallab_pc.filters import Transfer
+        editor=SystemsPanel(self.host)
+        self.widgets.append(editor)
+        system=Transfer.from_sos([[1,0,0,1,-.25,0]],sample_period_s=.05)
+        system.roc={'mode':'right'}
+        editor.load_root_design(system,None)
+        editor.design_roots()
+        self.assertEqual(editor.system.to_document(),system.to_document())
+        editor.fields['gain'].setText('2')
+        editor.design_roots()
+        self.assertIsNotNone(editor.system.sos)
+        self.assertEqual(editor.system.roc,system.roc)
+        omega=np.linspace(0,np.pi,21)
+        assert_allclose(editor.system.response(omega),2/(1-.25*np.exp(-1j*omega)))
+        editor.fields['poles'].setText('.75')
+        editor.fields['zeros'].clear()
+        editor.design_roots()
+        self.assertEqual(editor.system.sample_period_s,.05)
+        self.assertIsNone(editor.system.roc)
+        # With no finite zero the expression is 2/(z-0.75), with one sample of delay.
+        assert_allclose(editor.system.response(omega),2/(np.exp(1j*omega)-.75))
+
     def test_filter_table_selects_the_reused_system_and_clears_on_single_design(self):
         from signallab_pc.course_tools_panel import CourseToolsPanel
         panel=CourseToolsPanel(self.host,'fir');self.widgets.append(panel)
