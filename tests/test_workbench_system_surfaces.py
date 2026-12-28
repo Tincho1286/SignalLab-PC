@@ -5,10 +5,12 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 import numpy as np
-from PySide6.QtWidgets import QFileDialog
+from PySide6.QtWidgets import QFileDialog, QInputDialog
 
 from signallab_pc.filters import Transfer
 from signallab_pc.project import Project
+from signallab_pc.realization_graph import Block, RealizationGraph, Wire
+from signallab_pc.state_space import StateModel
 from signallab_pc.symbolic import execute
 from signallab_pc.workspaces import ROUTES
 from test_desktop_session import DesktopSessionFixture
@@ -77,6 +79,110 @@ class SystemSurfaceContracts(DesktopSessionFixture):
         route = ROUTES['system_analysis',0]
         window.open_tool(route)
         return window,window.pages[route].panel
+
+    def test_loop_plots_share_the_response_and_invalidate_only_after_recalculation(self):
+        window, panel = self.analysis()
+        with patch('signallab_pc.plot_view.enlarge_plot') as present:
+            panel.draw_frequency()
+            panel.show_realization()
+            panel.show_poles_zeros()
+            panel.export_response()
+            panel.prepare_root_figure(present)
+            panel.prepare_transfer_figure(present)
+            panel.prepare_loop_figure('nyquist', present)
+            present.assert_not_called()
+            self.assertFalse(panel.frequency_export.isEnabled())
+
+            panel.a.setText('1, 1')
+            panel.b.setText('1')
+            panel.count.setText('21')
+            panel.margins.setChecked(True)
+            window.calculate_active()
+            self.wait_for_calculation(window)
+            response = 1 / (1 + 1j * panel.frequency_data.omega)
+            for view, (index, canvas) in panel.loop_figures.items():
+                panel._result_tab_changed(index)
+                self.assertIs(present.call_args.args[0], canvas)
+                curve, reference = canvas.figure.axes[0].lines
+                if view == 'nyquist':
+                    np.testing.assert_allclose(curve.get_xdata(), response.real)
+                    np.testing.assert_allclose(curve.get_ydata(), response.imag)
+                    np.testing.assert_array_equal(reference.get_xdata(), [-1])
+                else:
+                    np.testing.assert_allclose(curve.get_xdata(), np.angle(response, deg=True))
+                    np.testing.assert_allclose(curve.get_ydata(), 20 * np.log10(abs(response)))
+                    np.testing.assert_array_equal(reference.get_ydata(), [0, 0])
+                panel._result_tab_changed(index)
+                self.assertIs(canvas.figure.axes[0].lines[0], curve)
+
+            with patch.object(QFileDialog, 'getSaveFileName', return_value=('', '')) as choose:
+                panel.export_response()
+                choose.assert_called_once()
+            panel.b.setText('2')
+            window.calculate_active()
+            self.wait_for_calculation(window)
+            index, canvas = panel.loop_figures['nyquist']
+            panel._result_tab_changed(index)
+            np.testing.assert_allclose(canvas.figure.axes[0].lines[0].get_xdata(), 2 * response.real)
+            with patch.object(panel.realization_view, 'open_diagram') as open_diagram:
+                panel._result_tab_changed(3)
+                open_diagram.assert_called_once()
+
+    def test_system_picker_preserves_exact_inputs_and_complex_coefficients(self):
+        window, panel = self.analysis()
+        source = Transfer([1+2j, -3], [1, -.5], sample_period_s=.004)
+        metadata = window.project.add({'request': {'operation': 'other'}})
+        with patch.object(window, 'choose_record', return_value=None) as choose:
+            panel.choose()
+            self.assertIsNone(panel.input_id)
+            for request in (None, {'operation': 'system_analysis', 'b': ['1+2*i', '-3'],
+                                   'a': ['1', '-1/2']},
+                            {'operation': 'system_formula', 'expression': '((1+2*i)*z-3)/(z-1/2)'}):
+                parents = [metadata]
+                if request:
+                    parents.append(window.project.add({'request': request}))
+                choose.return_value = window.project.add(source, parents=parents)
+                panel.choose()
+                self.assertEqual(panel.input_id, choose.return_value)
+                if request and 'expression' in request:
+                    self.assertEqual(panel.definition_mode.currentIndex(), 1)
+                    self.assertEqual(panel.transfer_formula.text(), request['expression'])
+                else:
+                    self.assertEqual(panel.definition_mode.currentIndex(), 0)
+                    if request:
+                        self.assertEqual(panel.a.text(), '1, -1/2')
+                    else:
+                        self.assertIn('coeficientes numéricos', panel.report.toPlainText())
+                        self.assertIn('2.0*i', panel.b.text())
+                    self.assertEqual(panel._preserved_system.sample_period_s, .004)
+
+    def test_simulation_cancellation_and_clock_for_a_discrete_delay(self):
+        window, panel = self.analysis()
+        graph = RealizationGraph('digital', RealizationGraph.empty('digital').blocks +
+                                 (Block(3, 'transfer', 180, 0, formula='1/z'),),
+                                 (Wire(1, 3), Wire(3, 2)))
+        panel.simulate_diagram()
+        panel.definition_mode.setCurrentIndex(3)
+        with patch('signallab_pc.realization_editor.RealizationEditor.exec', return_value=False):
+            panel.calculate()
+        self.assertIsNone(panel.diagram_input.graph)
+        panel.load_diagram(graph)
+        window.calculate_active()
+        self.wait_for_calculation(window)
+        before = window.project.headers()
+        with patch.object(QInputDialog, 'getText', return_value=('', False)) as clock:
+            panel.simulate_diagram()
+            clock.assert_called_once()
+            self.assertEqual(window.project.headers(), before)
+            clock.return_value = ('1/48000', True)
+            panel.simulate_diagram()
+            self.wait_for_calculation(window)
+        models = [window.project.get(r['id']) for r in window.project.headers() if r not in before]
+        model, = [value for value in models if isinstance(value, StateModel)]
+        self.assertAlmostEqual(model.dt, 1/48000)
+        np.testing.assert_allclose(model.D, [[0]])
+        np.testing.assert_allclose(model.C @ model.B, [[1]])
+        np.testing.assert_allclose(model.C @ model.A @ model.B, [[0]])
 
     def test_figure_launcher_keeps_calculated_views_after_switching_workspace_layout(self):
         from PySide6.QtTest import QTest

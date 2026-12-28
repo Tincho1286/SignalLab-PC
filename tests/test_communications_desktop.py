@@ -1,3 +1,4 @@
+import csv
 import math
 import os
 from pathlib import Path
@@ -13,16 +14,20 @@ import numpy as np
 from PySide6.QtCore import QCoreApplication, QDeadlineTimer, QEvent, QPoint, QRect, QSettings, Qt
 from PySide6.QtGui import QScreen
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QMessageBox, QTabBar, QToolButton
+from PySide6.QtWidgets import QApplication, QFileDialog, QMessageBox, QTabBar, QToolButton
 
 from signallab_pc import communications_figures as figures
-from signallab_pc.communications_data import SymbolClock, iq_signal
+from signallab_pc.communications_data import SymbolClock, SymbolSequence, iq_signal
+from signallab_pc.communications_metrics import QualitySpec, measure_quality
+from signallab_pc.communications_panel import _quality_section
 from signallab_pc.communications_experiment import ExperimentSpec, run_experiment
 from signallab_pc.communications_fading import FadingPath, FadingSpec, apply_fading
 from signallab_pc.communications_pipeline import load_channel_pipeline
 from signallab_pc.communications_storage import load_experiment
 from signallab_pc.library_content import default_content
+from signallab_pc.model import Signal
 from signallab_pc.tool_browser import CatalogCard
+from signallab_pc.validation import FieldError
 from signallab_pc.workbench import WorkbenchWindow
 from signallab_pc.workspaces import ROUTES
 
@@ -467,6 +472,59 @@ class CommunicationsDesktopTests(unittest.TestCase):
         self.assertIn('corregir el SFO', panel.result.text.toPlainText())
         self.assertIn('Después del filtro adaptado', panel.records)
         self.assertNotIn('Símbolos recibidos', panel.records)
+
+    def test_quality_report_distinguishes_few_errors_from_an_undefined_evm(self):
+        tx = SymbolSequence([0, 0, 1, 1], 2)
+        rx = SymbolSequence([1, 0, 1, 1], 2)
+        metrics = measure_quality(tx, rx, reference=Signal(np.zeros(4)), observation=Signal(np.ones(4)),
+                                  spec=QualitySpec(independent_bits=True, independent_symbols=True))
+        report = _quality_section(metrics)
+        rows = dict(report.rows)
+        for name in ('BER', 'SER'):
+            self.assertEqual(rows[name], '1 / 4 · 0.25')
+            self.assertIn(name + ' se estima a partir de pocos errores.', report.paragraphs)
+            lower, upper = map(float, rows[name + ' · intervalo al 95%'].split(' a '))
+            self.assertAlmostEqual(1 - (1 - lower)**4, .025, places=4)
+            self.assertAlmostEqual((1 - upper)**4 + 4 * upper * (1 - upper)**3, .025, places=4)
+        self.assertNotIn('EVM (%)', rows)
+        self.assertTrue(any('energía cero' in note for note in report.paragraphs))
+
+    def test_sweep_validates_extra_axes_and_exports_every_combination(self):
+        _, panel = self.open('sweep')
+        folder = Path(self.folder) / 'grid'
+        with patch.object(QFileDialog, 'getExistingDirectory', return_value='') as choose:
+            original = panel.fields['directory'].text()
+            panel._choose_sweep_folder()
+            self.assertEqual(panel.fields['directory'].text(), original)
+            choose.return_value = str(folder)
+            panel._choose_sweep_folder()
+        panel.fields['bit_count'].setText('96')
+        panel.fields['axis_values'].setText('0, 4')
+        extra = panel.fields['extra_axes']
+        for invalid in ('order 4', 'order=1.5'):
+            extra.setPlainText(invalid)
+            with self.assertRaises(FieldError):
+                panel._run_sweep()
+            self.assertFalse(folder.exists())
+        extra.setPlainText('\norder=2,4\n')
+        self.calculate()
+        self.assertTrue(panel.campaign.complete)
+        self.assertEqual(panel.run_choice.count(), 4)
+        with patch.object(QFileDialog, 'getSaveFileName', return_value=('', '')) as save:
+            panel._export_sweep()
+            self.assertEqual(list(Path(self.folder).glob('*.csv')), [])
+            for filename in ('grid-summary', 'other.csv'):
+                path = Path(self.folder) / filename
+                save.return_value = (str(path), 'Tabla CSV')
+                panel._export_sweep()
+                self.wait()
+                with path.with_suffix('.csv').open(encoding='utf-8', newline='') as stream:
+                    rows = list(csv.DictReader(stream))
+                self.assertEqual(len(rows), 4)
+                self.assertEqual({(float(r['eb_n0_db']), int(r['order'])) for r in rows},
+                                 {(0, 2), (0, 4), (4, 2), (4, 4)})
+                for row in rows:
+                    self.assertAlmostEqual(float(row['ber']), int(row['bit_errors']) / int(row['bits']))
 
     def test_sweep_workbench_selects_channel_axes_and_displays_replica_means(self):
         page, panel = self.open('sweep')

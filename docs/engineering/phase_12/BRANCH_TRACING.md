@@ -210,3 +210,21 @@ python -B -X utf8 -m coverage run --branch --data-file=.coverage.chirp --include
 python -B -X utf8 -m coverage run --branch --data-file=.coverage.zcas --include=signallab_pc/z_algebra.py,signallab_pc/z_inverse.py,signallab_pc/cas_z.py -m unittest test_z_inverse "${z}bilateral_symbolic_geometric_tails_reject_an_empty_annulus" "${z}z_radial_intersection_for_one_sided_and_bilateral_sums" "${cas}z_inverse_respects_holes_on_either_side_of_the_annulus" "${cas}z_inverse_retains_parameter_assumptions_and_degenerate_coefficients" "${cas}z_boundary_spectrum_is_available_without_an_open_roc"
 python -B -X utf8 -m coverage run --branch --data-file=.coverage.zseries --include=signallab_pc/z_series_inverse.py -m unittest "${z}reciprocal_z_fractional_offsets_survive_both_transforms" "${z}reciprocal_z_tails_round_trip_with_support" "${z}mixed_z_inverse_intersects_regions_and_sums_samples" "${z}z_continuation_does_not_invent_ordinary_step_dtft" "${z}causal_reciprocal_tail_has_conditional_dtft"
 ```
+
+## Análisis de sistemas y comunicaciones
+
+Sobre el código de producción de `a56946b` pasaron cinco pruebas dirigidas en Windows. Se ejercitaron 45 ramas pendientes de RC1 en tres archivos que conservan el código de esa versión.
+
+| Pruebas | Ramas de RC1 ejercitadas | Comportamiento verificado |
+| --- | ---: | --- |
+| Análisis de sistemas y frecuencia | 32 | Nyquist y Nichols para 1/(1+s), actualización tras cambiar la ganancia, recuperación de coeficientes complejos y cancelación del reloj de un retardo discreto |
+| Comunicaciones | 13 | Intervalos binomiales de BER y SER, EVM indefinida por energía nula, validación de ejes y exportación completa de un barrido bidimensional |
+
+El inventario actual incluye 37.632 ramas en 703 archivos. Para estimar el avance se conservaron los recorridos de RC1 en archivos intactos y se cotejaron los extremos por texto en los modificados. Se agregaron los recorridos de los lotes de Windows mediante unión de pares de líneas. La proyección para Linux usa su propia base de RC1 y los mismos casos locales. Las cifras se refieren a los lotes disponibles y pueden variar cuando se ejecute el conjunto integral.
+
+```powershell
+$system = 'test_workbench_system_surfaces.SystemSurfaceContracts.test_'
+$radio = 'test_communications_desktop.CommunicationsDesktopTests.test_'
+python -B -X utf8 -m coverage run --branch --data-file=.coverage.sys1 --include=signallab_pc/system_analysis_panel.py,signallab_pc/realization_state.py,signallab_pc/realization_graph.py,signallab_pc/frequency_analysis.py -m unittest "${system}loop_plots_share_the_response_and_invalidate_only_after_recalculation" "${system}system_picker_preserves_exact_inputs_and_complex_coefficients" "${system}simulation_cancellation_and_clock_for_a_discrete_delay"
+python -B -X utf8 -m coverage run --branch --data-file=.coverage.com1 --include=signallab_pc/communications_panel.py,signallab_pc/communications_sweep.py,signallab_pc/communications_metrics.py -m unittest "${radio}quality_report_distinguishes_few_errors_from_an_undefined_evm" "${radio}sweep_validates_extra_axes_and_exports_every_combination"
+```

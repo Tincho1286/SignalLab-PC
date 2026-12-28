@@ -6,7 +6,7 @@ Para publicar `3.0.0-rc.2` en Preview se exige **al menos 90 % de cobertura glob
 
 Con el inventario de RC1, el objetivo equivale a cubrir 33.707 de 37.452 ramas. Desde esa medición faltaban 1.918 en Windows y 1.919 en Linux. El umbral se recalcula con el inventario del nuevo candidato.
 
-[Pruebas dirigidas de motores científicos, gráficos, informes y escritorio](BRANCH_TRACING.md#diagnóstico-local-para-rc2) · 530 ramas pendientes de RC1 ejercitadas en Windows. La medición global de RC2 sigue pendiente.
+El código de `a56946b` tiene 37.632 ramas. El 90 % exige 33.869. Los [lotes locales de Windows](BRANCH_TRACING.md#análisis-de-sistemas-y-comunicaciones) permiten estimar el avance y priorizar las pruebas pendientes. El porcentaje definitivo se mide en cada plataforma sobre el candidato.
 
 La calificación de RC2 incluye las pruebas acumulativas, las cinco revisiones y la verificación de los paquetes. El cierre de la Fase 12 conserva los seis objetivos del 99 %.
 
