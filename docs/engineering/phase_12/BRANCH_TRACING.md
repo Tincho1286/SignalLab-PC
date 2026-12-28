@@ -321,3 +321,11 @@ El inventario local en esta revisión tiene 37.644 ramas. El 90 % requiere 33.88
 ```powershell
 python -B -X utf8 -m coverage run --branch --data-file=.coverage.apis3 --include=signallab_pc/engine.py,signallab_pc/project_cli.py -m unittest test_first_flow test_project_catalog.ProjectCatalogTests.test_cli_invalid_requests_preserve_sources_and_previous_exports test_project_catalog.ProjectCatalogTests.test_cli_workflow_requires_bindings_and_preserves_the_discrete_origin test_cas_numerical_handoff.CasNumericalHandoffTests.test_cli_matrix_request_checks_schema_and_reuses_both_saved_operands
 ```
+
+En Windows, las cuatro pruebas de transformadas y CAS sumaron 31 ramas de RC1. El cálculo de la inversa conserva cada valor y su coordenada cuando el intervalo es irregular. Solo se genera una señal con reloj uniforme cuando corresponde. El intercambio con el CAS conserva los límites abiertos y rechaza dominios que no puede representar. Se comprobó el paso por JSON de matrices grandes y la independencia de los resultados respecto de la caché.
+
+El inventario de 37.644 ramas deja 1.116 adicionales para RC2 según la proyección local.
+
+```powershell
+python -B -X utf8 -m coverage run --branch --data-file=.coverage.tform1 --include=signallab_pc/transform_numeric_application.py,signallab_pc/transform_numeric.py,signallab_pc/cas_numerical.py,signallab_pc/transfer_plane.py,signallab_pc/cas_import.py -m unittest test_transform_numeric.NumericalTransformTests.test_requests_validate_plane_coordinates_and_inverse_limits test_transform_numeric.NumericalTransformTests.test_irregular_coordinates_keep_verified_values_without_inventing_a_clock test_cas_numerical_handoff.CasNumericalHandoffTests.test_cas_domain_rejects_unrepresentable_constraints_and_retains_real_intervals test_cas_numerical_handoff.CasNumericalHandoffTests.test_large_cas_operands_and_notes_bypass_the_small_conversion_cache
+```

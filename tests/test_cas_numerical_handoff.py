@@ -27,6 +27,50 @@ def calculate_record(project, expression, state=None, cell=1):
 
 
 class CasNumericalHandoffTests(unittest.TestCase):
+    def test_cas_domain_rejects_unrepresentable_constraints_and_retains_real_intervals(self):
+        _,answer,_=calculate_record(Project(),'x+1')
+        x=sp.Symbol('x')
+        def convert(condition):
+            return convert_worker_input({'answer':{**answer,'domain_condition':encode(condition)},'kind':'scalar'})
+
+        limits=convert(sp.And(x>sp.Float('.5'),x<=2))['intervals']
+        self.assertEqual(limits,[[math.nextafter(.5,math.inf),2.]])
+        for condition in (sp.false,sp.Eq(x**2,4),sp.Ne(sp.cosh(x**9),0,evaluate=False),
+                          sp.Ne(sp.cosh(sp.I*x),0,evaluate=False),sp.Eq(sp.sin(x),1),
+                          sp.Gt(x,sp.Integer(10)**400),sp.Integer(1)):
+            with self.subTest(condition=condition),self.assertRaises(ValueError):
+                convert(condition)
+        for changes in ({'result_status':None},{'domain_condition':42},
+                        {'domain_condition':None,'frequency_condition':[]},
+                        {'encoded_value':'x'*1_000_000}):
+            with self.subTest(changes=tuple(changes)),self.assertRaises(ValueError):
+                scalar_input({**answer,**changes})
+        with self.assertRaises(ValueError):
+            convert_worker_input({'answer':{**answer,'encoded_value':encode(sp.Matrix([[sp.oo]]))},
+                                  'kind':'matrix'})
+
+    def test_large_cas_operands_and_notes_bypass_the_small_conversion_cache(self):
+        from unittest.mock import patch
+        _,answer,_=calculate_record(Project(),'x+1')
+        matrix=sp.ones(257,1)
+        large=sp.ones(75,75)
+
+        def worker_roundtrip(request, *, check):
+            check()
+            return json.loads(json.dumps(convert_worker_input(request)))
+
+        with patch('signallab_pc.symbolic_process.run_request',side_effect=worker_roundtrip) as worker:
+            for operand in (matrix,large):
+                record={**answer,'encoded_value':encode(operand)}
+                before=worker.call_count
+                for _ in range(2):
+                    np.testing.assert_equal(matrix_input(record),np.asarray(operand,dtype=complex))
+                self.assertEqual(worker.call_count-before,2)
+            for _ in range(2):
+                source=scalar_input({**answer,'notices':['á'*12000]})
+                self.assertEqual(source.metadata['conditions'],['á'*12000])
+            self.assertEqual(worker.call_count,6)
+
     def test_measurements_keep_exact_and_approximate_values_distinct_on_import(self):
         from signallab_pc.symbolic import execute
 

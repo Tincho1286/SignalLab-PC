@@ -20,6 +20,50 @@ from signallab_pc.transform_numeric_application import TransformNumericRequest,r
 
 
 class NumericalTransformTests(unittest.TestCase):
+    def test_requests_validate_plane_coordinates_and_inverse_limits(self):
+        request=TransformNumericRequest('evaluate',(1+2j, -2j),formal=True)
+        doc=json.loads(json.dumps(request.document()))
+        self.assertEqual(TransformNumericRequest.from_document(doc),request)
+        for changes in ({'schema':True},{'coordinates':[[1]]},{'coordinates':[[False,0]]},
+                        {'operation':'other'},{'formal':1},{'radius':1},{'coordinates':[]},
+                        {'coordinates':[[1,np.inf]]},{'rtol':1},{'atol':0}):
+            with self.subTest(changes=changes),self.assertRaises(ValueError):
+                TransformNumericRequest.from_document({**doc,**changes})
+        for options in ({'formal':True},{'radius':0},{'radius':np.inf}):
+            with self.assertRaises(ValueError):
+                TransformNumericRequest('inverse',(1,),**options)
+        analog=Transfer([1],[1,1],'analog')
+        digital=Transfer([1],[1,-.5])
+        for system,coordinates,radius,reason in (
+                (analog,(1,),1,'radio'),(analog,tuple(range(1,66)),None,'64'),
+                (digital,(1,),None,'radio'),(digital,(1.5,),1,'enteros')):
+            with self.subTest(reason=reason),self.assertRaisesRegex(ValueError,reason):
+                run_transform_numeric(system,TransformNumericRequest('inverse',coordinates,radius=radius))
+        with self.assertRaisesRegex(TypeError,'Transfer'):
+            run_transform_numeric(analog,doc)
+
+    def test_irregular_coordinates_keep_verified_values_without_inventing_a_clock(self):
+        project=Project()
+        digital=Transfer([1],[1,-.5],roc={'mode':'right'})
+        analog=Transfer([1],[1,1],'analog',roc={'mode':'right'})
+        for system,coords,radius,expected in (
+                (digital,(0,2,4),1,[1,.25,.0625]),
+                (analog,(.5,),None,np.exp([-.5])),
+                (analog,(.5,1.,2.),None,np.exp([-.5,-1,-2]))):
+            with self.subTest(coords=coords):
+                request=TransformNumericRequest('inverse',coords,radius=radius)
+                execution=run_transform_numeric(system,request)
+                assert_allclose(execution.result.values,expected,atol=1e-8)
+                self.assertIsNone(execution.signal)
+                record=store_transform_numeric(project,execution)
+                self.assertIsNone(record['signal_id'])
+                self.assertEqual(project.get(record['result_id'])['request'],request.document())
+        regular=run_transform_numeric(analog,TransformNumericRequest('inverse',(.5,1,1.5)))
+        assert_allclose(regular.signal.values,np.exp([-.5,-1,-1.5]),atol=1e-8)
+        evaluation=run_transform_numeric(analog,TransformNumericRequest('evaluate',(1j,-1j)))
+        assert_allclose(evaluation.result.values,[.5-.5j,.5+.5j])
+        self.assertIsNone(evaluation.signal)
+
     def test_complex_evaluation_distinguishes_formal_values_from_regions(self):
         h=Transfer([1],[1,-1],'analog',roc={'mode':'left'})
         points=np.array([1+1j,0,-1+2j,2])
