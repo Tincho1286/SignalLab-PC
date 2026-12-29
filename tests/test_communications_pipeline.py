@@ -1,4 +1,7 @@
 import json
+from copy import deepcopy
+from dataclasses import replace
+from unittest.mock import patch
 import math
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -29,6 +32,63 @@ from signallab_pc.resources import ResourceLimitError
 
 
 class ChannelPipelineContracts(unittest.TestCase):
+    def test_invalid_stage_descriptions_fail_before_execution(self):
+        for invalid in (lambda: ChannelStage(None), lambda: ChannelPipelineSpec((None,)),
+                        lambda: ChannelStage(InterferenceSpec(ExternalInterference()), ' '),
+                        lambda: run_channel_pipeline(Signal([1]), {})):
+            with self.assertRaises(ValueError):
+                invalid()
+        for row in (None, {'parameters': []}, {'kind': 'propagation', 'parameters': {'model': 5}}):
+            with self.subTest(row=row), self.assertRaisesRegex(ValueError, 'Etapa 1'):
+                decode_pipeline_spec(dict(schema=1, stages=[row]))
+
+    def test_reusing_source_as_external_input_and_atomic_archive_validation(self):
+        x = Signal([1., 2., 3.])
+        spec = ChannelPipelineSpec((ChannelStage(InterferenceSpec(ExternalInterference()), 'peer'),))
+        result = run_channel_pipeline(x, spec, external={'peer': x})
+        project = Project()
+        key = project.add(x)
+        with self.assertRaisesRegex(ValueError, 'verificable'):
+            load_channel_pipeline(project, key)
+        with self.assertRaisesRegex(ValueError, 'cambió'):
+            store_channel_pipeline(project, replace(result, report_sha256='0'*64))
+        with self.assertRaisesRegex(ValueError, 'externos'):
+            store_channel_pipeline(project, result, external_records={'other': key})
+        self.assertEqual(len(project.headers()), 1)
+        saved = store_channel_pipeline(project, result, source_id=key, external_records={'peer': key})
+        _, report = load_channel_pipeline(project, saved['report_record'])
+        self.assertEqual(report['external_records'], {'peer': key})
+        np.testing.assert_array_equal(result.signal.values, 2*x.values)
+
+    def test_inconsistent_report_layout_or_stage_data_cannot_be_replayed(self):
+        from signallab_pc.communications_pipeline import settings_digest
+
+        project = Project()
+        spec = ChannelPipelineSpec((ChannelStage(IQImbalance(dc_i=.5)),))
+        result = run_channel_pipeline(Signal([1., 2., 3.]), spec)
+        key = store_channel_pipeline(project, result)['report_record']
+        snapshot = project.snapshot()
+        original = snapshot.get
+        for path, replacement, message in (
+                (('schema',), True, 'huella'),
+                (('layout', 'external'), {'extra': 0}, 'externos'),
+                (('stages', 0, 'effective'), {}, 'efectiva'),
+                (('stages', 0, 'source_sha256'), [], 'secuencia'),
+                (('layout', 'stages', 0, 'components'), {'extra': 0}, 'componentes')):
+            document = deepcopy(original(key))
+            parent = document
+            for part in path[:-1]:
+                parent = parent[part]
+            parent[path[-1]] = replacement
+            # Even a self-consistent digest must not substitute for stage validation.
+            document['report_sha256'] = settings_digest({field: document[field] for field in result.report()})
+            def read(identifier):
+                return document if identifier == key else original(identifier)
+            with self.subTest(path=path), patch.object(project, 'snapshot', return_value=snapshot), \
+                    patch.object(snapshot, 'get', side_effect=read), self.assertRaisesRegex(ValueError, message):
+                load_channel_pipeline(project, key)
+        self.assertEqual(load_channel_pipeline(project, key)[0], spec)
+
     def test_order_is_observable_and_empty_chain_is_identity(self):
         signal = Signal([1+2j, 2-3j, 4], origin=-2, metadata={'sample_rate_hz': 1024, 'time_start_s': .25})
         gain = ChannelStage(PropagationSpec(gain_db=20*math.log10(2)))
