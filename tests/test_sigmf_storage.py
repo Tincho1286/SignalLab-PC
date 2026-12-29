@@ -55,6 +55,54 @@ class IQEncodingTests(unittest.TestCase):
 
 
 class SigmfTests(unittest.TestCase):
+    def test_inflight_capture_changes_abort_read_import_and_copy(self):
+        from signallab_pc import sigmf_storage as storage
+
+        meta, raw = self.pair({'core:sample_rate': 4096}, [{'core:sample_start': 0}], [])
+        recording = open_sigmf(meta)
+        dest = self.directory/'backup.sigmf'
+        save_sigmf(SampleBlock([1, 2], -20, self.context).to_signal(), dest, IQEncoding('cf64_le'))
+        original = dest.read_bytes()
+        encoding = IQEncoding('ci16_le')
+        for operation in (
+                lambda: open_sigmf(meta),
+                lambda: list(read_raw_iq(raw, encoding, self.context, first_index=-20)),
+                lambda: storage.import_raw_iq(raw, dest, encoding, self.context, first_index=-20),
+                lambda: copy_sigmf(recording, dest)):
+            with self.subTest(operation=operation), patch.object(
+                    storage, '_identity', side_effect=[recording.data_identity, None]):
+                with self.assertRaisesRegex(ValueError, 'cambió'):
+                    operation()
+                self.assertEqual(dest.read_bytes(), original)
+        raw.write_bytes(raw.read_bytes()+bytes(4))
+        with self.assertRaisesRegex(ValueError, 'Volvé a abrirlo'):
+            copy_sigmf(recording, dest)
+        self.assertEqual(dest.read_bytes(), original)
+
+    def test_sigmf_checks_file_length_before_decoding_and_bounds_tar_reads(self):
+        from signallab_pc import sigmf_storage as storage
+
+        with self.assertRaisesRegex(ValueError, 'incompleta'):
+            storage._read_exact(BytesIO(b'123'), 4)
+        with self.assertRaisesRegex(ValueError, 'cabecera'):
+            storage._ArchiveReader(BytesIO()).read(MAX_METADATA+tarfile.RECORDSIZE+1)
+        with self.assertRaises(ResourceLimitError):
+            storage._archive_layout(BytesIO(), MAX_METADATA+2*1024**2, 1, ExecutionContext())
+        writer = SigmfWriter(self.directory/'empty.sigmf', IQEncoding('ci16_le'))
+        with writer:
+            with self.assertRaises(ValueError):
+                writer.__enter__()
+        self.assertFalse(writer.path.exists())
+
+    def test_interval_keeps_only_overlapping_annotations_in_original_coordinates(self):
+        labels = [{'core:sample_start': index, 'core:sample_count': 1, 'core:label': str(index)}
+                  for index in (0, 1, 2, 3)]
+        metadata, _ = self.pair({'core:sample_rate': 4096}, [{'core:sample_start': 0}], labels)
+        selected = open_sigmf(metadata).read_signal(start=1, stop=3)
+        data = selected.metadata['sigmf_source_metadata']
+        self.assertEqual(data['source_sample_interval'], [1, 3])
+        self.assertEqual([item['core:label'] for item in data['annotations']], ['1', '2'])
+
     def setUp(self):
         self.folder = TemporaryDirectory()
         self.addCleanup(self.folder.cleanup)

@@ -10,6 +10,34 @@ from signallab_pc.system_clock import input_period_metadata, inverse_spectrum_cl
 
 
 class ObservationClockTests(unittest.TestCase):
+    def test_overlapping_and_adjacent_segments_require_a_consistent_time_order(self):
+        from signallab_pc.system_clock import combined_clock, indexed_clock
+
+        def section(start, times):
+            return Signal(np.ones(len(times)), start, metadata={
+                'irregular_time_grid': True, 'observation_times_s': times})
+
+        left = section(-1, [0., .5, 1.1])
+        right = section(1, [1.1, 1.75, 2.])
+        result = operations.add_sequences(left, right)
+        self.assertEqual(result.metadata['observation_times_s'], [0., .5, 1.1, 1.75, 2.])
+        np.testing.assert_array_equal(result.values, [1, 1, 2, 1, 1])
+        with self.assertRaisesRegex(ValueError, 'crecientes'):
+            operations.add_sequences(left, section(2, [1.1, 2.]))
+        with self.assertRaisesRegex(ValueError, 'difieren'):
+            operations.add_sequences(left, section(1, [1.2, 1.75]))
+        self.assertNotIn('observation_times_s', operations.add_sequences(left, section(3, [2.])).metadata)
+        with self.assertRaises(ValueError):
+            indexed_clock({'observation_times_s': 'bad'}, 0, 1)
+        nominal = {'sample_rate_hz': 8, 'clock_is_nominal': True, 'observation_times_s': [0., .1]}
+        padded = indexed_clock(nominal, 0, 4)
+        self.assertNotIn('observation_times_s', padded)
+        self.assertTrue(padded['clock_is_nominal'])
+        a = Signal([1, 2, 3], 2, metadata={'sample_rate_hz': 4, 'time_start_s': 2.})
+        b = Signal([1, 2, 3], 4, metadata={'sample_rate_hz': 4, 'time_start_s': 3.})
+        clock = combined_clock(a, b, -3, 3, mode='periodic_correlation')
+        self.assertEqual(clock['time_start_s'], -.5)
+
     def setUp(self):
         t = np.arange(32)/16 + .012*np.sin(np.arange(32))
         self.times = t.tolist()

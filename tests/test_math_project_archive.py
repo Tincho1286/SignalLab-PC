@@ -23,6 +23,54 @@ from signallab_pc.resources import ResourceLimitError
 
 
 class ProjectArchiveTests(unittest.TestCase):
+    def test_binary_limits_and_channel_bundle_rejection_preserve_previous_archive(self):
+        from io import BytesIO
+        from signallab_pc import project_archive as archive
+        from signallab_pc.rf_network import RFNetwork
+        from signallab_pc.rf_storage import store_network
+
+        with TemporaryDirectory() as folder:
+            path = Path(folder)/'study.slproj'
+            project = Project()
+            key = project.add(Signal([1, 2j, 3]))
+            store_network(project, RFNetwork([1., 2.], [[[.5]], [[.25]]]))
+            save(path, project)
+            original = path.read_bytes()
+            for field in ('_MAX_RECORDS', '_MAX_HEADER'):
+                with patch.object(archive, field, 1), self.assertRaises(ResourceLimitError):
+                    save(path, project)
+            for bundle, workspace in ((Project(), None), (project, session.empty_workspace())):
+                with self.assertRaisesRegex(ValueError, 'canales'):
+                    save(path, bundle, workspace, channel_bundle=True)
+            self.assertEqual(path.read_bytes(), original)
+            assert_array_equal(load(path)[0].get(key).values, [1, 2j, 3])
+            prefix = len(MAGIC)+4
+            length = struct.unpack('<I', original[len(MAGIC):prefix])[0]
+            with self.assertRaisesRegex(ValueError, 'incompleto'):
+                archive._read_manifest(BytesIO(original[:prefix+length-1]), len(original))
+            file = BytesIO(original)
+            document, _, counts, digest, _ = archive._read_manifest(file, len(original))
+            with self.assertRaisesRegex(ValueError, 'incompletas'):
+                archive._read_samples(BytesIO(file.read(4)), document, counts, digest, lambda: None)
+            manifest = json.loads(original[prefix:prefix+length])
+            manifest['counts'][-1] += 1
+            def write_manifest(magic):
+                content = self.archive(manifest)[:-32].replace(MAGIC, magic, 1)
+                path.write_bytes(content+sha256(content).digest())
+
+            write_manifest(archive.MAGIC_RF)
+            with self.assertRaisesRegex(ValueError, 'red RF'):
+                load(path)
+            manifest['workspace'] = session.empty_workspace()
+            write_manifest(archive.CHANNEL_MAGIC)
+            with self.assertRaisesRegex(ValueError, 'sesión'):
+                load(path, channel_bundle=True)
+            manifest.update(workspace=None, counts=[])
+            manifest['project']['records'] = []
+            write_manifest(archive.CHANNEL_MAGIC)
+            with self.assertRaisesRegex(ValueError, 'canales activos'):
+                load(path, channel_bundle=True)
+
     @staticmethod
     def archive(manifest, samples=b''):
         header = manifest if isinstance(manifest, bytes) else json.dumps(manifest).encode('utf-8')

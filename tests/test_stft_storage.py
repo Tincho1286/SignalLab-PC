@@ -32,6 +32,27 @@ class LocalSynthesisScale(unittest.TestCase):
 
 
 class MatrixPersistence(unittest.TestCase):
+    def test_binary_stft_rejects_wrong_geometry_and_short_reads(self):
+        from io import BytesIO
+        import struct
+
+        path = self.path/'samples.slproj'
+        self.project.save(path)
+        content = path.read_bytes()
+        prefix = len(project_archive.MAGIC)+4
+        length = struct.unpack('<I', content[prefix-4:prefix])[0]
+        manifest = json.loads(content[prefix:prefix+length])
+        manifest['counts'][-1] -= 1
+        header = json.dumps(manifest).encode()
+        invalid = project_archive.MAGIC_STFT + struct.pack('<I', len(header)) + header + bytes(32)
+        with self.assertRaisesRegex(ValueError, 'Referencia binaria STFT'):
+            project_archive._read_manifest(BytesIO(invalid), len(invalid))
+        file = BytesIO(content)
+        document, _, counts, digest, _ = project_archive._read_manifest(file, len(content))
+        partial = file.read(16*len(self.signal.values)+1)
+        with self.assertRaisesRegex(ValueError, 'STFT incompletas'):
+            project_archive._read_samples(BytesIO(partial), document, counts, digest, lambda: None)
+
     def setUp(self):
         folder = TemporaryDirectory()
         self.addCleanup(folder.cleanup)
