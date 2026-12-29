@@ -509,7 +509,8 @@ class SdrView(QWidget):
         absolute = self.frequency.currentData() == 'absolute' and resolved_rf
         spectrum = absolute_axis if absolute else frame.frequencies_hz
         frequency_label = 'Frecuencia RF (Hz)' if absolute else 'Frecuencia de banda base (Hz)'
-        signature = (selected, absolute, context.clock.sample_rate_hz, context.center_hz,
+        paced = selected in ('radio', 'waterfall') and bool(frame.measurements.get('waterfall_paced'))
+        signature = (selected, absolute, context.clock.sample_rate_hz, context.center_hz, paced,
                      frame.frequencies_hz.size, len(frame.values) if selected=='time' else 0,
                      self.time_axis.currentData(), context.representation, tuple(COLORS.values()))
         rebuild = self._layout(signature)
@@ -526,8 +527,12 @@ class SdrView(QWidget):
         elif effective_scale == 'relative' and selected in ('radio','fft','time'):
             peak = np.max(np.abs(frame.values)) if selected == 'time' else magnitude.max()
             reference = max(float(peak), np.finfo(float).tiny)
+        # Waterfall rows represent either elapsed seconds or display updates.
+        vertical_units = context.amplitude_units
+        if selected == 'waterfall':
+            vertical_units = 'updates' if paced else 'seconds'
         self._prepare_vertical((selected,effective_scale if selected in ('radio','fft','time') else None,
-                                context.amplitude_units if selected != 'waterfall' else None), reference)
+                                vertical_units), reference)
         # Manual limits are applied after creating all artists; subsequent
         # updates must not re-enable autoscaling when units are unchanged.
         if not rebuild:
