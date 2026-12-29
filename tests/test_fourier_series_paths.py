@@ -15,6 +15,32 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class ContinuousSeriesPhase(unittest.TestCase):
+    def test_integral_fallback_retains_unevaluated_coefficients_and_rejects_divergence(self):
+        from signallab_pc.series_algebra import _finite_integral, _integral
+        from signallab_pc.symbolic import T
+
+        zero, one = sp.S.Zero, sp.S.One
+        with self.assertRaisesRegex(ValueError, 'finito'):
+            _finite_integral(1 / T, zero, one)
+        with patch('signallab_pc.cas_integrals.integrate', side_effect=NotImplementedError):
+            self.assertEqual(_finite_integral(sp.sin(T), zero, one),
+                             sp.Integral(sp.sin(T), (T, zero, one)))
+        self.assertEqual(_integral(zero, zero, one, sp.exp(-2 * sp.pi * sp.I * K * T)), zero)
+
+    def test_piecewise_constant_cycle_preserves_the_dc_level_and_impulse_weight(self):
+        from signallab_pc.series_algebra import _constant_cycle, analyze
+        from signallab_pc.symbolic import T
+
+        cycle = _constant_cycle([(sp.S.Zero, sp.S.Half, sp.Integer(2)),
+                                 (sp.S.Half, sp.S.One, sp.S.Zero)], sp.S.One)
+        self.assertEqual(cycle.subs(K, 0), 1)
+        self.assertEqual(sp.simplify(cycle.subs(K, 1)), -2 * sp.I / sp.pi)
+        self.assertIsNone(_constant_cycle([(sp.S.Zero, sp.S.One, sp.oo)], sp.S.One))
+        self.assertIsNone(_constant_cycle([(sp.S.Zero, sp.S.One,
+                                            sp.Piecewise((T, T < sp.S.Half), (1, True)))], sp.S.One))
+        impulse = analyze('Dirac(t)', period=sp.S.One)
+        self.assertEqual(impulse.coefficient, 1)
+
     def test_large_period_offsets_leave_the_dc_and_impulse_phases_intact(self):
         for start in (-10**13, 0, 10**13):
             with self.subTest(start=start):

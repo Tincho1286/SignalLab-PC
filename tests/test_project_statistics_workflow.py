@@ -211,6 +211,8 @@ class ProjectStatisticsWorkflowTests(unittest.TestCase):
             ('stat_fit',{'family':'normal','estimator':'otro'},short,'estimador'),
             ('stat_fit',{'family':'normal','confidence':.95},short,'independientes'),
             ('stat_fit',{'family':'normal','trials':3},short,'binomial'),
+            ('bootstrap_uncertainty',{'seed':4},short,'longitud'),
+            ('bootstrap_uncertainty',{'seed':4,'block_length':1,'iid':True,'metric':'median'},short,'media'),
             ('bootstrap_uncertainty',{'seed':4,'block_length':1},short,'independencia'),
             ('bootstrap_uncertainty',{'seed':4,'block_length':2},short,'más corto'),
             ('bootstrap_uncertainty',{'seed':4,'block_length':2,'confidence':1},short,'menor que uno'),
@@ -221,6 +223,23 @@ class ProjectStatisticsWorkflowTests(unittest.TestCase):
             with self.subTest(name=name,settings=settings),self.assertRaisesRegex(ValueError,message):
                 validate_workflow(project,WorkflowDefinition(document),{'source':source})
         self.assertEqual(project.headers(),before)
+
+    def test_bootstrap_units_follow_the_statistic_and_require_no_physical_clock(self):
+        for metric, unit, expected in (('mean', 'mV', 'mV'), ('variance', 'mV', 'mV²'),
+                                       ('mean', None, None)):
+            with self.subTest(metric=metric, unit=unit):
+                project = Project()
+                metadata = {'amplitude_units': unit} if unit else {}
+                source = project.add(Signal([1, 2, 3, 4], metadata=metadata))
+                options = dict(seed=7, block_length=1, iid=True, metric=metric, replicas=12)
+                definition = WorkflowDefinition(dict(
+                    schema=1, title='Bootstrap', inputs=['source'], outputs=['interval'],
+                    steps=[dict(id='interval', operation='bootstrap_uncertainty',
+                                inputs=['source'], parameters=options)]))
+                outputs = run_workflow(project, definition, {'source': source}).outputs
+                result = project.get(outputs['interval'])
+                self.assertEqual(result.get('metric_units'), expected)
+                self.assertAlmostEqual(result['estimate'], 2.5 if metric == 'mean' else 5 / 3)
 
     def test_valid_support_drops_only_unobserved_convolution_and_adjusts_available_clocks(self):
         source=Signal([1,2,3],-2,metadata={'time_start_s':.5})

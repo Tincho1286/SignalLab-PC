@@ -23,6 +23,53 @@ from signallab_pc.time_series_identification import arma_diagnostics, arma_forec
 
 
 class TimeSeriesIdentification(unittest.TestCase):
+    def test_forecasts_keep_the_point_estimate_when_interval_bounds_overflow(self):
+        from signallab_pc.ar_estimation import forecast
+
+        source = Signal([0, 1.6e308] * 3)
+        for model, result, field in (
+                ('AR', forecast(source, fit(source, 0), 3), 'report'),
+                ('ARMA', arma_forecast(source, fit_arma(source, 0, 0), 3), 'scope')):
+            with self.subTest(model=model):
+                prediction, = result['signals']
+                np.testing.assert_allclose(prediction.values / 1e308, [.8] * 3)
+                self.assertIn('intervalo', result[field])
+
+    def test_short_sample_inflation_and_invalid_ar_orders_are_reported(self):
+        from signallab_pc.ar_estimation import compare
+
+        source = Signal([1, 4, 2, 5, 3, 9, 1, 7])
+        row = fit_arma(source, 0, 0)
+        self.assertAlmostEqual(row['aicc'] - row['aic'], 12 / 5)
+        for invalid in (None, float('inf'), 'bad'):
+            with self.subTest(order=invalid), self.assertRaisesRegex(ValueError, 'entero'):
+                fit(source, invalid)
+        comparison = compare(Signal([4] * 12), 2, minimum=1)
+        self.assertIsNone(comparison['selected'])
+        self.assertTrue(all(row['error'] for row in comparison['rows']))
+
+    def test_residual_diagnostics_survive_an_unavailable_partial_correlation(self):
+        from unittest.mock import patch
+        from signallab_pc.ar_estimation import diagnostics
+
+        source = Signal([1, 4, 2, 5, 3, 9, 1, 7])
+        ar, arma = fit(source, 0), fit_arma(source, 0, 0)
+        with patch('signallab_pc.time_series_identification.partial_autocorrelation',
+                   side_effect=ValueError('Covarianza singular')):
+            for result, field in ((diagnostics(source, ar), 'report'),
+                                  (arma_diagnostics(source, arma), 'scope')):
+                self.assertIn('Covarianza singular', result[field])
+                self.assertTrue(result['rows'])
+                self.assertTrue(any('acf' in s.metadata['operation'] for s in result['signals']))
+
+    def test_conditional_profile_rejects_unidentifiable_means_and_nonfinite_residuals(self):
+        from signallab_pc.time_series_identification import _profile
+
+        with self.assertRaisesRegex(ValueError, 'media'):
+            _profile([1., -1.], [1.], np.arange(8.), 1)
+        with self.assertRaisesRegex(ValueError, 'residuos'):
+            _profile([1.], [1.], np.array([1.7e308, 1.7e308]), 0)
+
     def test_arma_reports_unavailable_scores_without_discarding_a_valid_fit(self):
         source = Signal([1e-300, 2e-300, 3e-300, 1e308])
         result = compare_arma(source, [(0, 0)], validation=1, criterion='validation')
