@@ -56,7 +56,7 @@ def capture(window):
             route = normalized_key(window.pages[key].current_route)
             tab = ['tool', *route]
         else:
-            continue
+            raise ValueError('Hay una pestaña que no se puede guardar en la sesión.')
         if index == window.documents.currentIndex():
             active = len(tabs)
         tabs.append(tab)

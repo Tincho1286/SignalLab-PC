@@ -20,6 +20,108 @@ def expression(result):
 
 
 class MathematicalReliabilityTests(unittest.TestCase):
+    def test_worker_keeps_result_and_derivation_for_each_symbolic_family(self):
+        import json
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from signallab_pc.symbolic_process import worker
+
+        requests = [
+            dict(operation='z_finite', samples=[[1, 0], [2, 0]], origin=0),
+            dict(operation='dtft_expression', expression='KroneckerDelta(n,0)'),
+            dict(operation='difference_equation', expression='1', coefficients=[1, -1], origin=0),
+            dict(operation='ode', expression='0', coefficients=[1, 1], initial=[2]),
+        ]
+        with TemporaryDirectory() as folder:
+            source, target = Path(folder) / 'request.json', Path(folder) / 'result.json'
+            for request in requests:
+                with self.subTest(operation=request['operation']):
+                    source.write_text(json.dumps(request), encoding='utf8')
+                    status = worker(source, target)
+                    result = json.loads(target.read_text(encoding='utf8'))
+                    self.assertEqual(status, 0, result)
+                    self.assertTrue(result['derivation'])
+                    self.assertNotIn('derivation_notice', result)
+                    if request['operation'] == 'ode':
+                        self.assertEqual(result['residual_check']['symbolic_residual'], '0')
+                        self.assertTrue(result['residual_check']['initial'][0]['satisfied'])
+                    elif request['operation'] == 'z_finite':
+                        self.assertEqual(result['result'], '1 + 2/z')
+
+    def test_failed_ode_residual_check_preserves_solution_and_derivation(self):
+        from unittest.mock import patch
+        from signallab_pc.symbolic_process import explain
+
+        request = dict(operation='ode', expression='0', coefficients=[1, 1], initial=[2])
+        solution = execute(request)
+        with patch('signallab_pc.equation_checks.ode', side_effect=NotImplementedError('Límite')):
+            explained = explain(request, solution.copy())
+            self.assertIn('Límite', explained['residual_check']['status'])
+            self.assertTrue(explained['derivation'])
+            self.assertEqual(explained['result'], solution['result'])
+            legacy = explain(request, {k: v for k, v in solution.items() if k != 'procedure'})
+            self.assertIn('Límite', legacy['residual_check']['status'])
+            self.assertEqual(legacy['derivation'][-1]['formula'], 'y(t) = ' + solution['result'])
+
+    def test_worker_cancellation_escalates_after_termination_timeout(self):
+        from subprocess import TimeoutExpired
+        from unittest.mock import patch
+        from signallab_pc.jobs import OperationCancelled
+        from signallab_pc.symbolic_process import run_request
+
+        with patch('signallab_pc.symbolic_process.subprocess.Popen') as launch:
+            process = launch.return_value
+            process.poll.return_value = None
+            process.wait.side_effect = [TimeoutExpired('CAS', 2), 0]
+            checks = iter([False, True])
+
+            def cancel():
+                if next(checks):
+                    raise OperationCancelled()
+
+            with self.assertRaises(OperationCancelled):
+                run_request({}, check=cancel)
+            process.terminate.assert_called_once()
+            process.kill.assert_called_once()
+            self.assertEqual(process.wait.call_count, 2)
+
+    def test_worker_rejects_an_invalid_response_before_interpreting_notes(self):
+        from pathlib import Path
+        from unittest.mock import patch
+        from signallab_pc.symbolic_process import run_request
+
+        with patch('signallab_pc.symbolic_process.subprocess.Popen') as launch:
+            def respond(command, **kwargs):
+                Path(command[-1]).write_text('[]', encoding='utf8')
+                return launch.return_value
+
+            launch.side_effect = respond
+            launch.return_value.poll.return_value = 0
+            with self.assertRaisesRegex(RuntimeError, 'inválido'):
+                run_request({})
+
+    def test_worker_cleanup_retries_transient_windows_locks_only(self):
+        from unittest.mock import patch
+        from signallab_pc.symbolic_process import _request_directory
+
+        locked = PermissionError('En uso')
+        locked.winerror = 32
+        with patch('signallab_pc.symbolic_process.tempfile.TemporaryDirectory') as temp, \
+                patch('signallab_pc.symbolic_process.sleep') as pause:
+            folder = temp.return_value
+            folder.name = 'unused'
+            folder.cleanup.side_effect = [locked, None]
+            with _request_directory():
+                pass
+            pause.assert_called_once_with(.025)
+            folder.cleanup.side_effect = PermissionError('Acceso denegado')
+            with self.assertRaisesRegex(PermissionError, 'denegado'), _request_directory():
+                pass
+            folder.cleanup.side_effect = locked
+            with self.assertRaisesRegex(PermissionError, 'En uso'), _request_directory():
+                pass
+            self.assertEqual(pause.call_count, 6)
+
     def direct(self,source,kind='z_expression',lower='0',upper='oo',**options):
         return execute(dict(operation=kind,expression=source,lower=lower,upper=upper,**options))
 

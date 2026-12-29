@@ -13,6 +13,27 @@ from test_math_dft_pilot import cli
 
 
 class CoreCLITests(unittest.TestCase):
+    def test_interrupt_during_cli_execution_restores_signal_handler(self):
+        import argparse
+        import signal
+        from contextlib import redirect_stderr
+        from io import StringIO
+        from signallab_pc.cli_session import add_execution_arguments, run_command
+
+        parser = argparse.ArgumentParser()
+        add_execution_arguments(parser)
+        previous = signal.getsignal(signal.SIGINT)
+
+        def interrupt(args, execution):
+            signal.raise_signal(signal.SIGINT)
+            execution.checkpoint()
+            self.fail('El cálculo siguió después de recibir SIGINT')
+
+        with redirect_stderr(StringIO()) as errors:
+            self.assertEqual(run_command(parser, [], interrupt, 'Fallo'), 130)
+        self.assertTrue(errors.getvalue().strip())
+        self.assertIs(signal.getsignal(signal.SIGINT), previous)
+
     def execute(self, output, *args):
         result=cli(*args,'--output',output)
         self.assertEqual(result.returncode,0,result.stderr)

@@ -42,6 +42,8 @@ def run_request(request, *, check=checkpoint):
             check()
             if not destination.exists(): raise RuntimeError("El proceso simbólico terminó sin un resultado; revisá la expresión y los recursos disponibles.")
             result=json.loads(destination.read_text(encoding="utf-8"))
+            if not isinstance(result, dict):
+                raise RuntimeError("El proceso simbólico devolvió un resultado inválido.")
             notes=result.pop('_calculation_notes',[])
             if "error" in result: raise ValueError(result["error"])
             if notes:

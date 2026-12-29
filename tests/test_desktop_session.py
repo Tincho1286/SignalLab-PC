@@ -156,6 +156,117 @@ class DesktopSessionFixture(unittest.TestCase):
 
 
 class DesktopSessionTests(DesktopSessionFixture):
+    def test_unknown_document_cannot_be_silently_omitted_from_a_saved_session(self):
+        window = self.window()
+        window.documents.setTabData(0, ('extra', 'unsupported'))
+        try:
+            with self.assertRaisesRegex(ValueError, 'pestaña'):
+                capture(window)
+        finally:
+            window.documents.setTabData(0, ('browser',))
+
+    def test_busy_session_blocks_replacement_even_for_a_valid_empty_project(self):
+        window = self.window()
+        window.show_menu('Proyecto')
+        record = window.publish(Signal([4]), operation='En curso')
+        empty = self.path / 'empty.slpc'
+        session.save(empty, Project(), dict(tools=[], tabs=[], active=-1))
+        with patch.object(window, '_workers', [object()]):
+            self.assertFalse(window.sessions.can_replace())
+            self.assertFalse(window.sessions.open_path(empty))
+            self.assertIn('cálculo', window.statusBar().currentMessage())
+            self.assertEqual(window.project.get(record).values[0], 4)
+        self.assertTrue(window.sessions.open_path(empty))
+        self.assertEqual(capture(window)['tabs'], [['browser', None]])
+        self.assertIn(('menu', 'Proyecto'), window.views)
+
+    def test_recovery_handles_missing_storage_and_retries_a_failed_snapshot(self):
+        from signallab_pc.session_desktop import recovery_pending
+
+        with patch('signallab_pc.session_desktop.QStandardPaths.writableLocation', return_value=''):
+            window = WorkbenchWindow()
+            self.windows.append(window)
+            self.assertFalse(recovery_pending(None))
+            self.assertFalse(window.sessions.take_lock())
+        window = self.window()
+        window.show()
+        controller = window.sessions
+        controller.offer_recovery()
+        self.assertFalse(recovery_pending(self.path))
+        controller.autosave()
+        self.assertIsNone(controller.writing)
+        window.publish(Signal([8]), operation='Borrador')
+        with patch.object(window.project, 'snapshot', side_effect=OSError('Disco lleno')):
+            controller.autosave()
+            self.assertIn('Disco lleno', window.statusBar().currentMessage())
+            window.statusBar().clearMessage()
+            controller.autosave()
+            self.assertEqual(window.statusBar().currentMessage(), '')
+        controller.autosave()
+        self.wait_for_recovery(window)
+        self.assertTrue(recovery_pending(self.path))
+        controller.autosave()
+        self.assertIsNone(controller.writing)
+        with patch.object(controller, 'recovery_path', side_effect=PermissionError('Acceso denegado')):
+            controller.offer_recovery()
+        self.assertIn('Acceso denegado', window.statusBar().currentMessage())
+        self.assertTrue(recovery_pending(self.path))
+
+    def test_cancelling_replacement_keeps_the_current_editor_and_project(self):
+        window = self.window()
+        route = ROUTES['basic', 'generate']
+        window.open_tool(route)
+        page = window.pages[route]
+        page.discrete_source.expression.setText('n+2')
+        path = self.path / 'draft.slpc'
+        session.save(path, window.project, capture(window))
+        page.discrete_source.expression.setText('n+3')
+        self.question.return_value = QMessageBox.StandardButton.Cancel
+        self.assertFalse(window.sessions.open_path(path))
+        self.assertIs(window.pages[route], page)
+        self.assertEqual(page.discrete_source.expression.text(), 'n+3')
+        self.question.return_value = QMessageBox.StandardButton.Discard
+        self.assertTrue(window.sessions.open_path(path))
+        self.assertEqual(window.pages[route].discrete_source.expression.text(), 'n+2')
+        self.assertEqual(capture(window)['tabs'][-1], ['tool', 'basic', 'generate'])
+
+    def test_inactive_draft_is_disposed_when_replaced_without_opening_its_tab(self):
+        window = self.window()
+        route = ROUTES['basic', 'generate']
+        window.open_tool(route)
+        window.pages[route].discrete_source.expression.setText('n+1')
+        draft = capture(window)
+        draft.update(tabs=[['browser', None]], active=0)
+        path = self.path / 'hidden.slpc'
+        session.save(path, window.project, draft)
+        self.assertTrue(window.sessions.open_path(path))
+        hidden = window.pages[route]
+        self.assertIsNone(hidden.parent())
+        destroyed = []
+        hidden.destroyed.connect(lambda: destroyed.append(True))
+        self.assertTrue(window.sessions.open_path(path))
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        self.assertEqual(destroyed, [True])
+        window.open_tool(route)
+        self.assertEqual(window.pages[route].discrete_source.expression.text(), 'n+1')
+
+    def test_second_instance_retries_autosave_after_lock_is_released(self):
+        first = self.window()
+        second = self.window()
+        self.assertTrue(first.sessions.take_lock())
+        second.show()
+        second.publish(Signal([2]), operation='Borrador')
+        second.sessions.autosave()
+        self.assertIsNone(second.sessions.writing)
+        self.assertTrue(first.close())
+        second.sessions.autosave()
+        self.wait_for_recovery(second)
+        self.assertTrue(second.sessions.path.is_file())
+        with patch.object(Path, 'unlink', side_effect=PermissionError('Bloqueado')):
+            second.sessions.remove_owned_checkpoint()
+        self.warning.assert_not_called()
+        self.assertTrue(second.sessions.path.exists())
+
     def test_session_drafts_reject_invalid_fields_and_do_not_save_hidden_credentials(self):
         from types import SimpleNamespace
         from PySide6.QtWidgets import QLineEdit, QSpinBox

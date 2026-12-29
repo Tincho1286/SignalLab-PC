@@ -16,7 +16,10 @@ def right_of_zero(value):
 
 def ode(request,result):
     if not result.get('evaluated'):return {'status':'No evaluada: la solución contiene transformadas pendientes.'}
-    y=right_of_zero(parse(result['result']));f=right_of_zero(parse(result.get('forcing_used',request['expression'])));coefficients=[parse(v) for v in request['coefficients']]
+    from .scalar_expression import exact_constant
+    y=right_of_zero(parse(result['result']))
+    f=right_of_zero(parse(result.get('forcing_used',request['expression'])))
+    coefficients=[exact_constant(v, parameters=True) for v in request['coefficients']]
     if sp.count_ops(y)+sp.count_ops(f)>400:return {'status':'Residuo simbólico no reducido por el tamaño de la expresión. La solución se conserva.'}
     terms=[a*sp.diff(y,T,j) for j,a in enumerate(coefficients)]
     positive_time=sp.Dummy('time',positive=True)
@@ -26,7 +29,8 @@ def ode(request,result):
     # An impulse at t=0 may legitimately make the full 0+ limit different.
     initial_solution=right_of_zero(sp.inverse_laplace_transform(parse(result['initial_transform']),S,T)) if result.get('initial_convention')=='0-' else y
     for j,text in enumerate(request['initial']):
-        value=sp.limit(sp.diff(initial_solution,T,j),T,0,dir='+');error=sp.simplify(value-parse(text))
+        value=sp.limit(sp.diff(initial_solution,T,j),T,0,dir='+')
+        error=sp.simplify(value-exact_constant(text, parameters=True))
         full=sp.limit(sp.diff(y,T,j),T,0,dir='+')
         initial.append({'derivative':j,'obtained':str(value),'right_limit':str(full),'requested':text,'residual':str(error),'satisfied':error==0,'convention':result.get('initial_convention','0+')})
     return {'status':'Identidad verificada para t>0.' if residual==0 else 'Residuo no nulo o no reducido; revisá las condiciones de la solución.','symbolic_residual':str(residual),'initial':initial,

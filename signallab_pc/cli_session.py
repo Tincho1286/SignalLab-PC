@@ -54,8 +54,7 @@ def load_signal_file(path, execution):
         source = load_numpy_signal(path, execution)
     else:
         source = load_json(path, checkpoint=execution.checkpoint)
-    if not isinstance(source, Signal):
-        raise ValueError('El archivo seleccionado debe contener una señal.')
+    # All four file readers construct a Signal. Session records are checked in load_input.
     execution.checkpoint()
     return source
 
