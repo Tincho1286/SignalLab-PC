@@ -1,10 +1,10 @@
-"""Escritorio científico: explorador acoplable, documentos y espacio de trabajo."""
+"""Escritorio científico: navegación, documentos y espacio de trabajo."""
 from pathlib import Path
 import json
 from PySide6.QtCore import QCoreApplication,Qt,QThreadPool,QSize,QTimer
 from PySide6.QtGui import QIcon
-from PySide6.QtWidgets import (QApplication,QHeaderView,QComboBox,QMainWindow,QWidget,QHBoxLayout,QVBoxLayout,QLabel,QLineEdit,
-    QPushButton,QTabBar,QToolButton,QScrollArea,QFrame,QDockWidget,QTreeWidget,QTreeWidgetItem,QButtonGroup,QSizePolicy)
+from PySide6.QtWidgets import (QApplication,QComboBox,QMainWindow,QWidget,QHBoxLayout,QVBoxLayout,QLabel,QLineEdit,
+    QPushButton,QTabBar,QToolButton,QScrollArea,QFrame,QDockWidget,QTreeWidget,QTreeWidgetItem)
 from .toolbox import ToolboxWindow,ToolPage
 from .project import Project
 from .design import configure_theme,icon
@@ -14,8 +14,8 @@ from .workspaces import STATIONS,ROUTES
 from .theory_panel import TheoryPanel
 from .result_summary import operation_label
 from . import __version__
-from .theme_tokens import COLORS as C,AREA_COLORS
-from .cas_reference import CAS_ROUTE,CAS_SEARCH
+from .theme_tokens import COLORS as C
+from .cas_reference import CAS_ROUTE
 from .window_fit import WatchWorkArea, fit_window
 from .desktop_render import document_transition
 
@@ -98,7 +98,8 @@ class WorkbenchWindow(ToolboxWindow):
         body.addWidget(self.variant_strip)
         from .active_stack import ActiveStack
         self.stack=ActiveStack();self.stack.setObjectName('documentStack');body.addWidget(self.stack,1);self.setCentralWidget(root)
-        self.build_explorer();self.build_workspace()
+        self.current_entry = self.navigation_area = None
+        self.build_workspace()
         from .studio_shell import install_toolbar
         self.settings=desktop_settings()
         self.build_menus();install_toolbar(self)
@@ -117,7 +118,6 @@ class WorkbenchWindow(ToolboxWindow):
         self.favorite_tools = self._load_tool_keys('studio/favorite-tools')
         if geometry:self.restoreGeometry(geometry)
         if state:self.restoreState(state)
-        self.explorer_dock.hide()
         self._fit_to_screen()
         self.show_home()
         self.updates = self.sessions = None
@@ -178,64 +178,10 @@ class WorkbenchWindow(ToolboxWindow):
                 self.statusBar().showMessage('Señal importada: ' + value.name + ' · disponible para reutilizar en las herramientas.')
         except Exception as error:
             QMessageBox.warning(self, 'No se pudo importar', str(error))
-    def build_explorer(self):
-        from .tool_catalog import AREAS
-        self.explorer_dock=QDockWidget('Herramientas',self);self.explorer_dock.setObjectName('toolsDock');self.explorer_dock.setAllowedAreas(Qt.DockWidgetArea.LeftDockWidgetArea|Qt.DockWidgetArea.RightDockWidgetArea)
-        panel=QWidget();panel.setObjectName('explorerPanel');layout=QVBoxLayout(panel);layout.setContentsMargins(8,8,8,8);layout.setSpacing(2)
-        brand=QWidget();brand_row=QHBoxLayout(brand);brand_row.setContentsMargins(3,2,3,7);brand_row.setSpacing(9)
-        mark=QLabel();mark.setPixmap(self.windowIcon().pixmap(34,34));mark.setFixedSize(36,36);brand_row.addWidget(mark)
-        wordmark=QVBoxLayout();wordmark.setSpacing(1);name=QLabel('SignalLab');name.setObjectName('brand');wordmark.addWidget(name)
-        caption=QLabel('SEÑALES Y SISTEMAS');caption.setObjectName('brandCaption');wordmark.addWidget(caption);brand_row.addLayout(wordmark,1);layout.addWidget(brand)
-        self.search=QLineEdit();self.search.setObjectName('toolSearch');self.search.setPlaceholderText('Buscar herramientas…');self.search.setToolTip('Buscar en toda la app · Ctrl+K');self.search.addAction(icon('search'),QLineEdit.ActionPosition.LeadingPosition);self.search.setClearButtonEnabled(True);layout.addWidget(self.search)
-        self.cas_button=QToolButton();self.cas_button.setText('Calculadora CAS');self.cas_button.setIcon(icon('calculator'));self.cas_button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon);self.cas_button.setObjectName('areaNavigation');self.cas_button.setSizePolicy(QSizePolicy.Policy.Expanding,QSizePolicy.Policy.Fixed);self.cas_button.setCheckable(True);self.cas_button.clicked.connect(self.open_cas);layout.addWidget(self.cas_button)
-        self.area_buttons={};self.area_group=QButtonGroup(self);self.area_group.setExclusive(True)
-        for key,title,description,symbol in AREAS:
-            button=QToolButton();button.setText(title);button.setIcon(icon(symbol,AREA_COLORS[key]));button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon);button.setCheckable(True);button.setObjectName('areaNavigation');button.setSizePolicy(QSizePolicy.Policy.Expanding,QSizePolicy.Policy.Fixed);button.setToolTip(description)
-            button.clicked.connect(lambda checked=False,value=key:self.show_area(value));self.area_group.addButton(button);self.area_buttons[key]=button;layout.addWidget(button)
-        self.tool_list_title=QLabel('Acceso directo');self.tool_list_title.setObjectName('sectionTitle');layout.addWidget(self.tool_list_title)
-        self.tree=QTreeWidget();self.tree.setMouseTracking(True);self.tree.setHeaderHidden(True);self.tree.setRootIsDecorated(False);self.tree.setIndentation(0);self.tree.setWordWrap(True);self.tree.setUniformRowHeights(False);self.tree.setTextElideMode(Qt.TextElideMode.ElideNone);self.tree.header().setSectionResizeMode(QHeaderView.ResizeMode.Stretch);self.tree.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff);layout.addWidget(self.tree,1)
-        from .catalog_delegate import CatalogDelegate
-        self.tree.setItemDelegate(CatalogDelegate(self.tree));self.current_entry=None;self.navigation_area=None;self._render_tools('')
-        self.tree.itemClicked.connect(self.choose_tool);self.tree.itemActivated.connect(self.choose_tool);self.search.textChanged.connect(self.filter_tools);self.search.returnPressed.connect(self.open_first_match)
-        self.explorer_dock.setWidget(panel);self.addDockWidget(Qt.DockWidgetArea.LeftDockWidgetArea,self.explorer_dock);self.resizeDocks([self.explorer_dock],[265],Qt.Orientation.Horizontal)
-    def _render_tools(self,query):
-        from .tool_catalog import ENTRIES,AREA_BY_ID,BY_KEY
-        from .tool_search import find_tools, rank, tokens
-        self.tree.blockSignals(True);self.tree.clear();self.tool_nodes=[];self.area_nodes={};self.operation_nodes={}
-        shortcuts={('basic','generate'),('system_analysis',0),('course_tools','fir'),('fourier',0),('sampling',0)}
-        hits,entries=[],[]
-        if query.strip():hits=find_tools(query)
-        elif self.navigation_area:entries=[e for e in ENTRIES if e['area']==self.navigation_area]
-        else:entries=[e for e in ENTRIES if e['key'] in shortcuts]
-        self.tool_list_title.setText('Resultados de búsqueda' if query.strip() else AREA_BY_ID[self.navigation_area][1] if self.navigation_area else 'Acceso directo')
-        for entry in entries:
-            text=entry['title'];target=entry['route']
-            node=QTreeWidgetItem([text]);node.setData(0,Qt.ItemDataRole.UserRole,target);node.setToolTip(0,entry['summary']);self.tree.addTopLevelItem(node);self.tool_nodes.append((node,entry['title']));self.operation_nodes[entry['key']]=node
-        for hit in hits:
-            node=QTreeWidgetItem([hit.title+'\n'+AREA_BY_ID[hit.area][1]])
-            node.setData(0,Qt.ItemDataRole.UserRole+2,(hit.key,hit.settings,hit.field))
-            node.setToolTip(0,hit.summary);self.tree.addTopLevelItem(node);self.tool_nodes.append((node,hit.title))
-            self.operation_nodes.setdefault(BY_KEY[hit.key]['key'],node)
-        cas_match=rank(tokens(query),(tokens('Calculadora CAS'),),tokens(CAS_SEARCH)) is not None
-        if cas_match:
-            node=QTreeWidgetItem(['Calculadora CAS\nMatemática simbólica']);node.setData(0,Qt.ItemDataRole.UserRole,CAS_ROUTE);self.tree.addTopLevelItem(node);self.tool_nodes.append((node,'Calculadora CAS'))
-        if not entries and not hits and not cas_match:
-            node=QTreeWidgetItem(['No se encontraron herramientas. Probá con otro nombre, como FIR, polos o energía.']);node.setFlags(Qt.ItemFlag.NoItemFlags);self.tree.addTopLevelItem(node)
-        self.tree.itemDelegate().update_heights();self.tree.blockSignals(False);self._select_navigation()
-    def _select_navigation(self):
-        self.navigation.select(self.navigation_area, catalog=self.stack.currentWidget() is self.pages.get(('browser',)))
-        self.cas_button.setChecked(self.category=='CAS')
-        self.area_group.setExclusive(False)
-        for area,button in self.area_buttons.items():button.setChecked(area==self.navigation_area)
-        self.area_group.setExclusive(True)
-        entry=getattr(self,'current_entry',None)
-        node=self.operation_nodes.get(entry['key']) if entry else None
-        if node is not None:self.tree.setCurrentItem(node);self.tree.scrollToItem(node)
     def _sync_navigation(self):
-        entry=getattr(self,'current_entry',None)
-        if entry is not None and self.navigation_area!=entry['area']:
-            self.navigation_area=entry['area'];self._render_tools(self.search.text())
-        else:self._select_navigation()
+        if self.current_entry is not None:
+            self.navigation_area = self.current_entry['area']
+        self.navigation.select(self.navigation_area, catalog=self.stack.currentWidget() is self.pages.get(('browser',)))
 
     def build_workspace(self):
         self.workspace_dock=QDockWidget('Espacio de trabajo · resultados calculados',self);self.workspace_dock.setObjectName('workspaceDock')
@@ -270,7 +216,15 @@ class WorkbenchWindow(ToolboxWindow):
         for area,title,_,_ in AREAS:
             menu=tools.addMenu(title);menu.addAction('Ver herramientas',lambda checked=False,value=area:self.show_area(value));menu.addSeparator()
             for entry in [e for e in ENTRIES if e['area']==area]:menu.addAction(entry['title'],lambda checked=False,value=entry:self.open_workflow(value))
-        view=self.menuBar().addMenu('Vista');view.addAction(self.explorer_dock.toggleViewAction());view.addAction(self.workspace_dock.toggleViewAction());view.addSeparator();view.addAction('Concentrarse en el documento',self.focus_document,'F11');view.addAction('Restablecer distribución',self.reset_layout)
+        view = self.menuBar().addMenu('Vista')
+        self.navigation_action = view.addAction('Herramientas')
+        self.navigation_action.setCheckable(True)
+        self.navigation_action.setChecked(True)
+        self.navigation_action.toggled.connect(self.navigation.setVisible)
+        view.addAction(self.workspace_dock.toggleViewAction())
+        view.addSeparator()
+        view.addAction('Concentrarse en el documento', self.focus_document, 'F11')
+        view.addAction('Restablecer distribución', self.reset_layout)
         from .appearance import install_menu
         install_menu(self,view.addMenu('Tema'))
         from .desktop_settings import install_scale_menu
@@ -351,8 +305,7 @@ class WorkbenchWindow(ToolboxWindow):
         for control in (self.help,self.back,self.operation_menu,self.calculate_action):
             control.hide()
         self.navigation_area=area
-        self._render_tools(self.search.text())
-        self.tree.clearSelection()
+        self._sync_navigation()
     def route_for_key(self,key):return ROUTES[key]
     def open_workflow(self,entry):
         key=self.variant_strip.memory.get(entry['key'],entry['key'])
@@ -612,7 +565,7 @@ class WorkbenchWindow(ToolboxWindow):
     def open_cas(self,*_):
         page=self.ensure_cas();self.active_route=CAS_ROUTE;self.current_operation=CAS_ROUTE;self.current_entry=None;self.category='CAS';self.navigation_area=None
         self.variant_strip.hide();self.operation_menu.hide();self.back.hide();self.help.show();self.activate_view(CAS_ROUTE,'Calculadora CAS',self.views[CAS_ROUTE])
-        self._render_tools(self.search.text());self._refresh_primary_action();page.input.setFocus()
+        self._sync_navigation();self._refresh_primary_action();page.input.setFocus()
 
     def open_station(self,index):self.open_tool(ROUTES[STATIONS[index][3][0]])
     def open_flow_builder(self):
@@ -710,45 +663,27 @@ class WorkbenchWindow(ToolboxWindow):
         field=field_in_focus(page,focus,context.operation if context is not None else None)
         self.show_menu('Biblioteca', browse=False)
         self.pages['menu','Biblioteca'].select_tool(item,context=context,focused_field=field)
-    def choose_tool(self,node,column=0):
-        hit=node.data(0,Qt.ItemDataRole.UserRole+2)
-        if hit:
-            self.open_tool_search(*hit)
-            return
-        route=node.data(0,Qt.ItemDataRole.UserRole)
-        if route:
-            if tuple(route)==CAS_ROUTE:self.open_cas();return
-            from .tool_catalog import locate
-            self.open_workflow(locate(tuple(route)));return
-        branch=node.data(0,Qt.ItemDataRole.UserRole+1)
-        if branch:
-            # show_area rebuilds the explorer and deletes the previous items.
-            self.show_area(branch[1])
-    def filter_tools(self,text):self._render_tools(text)
-    def open_first_match(self):
-        if self.tool_nodes:self.choose_tool(self.tool_nodes[0][0])
-
     def focus_tool_search(self,query=''):
         from .command_palette import open_search
         open_search(self,query if isinstance(query,str) else '')
 
     def focus_document(self):
-        panels=(self.explorer_dock,self.workspace_dock)
-        previous=getattr(self,'_focus_panels',None)
+        previous = getattr(self, '_focus_panels', None)
         if previous is None:
-            self._focus_panels=tuple(panel.isVisible() for panel in panels)
-            for panel in panels:panel.hide()
-            self.navigation.hide()
+            self._focus_panels = self.navigation_action.isChecked(), self.workspace_dock.isVisible()
+            self.navigation_action.setChecked(False)
+            self.workspace_dock.hide()
         else:
-            self._focus_panels=None
-            for panel,visible in zip(panels,previous):panel.setVisible(visible)
-            self.navigation.show()
+            self._focus_panels = None
+            self.navigation_action.setChecked(previous[0])
+            self.workspace_dock.setVisible(previous[1])
         self._refresh_document_tabs()
 
     def reset_layout(self):
-        self._focus_panels=None
-        self.navigation.show()
-        self.explorer_dock.hide();self.workspace_dock.hide();self._refresh_document_tabs()
+        self._focus_panels = None
+        self.navigation_action.setChecked(True)
+        self.workspace_dock.hide()
+        self._refresh_document_tabs()
 
     def _active_project_inputs(self):
         from .toolbox import LocalInput

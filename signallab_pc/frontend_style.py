@@ -9,9 +9,7 @@ QLabel#pageTitle {font-size:16pt;font-weight:650;}
 QLabel#pageTitle[shortHeader="true"] {font-size:13pt;}
 QToolButton#documentArea {text-align:left;color:@accent@;font-size:9pt;font-weight:600;border:1px solid transparent;border-radius:4px;padding:1px 5px;}
 QToolButton#documentArea:hover {background:@hover@;}
-QWidget#explorerPanel {background:@chrome@;border-right:1px solid @rule@;}
 QLabel#brand {font-size:19pt;}
-QLabel#brandCaption {font-size:8pt;color:@muted@;}
 QMenuBar {background:@window@;padding:2px 10px;}
 QToolButton {border-radius:3px;padding:4px 7px;}
 QPushButton {border-radius:3px;padding:4px 9px;min-height:17px;}
@@ -24,8 +22,6 @@ QToolButton#resultLayoutAction {border:1px solid @rule@;border-radius:4px;backgr
 QToolButton#resultLayoutAction:checked {background:@selected@;border-color:@accent@;}
 QLineEdit[clockInput="true"]:read-only {background:@panel@;color:@muted@;}
 QLineEdit:focus,QComboBox:focus {border:1px solid @accent@;}
-QToolButton#areaNavigation {border-radius:3px;padding:5px 8px;}
-QToolButton#areaNavigation:checked {background:@selected@;border:1px solid transparent;}
 QWidget#documentStrip,QTabBar#documents {background:@chrome@;}
 QWidget#documentStrip {border-bottom:1px solid @rule@;}
 QTabBar#documents {padding:0 2px;}

@@ -1,7 +1,7 @@
 """Exercise the real document strip, tool explorer and input handoffs."""
 import numpy as np
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QTreeWidgetItem
+from PySide6.QtWidgets import QDockWidget
 
 from signallab_pc.cas_reference import CAS_ROUTE
 from signallab_pc.model import Signal
@@ -188,34 +188,59 @@ class DesktopNavigation(DesktopSessionFixture):
         self.assertIn('Canal exportado',manager.notice.text())
         manager.close()
 
-    def test_explorer_search_misses_and_exact_matches_navigate_without_losing_edits(self):
+    def test_view_tools_toggles_the_current_navigation_and_preserves_edits(self):
         window = self.window()
-        window.filter_tools('herramienta inexistente sin coincidencias')
-        node = window.tree.topLevelItem(0)
-        self.assertIn('No se encontraron',node.text(0))
-        self.assertFalse(node.flags() & Qt.ItemFlag.ItemIsEnabled)
-        window.choose_tool(node)
-        self.assertEqual(window.category,'Inicio')
-        window.filter_tools('Calculadora CAS')
-        window.open_first_match()
-        self.assertEqual(window.current_operation,CAS_ROUTE)
-        window.filter_tools('DFT')
-        window.open_first_match()
-        self.assertEqual(window.current_operation,ROUTES['basic','dft'])
-        window.filter_tools('')
-        window.show_area('signals')
-        node = window.operation_nodes['basic','generate']
-        window.choose_tool(node)
-        self.assertEqual(window.current_operation,ROUTES['basic','generate'])
-        draft = window.pages[window.current_operation].first
+        window.show()
+        self.app.processEvents()
+        view = next(a.menu() for a in window.menuBar().actions() if a.text() == 'Vista')
+        tools, = [action for action in view.actions() if action.text() == 'Herramientas']
+        navigation = window.navigation
+        self.assertTrue(tools.isChecked())
+        self.assertTrue(navigation.isVisible())
+        self.assertEqual(window.findChildren(QDockWidget, 'toolsDock'), [])
+
+        route = ROUTES['basic', 'generate']
+        window.open_tool(route)
+        draft = window.pages[route].first
         draft.expression.setText('sin(pi*n/4)')
-        window.open_station(0)
-        self.assertEqual(window.current_operation,ROUTES['basic','generate'])
-        self.assertEqual(draft.expression.text(),'sin(pi*n/4)')
-        section = QTreeWidgetItem(window.tree,['Filtros'])
-        section.setData(0,Qt.ItemDataRole.UserRole+1,('section','filters'))
-        window.choose_tool(section)
-        self.assertEqual(window.navigation_area,'filters')
+        tools.trigger()
+        self.assertTrue(navigation.isHidden())
+        self.assertFalse(tools.isChecked())
+        self.assertEqual(window.current_operation, route)
+        window.focus_document()
+        window.focus_document()
+        self.assertTrue(navigation.isHidden())
+
+        tools.trigger()
+        self.assertTrue(navigation.isVisible())
+        self.assertTrue(navigation.buttons['signals'][0].isChecked())
+        self.assertEqual(draft.expression.text(), 'sin(pi*n/4)')
+        navigation.buttons['filters'][0].click()
+        self.assertEqual(window.navigation_area, 'filters')
+        self.assertTrue(navigation.buttons['filters'][0].isChecked())
+        window.open_tool(route)
+        self.assertIs(window.pages[route].first, draft)
+        self.assertEqual(draft.expression.text(), 'sin(pi*n/4)')
+
+        tools.trigger()
+        window.reset_layout()
+        self.assertTrue(tools.isChecked())
+        self.assertTrue(navigation.isVisible())
+
+    def test_current_catalog_search_recovers_from_a_miss(self):
+        window = self.window()
+        browser = window.pages['browser',]
+        browser.home_search.setText('herramienta inexistente sin coincidencias')
+        self.assertTrue(browser.empty.isVisibleTo(browser))
+        self.assertFalse(browser.hits)
+        browser.open_search_match()
+        self.assertEqual(window.category, 'Inicio')
+        browser.home_search.setText('DFT')
+        browser.open_search_match()
+        self.assertEqual(window.current_operation, ROUTES['basic', 'dft'])
+        window.open_cas()
+        self.assertEqual(window.current_operation, CAS_ROUTE)
+        self.assertFalse(any(button.isChecked() for button, _ in window.navigation.buttons.values()))
 
     def test_document_tabs_restore_the_active_variant_drafts_and_favorites(self):
         window = self.window()
@@ -254,11 +279,16 @@ class DesktopNavigation(DesktopSessionFixture):
         window = self.window()
         window.show()
         self.app.processEvents()
-        visibility = tuple(p.isVisible() for p in (window.explorer_dock,window.workspace_dock))
+        window.workspace_dock.show()
+        self.assertTrue(window.navigation_action.isChecked())
         window.focus_document()
         self.assertTrue(window.navigation.isHidden())
+        self.assertFalse(window.navigation_action.isChecked())
+        self.assertTrue(window.workspace_dock.isHidden())
         window.focus_document()
-        self.assertEqual(tuple(p.isVisible() for p in (window.explorer_dock,window.workspace_dock)),visibility)
+        self.assertTrue(window.navigation.isVisible())
+        self.assertTrue(window.navigation_action.isChecked())
+        self.assertTrue(window.workspace_dock.isVisible())
         window.show_area('sampling')
         origin = window.capture_handoff()
         window.open_tool(ROUTES['basic','generate'])

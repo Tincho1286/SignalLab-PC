@@ -33,9 +33,7 @@ QLabel {background:transparent;border:0;}
 QLabel#muted,QLabel#taskDescription {color:@muted@;}
 QLabel#pageTitle {font-size:14pt;font-weight:600;color:@text@;}
 QWidget#documentHeading {background:qlineargradient(x1:0,y1:0,x2:1,y2:0,stop:0 @chrome@,stop:1 @panel@);border-bottom:1px solid @rule@;}
-QWidget#explorerPanel {background:@chrome@;}
 QLabel#brand {font-size:15pt;font-weight:600;color:@text@;}
-QLabel#brandCaption {font-size:7pt;color:@green@;}
 QToolBar,QMenuBar {background:@chrome@;border:0;spacing:4px;padding:4px;}
 QToolBar {border-bottom:1px solid @rule@;}
 QToolBar#mainToolbar {padding:5px 10px;spacing:5px;}
@@ -123,9 +121,6 @@ QPushButton[quickRole="system"]:hover,QPushButton[quickRole="filter"]:hover {bor
 QToolButton[segment="true"] {background:@input@;border:1px solid @border@;border-radius:7px;padding:5px 6px;color:@muted@;}
 QToolButton[segment="true"]:checked {background:@selected@;border-color:@accent@;color:@text@;}
 QToolButton[segment="true"]:hover {background:@hover@;border-color:@accent@;}
-QToolButton#areaNavigation {text-align:left;background:transparent;border:1px solid transparent;border-radius:9px;padding:6px 8px;color:@muted@;}
-QToolButton#areaNavigation:checked {background:@selected@;border-color:@accent@;color:@text@;font-weight:600;}
-QToolButton#areaNavigation:hover {background:@hover@;}
 QTreeWidget {background:@chrome@;border:0;}
 QCheckBox {spacing:9px;min-height:22px;padding:2px 4px;border:1px solid transparent;border-radius:6px;color:@text@;}
 QCheckBox:focus {border-color:@accent@;}
@@ -137,7 +132,7 @@ QCheckBox::indicator:checked:enabled:hover,QCheckBox::indicator:indeterminate:en
 QCheckBox::indicator:unchecked:disabled {border-color:@rule@;background:@chrome@;}
 QCheckBox::indicator:checked:disabled,QCheckBox::indicator:indeterminate:disabled {border-color:@disabled@;background:@disabled@;}
 QLineEdit {font-family:'Consolas';font-size:10pt;}
-QLineEdit#toolSearch,QLineEdit#librarySearch {font-family:'Segoe UI';font-size:9pt;}
+QLineEdit#librarySearch {font-family:'Segoe UI';font-size:9pt;}
 """
 DESKTOP_STYLE=colorize(_DESKTOP_TEMPLATE)
 _assets=Path(__file__).parent/'assets'
