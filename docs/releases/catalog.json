@@ -1,6 +1,22 @@
 {
   "releases": [
     {
+      "tag": "v3.0.0-rc.2",
+      "title": "Fourier, visualización y SDR",
+      "channel": "preview",
+      "summary": "La segunda candidata de la serie 3.0 mejora la precisión de las transformadas, la visualización de señales y la continuidad del monitoreo SDR. La rotación de la clave de firma requiere una instalación manual desde RC1.",
+      "changes": [
+        "Reconstrucción de fase con índices grandes y desplazamientos fraccionarios en la inversa Z.",
+        "Conservación de escala vertical, zoom y orden de los puntos en Chirp-Z.",
+        "Separación de las escalas de tiempo y actualización de la cascada SDR.",
+        "Limpieza de la selección al buscar en la biblioteca sin resultados."
+      ],
+      "limits": [
+        "La recepción física depende del dispositivo y su controlador."
+      ],
+      "notes": "docs/releases/v3.0.0-rc.2.md"
+    },
+    {
       "tag": "v3.0.0-rc.1",
       "title": "Canales, espectrogramas y cálculo científico",
       "channel": "preview",

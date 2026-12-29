@@ -14,7 +14,7 @@ Cada salida conserva versión, hash y procedencia. Los comprobantes de instalado
 
 La clave privada usada hasta RC1 dejó de estar disponible. RC2 incorpora una nueva clave pública Ed25519. Las instalaciones anteriores rechazan el nuevo manifiesto al comprobar su firma.
 
-1. Guardá la sesión y cerrá SignalLab. Cuando esté publicada, buscá la etiqueta exacta `v3.0.0-rc.2` en las [entregas oficiales](https://github.com/Tincho1286/SignalLab-PC/releases).
+1. Guardá la sesión y cerrá SignalLab. Buscá la etiqueta exacta `v3.0.0-rc.2` en las [entregas oficiales](https://github.com/Tincho1286/SignalLab-PC/releases).
 2. Descargá el instalador de tu sistema y las sumas SHA-256 de esa entrega. Compará el archivo con su entrada mediante `Get-FileHash -Algorithm SHA256` en PowerShell o `sha256sum` en Linux. Si difieren, descartá el archivo.
 3. Ejecutá el instalador de Windows o abrí el archivo `.run` con `sh` en Linux. Usá la ubicación de instalación actual. Si usás el portable, abrí la nueva copia en una carpeta aparte.
 4. Comprobá que SignalLab indique `3.0.0-rc.2`, abrí tu sesión y verificá que el canal Preview esté activo para las próximas actualizaciones de la edición instalada.

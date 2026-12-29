@@ -24,6 +24,8 @@ Volver a Stable/LTS cambia las próximas consultas. Una instalación Preview 2.1
 
 Para pasar de **2.9.10 a 3.0.0-rc.1** desde el escritorio instalado, activá las preliminares e instalá **2.9.11**. Al volver a abrir SignalLab, repetí la búsqueda y elegí **3.0.0-rc.1**. La primera actualización incorpora el reconocimiento del sufijo de los candidatos. Ambas actúan sobre la instalación existente. [Actualización de transición](releases/v2.9.11.md) · [RC1](releases/v3.0.0-rc.1.md)
 
+Para pasar a **3.0.0-rc.2** desde RC1 o una versión anterior, [instalá RC2 manualmente](development/signing.md#transición-manual-a-rc2) una vez. La nueva identidad de firma se incorpora con el instalador.
+
 ## Descargar, instalar y reiniciar
 
 1. Elegí **Descargar actualización** cuando aparezca una versión posterior compatible del canal elegido.

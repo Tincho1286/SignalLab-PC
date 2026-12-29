@@ -14,12 +14,12 @@ Choose **Engineering Preview** for live workflows, SDR, digital communications a
 
 | Edition | Windows x64 | Linux x86_64 | Integrity |
 | --- | --- | --- | --- |
-| **[Preview 3.0.0-rc.1](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v3.0.0-rc.1)** | [Install](https://github.com/Tincho1286/SignalLab-PC/releases/download/v3.0.0-rc.1/SignalLab-PC-3.0.0-rc.1-setup.exe) · [Portable](https://github.com/Tincho1286/SignalLab-PC/releases/download/v3.0.0-rc.1/SignalLab-PC-3.0.0-rc.1.exe) | [Install](https://github.com/Tincho1286/SignalLab-PC/releases/download/v3.0.0-rc.1/SignalLab-PC-3.0.0-rc.1-linux-x86_64.run) · [Portable](https://github.com/Tincho1286/SignalLab-PC/releases/download/v3.0.0-rc.1/SignalLab-PC-3.0.0-rc.1-linux-x86_64.tar.gz) | [SHA-256](https://github.com/Tincho1286/SignalLab-PC/releases/download/v3.0.0-rc.1/SHA256SUMS-3.0.0-rc.1.txt) |
+| **[Preview 3.0.0-rc.2](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v3.0.0-rc.2)** | [Install](https://github.com/Tincho1286/SignalLab-PC/releases/download/v3.0.0-rc.2/SignalLab-PC-3.0.0-rc.2-setup.exe) · [Portable](https://github.com/Tincho1286/SignalLab-PC/releases/download/v3.0.0-rc.2/SignalLab-PC-3.0.0-rc.2.exe) | [Install](https://github.com/Tincho1286/SignalLab-PC/releases/download/v3.0.0-rc.2/SignalLab-PC-3.0.0-rc.2-linux-x86_64.run) · [Portable](https://github.com/Tincho1286/SignalLab-PC/releases/download/v3.0.0-rc.2/SignalLab-PC-3.0.0-rc.2-linux-x86_64.tar.gz) | [SHA-256](https://github.com/Tincho1286/SignalLab-PC/releases/download/v3.0.0-rc.2/SHA256SUMS-3.0.0-rc.2.txt) |
 | **[Stable/LTS 2.0.0](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.0.0)** | [Install](https://github.com/Tincho1286/SignalLab-PC/releases/download/v2.0.0/SignalLab-PC-2.0.0-setup.exe) · [Portable](https://github.com/Tincho1286/SignalLab-PC/releases/download/v2.0.0/SignalLab-PC-2.0.0.exe) | [Install](https://github.com/Tincho1286/SignalLab-PC/releases/download/v2.0.0/SignalLab-PC-2.0.0-linux-x86_64.run) · [Portable](https://github.com/Tincho1286/SignalLab-PC/releases/download/v2.0.0/SignalLab-PC-2.0.0-linux-x86_64.tar.gz) | [SHA-256](https://github.com/Tincho1286/SignalLab-PC/releases/download/v2.0.0/SHA256SUMS-2.0.0.txt) |
 
-From 2.9.10, install the [2.9.11 transition update](docs/releases/v2.9.11.md) from Help. Reopen SignalLab and check for updates again to install RC1.
+For earlier Preview releases, see the [release history](docs/releases/README.md).
 
-**Moving to RC2.** When RC2 is available, users of RC1 and earlier builds will need to install it manually once because the Preview signing key changes. Download the installer from the official GitHub release, check its SHA-256, close SignalLab and install it in the existing location. Reopen SignalLab and check the version under Help.
+**Moving to RC2.** Users of RC1 and earlier builds need to install RC2 manually once because the Preview signing key changes. Download the installer from the official GitHub release, check its SHA-256, close SignalLab and install it in the existing location. Reopen SignalLab and check the version under Help.
 
 Both editions include Python. On Windows, run the installer or open the portable executable. On Linux, run the installer with `sh` or extract the portable archive and launch `SignalLab-PC`. Installed builds can check for updates under **Ayuda → Buscar actualizaciones**.
 
@@ -119,7 +119,7 @@ flowchart LR
     P --> A["Saved sessions"]
 ```
 
-RC1 passed 3,206 integral tests and three additional RF tests on each platform. The [release notes](docs/releases/v3.0.0-rc.1.md) include the coverage results and acceptance checklist.
+RC2 passed 3,557 tests on each platform. The [release notes](docs/releases/v3.0.0-rc.2.md) include the coverage results and acceptance checklist.
 
 Physical receiver performance depends on the hardware, driver and connection. Check [device compatibility](docs/engineering/phase_10/DEVICE_QUALIFICATION.md) before choosing a configuration.
 

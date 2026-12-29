@@ -2,12 +2,13 @@
 
 [← Documentación](../README.md)
 
-La **2.0.0** es la versión LTS. La **3.0.0-rc.1 Preview** incorpora trabajo multicanal, análisis tiempo-frecuencia y mejoras de precisión. Desde 2.9.10, instalá primero la versión de transición 2.9.11. [LTS](v2.0.0.md) · [Transición](v2.9.11.md) · [RC1](v3.0.0-rc.1.md)
+La **2.0.0** es la versión LTS. La **3.0.0-rc.2 Preview** incorpora mejoras en Fourier, las figuras y SDR. Desde RC1, instalá RC2 manualmente una vez. [LTS](v2.0.0.md) · [RC2](v3.0.0-rc.2.md) · [RC1](v3.0.0-rc.1.md)
 
 Este índice conserva el canal y las notas de cada publicación.
 
 | Versión | Cambios principales | Canal |
 | --- | --- | --- |
+| [3.0.0-rc.2](v3.0.0-rc.2.md) | Fourier, visualización y SDR | Preview |
 | [3.0.0-rc.1](v3.0.0-rc.1.md) | Canales, espectrogramas y cálculo científico | Preview |
 | [2.9.11](v2.9.11.md) | Actualización a candidatos de la serie 3.0 | Preview |
 | [2.9.10](v2.9.10.md) | Representaciones y resultados desde la figura | Preview |

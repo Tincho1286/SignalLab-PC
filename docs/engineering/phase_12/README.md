@@ -6,6 +6,10 @@ Para publicar `3.0.0-rc.2` en Preview se exige **al menos 90 % de cobertura glob
 
 Con el inventario de RC1, el objetivo equivale a cubrir 33.707 de 37.452 ramas. Desde esa medición faltaban 1.918 en Windows y 1.919 en Linux. El umbral se recalcula con el inventario del nuevo candidato.
 
+### Resultado de RC2
+
+El candidato `b985e3ab1723632baab141adf7746f8710dab836` aprobó 3.557 pruebas por plataforma. Windows cubrió 34.021 de 37.658 ramas (90,34 %) y Linux cubrió 34.017 (90,33 %). La cobertura de líneas fue del 95,85 % y el 95,82 %, respectivamente. El Quality Gate 12 aprobó ambas plataformas y las cinco revisiones. La instalación desde RC1 requiere una transición manual por el cambio de clave de firma. [Notas y transición](../../releases/v3.0.0-rc.2.md) · [Matriz](https://github.com/Tincho1286/SignalLab-PC/actions/runs/52541158724) · [Informe de calificación](https://github.com/Tincho1286/SignalLab-PC/releases/download/v3.0.0-rc.2/quality-gate-12.json)
+
 ### Continuidad del trabajo en main
 
 El corte de trabajo `74e32da` reúne el código y las pruebas previas a RC2. La estimación es de **33.192 ramas cubiertas sobre 37.646 (88,17 %)** en cada plataforma. Para llegar a 33.882 faltan **690 ramas por plataforma**. El [inventario por archivo](evidence/rc2-branch-inventory.json) identifica las 4.454 ramas pendientes de comprobación en cada sistema. El [registro de pruebas](BRANCH_TRACING.md) documenta los casos, resultados y comandos.
@@ -17,7 +21,7 @@ La estimación cruza la matriz de RC1 con las pruebas dirigidas de Windows. Para
 3. Para priorizar los casos, leé `pending_by_source` en el inventario. Cada par indica línea de origen y destino. Un destino negativo representa una salida de función. Contrastá los casos con la versión actual antes de agregar pruebas. Entre las áreas pendientes están Fourier periódico, escalas verticales, SDR y navegación. El inventario es suficiente para retomar la selección sin los archivos locales de cobertura.
 4. Para reproducir un lote de Windows, usá las variables de entorno del [registro de pruebas](BRANCH_TRACING.md). Los cálculos en hilos de Qt requieren el trazador de `tools/check_engineering_baseline.py`. Al preparar el candidato, ejecutá la matriz completa una vez y aplicá los [criterios de calificación](#criterios-de-calificación) y el [protocolo del candidato](#evaluar-el-candidato).
 
-La última candidata publicada es [3.0.0-rc.1](../../releases/v3.0.0-rc.1.md). RC2 sigue en preparación. La aceptación del propietario y la autorización expresa de publicación de 3.0.0 Stable son hitos posteriores. La distribución LTS pertenece a la familia 2.0.x.
+La última candidata publicada es [3.0.0-rc.2](../../releases/v3.0.0-rc.2.md). La aceptación del propietario y la autorización expresa de publicación de 3.0.0 Stable son hitos posteriores. La distribución LTS pertenece a la familia 2.0.x.
 
 La calificación de RC2 incluye las pruebas acumulativas, las cinco revisiones y la verificación de los paquetes. El cierre de la Fase 12 conserva los seis objetivos del 99 %.
 
@@ -129,14 +133,14 @@ En Linux el mismo lote usa enlaces nativos. Sigue pendiente su ejecución en ese
 
 Para reproducir la calificación de RC1 se conservan los informes originales y los complementos de RF en carpetas separadas. El verificador `a5495c6` admite la opción `--rf-supplement` con un directorio por plataforma, cada uno con `rf-coverage.json` y `rf-evidence.json`. La revisión del código ejecutable debe coincidir con el SHA de los paquetes. La comparación verifica los identificadores de las pruebas, las huellas, las líneas y las ramas sin modificar las mediciones integrales.
 
-La opción `phase_12` del workflow **Mathematics** reúne los controles acumulativos, la cobertura de líneas, ramas y funciones y la evidencia de empaquetado y actualización de Windows y Linux. Se ejecuta desde `main` con un candidato Preview `3.0.0-rc.N`. La matriz ensaya el instalador desde 2.9.10 Preview. La detección automática de RC1 requiere primero 2.9.11. Los candidatos siguientes comprueban el salto desde el RC anterior.
+La opción `phase_12` del workflow **Mathematics** reúne los controles acumulativos, la cobertura de líneas, ramas y funciones y la evidencia de empaquetado y actualización de Windows y Linux. Se ejecuta desde `main` con un candidato Preview `3.0.0-rc.N`. La matriz ensayó RC1 desde 2.9.10 Preview y RC2 desde RC1. La detección automática de RC1 requiere primero 2.9.11. Para RC2 se verifica la [instalación manual](../../development/signing.md#transición-manual-a-rc2).
 
 El workflow emite el informe técnico. Para completar el Quality Gate, reuní sus artefactos `engineering-*` en un directorio y prepará un expediente JSON de las cinco revisiones. El expediente declara `schema: 1`, `commit` con el SHA completo, `version` con la versión del candidato y `checks` con `security`, `persistence`, `library`, `public_documentation` y `documented_examples`. Cada revisión aprobada indica `passed: true` y una lista `evidence` con la ruta relativa `path` y la huella `sha256` de cada archivo que respalda el dictamen.
 
 Desde el checkout limpio del candidato, con la versión de Python fijada por el proyecto, ejecutá:
 
 ```console
-python -B -X utf8 tools/check_quality_gate_12.py --input matriz --output quality-gate --candidate SHA_COMPLETO --version 3.0.0-rc.1 --review expediente/revisiones.json
+python -B -X utf8 tools/check_quality_gate_12.py --input matriz --output quality-gate --candidate SHA_COMPLETO --version 3.0.0-rc.2 --review expediente/revisiones.json
 ```
 
 `quality-gate-12.json` conserva las comprobaciones y el SHA evaluado. `quality-gate-12.md` resume el dictamen. Las pruebas con hardware físico y la aceptación funcional del propietario requieren evidencia propia.
