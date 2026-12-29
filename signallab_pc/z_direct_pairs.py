@@ -218,7 +218,13 @@ def growing_tail(expression,lower,upper):
             continue
         # A nonconstant polynomial grows at either end even though its
         # successive-term ratio tends to one, just as for reciprocal powers.
-        if value.is_polynomial(N) and value.is_constant(N) is False:
+        # A bounded additive remainder cannot cancel a growing polynomial.
+        # Restrict this proof to integer residues with a fixed positive modulus.
+        polynomial, remainder = value.as_independent(sp.Mod, as_Add=True)
+        if (polynomial.is_polynomial(N) and polynomial.is_constant(N) is False
+                and all(term.func is sp.Mod and term.args[0] == N
+                        and isinstance(term.args[1], sp.Integer) and term.args[1] > 0
+                        for term in sp.Add.make_args(remainder) if term != 0)):
             return True
         for edge,direction in ((hi,1),(lo,-1)):
             if edge.is_finite:

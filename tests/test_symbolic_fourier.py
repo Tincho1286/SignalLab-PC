@@ -6,6 +6,22 @@ from signallab_pc.fourier import energy_density
 from signallab_pc.model import Signal
 
 class SymbolicFourierTests(unittest.TestCase):
+    def test_inverse_uses_verified_periodic_and_windowed_sources_only(self):
+        from signallab_pc.symbolic import T, parse
+
+        for expression, method, instant, expected in (
+                ('Mod(t,1)', 'periodic_fourier_pair', 1, sp.S.Half),
+                ('cos(t)*Heaviside(t)*Heaviside(1-t)', 'periodic_source_inverse', 0, sp.S.Half)):
+            with self.subTest(expression=expression):
+                spectrum = self.transform(expression)
+                result = execute(dict(operation='inverse_fourier_angular', expression=spectrum['result'],
+                                      periodic_fourier_source=expression))
+                self.assertEqual(result['method'], method)
+                self.assertEqual(sp.simplify(parse(result['result']).subs(T, instant) - expected), 0)
+        unrelated = execute(dict(operation='inverse_fourier_angular', expression='2*pi*Dirac(w)',
+                                 periodic_fourier_source='Mod(t,1)'))
+        self.assertEqual(parse(unrelated['result']), 1)
+
     def transform(self,expression,inverse=False):return execute(dict(operation='inverse_fourier_angular' if inverse else 'fourier_angular',expression=expression))
     def test_shifted_harmonic_windows_and_impulses_include_resonant_values(self):
         from scipy.integrate import quad

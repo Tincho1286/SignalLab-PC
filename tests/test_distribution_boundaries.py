@@ -13,7 +13,8 @@ class DistributionBoundaries(unittest.TestCase):
     def test_polynomial_tails_diverge_but_finite_and_decaying_records_remain_valid(self):
         for source, lower, upper in (
                 ('n^2', '0', 'oo'), ('n', '-oo', '0'), ('(n-3)^3', '-oo', 'oo'),
-                ('where(n>=2,n^2,0)', '0', 'oo'), ('n^2+1', '0', 'oo')):
+                ('where(n>=2,n^2,0)', '0', 'oo'), ('n^2+1', '0', 'oo'),
+                ('n+Mod(n,3)', '0', 'oo'), ('n^2+Mod(n,5)', '-oo', '0')):
             with self.subTest(source=source):
                 result = execute(dict(operation='dtft_expression', expression=source, lower=lower, upper=upper))
                 self.assertFalse(result['evaluated'])
@@ -22,7 +23,8 @@ class DistributionBoundaries(unittest.TestCase):
                 self.assertNotIn('cas_encoded', result)
         for source, lower, upper, expected in (
                 ('n^2', '-2', '2', 10), ('n^2*(1/2)^n', '0', 'oo', 6),
-                ('where(n<3,n^2,0)', '0', 'oo', 5), ('n^2-n^2', '0', 'oo', 0)):
+                ('where(n<3,n^2,0)', '0', 'oo', 5), ('n^2-n^2', '0', 'oo', 0),
+                ('n+Mod(n,3)', '0', '3', 9)):
             with self.subTest(source=source):
                 result = execute(dict(operation='dtft_expression', expression=source, lower=lower, upper=upper))
                 self.assertTrue(result['evaluated'])

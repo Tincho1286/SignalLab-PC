@@ -4,6 +4,18 @@ from signallab_pc.cas_engine import calculate,empty_state,restore
 
 
 class CasWorksheetTests(unittest.TestCase):
+    def test_cas_constants_and_exact_literals_roundtrip_without_float_approximation(self):
+        from signallab_pc.cas_engine import Calculator, empty_state, restore
+
+        calculator = Calculator(empty_state())
+        self.assertEqual(restore('EulerGamma'), sp.EulerGamma)
+        self.assertEqual(restore('goldenratio'), sp.GoldenRatio)
+        self.assertEqual(calculator.parse('1.25j'), sp.I * sp.Rational(5, 4))
+        self.assertIs(sp.simplify(calculator.parse('(1>2) | (3>2)')), sp.true)
+        self.assertEqual(calculator.parse('integrate(x,x,0,1)'), sp.S.Half)
+        with self.assertRaisesRegex(ValueError, 'factorial'):
+            calculator.parse('factorial(10**400)')
+
     def test_optional_cas_views_preserve_exact_values_when_printers_fail(self):
         from unittest.mock import patch
         import sympy as sp
