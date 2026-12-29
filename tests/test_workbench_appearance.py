@@ -10,6 +10,32 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class WallpaperContracts(DesktopSessionFixture):
+    def test_invalid_images_cannot_replace_the_managed_background(self):
+        from tempfile import TemporaryDirectory
+        from PySide6.QtCore import QSize
+        from unittest.mock import Mock
+
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            source = root/'bad.png'
+            source.write_bytes(b'\x89PNG\r\n\x1a\n')
+            self.assertEqual(wallpaper.save_photo(''), '')
+            with self.assertRaises(ValueError):
+                wallpaper.save_photo(source, root/'managed')
+            self.assertFalse((root/'managed').exists())
+            with patch.object(wallpaper, 'appearance_folder', return_value=root/'managed'):
+                wallpaper.clean_previous(None)
+            self.assertEqual(wallpaper._raster_format(b'RIFF1234WEBP'), 'webp')
+            reader = Mock()
+            reader.size.return_value = QSize()
+            with self.assertRaisesRegex(ValueError, 'dimensiones'):
+                wallpaper._decode_photo(reader)
+            reader.size.return_value = QSize(16, 16)
+            reader.read.return_value = QImage()
+            reader.errorString.return_value = 'invalid'
+            with self.assertRaisesRegex(ValueError, 'decodificar'):
+                wallpaper._decode_photo(reader)
+
     def test_palette_changes_repaint_statistical_tools_and_keep_the_saved_selector(self):
         from signallab_pc import theme_presets
         from signallab_pc.appearance import apply

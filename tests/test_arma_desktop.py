@@ -12,6 +12,39 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class TimeSeriesWorkbenchTests(DesktopSessionFixture):
+    def test_model_uses_causal_system_and_preserves_real_state_and_sensitivity(self):
+        from signallab_pc.filters import Transfer
+
+        window = self.window()
+        route = ROUTES['random_model', 'model']
+        window.open_tool(route)
+        panel = window.pages[route].panel
+        for system in (Transfer([1], [1, 2], 'analog'), Transfer([1], [1], advance=1)):
+            with self.assertRaises(ValueError):
+                panel.set_system(system)
+        system = Transfer([1], [1, -.5], sample_period_s=.01)
+        panel.set_system(system, window.publish(system))
+        panel.initialization.setCurrentIndex(panel.initialization.findData('manual'))
+        panel.initial_state.setText('i')
+        with self.assertRaises(ValueError):
+            panel.generation_parameters()
+        panel.initial_state.setText('1/2')
+        panel.sensitivity.setCurrentIndex(panel.sensitivity.findData('noise_std'))
+        panel.sensitivity_values.setText('i')
+        with self.assertRaises(ValueError):
+            panel.sensitivity_parameters()
+        panel.sensitivity_values.setText('1, 2')
+        panel.count.setText('32')
+        panel.lag.setText('4')
+        panel.points.setText('65')
+        window.calculate_active()
+        self.wait_for_calculation(window)
+        self.assertIn('Estado inicial', panel.report.toPlainText())
+        self.assertGreater(len(panel.comparison), 1)
+        panel.selector.setCurrentIndex(len(panel.signals))
+        self.assertEqual(panel.output.result_ids, [panel.records[i] for i in panel.comparison])
+        self.assertEqual(panel.model.system.sample_period_s, .01)
+
     def test_integrated_series_separates_stationary_differences_and_level_forecasts(self):
         window = self.window()
         route = ROUTES['random_model', 'fit']

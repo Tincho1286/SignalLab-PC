@@ -9,6 +9,39 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class ExperimentalRecordDesktopTests(DesktopSessionFixture):
+    def test_clocked_edit_options_and_fractional_delay_report(self):
+        from signallab_pc.experimental_edit_dialog import EditRecordDialog
+
+        route = ROUTES['signal_editor', 0]
+        host, editor = self.tool(route)
+        context = ExperimentalContext(ExperimentalClock(16., 0, .5, 'hardware'),
+                                      representation='real', amplitude_units='V')
+        source = SampleBlock(np.arange(128.), 0, context).to_signal('Entrada')
+        host.send_signal(source, host.publish(source, operation='Entrada'), route)
+        dialog = EditRecordDialog(editor, editor.current.copy_with())
+        self.addCleanup(dialog.deleteLater)
+        dialog.repetitions.setText('3')
+        self.assertEqual(dialog.options('repeat'), {'repetitions': 3})
+        dialog.amplitude.setText('2')
+        dialog.phase.setText('pi/2')
+        self.assertEqual(dialog.options('gain'), {'amplitude': 2., 'phase_rad': np.pi/2})
+        dialog.target.setText('3/4')
+        self.assertEqual(dialog.options('normalize')['target'], .75)
+        dialog.operation.setCurrentIndex(dialog.operation.findData('delay'))
+        dialog.delay.setText('3/2')
+        dialog.half_length.setText('2')
+        before = host.project.headers()
+        dialog.submit()
+        self.assertFalse(dialog.issue.isHidden())
+        self.assertEqual(host.project.headers(), before)
+        dialog.half_length.setText('16')
+        dialog.submit()
+        self.wait_for_calculation(host)
+        key, = editor.output.result_ids
+        result = host.project.get(key)
+        self.assertEqual(result.metadata['experimental_edit']['delay_samples'], 1.5)
+        np.testing.assert_array_equal(editor.current.values, source.values)
+
     def tool(self, route):
         host = self.window()
         host.show()

@@ -74,6 +74,25 @@ class ScriptedReceiver:
 
 
 class AcquisitionTests(unittest.TestCase):
+    def test_waterfall_gap_rows_and_restarted_indices_do_not_join_segments(self):
+        from signallab_pc.sdr_acquisition import _LiveAnalyzer
+
+        plan = StreamingSpectrumPlan(16, 0, 16, 'boxcar')
+        options = DisplayOptions(plan, waterfall_rows=8)
+        analyzer = _LiveAnalyzer(options, DisplayMailbox(), ExecutionContext(), paced_history=True)
+        context = ExperimentalContext(ExperimentalClock(1024.))
+        first = SampleBlock(np.ones(16), 0, context)
+        analyzer._history_context(first, False)
+        analyzer.history.append((0, np.ones(16), np.ones(16), 1))
+        gap = SampleBlock(np.ones(16), 48, context)
+        analyzer._history_context(gap, True)
+        self.assertEqual(len(analyzer.history), 2)
+        self.assertTrue(np.isnan(analyzer.history[-1][1]).all())
+        analyzer._history_context(SampleBlock(np.ones(16), 80, context), True)
+        self.assertEqual(len(analyzer.history), 2)
+        analyzer._history_context(first, True)
+        self.assertFalse(analyzer.history)
+
     def setUp(self):
         self.plan = GeneratorPlan('tone', 8192., 1024, amplitude=.5, frequency_hz=1024, center_hz=433e6, first_index=-16)
         self.config = SdrConfiguration(433e6, 8192., buffer_samples=128)
@@ -493,6 +512,8 @@ class AcquisitionTests(unittest.TestCase):
         monitors = (LiveMonitor('raw','input','time'),LiveMonitor('processed','out','time'))
         flow = LiveWorkflow((('out','input',stage),),'out','input',512,monitors=monitors)
         config = DisplayOptions(plan,processor=flow)
+        with self.assertRaisesRegex(ValueError, 'buzón'):
+            _MonitorGroup(config, {'raw': DisplayMailbox()}, ExecutionContext())
         old = ExperimentalContext(ExperimentalClock(8192.))
         new = ExperimentalContext(ExperimentalClock(4096.,anchor_index=100),index_basis='observed')
         for shared in (False,True):

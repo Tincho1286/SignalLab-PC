@@ -27,6 +27,37 @@ def definition(steps, outputs, inputs=()):
 
 
 class ExperimentalWorkflowTests(TestCase):
+    def test_workflow_validation_and_replay_reject_incompatible_settings_and_bindings(self):
+        from unittest.mock import patch
+        from signallab_pc.workflow_application import workflow_definition
+
+        project = Project()
+        x = project.add(Signal([1, 2, 3, 4], -2, metadata={'amplitude_units': 'V'}))
+        flow = definition([stage('spectrum', 'dft', ['x'], length=8),
+                           stage('y', 'idft', ['spectrum'])], ['y'], ['x'])
+        with self.assertRaises(ValueError):
+            run_workflow(project, flow, [x])
+        result = run_workflow(project, flow, {'x': x})
+        restored = project.get(result.outputs['y'])
+        np.testing.assert_allclose(restored.values, [1, 2, 3, 4, 0, 0, 0, 0], atol=1e-14)
+        self.assertEqual(restored.origin, -2)
+        self.assertEqual(restored.metadata['amplitude_units'], 'V')
+        data, parents = project.calculation_for_replay(result.result_id, 'project_workflow')
+        for changes in (dict(request_sha256='invalid'), dict(calculated_data={'records': {}})):
+            with patch.object(project, 'calculation_for_replay', return_value=(data | changes, parents)):
+                with self.assertRaises(ValueError):
+                    workflow_definition(project, result.result_id)
+        for step in (stage('y', 'measure', ['x'], extra=True),
+                     stage('y', 'apply_fir', ['x', 'h'], mode='unsupported'),
+                     stage('y', 'design_fir', [], kind='bandpass', taps=5, f1_rad=1),
+                     stage('y', 'design_fir', [], kind='unknown', taps=5, f1_rad=1),
+                     stage('y', 'design_fir', [], kind='lowpass', taps=0, f1_rad=1)):
+            with self.subTest(step=step), self.assertRaises(ValueError):
+                definition([step], ['y'], step['inputs'])
+        invalid = definition([stage('y', 'idft', ['x'])], ['y'], ['x'])
+        with self.assertRaises(ValueError):
+            validate_workflow(project, invalid, {'x': x})
+
     def test_virtual_instrument_dft_round_trip_is_comparable_after_reopening(self):
         from signallab_pc import session
         from signallab_pc.experimental_signal import SampleBlock

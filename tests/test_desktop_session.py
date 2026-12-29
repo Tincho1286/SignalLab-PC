@@ -179,6 +179,14 @@ class DesktopSessionTests(DesktopSessionFixture):
         with self.assertRaisesRegex(ValueError, 'cálculo'):
             fields.restore(source, saved, project)
         edges = fields.BandEdgesEditor()
+        edges.kind.setCurrentIndex(edges.kind.findData('highpass'))
+        edges.edits[0].setText('pi/4')
+        edges.edits[1].setText('pi/2')
+        self.assertEqual(edges.bands(), ([np.pi/2], [np.pi/4]))
+        for text in ('pi', 'pi/8'):
+            edges.edits[1].setText(text)
+            with self.assertRaises(ValueError):
+                edges.bands()
         saved = fields.snapshot(edges, set())
         kind = saved['kind']
         for value in (None, [], [1]*len(saved['values'][kind])):

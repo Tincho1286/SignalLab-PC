@@ -263,6 +263,49 @@ class ResamplingContracts(unittest.TestCase):
 
 
 class PracticalUi(unittest.TestCase):
+    def test_channel_and_install_controls_respect_inflight_operations_and_decline(self):
+        from PySide6.QtWidgets import QMessageBox
+
+        with tempfile.TemporaryDirectory() as folder:
+            controller = self.controller(folder)
+            controller.installation = object()
+            controller.asset = Mock(version='3.0.0-rc.2')
+            controller.job = Mock()
+            controller.dialog.channel.setCurrentIndex(1)
+            self.assertEqual(controller.dialog.channel.currentData(), 'stable')
+            self.assertFalse(controller.prepare_close())
+            controller.job.cancel.set.assert_called_once()
+            controller.close_when_done = False
+            controller.job = None
+            with patch.object(controller, '_start') as start:
+                controller.install_pending = True
+                controller.check()
+                controller.apply()
+                start.assert_not_called()
+                controller.install_pending = False
+                controller.apply()
+                start.assert_called_once()
+                self.assertTrue(controller.manual)
+            controller._downloaded(Path(folder)/'installer')
+            with patch.object(QMessageBox, 'question', return_value=QMessageBox.StandardButton.No):
+                controller.apply()
+            self.assertFalse(controller.install_pending)
+            controller.window._workers = [object()]
+            controller.window._cancel_operations = Mock()
+            with patch.object(QMessageBox, 'question', return_value=QMessageBox.StandardButton.Yes):
+                controller.apply()
+            self.assertTrue(controller.install_pending)
+            self.assertTrue(controller._install_wait.isActive())
+            controller._close_when_idle()
+            controller.window._cancel_operations.assert_called_once()
+            controller._install_wait.stop()
+            controller.window._workers.clear()
+            with patch('signallab_pc.update_ui.start_update', side_effect=OSError), \
+                    patch.object(QMessageBox, 'warning'):
+                self.assertFalse(controller.launch_install())
+            self.assertFalse(controller.install_pending)
+            self.assertTrue(controller.dialog.apply.isEnabled())
+
     @classmethod
     def setUpClass(cls):
         from PySide6.QtWidgets import QApplication

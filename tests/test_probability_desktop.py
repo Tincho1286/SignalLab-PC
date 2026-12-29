@@ -295,6 +295,12 @@ class ProbabilityWorkbenchTests(DesktopSessionFixture):
         keys = [window.publish(value, operation='Entrada de prueba') for value in sources]
         window.send_signal(sources[0], keys[0], route)
         panel = window.pages[route].panel
+        before = window.project.headers()
+        for form in (dict(mode='auto', records=[]), dict(mode='matrix', records=[]),
+                     dict(mode='ensemble', records=[dict(values=[1], units='s', domain='continuous')])):
+            with self.assertRaises(ValueError):
+                panel.load_example_form(form)
+        self.assertEqual(window.project.headers(), before)
         panel.lag.setText('1')
         panel.method.setCurrentIndex(panel.method.findData('direct'))
         window.calculate_active()

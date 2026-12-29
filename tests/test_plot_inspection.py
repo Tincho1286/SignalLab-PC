@@ -411,6 +411,57 @@ class Interaction(unittest.TestCase):
         probe.inspect_action.setChecked(False)
         self.assertFalse(probe.inspector.isVisible())
 
+    def test_spatial_cursor_releases_on_lost_button_and_respects_editor_ownership(self):
+        probe = self.probe
+        axis = self.axis
+        axis.clear()
+        points = axis.scatter([0, 1, 2], [0, 1, 0])
+        self.canvas.draw()
+        trace = next(t for t in probe.traces if t.artist is points)
+
+        def event(x, y, button=1):
+            px, py = axis.transData.transform((x, y))
+            return MouseEvent('button_press_event', self.canvas, px, py, button=button)
+
+        axis._signallab_owns_click = True
+        probe.press(event(0, 0))
+        self.assertIsNone(probe.a)
+        axis._signallab_owns_click = False
+        probe.press(event(0, 0))
+        self.assertEqual(probe.a_key, trace.key)
+        probe.press(event(1, 1))
+        self.assertEqual(probe.b_key, trace.key)
+        probe.press(event(0, 0))
+        self.assertEqual(probe._dragging, 'a')
+        probe.motion(event(2, 0, None), force=True)
+        self.assertIsNone(probe._dragging)
+        self.assertEqual(probe.a[trace.key][0], 2)
+        self.assertEqual(probe.b[trace.key][0], 1)
+        probe.leave_axis(SimpleNamespace(inaxes=axis))
+        self.assertFalse(probe.live)
+
+    def test_inspector_requires_both_pins_and_disallows_stale_results(self):
+        probe = self.probe
+        probe.open_inspector()
+        dialog = probe.inspector
+        dialog.scope.setCurrentIndex(2)
+        dialog.find()
+        self.assertIsNone(dialog.result)
+        probe.focus(self.trace, -1, 'a')
+        probe.focus(self.trace, 1, 'b')
+        dialog.find()
+        self.assertIsNotNone(dialog.result)
+        with patch('PySide6.QtWidgets.QFileDialog.getSaveFileName', return_value=('', 'CSV')):
+            dialog.save()
+        dialog.invalidate()
+        dialog.save()
+        self.assertIsNone(dialog.result)
+        dialog.use_point('a')
+        self.assertEqual(probe.a[self.trace.key][0], -1)
+        dialog.coordinate.setText('not a number')
+        dialog.step(1)
+        self.assertEqual(probe.a[self.trace.key][0], -1)
+
     def test_mouse_clicks_pin_only_available_samples_and_ignore_editor_drags(self):
         def event(x,y,kind='button_press_event',key=None):
             px,py = self.axis.transData.transform((x,y))

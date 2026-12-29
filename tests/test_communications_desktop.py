@@ -33,6 +33,57 @@ from signallab_pc.workspaces import ROUTES
 
 
 class CommunicationsDesktopTests(unittest.TestCase):
+    def test_single_sample_channel_keeps_iq_without_offering_an_fft(self):
+        from signallab_pc.communications_panel import _SPECTRUM, _IQ
+
+        source = iq_signal([1+2j], SymbolClock(4000, 2, -.25), origin=-3)
+        key = self.window.publish(source, operation='Entrada de prueba')
+        for tool in ('carrier', 'multipath', 'impairments', 'propagation', 'channel_pipeline'):
+            with self.subTest(tool=tool):
+                self.window.send_signal(source, key, ROUTES['communications', tool])
+                _, panel = self.open(tool)
+                if tool == 'multipath':
+                    panel.fields['paths'].setPlainText('0 = 1')
+                if tool == 'impairments':
+                    panel.fields['sfo_ppm'].setText('100')
+                if tool == 'channel_pipeline':
+                    editor = panel.fields['pipeline']
+                    editor.preset.setCurrentIndex(editor.preset.findText('Interferencia externa'))
+                    editor.append()
+                    editor.append()
+                    self.assertEqual(tuple(editor.choices), ('interferente', 'interferente_2'))
+                    with self.assertRaisesRegex(ValueError, 'externas'):
+                        panel._run_channel_pipeline()
+                    for choice in editor.choices.values():
+                        choice.setCurrentIndex(choice.findData(key))
+                with patch.object(panel, '_display', wraps=panel._display) as display:
+                    self.calculate()
+                    axes = display.call_args.args[1]
+                    self.assertIn(_IQ, axes)
+                    self.assertNotIn(_SPECTRUM, axes)
+                if tool == 'channel_pipeline':
+                    np.testing.assert_array_equal(panel.records['Salida de la cadena'][0].values,
+                                                  3*source.values)
+
+    def test_sweep_display_limits_rows_without_losing_run_selection(self):
+        from types import SimpleNamespace
+        from signallab_pc.communications_sweep import SweepSpec, SweepAxis
+
+        _, panel = self.open('sweep')
+        spec = SweepSpec(ExperimentSpec(bit_count=80), (SweepAxis('eb_n0_db', tuple(range(41))),))
+        runs = [dict(ordinal=i+1, parameters={'eb_n0_db': i}, metrics=None) for i in range(41)]
+        panel._show_sweep(SimpleNamespace(specification=spec, directory=self.folder, runs=runs,
+                                         complete=True, planned=41))
+        self.assertEqual(panel.run_choice.count(), 41)
+        self.assertEqual(panel.run_choice.itemData(40), 41)
+        report = panel.result.text.toPlainText()
+        self.assertIn('primeras 40', report)
+        self.assertIn('Sin sincronización', report)
+        panel._show_sweep(SimpleNamespace(specification=spec, directory=self.folder, runs=[],
+                                         complete=False, planned=41))
+        self.assertFalse(panel.import_run.isEnabled())
+        self.assertTrue(panel.resume_sweep.isEnabled())
+
     @classmethod
     def setUpClass(cls):
         cls.app = QApplication.instance() or QApplication([])

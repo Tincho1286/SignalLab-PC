@@ -16,6 +16,33 @@ from signallab_pc.resources import ResourceLimitError
 
 
 class InterferenceContracts(unittest.TestCase):
+    def test_invalid_interferer_or_conflicting_calibration_fails_before_processing(self):
+        for text in ('', '1,,2', '1,2,3,4'):
+            with self.assertRaises(ValueError):
+                parse_interference_tone(text)
+        for tones in ((), (1,)):
+            with self.assertRaises(ValueError):
+                ToneInterference(tones)
+        with self.assertRaises(ValueError):
+            InterferenceSpec(None)
+        model = ExternalInterference()
+        with self.assertRaises(ValueError):
+            InterferenceSpec(model, power=1, sir_db=3)
+        x = Signal([1, 2], metadata={'time_start_s': 1.})
+        spec = InterferenceSpec(model)
+        for other in (Signal([1]), Signal([1], metadata={'time_start_s': 2.}),
+                      Signal([1], 1, metadata={'time_start_s': 1.})):
+            with self.assertRaises(ValueError):
+                apply_interference(x, spec, external=other)
+        with self.assertRaises(ValueError):
+            apply_interference(x, spec)
+        with self.assertRaises(ValueError):
+            apply_interference(x, None)
+        with self.assertRaises(ValueError):
+            apply_interference(Signal([0, 0]), InterferenceSpec(model, noise_snr_db=3), external=x)
+        output = apply_interference(x, spec, external=x)
+        np.testing.assert_array_equal(output.signal.values, 2*x.values)
+
     def test_tones_match_analytic_sum_and_target_sir(self):
         size, rate = 256, 1024
         k = np.arange(size)

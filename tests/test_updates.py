@@ -29,6 +29,35 @@ class Response(io.BytesIO):
 
 
 class UpdateContracts(unittest.TestCase):
+    def test_linux_headless_installer_waits_for_exit_and_validates_arguments(self):
+        from contextlib import redirect_stdout, redirect_stderr
+        from signallab_pc import linux_installer_ui as ui
+        from signallab_pc import __version__
+
+        with patch.object(ui, 'default_root', return_value=Path('target')), \
+                patch.object(ui, 'install', return_value='ok') as install, \
+                patch.object(ui, 'uninstall') as uninstall, \
+                patch.object(ui, 'sys', platform='linux'), \
+                redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+            with self.assertRaises(SystemExit):
+                ui.main(['--headless'])
+            install.assert_not_called()
+            self.assertEqual(ui.main(['--headless', '--source', 'bundle']), 0)
+            install.assert_called_once_with(Path('bundle'), Path('target'), __version__)
+            self.assertEqual(ui.main(['--headless', '--uninstall']), 0)
+            uninstall.assert_called_once_with(Path('target'))
+        for pid in (1, ui.os.getpid()):
+            with self.assertRaises(ui.UpdateError):
+                ui.wait_for_parent(pid)
+        with patch.object(ui.os, 'kill', side_effect=[None, ProcessLookupError]), \
+                patch.object(ui.time, 'sleep') as sleep:
+            ui.wait_for_parent(999999)
+            sleep.assert_called_once_with(.2)
+        with patch.object(ui.os, 'kill', side_effect=PermissionError), self.assertRaises(ui.UpdateError):
+            ui.wait_for_parent(999999)
+        with patch.object(ui.time, 'monotonic', side_effect=[0, 121]), self.assertRaises(ui.UpdateError):
+            ui.wait_for_parent(999999)
+
     def setUp(self):
         self.key = Ed25519PrivateKey.generate(); self.public = self.key.public_key().public_bytes_raw()
         self.now = datetime(2026, 11, 7, 12, 0, tzinfo=timezone.utc); self.data = b'installer fixture\x00\x01'

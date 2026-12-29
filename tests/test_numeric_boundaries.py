@@ -16,6 +16,143 @@ from signallab_pc.random_signals import generate
 
 
 class NumericBoundaries(unittest.TestCase):
+    def test_symbolic_calculus_checks_shapes_variables_and_finite_coefficients(self):
+        import sympy as sp
+        from signallab_pc import cas_calculus as cas
+
+        x, y = sp.symbols('x y')
+        matrix = sp.Matrix([[2, 1], [0, 3]])
+        self.assertEqual(cas.jacobian(sp.Matrix([2*x+y, 3*y]), [x, y]), matrix)
+        self.assertEqual(cas.compare(matrix, matrix), sp.true)
+        self.assertEqual(cas.compare(matrix, matrix[:, :1]), sp.false)
+        self.assertEqual(cas.matrix_rank_condition(matrix, (0, 1)), sp.true)
+        self.assertEqual(cas.matrix_rank_condition(sp.diag(x, 1), (0, 1)), sp.Ne(x, 0))
+        for operation, args in (
+                (cas.gradient, (x, [])), (cas.gradient, (matrix, [x])), (cas.hessian, (matrix, [x])),
+                (cas.jacobian, (matrix, [x])), (cas.jacobian, ([matrix], [x])),
+                (cas.characteristic, (matrix, 0)), (cas.characteristic, (matrix[:, :1], x)),
+                (cas.eigenvectors, (matrix[:, :1],)), (cas.eigenvectors, (sp.diag(sp.oo, 1),)),
+                (cas.linear_solve, (matrix, [sp.nan, 0])), (cas.compare, (matrix, x))):
+            with self.subTest(name=operation.__name__), self.assertRaises(ValueError):
+                operation(*args)
+
+    def test_frequency_bin_boundaries_and_large_integer_phase(self):
+        import math
+        from signallab_pc import fourier_phase as phase
+
+        for length in (7, 19, 257):
+            for k in range(-length, length+1):
+                w = phase.bin_frequency(k, length)
+                self.assertEqual(phase.bin_range(w, w, length), (k, k))
+                self.assertEqual(phase.bin_range(math.nextafter(w, math.inf), w, length), (k+1, k))
+                self.assertEqual(phase.bin_range(w, math.nextafter(w, -math.inf), length), (k, k-1))
+        with self.assertRaises(ValueError):
+            phase.bin_range(0, 2**52, 16)
+        length, origin = 2**34+1, 2**62+17
+        indices = np.array([-1, 0, 1, length-1], dtype=np.int64)
+        expected = [np.exp(-2j*np.pi*((int(k)*origin) % length)/length) for k in indices]
+        np.testing.assert_allclose(phase.dft_origin_phase(indices, length, origin), expected, atol=1e-14)
+        for angle in (np.pi, .125, 10001.):
+            values = phase.periodic_phase(angle, 8, 3, 6)
+            np.testing.assert_allclose(values, np.exp(1j*angle*np.arange(3, 9)), atol=1e-11)
+        grid = np.array([-.1, 0, .1])
+        local, shift = phase.dtft_angles(grid, grid[0], grid[-1], 2**40)
+        self.assertEqual(shift[1], 1.)
+        np.testing.assert_allclose(abs(shift), 1.)
+        np.testing.assert_allclose(np.exp(1j*local), np.exp(1j*grid))
+
+    def test_finite_formula_never_reuses_stale_samples(self):
+        from signallab_pc import finite_formula as formulas
+
+        signal = Signal(np.arange(formulas.MAX_EXPANDED_LAGS+1), origin=-2)
+        model = formulas.sequence_formula(signal)
+        self.assertIsNone(model['source'])
+        signal.metadata.update(operation='sum', calculated_formula=model)
+        self.assertEqual(len(formulas.sections(signal)), 2)
+        signal = Signal([1, 2, 3], 0., .5, 's', domain='continuous')
+        signal.metadata.update(operation='sum', calculated_formula={'source': 't'})
+        signal.metadata['calculated_formula']['shape'] = [0, 1, len(signal.values)]
+        self.assertIsNone(formulas.stored(signal))
+        signal.metadata['calculated_formula'].update(shape=None, fingerprint='bad')
+        self.assertIsNone(formulas.stored(signal))
+
+    def test_signal_union_preserves_isolated_samples_and_rejects_unrepresentable_grids(self):
+        from signallab_pc.signal_combinations import sum_signals
+
+        x = Signal([1, 2, 3], 0., .5, 's', domain='continuous')
+        point = Signal([4], 1/3, .5, 's', domain='continuous')
+        result = sum_signals(x, point)
+        np.testing.assert_allclose(result.axis, [0, 1/3, 2/3, 1])
+        np.testing.assert_allclose(result.values, [1, 5+2/3, 2+1/3, 3])
+        for other in (Signal([1]), Signal([1], units='ms', domain='continuous'),
+                      point.copy_with(step=-1), point.copy_with(origin=np.sqrt(2)/2)):
+            with self.assertRaises(ValueError):
+                sum_signals(x, other)
+
+    def test_frequency_filter_validates_axes_periods_and_clocks(self):
+        from signallab_pc import frequency_filter, system_clock
+
+        response = Signal([1, 1, 1, 1], 0., np.pi/2, 'rad/muestra', domain='frequency')
+        settings = dict(domain='discrete', start=0, count=4, step=1)
+        for change in (dict(domain='continuous'), dict(start=.25), dict(step=0),
+                       dict(start=2**63-2), dict(count=1), dict(count=2.5),
+                       dict(source=Signal([1], units='s', domain='continuous'))):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                frequency_filter.analyze(response, **(settings | change))
+        for bad in (response.copy_with(step=-1), response.copy_with(step=1),
+                    response.copy_with(values=[1]), response.copy_with(metadata={'input_clock': []})):
+            with self.assertRaises(ValueError):
+                frequency_filter.analyze(bad, **settings)
+        for period, domain in ((True, 'digital'), (1, 'analog')):
+            with self.assertRaises(ValueError):
+                system_clock.validate_period(period, domain)
+        for rate in (0, np.inf):
+            with self.assertRaises(ValueError):
+                system_clock.input_period_clock(None, {'sample_rate_hz': rate}, 4)
+        with self.assertRaises(ValueError):
+            system_clock.input_period_clock(1e-310, {}, 4)
+        with self.assertRaises(ValueError):
+            system_clock.input_period_metadata(1, Signal([1], units='s', domain='continuous'))
+
+    def test_domain_transfer_distinguishes_integer_and_continuous_lower_limits(self):
+        import sympy as sp
+        from signallab_pc.cas_engine import encode
+        from signallab_pc.temporal_domain import lower_bound, record_condition
+
+        n, t = sp.symbols('n t')
+        self.assertEqual(record_condition(None), (None, None))
+        for axis, condition, expected in (
+                ('n', sp.Lt(-2, n), -1), ('n', sp.Ge(n, sp.Rational(1, 2)), 1),
+                ('n', sp.Contains(n, sp.Range(3, sp.oo)), 3),
+                ('t', sp.Contains(t, sp.Interval(2, sp.oo)), 2),
+                ('t', sp.Contains(t, sp.S.Reals), None),
+                ('t', sp.Gt(t, 2), None), ('t', sp.Ge(t, sp.pi), None)):
+            with self.subTest(condition=condition):
+                self.assertEqual(lower_bound(axis, encode(condition)), expected)
+
+    def test_working_set_admission_and_nested_linux_limits(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from signallab_pc import resources
+
+        for count, options in ((False, {}), (-1, {}), (2, dict(live_arrays=0)),
+                               (2, dict(fraction_of_available=.81)), (3, dict(bytes_per_sample=0))):
+            with self.assertRaises(ValueError):
+                resources.ensure_working_set(count, **options)
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            scope = root/'cgroup'
+            for text in ('1:cpu:/', '0::relative', '0::/../outside'):
+                scope.write_text(text, encoding='ascii')
+                self.assertIsNone(resources._linux_memory_headroom(scope, root))
+            scope.write_text('0::/group/child', encoding='ascii')
+            child = root/'group'/'child'
+            child.mkdir(parents=True)
+            for path, cap, used in ((child, 'max', 0), (child.parent, '1000', 800), (root, '5000', 1200)):
+                (path/'memory.max').write_text(cap, encoding='ascii')
+                (path/'memory.current').write_text(str(used), encoding='ascii')
+            self.assertEqual(resources._linux_memory_headroom(scope, root), 200)
+
     def test_random_generation_rejects_undefined_moments_and_impossible_probabilities(self):
         options = dict(kind='gaussian', count=8, seed=1, mean=0., std=1., probability=.5)
         for bad in (dict(count=0), dict(seed=-1), dict(std=-1), dict(mean=np.inf),
