@@ -12,6 +12,29 @@ from signallab_pc.state_space import StateModel
 
 
 class LQRTests(unittest.TestCase):
+    def test_lqr_rejects_unreliable_riccati_solutions_and_unstable_closure(self):
+        from unittest.mock import patch
+        from signallab_pc import state_control
+
+        model = StateModel([[1]], [[1]], [[1]], [[0]])
+        with self.assertRaises(TypeError):
+            design_lqr(None, [[1]], [[1]])
+        for value, error, reason in ((np.nan, FloatingPointError, 'rango numérico'),
+                                     (-1., ValueError, 'semidefinido'),
+                                     (1., ValueError, 'residuo')):
+            with self.subTest(value=value), patch.object(
+                    state_control, 'solve_continuous_are', return_value=np.array([[value]])):
+                with self.assertRaisesRegex(error, reason):
+                    design_lqr(model, [[1]], [[1]])
+        with patch.object(state_control, 'solve_continuous_are', side_effect=np.linalg.LinAlgError):
+            with self.assertRaisesRegex(ValueError, 'estabilizante'):
+                design_lqr(model, [[1]], [[1]])
+        with patch.object(np.linalg, 'eigvals', return_value=np.array([0.])):
+            with self.assertRaisesRegex(ValueError, 'frontera'):
+                design_lqr(model, [[1]], [[1]])
+        with self.assertRaises(FloatingPointError):
+            state_control._relative_residual([np.array([[np.inf]])])
+
     def test_continuous_scalar_riccati_solution_and_output_feedthrough(self):
         model = StateModel([[1]], [[1]], [[2]], [[.5]])
         design = design_lqr(model, [[1]], [[1]])
@@ -70,6 +93,18 @@ class LQRTests(unittest.TestCase):
 
 
 class PlacementTests(unittest.TestCase):
+    def test_pole_placement_rejects_a_nonconverged_or_inaccurate_solution(self):
+        from unittest.mock import patch
+        from signallab_pc import state_control
+
+        model = StateModel([[1]], [[1]], [[1]], [[0]])
+        with patch.object(state_control, 'place_poles', side_effect=UserWarning('Sin convergencia')):
+            with self.assertRaisesRegex(ValueError, 'asignación'):
+                design_placement(model, [-2])
+        with patch.object(np.linalg, 'eigvals', return_value=np.array([-0.2])):
+            with self.assertRaisesRegex(ValueError, 'objetivos'):
+                design_placement(model, [-2])
+
     def test_repeated_siso_poles_match_characteristic_coefficients(self):
         plant=StateModel([[0,1],[-1,-2]],[[0],[1]],[[1,0]],[[.25]])
         feedback=design_placement(plant,[-3,-3])

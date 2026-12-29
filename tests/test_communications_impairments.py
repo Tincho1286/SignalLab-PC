@@ -15,6 +15,24 @@ from signallab_pc.resources import ResourceLimitError
 
 
 class ImpairmentContracts(unittest.TestCase):
+    def test_unrepresentable_clock_and_iq_changes_do_not_modify_the_input(self):
+        from signallab_pc.communications_impairments import timing_output_rate
+
+        source = Signal([1.7e308 + 1e308j, 1.7e308 + 1e308j])
+        original = source.values.copy()
+        for apply in (apply_iq_imbalance, apply_timing_offset, apply_phase_noise):
+            with self.subTest(apply=apply), self.assertRaisesRegex(ValueError, 'configuración'):
+                apply(source, None)
+        with self.assertRaisesRegex(ValueError, 'distingue'):
+            timing_output_rate(np.nextafter(0., 1.), 1)
+        with self.assertRaisesRegex(ValueError, 'ganancia'):
+            apply_iq_imbalance(source, IQImbalance(q_gain_db=7000))
+        with self.assertRaisesRegex(FloatingPointError, 'desequilibrio'):
+            apply_iq_imbalance(source, IQImbalance(dc_i=1e308))
+        with self.assertRaisesRegex(FloatingPointError, 'interpolación'):
+            apply_timing_offset(source, TimingOffset(delay_samples=0.5))
+        np.testing.assert_array_equal(source.values, original)
+
     def test_clock_change_preserves_an_integer_symbol_grid_when_one_is_known(self):
         standalone = Signal(np.ones(256), metadata={'sample_rate_hz': 4000})
         clocked = standalone.copy_with(metadata={'sample_rate_hz': 4000, 'samples_per_symbol': 4})

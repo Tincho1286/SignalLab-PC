@@ -23,6 +23,21 @@ from signallab_pc.time_series_identification import arma_diagnostics, arma_forec
 
 
 class TimeSeriesIdentification(unittest.TestCase):
+    def test_stationary_analysis_rejects_invalid_or_inaccurate_lyapunov_solutions(self):
+        from unittest.mock import patch
+        from scipy import linalg
+
+        with self.assertRaisesRegex(ValueError, 'media estacionaria'):
+            analyze([2], [1], noise_mean=1e308)
+        with patch.object(linalg, 'solve_discrete_lyapunov', side_effect=linalg.LinAlgError):
+            with self.assertRaisesRegex(ValueError, 'covarianza estacionaria'):
+                analyze([1], [1, -.5])
+        for value, message in ((np.inf, 'rango'), (-1., 'semidefinida'), (0., 'precisión')):
+            with self.subTest(value=value), patch.object(
+                    linalg, 'solve_discrete_lyapunov', return_value=np.array([[value]])):
+                with self.assertRaisesRegex(ValueError, message):
+                    analyze([1], [1, -.5])
+
     def test_forecasts_keep_the_point_estimate_when_interval_bounds_overflow(self):
         from signallab_pc.ar_estimation import forecast
 

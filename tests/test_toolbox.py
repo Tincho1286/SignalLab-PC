@@ -9,6 +9,72 @@ from signallab_pc.toolbox import ToolboxWindow,MENUS
 from signallab_pc.model import Signal
 
 class ToolboxTests(unittest.TestCase):
+    def test_basic_calculations_publish_the_samples_axes_and_parent_records(self):
+        import numpy as np
+
+        for operation, expected, origin in (
+                ('shift', [1, 3], 1), ('reverse', [3, 1], -1), ('scale', [2, 6], 0),
+                ('sum', [3, 4], 0), ('correlate', [1, 5, 6], -1),
+                ('continuous_correlate', [0, 17 / 12, 0], -.5),
+                ('continuous_auto', [0, 13 / 6, 0], -.5)):
+            with self.subTest(operation=operation):
+                if operation in ('correlate', 'continuous_correlate', 'continuous_auto'):
+                    title = ('Correlación discreta y autocorrelación' if operation == 'correlate'
+                             else 'Correlación continua y periódica')
+                    panel = self.open('Operaciones', title).panel
+                    panel.kind.setCurrentIndex(int(operation != 'continuous_auto'))
+                    first = panel.left
+                    second = panel.right if operation != 'continuous_auto' else None
+                elif operation == 'sum':
+                    panel = self.open('Operaciones', 'Sumar dos señales').panel
+                    first, second = panel.first, panel.second
+                else:
+                    title = next(item[0] for item in MENUS['Señales'] if item[1:3] == ('basic', operation))
+                    panel = self.open('Señales', title).panel
+                    panel.delay.setText('1')
+                    panel.amplitude.setText('2')
+                    first, second = panel.source, None
+                for field, text in ((first, '1, 3'), (second, '2, 1')):
+                    if field is not None:
+                        field.mode.setCurrentIndex(1)
+                        field.samples.setText(text)
+                        field.origin.setText('0')
+                        if field.kind == 'continuous':
+                            field.step.setText('0.5')
+                panel.calculate_button.click()
+                self.finish()
+                record = self.window.project.headers('signal')[-1]
+                result = self.window.project.get(record['id'])
+                self.assertEqual(len(record['parents']), 2 if second else 1)
+                self.assertEqual(result.origin, origin)
+                np.testing.assert_allclose(result.values, expected, atol=1e-14)
+
+    def test_parity_and_normalized_correlation_recover_the_original_and_unit_peak(self):
+        import numpy as np
+
+        panel = self.open('Señales', 'Partes par e impar').panel
+        panel.source.mode.setCurrentIndex(1)
+        panel.source.samples.setText('1, 3')
+        panel.source.origin.setText('0')
+        panel.calculate_button.click()
+        self.finish()
+        even, odd = [self.window.project.get(r['id']) for r in self.window.project.headers('signal')[-2:]]
+        np.testing.assert_allclose(even.values + odd.values, [0, 1, 3])
+        np.testing.assert_allclose(even.values, even.values[::-1])
+        np.testing.assert_allclose(odd.values, -odd.values[::-1])
+
+        panel = self.open('Operaciones', 'Correlación continua y periódica').panel
+        panel.kind.setCurrentIndex(1)
+        panel.normalization.setCurrentIndex(1)
+        for field in (panel.left, panel.right):
+            field.mode.setCurrentIndex(1)
+            field.samples.setText('1, 3')
+            field.step.setText('0.5')
+        panel.calculate_button.click()
+        self.finish()
+        result = self.window.project.get(self.window.project.headers('signal')[-1]['id'])
+        np.testing.assert_allclose(result.values, [0, 1, 0], atol=1e-14)
+
     @classmethod
     def setUpClass(cls):cls.app=QApplication.instance() or QApplication([])
     def setUp(self):

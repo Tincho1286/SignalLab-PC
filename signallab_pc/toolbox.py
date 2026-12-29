@@ -1,4 +1,4 @@
-from .numeric_input import real_field,integer_field,constant_value
+from .numeric_input import real_field,integer_field
 from .validation import invalid, passive_fields, show_input_error
 """Menús de calculadoras independientes, con entradas y resultados locales."""
 from dataclasses import asdict
@@ -1449,8 +1449,8 @@ class ToolPage(QWidget):
                                         'period_origin': self.first.period_origin}
             self.source_domain.currentIndexChanged.connect(change_source)
         if self.second:self.second.bind_project(window)
-        self.parameter=QLineEdit('2' if operation=='scale' else '1')
-        if operation in ('scale','shift'):box.addWidget(QLabel('Factor de amplitud' if operation=='scale' else 'Desplazamiento k'));box.addWidget(self.parameter)
+        # Schema 3 sessions include this field even on DFT and generation pages.
+        self.parameter = QLineEdit('1')
         button=QPushButton('Calcular');button.setObjectName('primary');box.insertWidget(0,button);box.addStretch()
         result=ResultView();layout.addWidget(result,2)
         self.basic_result=result
@@ -1468,7 +1468,7 @@ class ToolPage(QWidget):
             from .convolution_inspector import ConvolutionInspector
             self.convolution_inspector=ConvolutionInspector();self.convolution_step_index=result.views.addTab(self.convolution_inspector,'Paso a paso');result.views.setTabVisible(self.convolution_step_index,False)
         from .result_state import ResultState
-        tracked=[self.parameter] if operation in ('scale','shift') else []
+        tracked=[]
         sources=[field for field in (self.first,self.second,getattr(self,'continuous_source',None)) if field is not None]
         if operation=='generate':
             for field in sources:tracked.extend(field.enable_periodic_definition())
@@ -1484,18 +1484,10 @@ class ToolPage(QWidget):
                     return
                 x, register_x = self.first.capture_input()
                 h, register_h = self.second.capture_input() if self.second else (None, None)
-                parameter=constant_value(self.parameter.text()) if operation=='scale' else integer_field(self.parameter) if operation=='shift' else None
                 restore_origin=operation=='idft' and self.restore_dft_origin.isChecked()
                 from .dsp_application import IDFTRequest, calculate_idft
                 functions = {
                     'generate': lambda: x,
-                    'measures': lambda: ops.finite_measures(x),
-                    'shift': lambda: ops.shift(x, parameter),
-                    'scale': lambda: ops.scale_amplitude(x, parameter),
-                    'reverse': lambda: ops.reverse(x),
-                    'parity': lambda: ops.even_odd_parts(x),
-                    'sum': lambda: ops.add_sequences(x, h),
-                    'convolve': lambda: ops.linear_convolution(x, h),
                     'correlate': lambda: ops.linear_correlation(x, h),
                     'circular': lambda: ops.circular_convolution(x, h),
                     'idft': lambda: calculate_idft(IDFTRequest(x, restore_origin)),
@@ -1521,13 +1513,14 @@ class ToolPage(QWidget):
                         from .result_expressions import publish_signal_definition
                         recorded=[key for key in result.result_ids if key is not None]
                         result.expression_key=publish_signal_definition(window,x,operation='Crear una señal',parents=recorded or parents)
-                calculate_value=functions[operation]
                 if operation=='convolve':
                     from .convolution_steps import calculate as convolution_with_steps
                     calculate_value=lambda:convolution_with_steps(x,h)
-                if operation in ('continuous_convolve','continuous_correlate','continuous_auto','continuous_normalized'):
+                elif operation in ('continuous_convolve','continuous_correlate','continuous_auto','continuous_normalized'):
                     from .continuous_result_formula import attach
                     calculate_value=lambda:attach(functions[operation](),x,h)
+                else:
+                    calculate_value=functions[operation]
                 window._run_operation('Calculando…',calculate_value,accept)
             except Exception as exc:show_input_error(self,'Revisá los datos',exc)
         button.clicked.connect(calculate)
