@@ -60,7 +60,7 @@ class ComparisonBoundaryTests(TestCase):
         self.assertEqual(ExperimentAlignment.from_document({'gain':2.}).gain,2.)
         with self.assertRaises(TypeError):compare_records(base,base,{})
         contradictory=base.copy_with(metadata=dict(base.metadata,amplitude_units='A'))
-        with self.assertRaisesRegex(ValueError,'unidad de amplitud'):
+        with self.assertRaisesRegex(ValueError,r'unidad(?:es)? de amplitud'):
             compare_records(base,contradictory,ExperimentAlignment())
         with self.assertRaises(ValueError):
             compare_records(base,record([1.,1.]),ExperimentAlignment(amplitude_reference='calibrated'))
