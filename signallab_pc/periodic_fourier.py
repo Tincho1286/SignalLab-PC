@@ -320,6 +320,13 @@ def has_nonzero_periodic_tail(value,time):
             for point in ((lower+upper)/2, (3*lower+upper)/4, (lower+3*upper)/4):
                 if piece.subs(time,point).is_zero is False:
                     return True
+            # All three probes can be roots of a nonzero polynomial.
+            if piece.is_polynomial(time):
+                from .cas_algebra import check_polynomial_size
+
+                check_polynomial_size(piece, time)
+                if any(c.is_zero is False for c in sp.Poly(piece, time).coeffs()):
+                    return True
     return False
 
 

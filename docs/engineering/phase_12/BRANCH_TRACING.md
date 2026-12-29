@@ -310,6 +310,27 @@ La prueba MATLAB contrasta las muestras y el inicio temporal de un canal recorta
 python -B -X utf8 -m coverage run --branch --data-file=.coverage.file4 --include=signallab_pc/matlab_channels.py,signallab_pc/sample_file.py,signallab_pc/storage.py,signallab_pc/table_channels.py -m unittest test_matlab_channels.MatlabChannels.test_discrete_clock_proposal_rejects_ambiguous_axes_and_inconsistent_rates test_matlab_channels.MatlabChannels.test_mat_import_rejects_invalid_selection_and_stale_clock_then_reopens test_sample_file.SampleFiles.test_extensible_wav_respects_valid_bits_and_rejects_ambiguous_chunks test_sample_file.SampleFiles.test_numpy_selection_validates_time_units_and_channels_before_import test_csv_definitions test_math_numpy_exchange.NumpyExchangeTests.test_incompatible_shapes_and_numeric_precision_are_reported
 ```
 
+## Fourier periódico, escalas verticales y escritorio de compatibilidad
+
+En Windows, sobre la base `8d3478f1` con las correcciones de este lote, pasaron 65 pruebas con CTracer. Se observaron **167 de las 211 ramas** que el inventario de `74e32da9` marcaba como pendientes en estos tres archivos. Se cotejaron los dos extremos de cada arco con las líneas conservadas al comparar las fuentes. Los destinos negativos se compararon por la línea de definición de la función. La cifra incluye recorridos de pruebas preexistentes y sirve para priorizar la siguiente medición. La cobertura global requiere la matriz completa.
+
+| Archivo | Pendientes del inventario recorridas | Ramas del archivo actual recorridas |
+| --- | ---: | ---: |
+| `periodic_fourier.py` | 36 de 57 | 125 de 150 |
+| `vertical_ranges.py` | 42 de 43 | 43 de 44 |
+| `ui.py` | 89 de 111 | 157 de 196 |
+
+El polinomio `(t-1)*(t-2)*(t-3)` repetido cada cuatro unidades se anula en los tres puntos de sondeo. La comprobación de coeficientes permite reconocer la cola no nula cuando el método de Abel no resuelve la señal completa. Las pruebas también verifican el valor medio en los saltos, la resonancia y la integral de una rampa en frecuencia cero.
+
+En gráficos se comprobaron cambios de referencia en dB, escalas de potencia, reconstrucción de paneles y conservación del zoom. En el escritorio se usaron elementos reales del árbol de compatibilidad de Qt, operaciones en segundo plano y archivos temporales JSON y CSV.
+
+Con las variables de entorno de [diagnóstico local](#diagnóstico-local-para-rc2), ejecutá desde la raíz:
+
+```powershell
+python -B -X utf8 -m coverage run --branch --data-file=work/.coverage.rc2local --include=signallab_pc/vertical_ranges.py,signallab_pc/periodic_fourier.py,signallab_pc/ui.py -m unittest test_vertical_ranges test_periodic_support_edges test_figure_representations test_ui test_symbolic_fourier
+python -m coverage json --data-file=work/.coverage.rc2local -o work/rc2-local.json
+```
+
 ## Generación de señales y ejecución desde consola
 
 Sobre `d985e14`, las 11 pruebas dirigidas de Windows ejercitaron 21 ramas pendientes de RC1 en el evaluador de señales y otras 20 en la consola de proyectos. Se verificaron los límites de índices, el soporte de las señales con escalones y la repetición de muestras complejas. Una división externa por cero sigue siendo indefinida aunque su numerador sea cero.

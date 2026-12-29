@@ -402,11 +402,12 @@ class SignalLabWindow(QMainWindow):
         self.count.setEnabled(expr)
 
     def _navigation_clicked(self, item, _column):
-        if item.parent() is None:
-            self.page_title.setText(item.text()); self.page_subtitle.setText(FUTURE_MENU_MAP.get(item.text(), "Herramienta de navegación"))
-            return
-        module, option = item.parent().text(), item.text()
+        option = item.text(0)
         self.page_title.setText(option)
+        if item.parent() is None:
+            self.page_subtitle.setText(FUTURE_MENU_MAP.get(option, "Herramienta de navegación"))
+            return
+        module = item.parent().text(0)
         if option == "Volver al inicio":
             self.tabs.setCurrentIndex(0)
             return
