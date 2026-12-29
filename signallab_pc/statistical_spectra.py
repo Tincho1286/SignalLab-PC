@@ -4,7 +4,7 @@ from dataclasses import dataclass
 import math
 
 import numpy as np
-from scipy.signal import correlate, lombscargle
+from scipy.signal import correlate
 from scipy.signal.windows import dpss
 from scipy.stats import chi2
 
@@ -329,6 +329,21 @@ def advanced_density(source, *, method, rate=None, nfft=None, max_lag=None,
                           'remove_mean':bool(remove_mean),'input_samples':n,'calculated_formula':formula,**settings})
 
 
+def _lomb_block(time, centered, frequencies):
+    """Project onto sine and cosine after eliminating the floating intercept."""
+    angles = frequencies[:, None] * time
+    design = np.stack((np.cos(angles), np.sin(angles)), axis=-1)
+    design -= design.mean(axis=1, keepdims=True)
+    basis, singular, _ = np.linalg.svd(design, full_matrices=False)
+    # At aliases, roundoff in the phase can produce an apparent second
+    # direction even when the observations span only a line or a point.
+    tolerance = 16*np.finfo(float).eps * np.sqrt(time.size) * np.maximum(1., frequencies)
+    if np.any(singular[:, -1] <= tolerance):
+        raise ValueError('La regresión de algunos bins es degenerada para esta grilla temporal.')
+    projected = basis.swapaxes(1, 2) @ centered
+    return np.sum(projected**2, axis=1) / np.dot(centered, centered)
+
+
 def lomb_periodogram(source, timestamps=None, *, low, high, points=1025, execution=None):
     """Generalized Lomb–Scargle normalized against a floating constant."""
     _align((source,))
@@ -365,7 +380,7 @@ def lomb_periodogram(source, timestamps=None, *, low, high, points=1025, executi
         for offset in range(0,count,block):
             ctx.checkpoint(95*offset//count)
             end=min(count,offset+block)
-            powers[offset:end]=lombscargle(time,values.real,phase[offset:end],normalize=True,floating_mean=True)
+            powers[offset:end] = _lomb_block(time, values.real, phase[offset:end])
         if not np.all(np.isfinite(powers)) or np.any(powers>1+1e-9) or np.any(powers< -1e-9):
             raise ValueError('La regresión de algunos bins es degenerada para esta grilla temporal.')
         verify_inputs((source,),(digest,),ctx.checkpoint)

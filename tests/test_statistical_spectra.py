@@ -333,6 +333,28 @@ class CrossSpectrumTests(unittest.TestCase):
 
 
 class AdvancedSpectralTests(unittest.TestCase):
+    def test_lomb_rejects_frequencies_indistinguishable_from_constant_or_single_axis(self):
+        source = Signal([1, 2, 1, 2, 1, 2])
+        for frequency in (1., .5):
+            with self.subTest(frequency=frequency), self.assertRaisesRegex(ValueError, 'degenerada'):
+                lomb_periodogram(source, np.arange(6.), low=frequency, high=frequency+.25, points=3)
+        times = np.array([0., 1., 2.1, 3., 4.3, 5.])
+        tone = Signal(np.cos(math.tau*times+.25))
+        result = lomb_periodogram(tone, times, low=.75, high=1.25, points=3)
+        self.assertAlmostEqual(result.values[1].real, 1.)
+
+    def test_lomb_inputs_and_ar_density_respect_clock_and_numeric_range(self):
+        times = np.arange(5.)
+        source = Signal([1, 2, 3, 1, 4], metadata={'sample_rate_hz': 8})
+        for signal, low, high in ((Signal([1j, 2, 3, 4, 5]), .1, .4), (Signal([1, 2, 3]), .1, .4),
+                                  (source, .2, .2), (source, 1e-10, .4)):
+            with self.assertRaises(ValueError):
+                lomb_periodogram(signal, times[:len(signal.values)], low=low, high=high)
+        with self.assertRaisesRegex(ValueError, 'coincide'):
+            advanced_density(source, method='ar', order=1, rate=16)
+        with self.assertRaisesRegex(FloatingPointError, 'rango'):
+            advanced_density(source.copy_with(values=1e200*source.values), method='ar', order=1)
+
     def test_converter_clock_survives_requantization_project_and_lomb_cli(self):
         from signallab_pc.converter_application import run_converter,store_converter
         from signallab_pc.converters import ADCRequest,ADCModel,ConverterScale,sample_adc

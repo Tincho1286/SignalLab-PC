@@ -23,6 +23,22 @@ from signallab_pc.time_series_identification import arma_diagnostics, arma_forec
 
 
 class TimeSeriesIdentification(unittest.TestCase):
+    def test_arma_reports_unavailable_scores_without_discarding_a_valid_fit(self):
+        source = Signal([1e-300, 2e-300, 3e-300, 1e308])
+        result = compare_arma(source, [(0, 0)], validation=1, criterion='validation')
+        row, = result['rows']
+        self.assertTrue(row['identifiable'])
+        self.assertIsNone(row['validation_mse'])
+        self.assertIn('escala', row['validation_notice'])
+        self.assertIsNone(result['selected'])
+        self.assertIsNone(row['aicc'])
+        self.assertAlmostEqual(row['mean_differenced']/1e-300, 2.)
+        for orders, criterion in (([], 'bic'), ([(0, 0)], 'unknown')):
+            with self.assertRaises(ValueError):
+                compare_arma(source, orders, criterion=criterion)
+        with self.assertRaisesRegex(ValueError, 'convergió'):
+            fit_arma(Signal([1, 4, 2, 5, 3, 9, 1, 7]), 1, 0, max_evaluations=1)
+
     def test_chunked_stationary_simulation_preserves_the_historical_random_stream(self):
         model = analyze([.5,.1], [1.,-.75,.2], noise_mean=2., noise_std=1.5)
         model.system.sample_period_s = .125

@@ -28,6 +28,8 @@ Indicar una frecuencia nominal no corrige los intervalos desiguales entre muestr
 
 La prueba `test_nominal_rate_cannot_override_explicit_times_for_uniform_estimators` usa 64 observaciones de un coseno de 3 Hz con una desviación temporal sinusoidal de 15 ms. Verifica el rechazo de seis rutas incompatibles, incluidos ambos órdenes del espectro cruzado. Lomb–Scargle encuentra el máximo a 3 Hz con potencia normalizada unitaria.
 
+La regresión con media flotante requiere dos componentes independientes después de retirar la media. Con tiempos enteros en segundos, a 1 Hz todas las muestras tienen la misma fase y a 0,5 Hz solo hay dos fases opuestas. En ambos casos la herramienta informa que la regresión es degenerada. Ajustá el intervalo o la rejilla de frecuencias para excluir esos puntos. La prueba `test_lomb_rejects_frequencies_indistinguishable_from_constant_or_single_axis` comprueba ambos casos y recupera una componente de 1 Hz con tiempos irregulares.
+
 ## Interpolación y sincronización de modelos
 
 En `a8c7ac3` la interpolación de [10³⁰⁰, −2·10³⁰⁰] con tres subdivisiones producía 7,435·10²⁸³ en el primer cruce, mientras que el inspector calculaba cero. En un ADC ideal sin apertura, la interpolación entre −10³⁰⁸ y 10³⁰⁸ podía fallar incluso en el punto medio. El cálculo compartido usa las dos distancias a los extremos y recupera con aritmética racional las cancelaciones sensibles y los productos fuera de rango. Para amplitudes cercanas de igual signo se interpola desde el extremo más próximo. El algoritmo conserva el residuo distinto de cero en el vecino representable de un cruce.
