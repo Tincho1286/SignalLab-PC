@@ -17,6 +17,74 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class SystemSurfaceContracts(DesktopSessionFixture):
+    def test_root_editor_navigation_preserves_roots_and_pointer_anchor(self):
+        from PySide6.QtWidgets import QComboBox, QPushButton, QVBoxLayout, QWidget
+
+        window = self.window()
+        route = ROUTES['systems', 6]
+        window.open_tool(route)
+        page = window.pages[route]
+        editor, panel = page.pole_editor, page.panel
+        panel.fields['zeros'].clear()
+        panel.fields['poles'].setText('1/2')
+        editor.manual()
+        axis = panel.figure.axes[0]
+        original = np.array([axis.get_xlim(), axis.get_ylim()])
+        holder = QWidget(window)
+        layout = QVBoxLayout(holder)
+        for _ in range(2):
+            editor.install_plot_controls(holder, layout)
+        controls = editor.plot_controls
+        buttons = {button.text(): button for button in controls.findChildren(QPushButton)}
+        buttons['Acercar +'].click()
+        np.testing.assert_allclose(axis.get_xlim(), original[0]*.8)
+        buttons['Alejar −'].click()
+        np.testing.assert_allclose(axis.get_xlim(), original[0])
+        anchor = np.array([.25, -.25])
+        event = SimpleNamespace(name='motion_notify_event', inaxes=axis, step=1, button=1,
+                                xdata=anchor[0], ydata=anchor[1], x=-500, y=-500)
+        editor.scroll(event)
+        expected = anchor[:, None] + .8*(original-anchor[:, None])
+        editor.scroll(SimpleNamespace(inaxes=None))
+        editor.zoom(-1)
+        np.testing.assert_allclose([axis.get_xlim(), axis.get_ylim()], expected)
+        controls.findChild(QComboBox).setCurrentIndex(2)
+        self.assertEqual(editor.mode.currentIndex(), 2)
+        editor.press(event)
+        self.assertIn('punto existente', editor.note.text())
+        editor.move(event)
+        editor.release(event)
+        event.button = 3
+        editor.press(event)
+        leave = SimpleNamespace(name='axes_leave_event', inaxes=None)
+        editor.cursor_event(leave)
+        editor.cursor_event(leave)
+        self.assertFalse(editor._inside)
+        toolbar = panel.canvas.toolbar
+        for activate in (toolbar.pan, toolbar.zoom):
+            activate()
+            editor.cursor_event(event)
+            self.assertFalse(editor._inside)
+            editor.refresh_cursor()
+            editor.choose_mode()
+            self.assertFalse(toolbar.mode)
+        with patch.object(editor, 'busy', return_value=True):
+            editor.refresh_cursor()
+            editor.scroll(event)
+            editor.manual()
+        self.assertEqual(editor.data(), [[], [.5]])
+        editor.coordinates.setCurrentIndex(1)
+        editor.redraw()
+        polar = panel.figure.axes[0]
+        radius = polar.get_ylim()
+        editor.zoom(0)
+        self.assertEqual(polar.get_ylim(), radius)
+        editor.remember_view(axis)
+        self.assertEqual(editor._saved_view[0], 'polar')
+        panel.figure.clear()
+        editor.zoom(2)
+        self.assertFalse(panel.figure.axes)
+
     def test_reusing_roots_does_not_publish_an_uncalculated_duplicate(self):
         window = self.window()
         route = ROUTES['systems', 6]

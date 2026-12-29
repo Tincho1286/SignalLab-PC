@@ -18,6 +18,49 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class WorkbenchNavigationContracts(DesktopSessionFixture):
+    def test_library_empty_filter_and_links_are_bound_to_the_visible_article(self):
+        from signallab_pc.theory_panel import TheoryPanel
+
+        opened, examples, studies = [], [], []
+        panel = TheoryPanel(opened.append, examples.append, studies.append)
+        self.addCleanup(panel.close)
+        example = next(row for row in panel.sections if row.get('example') is not None)
+        panel.select_article(example['article_id'])
+        panel.open_selected()
+        self.assertEqual(examples, [example['example']])
+        panel.search.setText('zzzzsinningunacoincidenciazzzz')
+        self.assertFalse(panel.filtered)
+        panel.refresh_theme()
+        panel.open_selected()
+        self.assertEqual(examples, [example['example']])
+        self.assertTrue(panel.open_button.isHidden())
+        self.assertTrue(panel.export_button.isHidden())
+        panel.follow_reference(QUrl('library:glossary'))
+        self.assertEqual(panel.search.text(), 'Glosario')
+        panel.open_chapter('missing')
+        panel.select_article('missing')
+        panel.select_article('missing')
+        panel.read_article()
+        group = panel.nodes[panel.selected_index()].parent()
+        if group is not None:
+            panel.select_topic(group)
+            panel.activate_topic(group)
+        reference = next(row for row in panel.sections if row['route'] and
+                         row['route'][1:3] == ('course_tools', 'fft') and row['content_kind']=='tool')
+        panel.select_article(reference['article_id'])
+        panel.open_selected()
+        self.assertEqual(opened, [ROUTES['basic', 'dft']])
+        panel.select_tool(ROUTES['systems', 6])
+        panel.open_selected()
+        self.assertEqual(opened[-1], ROUTES['systems', 6])
+        with patch('signallab_pc.theory_panel.QDesktopServices.openUrl') as launch:
+            panel.external_references = {'https://example.org/source'}
+            panel.follow_reference(QUrl('https://example.org/other'))
+            launch.assert_not_called()
+            panel.follow_reference(QUrl('https://example.org/source'))
+            launch.assert_called_once_with(QUrl('https://example.org/source'))
+        self.assertFalse(studies)
+
     def test_closing_last_tab_and_stale_navigation_keep_browser_available(self):
         from types import SimpleNamespace
 
@@ -541,6 +584,50 @@ class WorkbenchNavigationContracts(DesktopSessionFixture):
 
 
 class RealizationEditorContracts(DesktopSessionFixture):
+    def test_abort_wire_and_edit_gain_without_creating_unintended_connections(self):
+        graph = RealizationGraph('digital', (
+            Block(1, 'input', 0, 0), Block(2, 'output', 580, 0),
+            Block(3, 'gain', 150, 0, gain='2'),
+            Block(4, 'sum', 380, 0, input_signs=(1, 1))), ())
+        editor = self.editor(graph)
+        view = editor.view
+        viewport = view.viewport()
+        left = Qt.MouseButton.LeftButton
+        start = view.mapFromScene(editor.blocks[1].output.scenePos())
+        away = viewport.rect().bottomRight()
+
+        def center(key):
+            return view.mapFromScene(editor.blocks[key].sceneBoundingRect().center())
+
+        QTest.mouseDClick(viewport, left, pos=start)
+        self.assertIsNotNone(view.cable_preview)
+        QTest.keyClick(view, Qt.Key.Key_Escape)
+        self.assertIsNone(view.cable_preview)
+        QTest.mouseRelease(viewport, left, pos=start)
+        QTest.mousePress(viewport, left, pos=start)
+        QTest.mouseMove(viewport, away)
+        QTest.mouseRelease(viewport, left, pos=away)
+        self.assertFalse(editor.wires)
+        editor.start_connection(-1)
+        QTest.mouseClick(viewport, left, pos=away)
+        self.assertIsNone(editor.connection_source)
+        for key in (1, 4):
+            QTest.mouseClick(viewport, left, pos=center(key))
+        self.assertIn('signo', editor.hint.text())
+        QTest.keyClick(view, Qt.Key.Key_Escape)
+        self.assertIsNone(editor.connection_sign)
+        self.assertFalse(editor.wires)
+        QTest.mouseClick(viewport, Qt.MouseButton.RightButton, pos=away)
+        for answer, expected in ((('7', False), '2'), ((' ', True), '2'), ((' 1/3 ', True), '1/3')):
+            with patch.object(QInputDialog, 'getText', return_value=answer):
+                QTest.mouseDClick(viewport, left, pos=center(3))
+                QTest.mouseRelease(viewport, left, pos=center(3))
+            self.assertEqual(editor.blocks[3].block.gain, expected)
+        editor.start_connection(1)
+        editor.connect_block(editor.blocks[1])
+        editor.connect_block(editor.blocks[4])
+        self.assertEqual(len(editor.wires), 1)
+
     def editor(self, graph):
         window = self.window()
         editor = RealizationEditor(graph, window, owner=window)

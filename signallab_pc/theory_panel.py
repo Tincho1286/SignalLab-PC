@@ -268,7 +268,14 @@ class TheoryPanel(QWidget):
         if self.filtered:
             self.select_index(next((i for i, section in enumerate(self.filtered) if section['article_id'] == article_id), 0))
         else:
+            self.selected_article_id = None
+            self.selected_example = None
+            self.selected_study = None
             self.selected_route = None
+            self.external_references = set()
+            self.function_examples = []
+            self.diagram_descriptions = []
+            self.text._raw = ''
             self.contents_menu.clear()
             self.guide_anchors.clear()
             self.text.setPlainText('No hay coincidencias. Probá otra palabra o cambiá el tipo de artículo.')
