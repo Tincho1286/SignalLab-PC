@@ -140,7 +140,11 @@ class DriverClient:
                     try:
                         reply,binary=future.result(timeout=min(.05,remaining))
                         break
-                    except FutureTimeout:
+                    except FutureTimeout as error:
+                        # A completed exchange can itself raise TimeoutError.
+                        # Distinguish it from a wait that expired just as the reply arrived.
+                        if future.done() and future.exception() is error:
+                            raise
                         continue
                 if not cleanup:self.execution.checkpoint()
                 if (type(reply.get('version')) is not int or reply['version']!=VERSION

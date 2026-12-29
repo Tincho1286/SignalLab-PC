@@ -32,6 +32,21 @@ def example(name):
 
 
 class ProjectLinkWorkflowTests(unittest.TestCase):
+    def test_preflight_rejects_ambiguous_rf_options_and_unavailable_measurements(self):
+        from signallab_pc.link_workflow import parameters, _measurements
+
+        for operation, options, message in (
+                ('rf_match', {'design': [], 'solution': 0}, 'diseño'),
+                ('rf_cascade', {'renormalize_internal': 1}, 'booleano'),
+                ('communications_compare', {'window': 1}, 'mediciones guardadas'),
+                ('communications_signal', {'role': 'unknown'}, 'señal I/Q'),
+                ('communications_link', {}, 'especificación')):
+            with self.subTest(operation=operation), self.assertRaisesRegex(ValueError, message):
+                parameters(operation, options)
+        report = dict(metrics=dict(ber={'value': 0}, ser={'value': 0}, evm={'percent': None}))
+        with self.assertRaisesRegex(ValueError, 'medibles'):
+            _measurements(report)
+
     def test_cascade_preflight_rejects_reference_mismatch_in_an_intermediate_output(self):
         project = Project()
         frequencies = [1e6, 2e6]

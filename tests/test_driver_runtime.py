@@ -28,6 +28,28 @@ ROOT=Path(__file__).resolve().parents[1]
 
 
 class DriverRuntimeTests(TestCase):
+    def test_transport_timeout_is_reported_immediately_and_retires_the_driver(self):
+        with DriverClient(sys.executable) as client:
+            with patch('signallab_pc.driver_runtime.read_frame',
+                       side_effect=TimeoutError('Lectura de transporte vencida')):
+                with self.assertRaisesRegex(DriverError, 'Lectura de transporte vencida') as failure:
+                    client.call('hello')
+            self.assertEqual(failure.exception.code, 'timeout')
+            self.assertTrue(client.closed)
+            self.assertFalse(client.thread.is_alive())
+            with self.assertRaises(DriverError) as disconnected:
+                client.call('hello')
+            self.assertEqual(disconnected.exception.code, 'disconnected')
+
+    def test_failed_shutdown_still_releases_the_transport_once(self):
+        with DriverClient(sys.executable) as client:
+            with patch.object(client, 'call', side_effect=OSError('Canal cerrado')):
+                client.close()
+            client._stop()
+            self.assertTrue(client.closed)
+            self.assertIsNotNone(client.process.poll())
+            self.assertTrue(client.process.stdin.closed and client.process.stdout.closed)
+
     def test_frozen_sdr_runtime_is_discovered_next_to_the_application(self):
         from signallab_pc.driver_runtime import managed_sdr_root, sdr_runtime_environment, sdr_runtime_python
 

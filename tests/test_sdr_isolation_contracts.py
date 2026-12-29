@@ -49,6 +49,50 @@ class LocalClient:
 
 
 class IsolatedContractTests(TestCase):
+    def test_rx_route_mismatch_and_disconnect_release_the_stream(self):
+        with patch('signallab_pc.sdr_isolation.DriverClient', side_effect=LocalClient):
+            descriptor, = discover_isolated_soapy()
+            device = IsolatedSoapySdr(descriptor)
+            self.addCleanup(device.close)
+            device.open()
+            client = device.client
+            with self.assertRaisesRegex(SdrError, 'Detené'):
+                device.prepare_transmission()
+            device.configure(SdrConfiguration(433e6, 2e6, buffer_samples=4))
+            client.faults['soapy_rx_encoding'] = ('CS16 por libiio', b'')
+            client.faults['soapy_rx_route'] = ({'channel': 1, 'mode': '2R2T'}, b'')
+            with self.assertRaisesRegex(SdrError, 'canal de recepción'):
+                device.start_rx()
+            self.assertIsNone(client.host.soapy.stream)
+            self.assertEqual(device.telemetry.state, 'idle')
+
+            def disconnect():
+                client.close()
+                raise DriverError('driver', 'Controlador caído')
+
+            client.faults['soapy_rx_encoding'] = disconnect
+            with self.assertRaises(SdrError) as failure:
+                device.start_rx()
+            self.assertEqual(failure.exception.code, 'disconnected')
+            self.assertIsNone(client.host.soapy.stream)
+
+    def test_tx_preflight_refuses_missing_gain_burst_capability_and_disconnected_client(self):
+        device = IsolatedSoapySdr(pluto_network_descriptor('192.168.2.1'))
+        context = ExecutionContext()
+        request = SdrConfiguration(433e6, 2e6, gain_db=6)
+        for options in (dict(agc=True, gain_db=None), dict(gain_db=None)):
+            with self.assertRaisesRegex(SdrError, 'ganancia manual'):
+                with device._tx_session(replace(request, **options), 2, .5, context):
+                    self.fail('Se inició TX sin ganancia manual')
+        device._api = SimpleNamespace(SOAPY_SDR_END_BURST=None)
+        with self.assertRaisesRegex(SdrError, 'ráfagas'):
+            with device._tx_session(request, 2, .5, context):
+                self.fail('Se inició TX sin final de ráfaga')
+        device._api.SOAPY_SDR_END_BURST = 1
+        with self.assertRaisesRegex(SdrError, 'detectar'):
+            with device._tx_session(request, 2, .5, context):
+                self.fail('Se inició TX sin conexión')
+
     def test_pluto_tx_preparation_keeps_identity_but_removes_rx_route_settings(self):
         pluto = pluto_network_descriptor('192.168.2.1')
         receive_settings = {'signallab_rx_format':'CS8', 'signallab_pluto_iio':'1',

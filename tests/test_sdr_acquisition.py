@@ -74,6 +74,24 @@ class ScriptedReceiver:
 
 
 class AcquisitionTests(unittest.TestCase):
+    def test_receiver_watchdog_bounds_shutdown_and_missing_driver_responses(self):
+        from types import SimpleNamespace
+        from unittest.mock import Mock, patch
+        from signallab_pc.sdr_acquisition import _receive
+
+        for stopped, limit, times in ((True, None, [1., 2., 3.]), (False, 1., [0., 1., 3.1])):
+            with self.subTest(stopped=stopped):
+                queue = Mock()
+                queue.get.side_effect = TimeoutError
+                stop = Event()
+                if stopped:
+                    stop.set()
+                options = SimpleNamespace(maximum_wall_s=limit, timeout_ms=100)
+                with patch('signallab_pc.sdr_acquisition.monotonic', side_effect=times):
+                    with self.assertRaises(SdrError) as failure:
+                        next(_receive(queue, stop, options, ExecutionContext()))
+                self.assertEqual(failure.exception.code, 'unresponsive_driver')
+
     def test_waterfall_gap_rows_and_restarted_indices_do_not_join_segments(self):
         from signallab_pc.sdr_acquisition import _LiveAnalyzer
 
