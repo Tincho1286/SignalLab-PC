@@ -11,6 +11,88 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class DesktopDelivery(DesktopSessionFixture):
+    def test_empty_editor_and_invalid_domain_never_publish(self):
+        window = self.window()
+        editor = SignalEditorPanel(window)
+        self.addCleanup(editor.deleteLater)
+        editor.render()
+        editor.change_page(1)
+        editor.edit_cell(None)
+        editor.paste()
+        editor.extract_dialog()
+        editor.edit_record()
+        self.assertIsNone(editor.apply_axis())
+        with self.assertRaisesRegex(ValueError, 'Abrí una señal'):
+            editor.staged_signal()
+        spectrum = Signal([1, 2], 0., .5, 'Hz', domain='frequency')
+        self.assertIsNone(editor.receive(spectrum))
+        self.warning.assert_called_once()
+        self.assertIsNone(editor.current)
+        self.assertFalse(window.project.headers())
+
+    def test_continuous_editor_rejects_wrong_grid_and_rebuilds_clock_once(self):
+        window = self.window()
+        editor = SignalEditorPanel(window)
+        self.addCleanup(editor.deleteLater)
+        original = Signal([0, 1, 2, 3], 0., .25, 's', domain='continuous')
+        editor.receive(original)
+        editor.edit_cell(editor.table.item(1, 0))
+        for other in (Signal([1, 2]), original.copy_with(values=[8, 9], step=-.25),
+                      original.copy_with(values=[8, 9], step=.5)):
+            with self.assertRaisesRegex(ValueError, 'pegado'):
+                editor.paste_values(other)
+        for invalid in ('0', '1e-310'):
+            editor.step.setText(invalid)
+            editor.render()
+            with self.assertRaises(ValueError):
+                editor.apply_axis()
+            self.assertFalse(window.project.headers())
+        editor.origin.setText('1')
+        editor.step.setText('-.125')
+        edited = editor.apply_axis()
+        self.assertEqual(edited.metadata['sample_rate_hz'], 8.)
+        self.assertEqual(edited.metadata['time_start_s'], 1.)
+        np.testing.assert_allclose(edited.axis, [1., .875, .75, .625])
+        self.assertIs(editor.commit(show=True), edited)
+        self.assertEqual(len(window.project.headers()), 1)
+        np.testing.assert_allclose(original.axis, [0., .25, .5, .75])
+
+    def test_extract_dialog_orders_selected_endpoints_on_either_axis(self):
+        from PySide6.QtWidgets import QDialog, QDialogButtonBox, QLineEdit, QTableWidgetSelectionRange
+
+        window = self.window()
+        editor = SignalEditorPanel(window)
+        self.addCleanup(editor.deleteLater)
+        for source, bounds in ((Signal([1, 2, 3, 4], -2), [-1, 0]),
+                               (Signal([1, 2, 3, 4], 1., -.25, 's', domain='continuous'), [.5, .75])):
+            editor.receive(source)
+            editor.table.setRangeSelected(QTableWidgetSelectionRange(1, 1, 2, 1), True)
+            def extract(dialog):
+                self.assertEqual([float(field.text()) for field in dialog.findChildren(QLineEdit)], bounds)
+                dialog.findChild(QDialogButtonBox).accepted.emit()
+                return dialog.result()
+            with patch.object(QDialog, 'exec', extract):
+                editor.extract_dialog()
+            result = window.project.get(editor.segment_output.result_ids[0])
+            np.testing.assert_equal(result.values, [2, 3])
+            self.assertEqual(result.step, source.step)
+            self.assertEqual(result.origin, source.axis[1])
+
+    def test_cancel_median_and_reuse_unchanged_parent(self):
+        window = self.window()
+        editor = SignalEditorPanel(window)
+        self.addCleanup(editor.deleteLater)
+        editor.receive(Signal([3, 1, 2, 4, 7], -1))
+        parent = editor.commit()
+        with patch('signallab_pc.signal_editor_panel.QInputDialog.getInt',
+                   side_effect=[(3, False), (3, True)]):
+            editor.median_dialog()
+            self.assertFalse(window._workers)
+            editor.median_dialog()
+            self.wait_for_calculation(window)
+        self.assertIs(editor.applied, parent)
+        self.assertEqual(window.project.headers()[-1]['parents'], [editor.parent_id])
+
     def pending(self,window):
         # Keep the Qt event loop idle until the worker has enqueued its result.
         self.assertTrue(window._thread_pool.waitForDone(10000))

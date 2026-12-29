@@ -30,6 +30,63 @@ def source():
 
 
 class PanelPaths(DesktopSessionFixture):
+    def test_monitor_report_preserves_measurements_and_clears_stale_fit(self):
+        from dataclasses import replace
+        from signallab_pc.experimental_measurements import measure_record
+
+        panel = self.p
+        panel.samples.setText('64')
+        panel.fft.setText('16')
+        self.host._run_operation = Mock()
+        panel.calculate()
+        panel.timer.stop()
+        result = self.host._run_operation.call_args.args[1]()
+        panel.pull_frame(success=True)
+        frame = panel.sdr_view.frame
+        self.host._result_journal = Mock()
+        receiver = replace(frame.context, configuration_json='{"driver_runtime":{"rx_ipc":"shared-ring"}}')
+        window = measure_record(Signal([-1, 2, 0, -1, 3, 1], -2), zero_component='real')
+        fit = {'estimated_distribution': {'family': 'normal', 'parameters': {'mu': 2}}, 'sample_counts': [6]}
+        panel.sdr_view.frame = replace(frame, receiver_context=receiver,
+                                       measurements={'window_measurements': window, 'window_fit': fit})
+        refill = {'reading_ns': 1000000, 'waiting_ns': 2000000, 'bytes': 32000}
+        panel.accept(replace(result, rx_refill=refill), None, monitoring=True)
+        text = panel.report.toPlainText()
+        for label in ('Anillo de memoria compartida', '32.00', 'Cruces por cero', 'Picos locales',
+                      'normal', 'Potencia media', 'Sin guardar'):
+            self.assertIn(label, text)
+        self.host._result_journal.reported.assert_called_once()
+        panel.sdr_view.frame = replace(frame, measurements={
+            'window_measurements': measure_record(Signal([1, 1, 1]), maximum_peaks=0),
+            'window_fit_issue': 'Varianza nula'})
+        panel.accept(replace(result, rx_refill=dict(refill, reading_ns=0)), None, monitoring=True)
+        text = panel.report.toPlainText()
+        self.assertIn('Varianza nula', text)
+        for label in ('normal', 'Cruces por cero', 'Picos locales', 'Lectura de libiio'):
+            self.assertNotIn(label, text)
+        panel.sdr_view.clear_frame()
+        panel.accept(result, None, monitoring=True)
+        self.assertNotIn('última ventana', panel.report.toPlainText())
+        self.assertFalse(self.host.project.headers())
+
+    def test_raw_import_requires_a_confirmed_draft(self):
+        from signallab_pc.raw_iq_dialog import RawIqDialog
+
+        self.p.stop()
+        self.p.show_record()
+        self.assertFalse(self.p.export_record.isEnabled())
+        draft = object()
+        def accept(dialog):
+            dialog.draft = draft
+            return 1
+        with patch.object(self.p, 'import_raw') as load:
+            with patch.object(RawIqDialog, 'exec', return_value=0):
+                self.p.choose_raw()
+            load.assert_not_called()
+            with patch.object(RawIqDialog, 'exec', accept):
+                self.p.choose_raw()
+            load.assert_called_once_with(draft)
+
     def setUp(self):
         super().setUp()
         host=self.host=QWidget()

@@ -18,6 +18,48 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class WorkbenchNavigationContracts(DesktopSessionFixture):
+    def test_closing_last_tab_and_stale_navigation_keep_browser_available(self):
+        from types import SimpleNamespace
+
+        window = self.window()
+        window.open_tool(ROUTES['basic', 'generate'])
+        while window.documents.count() > 1:
+            window.close_document(0)
+        window.close_document(0)
+        self.assertEqual(window.category, 'Inicio')
+        view = window.stack.currentWidget()
+        window.activate_document(-1)
+        window.reveal_search_field(QWidget(), 'Campo inexistente')
+        window.set_calculation_elapsed(None, 1.)
+        self.assertFalse(window.present_input_failure(SimpleNamespace(origin=('removed',)), 'Anterior'))
+        self.assertIs(window.stack.currentWidget(), view)
+        window.show_area('signals')
+        window.open_help()
+        self.assertIn(('menu', 'Biblioteca'), window.pages)
+
+    def test_pending_work_or_unsaved_flow_blocks_desktop_close(self):
+        from unittest.mock import Mock
+
+        window = self.window()
+        window.show()
+        builder = Mock()
+        builder.confirm_replace.return_value = False
+        with (patch.object(window, '_workflow_builder', builder, create=True),
+              patch.object(window.sessions, 'finish') as finish):
+            self.assertFalse(window.close())
+            builder.confirm_replace.assert_called_once()
+            builder.discard.assert_not_called()
+            builder.confirm_replace.return_value = True
+            with patch.object(window.updates, 'prepare_close', return_value=False):
+                self.assertFalse(window.close())
+            controller = Mock(install_pending=True)
+            with patch.object(window, 'updates', controller), patch.object(window, '_workers', [object()]):
+                self.assertFalse(window.close())
+                controller._close_when_idle.assert_called_once()
+                controller.launch_install.assert_not_called()
+            finish.assert_not_called()
+        self.assertTrue(window.isVisible())
+
     def test_command_palette_dispatches_actions_and_preserves_open_drafts(self):
         from signallab_pc.cas_reference import CAS_ROUTE
 

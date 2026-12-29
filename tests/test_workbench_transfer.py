@@ -18,6 +18,71 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class TransferWorkflowContracts(DesktopSessionFixture):
+    def test_cancelled_interconnection_restores_draft_and_accepted_return_keeps_parent(self):
+        window = self.window()
+        origin = ROUTES['basic', 'generate']
+        window.open_tool(origin)
+        draft = window.pages[origin].first.expression
+        draft.setText('cos(pi*n/9)')
+        system = Transfer([1], [1, -.5])
+        key = window.publish(system)
+        route = ROUTES['interconnection', 0]
+        with patch.object(QInputDialog, 'getItem', return_value=('', False)):
+            window.send_system(system, key, route)
+        self.assertEqual(window.current_operation, origin)
+        self.assertEqual(draft.text(), 'cos(pi*n/9)')
+        panel = window.pages[route].panel
+        self.assertEqual(panel.parents, [None, None])
+        with patch.object(QInputDialog, 'getItem', side_effect=lambda *args: (args[3][1], True)):
+            window.send_system(system, key, route)
+        self.assertEqual(panel.parents, [None, key])
+        self.assertEqual(panel.input_tabs.currentIndex(), 1)
+        self.assertEqual(len(window.project.headers()), 1)
+
+    def test_energy_density_and_state_inputs_keep_record_identity(self):
+        window = self.window()
+        window.show_area('signals')
+        density = ROUTES['fourier', 6]
+        simulation = ROUTES['state_space', 'simulation']
+        for index, signal in enumerate((Signal([1, -1, 2], -2),
+                                        Signal([1, 2, 3], .5, .25, 's', domain='continuous'))):
+            key = window.publish(signal)
+            window.send_signal(signal, key, density)
+            panel = window.pages[density].panel
+            self.assertEqual(panel.input_kind.currentIndex(), index)
+            field = panel.inputs[index]
+            self.assertEqual(field.loaded_reference_id, key)
+            window.send_signal(signal, key, simulation)
+            state = window.pages[simulation].panel
+            self.assertEqual(state.domain.currentIndex(), 1-index)
+            target = state.inputs.field(state.inputs.channel.currentIndex())
+            self.assertEqual(target.loaded_reference_id, key)
+            window.refresh_project(changed_record=key)
+            for entry in (field, target):
+                restored = entry.read(register=False)
+                self.assertEqual(restored.origin, signal.origin)
+                np.testing.assert_equal(restored.values, signal.values)
+        self.assertEqual(len(window.project.headers()), 2)
+
+    def test_channel_browser_rebinds_after_project_change(self):
+        from signallab_pc.project import Project
+
+        window = self.window()
+        window.show()
+        window.publish(Signal([1, 2], name='Inicial'))
+        manager = window.open_channels()
+        self.app.processEvents()
+        with patch.object(manager, 'refresh', wraps=manager.refresh) as refresh:
+            window.refresh_project()
+            refresh.assert_called_once()
+        window.project = Project()
+        replacement = window.open_channels()
+        self.assertFalse(manager.isVisible())
+        self.assertIsNot(manager, replacement)
+        self.assertIs(replacement.project, window.project)
+        self.assertFalse(replacement.project.headers())
+        replacement.close()
+
     def test_comparing_saved_systems_excludes_other_domains_and_generates_a_shared_grid(self):
         from signallab_pc.result_comparison import open_comparison
 
