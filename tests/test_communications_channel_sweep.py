@@ -23,6 +23,75 @@ from signallab_pc.model import Signal
 
 
 class ChannelSweepContracts(unittest.TestCase):
+    def test_nested_path_axes_and_invalid_sweep_inputs(self):
+        from signallab_pc.communications_channel import ChannelPath, MultipathSpec
+
+        pipeline = ChannelPipelineSpec((ChannelStage(MultipathSpec((ChannelPath(0), ChannelPath(3)))),))
+        axes = sweep_axes(pipeline)
+        name = 'channel.1.paths.2.delay_samples'
+        self.assertIn('trayectoria 2', axes[name])
+        self.assertEqual(axis_from_text(name, '3, 5').values, (3, 5))
+        with self.assertRaises(ValueError):
+            axis_from_text(name, [3, 5])
+        with self.assertRaises(ValueError):
+            SweepSpec(None, ())
+        with TemporaryDirectory() as folder:
+            spec = SweepSpec(ExperimentSpec(bit_count=80, channel_pipeline=pipeline),
+                             (axis_from_text(name, '3, 5'), SweepAxis('eb_n0_db', (4,))))
+            with self.assertRaises(ValueError):
+                run_sweep(spec, folder, external={'unused': Signal([1])})
+            with self.assertRaisesRegex(ValueError, 'manifiesto'):
+                run_sweep(spec, folder, resume_checkpoint=object())
+            result = run_sweep(spec, folder)
+            for index, expected in enumerate((3, 5), 1):
+                archive, key = load_sweep_run(result, index)
+                channel = load_experiment(archive, key).specification.channel_pipeline
+                self.assertEqual(channel.stages[0].operation.paths[1].delay_samples, expected)
+
+    def test_sweep_plot_keeps_zero_error_upper_bounds_and_unavailable_values_distinct(self):
+        from types import SimpleNamespace
+        from matplotlib.figure import Figure
+        from signallab_pc.communications_figures import sweep_figure
+
+        spec = SweepSpec(ExperimentSpec(bit_count=80), (SweepAxis('eb_n0_db', (1, 2, 3)),))
+        rows = []
+        for level, rate in enumerate((None, 0., .2), 1):
+            metrics = None if rate is None else dict(
+                ber=dict(value=rate, confidence=dict(lower=0., upper=.3)), ser=None, evm=dict(percent=None))
+            rows.append(dict(parameters=dict(eb_n0_db=level), metrics=metrics, theoretical=None))
+        plot = Figure()
+        sweep_figure(plot, SimpleNamespace(specification=spec, runs=rows))
+        ber, ser, evm = plot.axes
+        np.testing.assert_allclose(ber.lines[0].get_ydata(), [np.nan, np.nan, .2])
+        self.assertEqual(tuple(ber.collections[0].get_offsets()[1]), (2, .3))
+        self.assertFalse(ser.lines)
+        self.assertFalse(evm.lines)
+
+    def test_iq_and_error_graphs_keep_source_indices_after_decimation(self):
+        from matplotlib.figure import Figure
+        from signallab_pc.communications_figures import (
+            evm_vectors_figure, eye_figure, iq_figure, quality_rates_figure,
+        )
+
+        source = Signal(np.arange(512)*(1+1j), origin=-10)
+        plot = Figure()
+        iq_figure(plot, source)
+        self.assertIn('Índice', plot.axes[-1].get_xlabel())
+        with self.assertRaisesRegex(ValueError, 'completas'):
+            eye_figure(Figure(), source, 8, 0, 1)
+        plot = Figure()
+        evm_vectors_figure(plot, source.values, source.values+1j)
+        reference, observed, errors = plot.axes[0].collections
+        indices = reference._signallab_spatial_source[1]
+        np.testing.assert_array_equal(indices, observed._signallab_spatial_source[1])
+        self.assertEqual(len(indices), 256)
+        np.testing.assert_allclose(np.asarray(errors.get_segments())[:, :, 1],
+                                   np.column_stack((indices, indices+1)))
+        plot = Figure()
+        counts = np.arange(1, 101)
+        quality_rates_figure(plot, (counts, 1/counts, 2/counts))
+        np.testing.assert_allclose(plot.axes[1].lines[0].get_ydata(), 2/counts)
+
     def test_sinr_calibration_accounts_for_realized_noise(self):
         signal = Signal(np.ones(1024), metadata={'sample_rate_hz': 1024})
         model = BandInterference(128, 200)

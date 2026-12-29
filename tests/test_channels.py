@@ -25,6 +25,36 @@ def populate(project):
 
 
 class ScientificChannels(TestCase):
+    def test_stft_archives_reject_incomplete_blocks_and_wrong_source_axes(self):
+        from copy import deepcopy
+        from signallab_pc import stft_storage, stft_tools
+
+        project = self.project
+        key = project.add(Signal(np.arange(32.), -2))
+        settings = dict(length=8, overlap=4, nfft=8, window='kaiser', beta=4.)
+        result = stft_tools.analyze(project.get(key), **settings)
+        with self.assertRaisesRegex(ValueError, 'Dimensiones'):
+            stft_storage.pack(dict(result, values=result['values'][:-1]))
+        original = stft_storage.attach(stft_storage.pack(result), key, 'STFT')
+        records = project.snapshot()._records
+        stft_storage.validate(stft_storage.json_data(original), (key,), records)
+        for change in (dict(schema=True), dict(report=None), dict(blocks=None), dict(blocks=[]),
+                       dict(blocks=[original['blocks'][0][:-1]]),
+                       dict(blocks=[np.full_like(result['values'], np.nan).tobytes()])):
+            with self.subTest(change=tuple(change)), self.assertRaises(ValueError):
+                stft_storage.validate(original | change, (key,), records)
+        for change in (dict(input_length=0), dict(frames=100), dict(input_origin=0),
+                       dict(beta=-1), dict(beta='4'), dict(window='hann')):
+            broken = deepcopy(original)
+            broken['calculated_data']['metadata'].update(change)
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                stft_storage.validate(broken, (key,), records)
+        for parents, sources in (((), records), ((key,), {}), ((key,), {key: dict(kind='system')})):
+            with self.assertRaises(ValueError):
+                stft_storage.validate(original, parents, sources)
+        with self.assertRaises(ValueError):
+            stft_storage.restore(project, key)
+
     def setUp(self):
         self.project=Project()
         self.keys=populate(self.project)

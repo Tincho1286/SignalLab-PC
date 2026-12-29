@@ -156,6 +156,66 @@ class DesktopSessionFixture(unittest.TestCase):
 
 
 class DesktopSessionTests(DesktopSessionFixture):
+    def test_session_drafts_reject_invalid_fields_and_do_not_save_hidden_credentials(self):
+        from types import SimpleNamespace
+        from PySide6.QtWidgets import QLineEdit, QSpinBox
+        from signallab_pc import session_fields as fields
+
+        project = self.window().project
+        password = QLineEdit()
+        password.setEchoMode(QLineEdit.EchoMode.Password)
+        source = fields.LocalInput('Entrada')
+        owner = SimpleNamespace(inputs=[source], password=password, path=QLineEdit(), count=QSpinBox())
+        self.assertEqual(set(fields.controls(owner)), {'inputs.0', 'count'})
+        fields.restore(owner.count, 8, project)
+        self.assertEqual(owner.count.value(), 8)
+        for bad in (True, 1000, '8'):
+            with self.assertRaises(ValueError):
+                fields.restore(owner.count, bad, project)
+        self.assertEqual(owner.count.value(), 8)
+        saved = fields.snapshot(source, set())
+        key = project.add(Signal([1]))
+        saved['expression'] = dict(record=key, conditions=[], frequency_condition='')
+        with self.assertRaisesRegex(ValueError, 'cálculo'):
+            fields.restore(source, saved, project)
+        edges = fields.BandEdgesEditor()
+        saved = fields.snapshot(edges, set())
+        kind = saved['kind']
+        for value in (None, [], [1]*len(saved['values'][kind])):
+            broken = dict(saved, values=saved['values'] | {kind: value})
+            with self.assertRaises(ValueError):
+                fields.restore(edges, broken, project)
+        with self.assertRaises(ValueError):
+            fields.restore(fields.RealizationInput(), {'unknown': {}}, project)
+        for bad in (None, {}, dict(fields={}, extra=True)):
+            with self.assertRaises(ValueError):
+                fields.restore_page(owner, bad, project)
+        for bad in (None, {}, dict(conditions='x'), dict(conditions=[1])):
+            with self.assertRaises(ValueError):
+                fields.restore_expression_context(owner, bad, project)
+
+    def test_session_rejects_incompatible_system_and_provenance_references(self):
+        from signallab_pc.filters import Transfer
+        from signallab_pc.session_fields import restore_page, snapshot_page
+        from signallab_pc.toolbox import ToolPage
+
+        window = self.window()
+        project = window.project
+        page = ToolPage(window, ROUTES['systems', 0])
+        self.addCleanup(page.close)
+        system = Transfer([1], [1, 3], 'analog')
+        key = project.add(system)
+        page.panel._accept_system(system)
+        page.context.system_id = key
+        saved = snapshot_page(page, {key})
+        for change in (dict(context_system=project.add(Signal([1]))), dict(rf_sources={}),
+                       dict(context_system=1), dict(parent_id=[])):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                restore_page(page, dict(fields={}) | change, project)
+        page.panel.domain.setCurrentIndex(0)
+        with self.assertRaisesRegex(ValueError, 'dominio'):
+            restore_page(page, dict(fields={}, system=saved['system']), project)
+
     def test_cas_quartic_stays_readable_after_reopening_and_opens_the_exact_form(self):
         from PySide6.QtCore import QUrl
         from PySide6.QtWidgets import QPlainTextEdit

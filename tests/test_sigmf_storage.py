@@ -93,6 +93,12 @@ class SigmfTests(unittest.TestCase):
         self.assertEqual(blocks[0].context.clock.timestamp_utc, '2026-12-02T20:00:00Z')
         self.assertIsNone(blocks[2].context.clock.timestamp_utc)
         selected = imported.read_signal(start=1, stop=3)
+        with patch('signallab_pc.sigmf_storage.MAX_RECORD_SAMPLES', 1):
+            with self.assertRaises(ResourceLimitError):
+                imported.read_signal(start=1, stop=3)
+        with patch('signallab_pc.sigmf_storage._identity', side_effect=[imported.data_identity, None]):
+            with self.assertRaisesRegex(ValueError, 'cambió'):
+                list(imported.iter_blocks(block_size=2))
         self.assertEqual(selected.origin, 311)
         self.assertEqual(selected.metadata['amplitude_units'], 'count')
         self.assertIn('sigmf_reference', selected.metadata)
