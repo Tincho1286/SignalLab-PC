@@ -426,6 +426,61 @@ class UpdateUiContracts(unittest.TestCase):
                 self.assertFalse(controller.dialog.apply.isEnabled())
             controller.dialog.close(); host.close(); host.deleteLater(); self.app.processEvents()
 
+    def test_linux_installer_runs_manual_automatic_and_failed_operations_in_a_worker(self):
+        from PySide6.QtCore import QEventLoop, QTimer
+        from PySide6.QtWidgets import QDialog, QMessageBox, QPushButton
+        from signallab_pc import linux_installer_ui as ui
+
+        target = Path('installation')
+        binary = target / 'SignalLab-PC'
+        with patch.object(ui, 'sys', platform='linux'), \
+                patch.object(ui, 'default_root', return_value=target), \
+                patch.object(ui, 'wait_for_parent') as wait, \
+                patch.object(ui, 'install', return_value=binary) as install, \
+                patch.object(ui, 'uninstall') as uninstall, \
+                patch.object(ui, 'launch_independent') as launch, \
+                patch.object(QMessageBox, 'warning') as warning:
+            for args in (['--source', 'payload'], ['--source', 'payload', '--update', '42'],
+                         ['--uninstall'], []):
+                with self.subTest(args=args):
+                    loop = QEventLoop()
+                    app = Mock()
+                    app.quit.side_effect = loop.quit
+                    timed_out = []
+
+                    def execute():
+                        dialog, = [w for w in self.app.topLevelWidgets()
+                                   if isinstance(w, QDialog) and w.isVisible()
+                                   and w.windowTitle().startswith('SignalLab PC · ')]
+                        button = dialog.findChild(QPushButton)
+                        if '--update' not in args:
+                            button.click()
+                        self.assertFalse(button.isEnabled())
+                        timer = QTimer()
+                        timer.timeout.connect(lambda: (timed_out.append(True), loop.quit()))
+                        timer.start(5000)
+                        result = loop.exec()
+                        dialog.hide()
+                        return result
+
+                    app.exec.side_effect = execute
+                    with patch('PySide6.QtWidgets.QApplication', return_value=app):
+                        self.assertEqual(ui.main(args), 0)
+                    self.assertFalse(timed_out)
+                    app.quit.assert_called_once()
+                    wait.assert_called_once_with(42 if '--update' in args else 0)
+                    if '--source' in args:
+                        install.assert_called_once()
+                        self.assertEqual(launch.call_args.args[0], [str(binary)])
+                    else:
+                        launch.assert_not_called()
+                        if '--uninstall' in args:
+                            uninstall.assert_called_once_with(target)
+                        else:
+                            self.assertIn('paquete', warning.call_args.args[2])
+                    for operation in (install, uninstall, launch, warning, wait):
+                        operation.reset_mock()
+
     def test_startup_announces_compatible_release_when_window_is_visible(self):
         from PySide6.QtCore import QDeadlineTimer, QSettings
         from PySide6.QtTest import QTest

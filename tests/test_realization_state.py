@@ -14,6 +14,47 @@ from signallab_pc import session
 
 
 class GraphSimulationTests(unittest.TestCase):
+    def test_editor_rejects_corrupt_blocks_and_connections_before_compiling(self):
+        from copy import deepcopy
+
+        graph = RealizationGraph('digital', (Block(1, 'input', 0, 0), Block(2, 'output', 4, 0),
+                                             Block(3, 'gain', 2, 0, gain='2')),
+                                 (Wire(1, 3), Wire(3, 2)))
+        original = graph.to_document()
+        for update in (dict(kind='other'), dict(version=99), dict(domain='invalid')):
+            with self.subTest(update=update), self.assertRaises(ValueError):
+                RealizationGraph.from_document({**original, **update})
+        for changes, message in (
+                (dict(id=True), 'bloque desconocido'), (dict(id=0), 'bloque desconocido'),
+                (dict(id=1), 'repetido'), (dict(kind='unknown'), 'desconocido'),
+                (dict(x=float('nan')), 'posición'), (dict(y=1e8), 'posición'),
+                (dict(x='0'), 'posición'), (dict(gain=2), 'fórmula'), (dict(formula=None), 'fórmula'),
+                (dict(input_signs=[1]), 'signos'), (dict(input_signs=[1, 0]), 'signos'),
+                (dict(input_signs=[True, -1]), 'signos'), (dict(input_signs=[-1, 1]), 'signos'),
+                (dict(sample_period_s=1), 'reloj'), (dict(kind='transfer', sample_period_s='1'), 'reloj')):
+            document = deepcopy(original)
+            document['blocks'][2].update(changes)
+            with self.subTest(changes=changes), self.assertRaisesRegex(ValueError, message):
+                RealizationGraph.from_document(document)
+        for changes, message in (
+                (dict(source=4), 'conexión'), (dict(target=5), 'conexión'),
+                (dict(source=True), 'conexión'), (dict(target=2.0), 'conexión'),
+                (dict(sign=0), 'conexión'), (dict(sign=False), 'conexión'),
+                (dict(target_port=1), 'puerto'), (dict(source=2), 'sólo emite'),
+                (dict(target=1), 'sólo emite'), (dict(target=2), 'sumador')):
+            document = deepcopy(original)
+            document['wires'][0].update(changes)
+            with self.subTest(changes=changes), self.assertRaisesRegex(ValueError, message):
+                RealizationGraph.from_document(document)
+        with self.assertRaisesRegex(ValueError, 'entrada x'):
+            RealizationGraph.from_document({**original, 'blocks': original['blocks'][1:]})
+        with self.assertRaisesRegex(ValueError, 'camino'):
+            RealizationGraph('digital', graph.blocks, (Wire(3, 3), Wire(3, 2))).transfer()
+        with self.assertRaisesRegex(ValueError, 'ganancia'):
+            RealizationGraph('digital', (*graph.blocks[:2], Block(3, 'gain', 2, 0, gain='n')),
+                             graph.wires).transfer()
+        self.assertEqual(RealizationGraph.from_document(original).transfer(), 2)
+
     def test_well_posed_algebraic_feedback_matches_the_gain(self):
         nodes = (Block(1,'input',0,0),Block(2,'output',650,0),Block(3,'sum',200,0),
                  Block(4,'gain',420,10,gain='1/2'))

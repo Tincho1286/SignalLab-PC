@@ -20,6 +20,43 @@ class InstrumentDesktopTests(DesktopSessionFixture):
         if self.errors.called:
             self.fail(self.errors.call_args.kwargs.get('details') or str(self.errors.call_args.args[2]))
 
+    def test_discovery_preserves_manual_address_and_ignores_a_stale_backend(self):
+        from PySide6.QtWidgets import QInputDialog
+        from signallab_pc.instrument_scpi import InstrumentError
+
+        window = self.window()
+        window.open_tool(self.route)
+        panel = window.pages[self.route].panel
+        panel.source.setCurrentIndex(panel.source.findData('visa'))
+        panel.address.setText('manual')
+        address = 'USB0::0x1234::0x5678::TEST::INSTR'
+        with patch('signallab_pc.instrument_panel.configured_driver_python', return_value=None), \
+                patch('signallab_pc.instrument_panel.discover_isolated_visa') as discover, \
+                patch.object(QInputDialog, 'getItem') as choose:
+            for response in ((), InstrumentError('driver', 'Sin controlador')):
+                discover.side_effect = [response]
+                panel.find()
+                self.wait_for_calculation(window)
+                self.assertEqual(panel.address.text(), 'manual')
+            choose.assert_not_called()
+            discover.side_effect = None
+            discover.return_value = (address,)
+            choose.return_value = ('', False)
+            panel.find()
+            self.wait_for_calculation(window)
+            self.assertEqual(panel.address.text(), 'manual')
+            choose.return_value = (address, True)
+            panel.find()
+            self.wait_for_calculation(window)
+            self.assertEqual(panel.address.text(), address)
+            panel.find()
+            panel.source.setCurrentIndex(panel.source.findData('virtual'))
+            self.wait_for_calculation(window)
+            self.assertEqual(choose.call_count, 2)
+        with patch('signallab_pc.instrument_panel.choose_driver_python', return_value='test-python'):
+            panel.select_driver()
+            self.assertEqual(panel.driver_button.toolTip(), 'test-python')
+
     def test_simulated_scope_capture_preserves_clock_through_figure_and_dft_handoff(self):
         from PySide6.QtCore import QUrl
         from signallab_pc.plot_actions import PlotLauncher

@@ -22,6 +22,39 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class ProbabilityWorkbenchTests(DesktopSessionFixture):
+    def test_correlation_picker_filters_non_temporal_and_archived_inputs(self):
+        from unittest.mock import patch
+        from PySide6.QtCore import Qt
+        from PySide6.QtWidgets import QDialog, QListWidget
+
+        window = self.window()
+        route = ROUTES['random_correlation', 0]
+        window.open_tool(route)
+        panel = window.pages[route].panel
+        keys = [window.publish(Signal([1, 2], name=f'Canal {n}')) for n in range(5)]
+        for key in keys[-2:]:
+            window.project.organize(key, archived=True)
+        window.publish(Signal([1, 2], 0, .1, 's', domain='continuous'))
+        panel.select_records([keys[-2]])
+
+        def choose(dialog):
+            items = dialog.findChild(QListWidget)
+            available = [items.item(i).data(Qt.ItemDataRole.UserRole) for i in range(items.count())]
+            self.assertEqual(available, keys[:4])
+            self.assertTrue(items.item(3).isSelected())
+            items.selectAll()
+            return QDialog.DialogCode.Accepted
+
+        with patch.object(QDialog, 'exec', return_value=QDialog.DialogCode.Rejected):
+            panel._select_records()
+            self.assertEqual(panel._selection, (keys[-2],))
+        with patch.object(QDialog, 'exec', choose):
+            panel._select_records()
+        self.assertEqual(panel._selection, tuple(keys[:4]))
+        self.assertIn('4 registros', panel.selection.text())
+        panel.select_records([])
+        self.assertIn('Elegí', panel.selection.text())
+
     def open_generators(self):
         window = self.window()
         route = ROUTES['random', 'generate']
