@@ -21,6 +21,60 @@ class Wire(io.BytesIO):
 
 
 class PreviewContracts(unittest.TestCase):
+    def test_transition_probe_checks_packaged_key_and_exact_public_versions(self):
+        from cryptography.exceptions import InvalidSignature
+        from signallab_pc.__main__ import main
+        from signallab_pc.self_check import _rc2_transport_key
+        from tools.check_stable_upgrade import RC1_PUBLIC_KEY
+
+        with patch('signallab_pc.__version__', '3.0.0-rc.3'), self.assertRaises(ValueError):
+            _rc2_transport_key()
+        with (patch('signallab_pc.__version__', '3.0.0-rc.2'),
+              patch('signallab_pc.__release_channel__', 'preview'), tempfile.TemporaryDirectory() as folder):
+            with patch('signallab_pc.update_manifest.public_key', return_value=RC1_PUBLIC_KEY):
+                with self.assertRaises(InvalidSignature):
+                    _rc2_transport_key()
+            self.assertEqual(_rc2_transport_key(), RC1_PUBLIC_KEY)
+            stable = verify_manifest(self.manifests[FEED_URL], key=self.public, now=self.now)
+            previous = self.query({page_url(1): [self.preview('3.0.0-rc.1')]})
+            wrong = self.query({page_url(1): [self.preview('3.0.0-rc.2')]})
+            destination = Path(folder)/'transport.json'
+            for response, expected in ((previous, 0), (wrong, 1)):
+                with (patch('signallab_pc.update_download.fetch_release', side_effect=[stable]+[response]*3) as fetch,
+                      patch('signallab_pc.installations.platform_tag', return_value='linux-x86_64'),
+                      patch('time.sleep')):
+                    self.assertEqual(main(['--self-check-rc2-transition', str(destination)]), expected)
+                    self.assertTrue(all(call.kwargs['key'] == RC1_PUBLIC_KEY for call in fetch.call_args_list))
+                    report = json.loads(destination.read_text(encoding='utf8'))
+                    self.assertTrue(report['rc2_key_verified'])
+                    self.assertIs(report['passed'], expected == 0)
+
+    def test_preview_metadata_limits_redirects_and_deadlines(self):
+        from signallab_pc import update_channels as channels
+
+        url = page_url(1)
+        with self.assertRaises(UpdateError):
+            channels.open_metadata(url+'&other=1')
+        self.assertIsNone(channels.NoRedirect().redirect_request())
+        for data, target, reason in ((b'[]', url+'0', 'redirigió'), (b'{}', url, 'lista'),
+                                     (b'[0]', url, 'tamaño')):
+            with patch.object(channels, 'MAX_METADATA', 2), self.assertRaisesRegex(UpdateError, reason):
+                channels.read_page(url, lambda _: Wire(data, target), None, float('inf'))
+        for times in ([2], [0, 2]):
+            with patch('time.monotonic', side_effect=times), self.assertRaisesRegex(UpdateError, 'demasiado'):
+                channels.read_page(url, lambda _: Wire(b'[]', url), None, 1)
+        with self.assertRaisesRegex(UpdateError, 'demasiado'):
+            channels._retry(self.fail, None, 0)
+        action = Mock(side_effect=[TimeoutError(), TimeoutError(), 42])
+        with patch('time.sleep') as sleep:
+            self.assertEqual(channels._retry(action, None, float('inf')), 42)
+            self.assertEqual([call.args[0] for call in sleep.call_args_list], [.25, .5])
+
+    def test_malformed_or_older_rows_do_not_trigger_manifest_downloads(self):
+        rows = [self.preview('3.0.0-rc.1') | changes for changes in
+                ({'tag_name': None}, {'assets': {}}, {'tag_name': 'v1.0.0'})]
+        self.assertEqual(self.query({page_url(1): rows}).version, '2.0.0')
+
     def setUp(self):
         self.key=Ed25519PrivateKey.generate();self.public=self.key.public_key().public_bytes_raw();self.now=datetime.now(timezone.utc);self.manifests={}
         self.manifests[FEED_URL]=self.envelope('2.0.0','stable')

@@ -21,6 +21,8 @@ La clave privada usada hasta RC1 dejó de estar disponible. RC2 incorpora una nu
 
 El ensayo de instalación sobre versiones anteriores verifica sus manifiestos con la clave histórica solo en el entorno de pruebas. El actualizador de RC2 usa exclusivamente la nueva clave de la aplicación.
 
+Antes de publicar RC2, Fedora ejecuta `--self-check-rc2-transition`. Primero comprueba la clave incluida en el paquete contra una frase de prueba firmada con la nueva clave privada. Después consulta ambos canales por HTTPS y exige manifiestos vigentes con la firma histórica para Stable 2.0.0 y Preview 3.0.0-rc.1. El informe identifica ambas comprobaciones. El diagnóstico no instala ni descarga ejecutables. La opción normal `--self-check-updates` conserva la misma identidad que el actualizador. Tras la publicación, la comprobación de Preview debe verificar RC2 con la nueva clave.
+
 ## Firma local Ed25519
 
 La clave privada debe permanecer fuera del repositorio y de los artefactos de GitHub. Conservá una copia de seguridad protegida: las instalaciones existentes verifican contra la clave pública distribuida y dependen de esa identidad. No generes una clave nueva para cada entrega.
