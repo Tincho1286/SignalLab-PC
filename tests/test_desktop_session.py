@@ -183,7 +183,8 @@ class DesktopSessionTests(DesktopSessionFixture):
     def test_recovery_handles_missing_storage_and_retries_a_failed_snapshot(self):
         from signallab_pc.session_desktop import recovery_pending
 
-        with patch('signallab_pc.session_desktop.QStandardPaths.writableLocation', return_value=''):
+        with patch('signallab_pc.session_desktop.QStandardPaths') as paths:
+            paths.writableLocation.return_value = ''
             window = WorkbenchWindow()
             self.windows.append(window)
             self.assertFalse(recovery_pending(None))

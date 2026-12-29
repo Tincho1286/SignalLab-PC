@@ -162,11 +162,23 @@ class ReceivingDevice(Protocol):
     capabilities: DeviceCapabilities
 
     @property
-    def telemetry(self) -> SdrTelemetry: ...
+    def telemetry(self) -> SdrTelemetry:
+        raise NotImplementedError('El receptor debe informar su telemetría.')
 
-    def open(self) -> None: ...
-    def configure(self, request: SdrConfiguration) -> ConfiguredSdr: ...
-    def start_rx(self, *, execution=None) -> None: ...
-    def read(self, *, timeout_ms=100, execution=None) -> SampleBlock | None: ...
-    def stop_rx(self) -> None: ...
-    def close(self) -> None: ...
+    def open(self) -> None:
+        raise NotImplementedError('El receptor debe abrir el dispositivo.')
+
+    def configure(self, request: SdrConfiguration) -> ConfiguredSdr:
+        raise NotImplementedError('El receptor debe configurar el dispositivo.')
+
+    def start_rx(self, *, execution=None) -> None:
+        raise NotImplementedError('El receptor debe iniciar la recepción.')
+
+    def read(self, *, timeout_ms=100, execution=None) -> SampleBlock | None:
+        raise NotImplementedError('El receptor debe implementar la lectura de muestras.')
+
+    def stop_rx(self) -> None:
+        raise NotImplementedError('El receptor debe detener la recepción.')
+
+    def close(self) -> None:
+        raise NotImplementedError('El receptor debe cerrar el dispositivo.')

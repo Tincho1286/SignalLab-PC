@@ -35,9 +35,14 @@ class MessageTransport(Protocol):
     endpoint: str
     simulated: bool
 
-    def send(self, query: str, timeout_ms: int) -> None: ...
-    def read(self, size: int, timeout_ms: int, *, text=False) -> bytes: ...
-    def close(self) -> None: ...
+    def send(self, query: str, timeout_ms: int) -> None:
+        raise NotImplementedError('El transporte debe implementar el envío de consultas.')
+
+    def read(self, size: int, timeout_ms: int, *, text=False) -> bytes:
+        raise NotImplementedError('El transporte debe implementar la lectura de respuestas.')
+
+    def close(self) -> None:
+        raise NotImplementedError('El transporte debe implementar el cierre de la conexión.')
 
 
 class ReadOnlyScpi:

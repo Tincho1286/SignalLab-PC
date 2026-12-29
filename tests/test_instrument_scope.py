@@ -16,6 +16,45 @@ from signallab_pc.resources import ResourceLimitError
 
 
 class ScopeTests(TestCase):
+    def test_incomplete_transport_cannot_report_a_successful_query_or_close(self):
+        from signallab_pc.instrument_scpi import MessageTransport
+
+        class IncompleteTransport(MessageTransport):
+            endpoint = 'virtual'
+            simulated = True
+
+        source = IncompleteTransport()
+        with self.assertRaisesRegex(NotImplementedError, 'envío') as error:
+            ReadOnlyScpi(source, ()).identify()
+        self.assertIn('cierre', error.exception.__notes__[0])
+        with self.assertRaisesRegex(NotImplementedError, 'lectura'):
+            source.read(1, 100)
+
+    def test_invalid_deadlines_and_frame_bounds_cannot_reach_the_instrument(self):
+        source = VirtualInstrument()
+        for timeout in (0, 30001, True, 0.5):
+            with self.subTest(timeout=timeout), self.assertRaises(ValueError):
+                ReadOnlyScpi(source, (), timeout_ms=timeout)
+        with ReadOnlyScpi(source, ('CURVE?',)) as scpi:
+            for bounds in (dict(max_bytes=0), dict(max_bytes=True), dict(max_bytes=9000000),
+                           dict(expected_bytes=0), dict(expected_bytes=1.5),
+                           dict(expected_bytes=11, max_bytes=10)):
+                with self.subTest(bounds=bounds), self.assertRaises(ValueError):
+                    scpi.block('CURVE?', **bounds)
+        self.assertEqual(source.sent, [])
+
+    def test_failed_transport_close_preserves_the_primary_read_error(self):
+        source = VirtualInstrument()
+        with patch.object(source, 'read', side_effect=OSError('Lectura fallida')), \
+                patch.object(source, 'close', side_effect=OSError('Cierre fallido')):
+            with ReadOnlyScpi(source, ()) as scpi:
+                with self.assertRaisesRegex(InstrumentError, 'Lectura fallida') as failure:
+                    scpi.identify()
+                self.assertIn('Cierre fallido', failure.exception.__cause__.__notes__[0])
+                with self.assertRaises(InstrumentError) as retired:
+                    scpi.identify()
+                self.assertEqual(retired.exception.code, 'disconnected')
+
     def test_virtual_transport_does_not_accept_a_second_command_with_unread_bytes(self):
         with self.assertRaises(ValueError):
             VirtualInstrument(fragment_size=0)

@@ -18,6 +18,33 @@ from signallab_pc.sdr_virtual import VirtualFault, VirtualSdr
 
 
 class VirtualSdrTests(unittest.TestCase):
+    def test_incomplete_receiver_cannot_silently_accept_lifecycle_operations(self):
+        from signallab_pc.sdr_device import ReceivingDevice
+
+        class IncompleteReceiver(ReceivingDevice):
+            pass
+
+        receiver = IncompleteReceiver()
+        request = SdrConfiguration(100e6, 1e6)
+        with self.assertRaises(NotImplementedError):
+            _ = receiver.telemetry
+        for operation, args in ((receiver.open, ()), (receiver.configure, (request,)),
+                                (receiver.start_rx, ()), (receiver.read, ()),
+                                (receiver.stop_rx, ()), (receiver.close, ())):
+            with self.subTest(operation=operation.__name__), self.assertRaises(NotImplementedError):
+                operation(*args)
+
+    def test_rejects_ambiguous_channel_and_gain_modes_before_configuring_the_receiver(self):
+        from signallab_pc.sdr_device import admit_configuration
+
+        for options in (dict(channel=True), dict(channel=-1), dict(agc=1),
+                        dict(agc_mode='slow'), dict(agc=True, agc_mode=2),
+                        dict(agc=True, agc_mode='invalid')):
+            with self.subTest(options=options), self.assertRaises(ValueError):
+                SdrConfiguration(100e6, 1e6, **options)
+        with self.assertRaisesRegex(TypeError, 'configuración SDR'):
+            admit_configuration({}, ())
+
     def setUp(self):
         self.plan = GeneratorPlan('tone', 64., 32, first_index=-10, start_s=.25, center_hz=100., frequency_hz=8.)
         self.settings = SdrConfiguration(100., 64., buffer_samples=4)
