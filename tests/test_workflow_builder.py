@@ -681,6 +681,12 @@ class WorkflowBuilderTests(unittest.TestCase):
         definition, bindings = self.editor.validate()
         self.assertEqual(bindings, {'entrada_1': self.record})
         self.assertEqual(self.project.document(), before)
+        self.editor.bind_inlet_record(self.record, 'absent', 0)
+        self.editor._edit_input('absent', remove=True)
+        self.assertEqual(self.editor.validate()[1], bindings)
+        bins, inverse, comparison = self.editor.draft.steps
+        self.assertIsNone(self.editor.unsupported_live_step([bins, inverse]))
+        self.assertEqual(self.editor.unsupported_live_step([bins, comparison]), bins)
         self.click('Subir')
         self.assertIn('quedaría antes', self.editor.status.text())
         self.assertEqual(self.editor.draft.steps[2]['id'], 'compare_1')
@@ -722,13 +728,6 @@ class WorkflowBuilderTests(unittest.TestCase):
         self.assertIsNone(editor.reference_network)
         self.assertIsNone(editor.validate())
         self.assertEqual(self.project.document(), before)
-        self.editor.bind_inlet_record(self.record, 'absent', 0)
-        self.editor._edit_input('absent', remove=True)
-        self.assertEqual(self.editor.validate()[1], bindings)
-        self.assertEqual(self.editor.unsupported_live_step([{'operation': 'compare'}])['operation'], 'compare')
-        bins = dict(id='a', operation='dft', inputs=['x'], parameters={})
-        other = dict(id='b', operation='dft', inputs=['x'], parameters={})
-        self.assertEqual(self.editor.unsupported_live_step([bins, other]), bins)
 
     def test_filter_reuses_the_selected_input_and_never_rebinds_an_incompatible_clock(self):
         from signallab_pc.filters import Transfer
