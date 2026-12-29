@@ -10,7 +10,22 @@ from urllib.request import urlopen
 from signallab_pc.installations import installed, start_update
 from tools.diagnostic_contract import validate_diagnostic
 from signallab_pc.update_download import download, file_hash
-from signallab_pc.update_manifest import MAX_MANIFEST, REPOSITORY, UpdateError, decode, strict_json, timestamp, verify_manifest
+from signallab_pc.update_manifest import (
+    MAX_MANIFEST, REPOSITORY, UpdateError, decode, strict_json, timestamp, verify_manifest, version_order,
+)
+
+
+# Only the disposable upgrade test needs the trust root shipped through RC1.
+RC1_PUBLIC_KEY = decode('7mSP8c4ZqTstuj1joFyJFt/E5stnYy/mhegAAikBzCE=', 32)
+
+
+def verify_fixture(envelope, version, channel):
+    if len(envelope) > MAX_MANIFEST:
+        raise UpdateError('El manifiesto histórico supera el tamaño permitido.')
+    key = RC1_PUBLIC_KEY if version_order(version) <= version_order('3.0.0-rc.1') else None
+    meta = strict_json(decode(strict_json(envelope)['payload']))
+    return verify_manifest(envelope, key=key, now=timestamp(meta['published_at']),
+                           expected_version=version, expected_channel=channel)
 
 
 def verify_upgrade(candidate, asset, folder, *, fixture_version='2.0.0', fixture_channel='stable'):
@@ -22,10 +37,7 @@ def verify_upgrade(candidate, asset, folder, *, fixture_version='2.0.0', fixture
     asset_root = f'https://github.com/{REPOSITORY}/releases/download/v{fixture_version}'
     with urlopen(f'{asset_root}/SignalLab-updates.json', timeout=30) as response:
         old_envelope = response.read(MAX_MANIFEST + 1)
-    # Validate only the historical fixture at its signed publication time.
-    meta = strict_json(decode(strict_json(old_envelope)['payload']))
-    previous = verify_manifest(old_envelope, now=timestamp(meta['published_at']),
-                               expected_version=fixture_version, expected_channel=fixture_channel)
+    previous = verify_fixture(old_envelope, fixture_version, fixture_channel)
     previous_asset = previous.assets[asset.platform]
     old_installer = download(previous_asset, folder)
     home = folder/'home'

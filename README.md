@@ -19,6 +19,8 @@ Elegí **Engineering Preview** para usar Flujos, SDR, comunicaciones digitales y
 
 Desde 2.9.10, instalá primero la [actualización de transición 2.9.11](docs/releases/v2.9.11.md) desde Ayuda. Volvé a abrir SignalLab y repetí la búsqueda para instalar RC1.
 
+**Transición a RC2.** Cuando se publique RC2, quienes tengan RC1 o una versión anterior deberán [instalarla manualmente una vez](docs/development/signing.md#transición-manual-a-rc2). Cambia la clave de firma del canal Preview.
+
 Ambas ediciones incluyen Python. En Windows abrí el instalador o ejecutá el portable. En Linux ejecutá el instalador con `sh` o extraé el portable y abrí `SignalLab-PC`. La edición instalada se actualiza desde **Ayuda → Buscar actualizaciones**.
 
 [Requisitos, instalación y verificación de la descarga](docs/installation.md) · [Actualizaciones](docs/installed-updates.md) · [Novedades](docs/releases/README.md)

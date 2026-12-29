@@ -19,6 +19,8 @@ Choose **Engineering Preview** for live workflows, SDR, digital communications a
 
 From 2.9.10, install the [2.9.11 transition update](docs/releases/v2.9.11.md) from Help. Reopen SignalLab and check for updates again to install RC1.
 
+**Moving to RC2.** When RC2 is available, users of RC1 and earlier builds will need to install it manually once because the Preview signing key changes. Download the installer from the official GitHub release, check its SHA-256, close SignalLab and install it in the existing location. Reopen SignalLab and check the version under Help.
+
 Both editions include Python. On Windows, run the installer or open the portable executable. On Linux, run the installer with `sh` or extract the portable archive and launch `SignalLab-PC`. Installed builds can check for updates under **Ayuda → Buscar actualizaciones**.
 
 [Requirements, installation and verification](docs/installation.md) · [Updates](docs/installed-updates.md) · [Release notes](docs/releases/README.md)

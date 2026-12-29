@@ -48,6 +48,38 @@ class PreviewContracts(unittest.TestCase):
         with self.assertRaises(UpdateError):verify_manifest(raw,key=self.public,now=self.now)
         with self.assertRaises(UpdateError):verify_manifest(raw,key=self.public,now=self.now,expected_channel='preview',expected_version='2.0.4')
 
+    def test_rc1_manifest_is_trusted_only_by_the_historical_installer_check(self):
+        from tools.check_stable_upgrade import verify_fixture
+        from signallab_pc.update_manifest import MAX_MANIFEST
+
+        envelope = (Path(__file__).parent / 'fixtures' / 'updates-3.0.0-rc.1.json').read_bytes()
+        release = verify_fixture(envelope, '3.0.0-rc.1', 'preview')
+        self.assertEqual(set(release.assets), set(FILENAMES))
+        with self.assertRaisesRegex(UpdateError, 'firma'):
+            verify_manifest(envelope, expected_channel='preview')
+        with self.assertRaisesRegex(UpdateError, 'firma'):
+            verify_fixture(envelope, '3.0.0-rc.2', 'preview')
+        with self.assertRaisesRegex(UpdateError, 'versión'):
+            verify_fixture(envelope, '2.9.11', 'preview')
+        with self.assertRaisesRegex(UpdateError, 'tamaño'):
+            verify_fixture(b'x'*(MAX_MANIFEST+1), '3.0.0-rc.1', 'preview')
+
+    def test_preview_rotation_selects_new_signature_despite_old_stable_and_rc1(self):
+        from tools.check_stable_upgrade import RC1_PUBLIC_KEY, verify_fixture
+
+        old = self.preview('3.0.0-rc.1')
+        new = self.preview('3.0.0-rc.2')
+        self.manifests[FEED_URL] = b'{}'
+        root = f'https://github.com/{REPOSITORY}/releases/download'
+        self.manifests[f'{root}/v3.0.0-rc.1/SignalLab-updates.json'] = (
+            Path(__file__).parent / 'fixtures' / 'updates-3.0.0-rc.1.json').read_bytes()
+        envelope = self.manifests[f'{root}/v3.0.0-rc.2/SignalLab-updates.json']
+        with self.assertRaisesRegex(UpdateError, 'firma'):
+            verify_manifest(envelope, key=RC1_PUBLIC_KEY, expected_channel='preview')
+        with patch('signallab_pc.update_manifest.public_key', return_value=self.public):
+            self.assertEqual(verify_fixture(envelope, '3.0.0-rc.2', 'preview').version, '3.0.0-rc.2')
+        self.assertEqual(self.query({page_url(1): [old, new]}).version, '3.0.0-rc.2')
+
     def test_phase12_rcs_are_ordered_numerically_and_only_in_preview(self):
         second = self.preview('3.0.0-rc.2')
         tenth = self.preview('3.0.0-rc.10')

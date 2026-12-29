@@ -10,6 +10,17 @@ El [flujo de distribuciones](../../.github/workflows/portable.yml) se inicia man
 
 Cada salida conserva versión, hash y procedencia. Los comprobantes de instalador incluyen el commit y una huella del código relevante normalizada para que la misma fuente tenga la misma identidad en ambos sistemas. No se acepta un portable antiguo sin actualizador como base de un nuevo instalador.
 
+## Transición manual a RC2
+
+La clave privada usada hasta RC1 dejó de estar disponible. RC2 incorpora una nueva clave pública Ed25519. Las instalaciones anteriores rechazan el nuevo manifiesto al comprobar su firma.
+
+1. Guardá la sesión y cerrá SignalLab. Cuando esté publicada, buscá la etiqueta exacta `v3.0.0-rc.2` en las [entregas oficiales](https://github.com/Tincho1286/SignalLab-PC/releases).
+2. Descargá el instalador de tu sistema y las sumas SHA-256 de esa entrega. Compará el archivo con su entrada mediante `Get-FileHash -Algorithm SHA256` en PowerShell o `sha256sum` en Linux. Si difieren, descartá el archivo.
+3. Ejecutá el instalador de Windows o abrí el archivo `.run` con `sh` en Linux. Usá la ubicación de instalación actual. Si usás el portable, abrí la nueva copia en una carpeta aparte.
+4. Comprobá que SignalLab indique `3.0.0-rc.2`, abrí tu sesión y verificá que el canal Preview esté activo para las próximas actualizaciones de la edición instalada.
+
+El ensayo de instalación sobre versiones anteriores verifica sus manifiestos con la clave histórica solo en el entorno de pruebas. El actualizador de RC2 usa exclusivamente la nueva clave de la aplicación.
+
 ## Firma local Ed25519
 
 La clave privada debe permanecer fuera del repositorio y de los artefactos de GitHub. Conservá una copia de seguridad protegida: las instalaciones existentes verifican contra la clave pública distribuida y dependen de esa identidad. No generes una clave nueva para cada entrega.
