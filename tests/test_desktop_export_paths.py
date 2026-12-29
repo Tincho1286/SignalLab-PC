@@ -16,6 +16,82 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class DesktopExports(DesktopSessionFixture):
+    def test_embedded_export_preserves_exact_codes_and_only_writes_confirmed_files(self):
+        from PySide6.QtWidgets import QInputDialog
+        from signallab_pc.embedded_exchange import CodeVector, EmbeddedBundle, import_embedded
+        from signallab_pc.precision import Encoding
+
+        window = self.window()
+        fmt = Encoding('fixed', 6, 5)
+        first = CodeVector('x', fmt, (-1, 0, 257), 'n')
+        second = CodeVector('y', fmt, (5, -12), 'n')
+        bundle = EmbeddedBundle((first, second))
+        build = Mock(return_value=bundle)
+        path = self.path / 'data'
+        with patch.object(QFileDialog, 'getSaveFileName', return_value=('', '')):
+            export_from_desktop(window, build)
+        build.assert_not_called()
+        with patch.object(QInputDialog, 'getItem', return_value=('Big-endian', False)):
+            export_from_desktop(window, build, path=str(path))
+        self.assertFalse(path.with_suffix('.bin').exists())
+        with patch.object(QInputDialog, 'getItem', return_value=('Big-endian', True)):
+            export_from_desktop(window, build, path=str(path))
+            self.wait_for_calculation(window)
+        binary = import_embedded(path.with_suffix('.bin'))
+        self.assertEqual(binary.byte_order, 'big')
+        self.assertEqual(binary.vectors, bundle.vectors)
+        self.assertEqual(bundle.byte_order, 'little')
+        memory = path.with_suffix('.hex')
+        with patch.object(QInputDialog, 'getItem', side_effect=[('', False), ('y', True)]):
+            export_from_desktop(window, build, path=str(memory))
+            self.assertFalse(memory.exists())
+            export_from_desktop(window, build, path=str(memory))
+            self.wait_for_calculation(window)
+        self.assertEqual(import_embedded(memory).vectors, (second,))
+        previous = memory.read_bytes()
+        self.question.return_value = QMessageBox.StandardButton.Yes
+        with patch.object(QInputDialog, 'getItem', return_value=('x', True)):
+            export_from_desktop(window, Mock(side_effect=ValueError('Sin palabras')), path=str(memory))
+        self.question.return_value = QMessageBox.StandardButton.Discard
+        self.assertEqual(memory.read_bytes(), previous)
+        self.assertIn('Sin palabras', self.warning.call_args.args[2])
+
+    def test_result_organization_retries_invalid_edits_and_preserves_record_identity(self):
+        from PySide6.QtWidgets import QDialog, QDialogButtonBox, QLineEdit, QPlainTextEdit
+
+        window = self.window()
+        key = window.publish(Signal([1, 2]), operation='Muestras')
+        window.focus_result(key)
+        panel = window.pages['menu', 'Proyecto']
+        original = window.project.document()
+
+        def edit(dialog):
+            title, group = dialog.findChildren(QLineEdit)
+            tags, description = dialog.findChildren(QPlainTextEdit)
+            save = dialog.findChild(QDialogButtonBox).button(QDialogButtonBox.StandardButton.Save)
+            title.setText('Medición calibrada')
+            group.setText('a' * 81)
+            save.click()
+            self.assertEqual(window.project.document(), original)
+            group.setText('Laboratorio')
+            description.setPlainText('Serie A')
+            tags.setPlainText('entrada\n\ncalibrada')
+            save.click()
+            return dialog.result()
+
+        with patch.object(QDialog, 'exec', return_value=QDialog.DialogCode.Rejected):
+            panel.edit_current_record()
+            self.assertEqual(window.project.document(), original)
+        with patch.object(QDialog, 'exec', edit):
+            panel.edit_current_record()
+        self.assertEqual(panel.active_record['id'], key)
+        self.assertEqual(panel.active_record['title'], 'Medición calibrada')
+        metadata = panel.active_record['organization']
+        self.assertEqual(metadata['group'], 'Laboratorio')
+        self.assertEqual(metadata['description'], 'Serie A')
+        self.assertEqual(set(metadata['tags']), {'entrada', 'calibrada'})
+        np.testing.assert_array_equal(window.project.get(key).values, [1, 2])
+
     def choose(self,path,choice):
         return patch.object(QFileDialog,'getSaveFileName',return_value=(str(path),choice))
 

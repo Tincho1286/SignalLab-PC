@@ -31,6 +31,70 @@ def visible_diagram(picture):
 
 
 class HelpCatalogContracts(DesktopSessionFixture):
+    def test_every_formula_reference_opens_its_diagram_at_fit_and_original_size(self):
+        from PySide6.QtWidgets import QCheckBox, QDialogButtonBox
+        from signallab_pc.responsive_help import _DiagramScroll
+
+        window = self.window()
+        window.show_menu('Biblioteca')
+        panel = window.pages['menu', 'Biblioteca']
+        references = [section for section in sections() if section.get('illustration')]
+        self.assertTrue(references)
+        opened = []
+
+        def inspect_dialog(dialog):
+            diagram = dialog.findChild(_DiagramScroll)
+            fit = dialog.findChild(QCheckBox)
+            dialog.resize(440, 350)
+            dialog.show()
+            self.app.processEvents()
+            self.assertTrue(fit.isChecked())
+            self.assertLessEqual(diagram.picture.width(), diagram.maximumViewportSize().width())
+            fit.click()
+            self.assertEqual(diagram.picture.size(), diagram.original.size())
+            fit.click()
+            self.assertLessEqual(diagram.picture.width(), diagram.maximumViewportSize().width())
+            opened.append(dialog.windowTitle())
+            dialog.findChild(QDialogButtonBox).button(QDialogButtonBox.StandardButton.Close).click()
+            return dialog.result()
+
+        with patch.object(QDialog, 'exec', inspect_dialog):
+            for section in references:
+                with self.subTest(reference=section['illustration']):
+                    panel.select_article(section['article_id'])
+                    image = panel.text.document().resource(
+                        QTextDocument.ResourceType.ImageResource, QUrl('help-diagram-0'))
+                    self.assertTrue(visible_diagram(image))
+                    panel.follow_reference(QUrl('library:diagram/0'))
+                    self.assertEqual(opened[-1], panel.diagram_descriptions[0][0])
+            panel.text.show_diagram(999, 'Desconocido', '')
+        self.assertEqual(len(opened), len(references))
+
+    def test_interactive_lessons_rebuild_controls_and_keep_their_units(self):
+        from PySide6.QtWidgets import QLabel, QListWidget, QPushButton, QSlider
+        from signallab_pc.interactive_lesson import InteractiveLesson
+        from signallab_pc.tool_help_catalog import GUIDES
+
+        lesson = InteractiveLesson()
+        self.addCleanup(lesson.deleteLater)
+        lesson.set_section({'route': None})
+        self.assertFalse(lesson.findChildren(QPushButton))
+        for key, value, expected in ((('fourier', 6), 20, 'densidad multiplicada por 4'),
+                                     (('sampling', 1), 250, 'T = 0.004 s'),
+                                     (('course_tools', 'fir'), None, 'bordes')):
+            with self.subTest(key=key):
+                lesson.set_section({'title': str(key), 'route': ROUTES[key]})
+                fields = lesson.findChild(QListWidget)
+                self.assertEqual(fields.count(), len(GUIDES[key]['parameters']))
+                fields.setCurrentRow(-1)
+                fields.setCurrentRow(0)
+                for button in lesson.findChildren(QPushButton):
+                    if button.isCheckable():
+                        button.click()
+                if value is not None:
+                    lesson.findChild(QSlider).setValue(value)
+                self.assertTrue(any(expected in label.text() for label in lesson.findChildren(QLabel)))
+
     def test_diagram_contrast_and_spatial_content(self):
         image=QImage(960,310,QImage.Format.Format_ARGB32)
         for color in ('transparent','white','black'):
