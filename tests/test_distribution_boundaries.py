@@ -10,6 +10,24 @@ from signallab_pc.symbolic import N, S, T, W, execute, parse
 
 
 class DistributionBoundaries(unittest.TestCase):
+    def test_polynomial_tails_diverge_but_finite_and_decaying_records_remain_valid(self):
+        for source, lower, upper in (
+                ('n^2', '0', 'oo'), ('n', '-oo', '0'), ('(n-3)^3', '-oo', 'oo'),
+                ('where(n>=2,n^2,0)', '0', 'oo'), ('n^2+1', '0', 'oo')):
+            with self.subTest(source=source):
+                result = execute(dict(operation='dtft_expression', expression=source, lower=lower, upper=upper))
+                self.assertFalse(result['evaluated'])
+                self.assertEqual(result['condition'], 'False')
+                self.assertEqual(result['calculation_status']['code'], 'no_convergence')
+                self.assertNotIn('cas_encoded', result)
+        for source, lower, upper, expected in (
+                ('n^2', '-2', '2', 10), ('n^2*(1/2)^n', '0', 'oo', 6),
+                ('where(n<3,n^2,0)', '0', 'oo', 5), ('n^2-n^2', '0', 'oo', 0)):
+            with self.subTest(source=source):
+                result = execute(dict(operation='dtft_expression', expression=source, lower=lower, upper=upper))
+                self.assertTrue(result['evaluated'])
+                self.assertEqual(sp.simplify(parse(result['result']).subs(W, 0)), expected)
+
     def test_periodized_sinc_and_triangular_pulses_preserve_dc_and_edges(self):
         from signallab_pc.periodic_comb_inverse import inverse_weighted_comb
         comb = ImpulseTrain(W,sp.pi/2)
@@ -58,7 +76,9 @@ class DistributionBoundaries(unittest.TestCase):
         self.assertIsNone(intervals(sp.FiniteSet(sp.Symbol('a',real=True))))
         self.assertIsNone(intervals(sp.S.Integers))
         self.assertIsNone(intervals(sp.Interval(0,sp.Symbol('a',positive=True))))
-        self.assertFalse(growing_tail(N,sp.S.Zero,sp.oo))
+        self.assertTrue(growing_tail(N,sp.S.Zero,sp.oo))
+        self.assertFalse(growing_tail(1/N**2,sp.S.One,sp.oo))
+        self.assertFalse(growing_tail(N,sp.S.Zero,sp.Integer(4)))
         self.assertFalse(growing_tail(sp.sin(N**2),sp.S.Zero,sp.oo))
         self.assertTrue(growing_tail(2**N,sp.S.Zero,sp.oo))
         self.assertTrue(growing_tail(2**(-N),-sp.oo,sp.S.Zero))

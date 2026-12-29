@@ -212,10 +212,14 @@ def ordinary_boundary(pair, frequency):
 
 
 def growing_tail(expression,lower,upper):
-    """Prove divergence from a strict ratio test on the combined samples."""
+    """Prove unbounded growth on an infinite interval of the combined samples."""
     for value,lo,hi in pieces(expression,lower,upper) or ():
         if value == 0 or value.free_symbols != {N} or (lo.is_finite and hi.is_finite):
             continue
+        # A nonconstant polynomial grows at either end even though its
+        # successive-term ratio tends to one, just as for reciprocal powers.
+        if value.is_polynomial(N) and value.is_constant(N) is False:
+            return True
         for edge,direction in ((hi,1),(lo,-1)):
             if edge.is_finite:
                 continue
