@@ -15,6 +15,18 @@ from signallab_pc.precision import Encoding,FIXED_ROUNDING
 
 
 class CICInvariants(unittest.TestCase):
+    def test_explicit_delay_history_is_frozen_and_checked_before_processing(self):
+        plan = CICPlan('decimate', 2, 2, 2, word_bits=8)
+        delay = [[1, 2], [3, 4]]
+        state = plan.start(integrators=[5, 6], combs=delay)
+        delay[0][0] = 100
+        self.assertEqual(state.combs, ((1, 2), (3, 4)))
+        self.assertEqual(state.integrators, (5, 6))
+        with self.assertRaisesRegex(ValueError, 'estado CIC'):
+            plan.start(combs=[[1], [3, 4]])
+        with self.assertRaisesRegex(ValueError, 'acumulación'):
+            plan.start(combs=[[128, 2], [3, 4]])
+
     def test_fixed_input_matches_exact_rational_cast_including_half_step_neighbours(self):
         for signed in (True,False):
             for q in (0,14,51,52,126):

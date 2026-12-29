@@ -4,6 +4,28 @@ from signallab_pc.cas_engine import calculate,empty_state,restore
 
 
 class CasWorksheetTests(unittest.TestCase):
+    def test_optional_cas_views_preserve_exact_values_when_printers_fail(self):
+        from unittest.mock import patch
+        import sympy as sp
+        from signallab_pc.cas_engine import FUNCTIONS, present_result
+
+        x = sp.Symbol('x', real=True)
+        matrix = sp.Matrix([sp.sin(x), sp.cos(x)])
+        converted = FUNCTIONS['trig2exp'](matrix)
+        self.assertTrue(all(entry.has(sp.exp) for entry in converted))
+        self.assertEqual((converted - matrix).applyfunc(sp.expand_complex), sp.zeros(2, 1))
+        with patch('signallab_pc.signal_notation.SignalPrinter.doprint',
+                   side_effect=[ValueError('Forma no disponible'), 'sin(x)']):
+            plain, view, notices = present_result(sp.sin(x), converted[0])
+            self.assertEqual(plain, view['text'])
+            self.assertTrue(notices)
+        with patch('signallab_pc.signal_notation.source', side_effect=ValueError('Texto')), \
+                patch('signallab_pc.cas_engine.presentation', side_effect=ValueError('Vista')):
+            plain, view, notices = present_result(sp.Rational(1, 3))
+            self.assertEqual(plain, '1/3')
+            self.assertEqual(view['text'], plain)
+            self.assertEqual(len(notices), 2)
+
     def test_preview_separates_close_roots_without_rounding_the_stored_solutions(self):
         from signallab_pc.cas_engine import numeric_set_preview
         a=sp.Rational(10**340+1,10**340)

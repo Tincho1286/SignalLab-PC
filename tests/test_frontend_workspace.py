@@ -18,6 +18,98 @@ class Frontend(unittest.TestCase):
         self.app.processEvents()
     def settle(self):self.app.processEvents();QTest.qWait(20);self.app.processEvents()
 
+    def test_custom_theme_preview_rejection_and_persistence_are_isolated(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+        from PySide6.QtCore import QSettings, QTimer
+        from PySide6.QtGui import QColor, QImage
+        from PySide6.QtWidgets import QColorDialog, QFileDialog, QMenu, QMessageBox
+        from signallab_pc import appearance, custom_appearance, theme_presets, wallpaper
+        from signallab_pc.theme_custom_dialog import CustomThemeDialog
+
+        host = QWidget()
+        self.widgets.append(host)
+        self.enterContext(patch.object(theme_presets, 'CUSTOM', dict(custom_appearance.DEFAULT)))
+        self.enterContext(patch.object(theme_presets, 'PRESETS', dict(theme_presets.PRESETS)))
+        self.enterContext(patch.object(theme_presets, 'HAS_CUSTOM', False))
+        self.enterContext(patch.object(theme_presets, 'CURRENT', 'navy'))
+        self.enterContext(patch.object(wallpaper, '_cache', {}))
+        folder = Path(self.enterContext(TemporaryDirectory()))
+        settings = QSettings(str(folder / 'test.ini'), QSettings.Format.IniFormat)
+        self.enterContext(patch('signallab_pc.desktop_settings.desktop_settings', return_value=settings))
+        self.enterContext(patch.object(custom_appearance, 'desktop_settings', return_value=settings))
+        self.enterContext(patch.object(wallpaper, 'appearance_folder', return_value=folder / 'images'))
+        warning = self.enterContext(patch.object(QMessageBox, 'warning'))
+        apply = self.enterContext(patch.object(appearance, 'apply',
+                                  side_effect=lambda owner, key, **kw: setattr(theme_presets, 'CURRENT', key)))
+        menu = QMenu(host)
+        appearance.install_menu(host, menu)
+        QTimer.singleShot(0, lambda: QApplication.activeModalWidget().reject())
+        host.theme_actions['custom'].trigger()
+        self.assertTrue(host.theme_actions['navy'].isChecked())
+        self.assertFalse(settings.contains('appearance/theme'))
+
+        dialog = CustomThemeDialog(host)
+        dialog.show()
+        original = dict(theme_presets.CUSTOM)
+        for mode, expected in ((2, 0), (1, 70), (0, 100)):
+            dialog.surface_mode.activated.emit(mode)
+            self.assertEqual(dialog.surface_opacity.value(), expected)
+        dialog.surface_opacity.setValue(30)
+        dialog.surface_mode.activated.emit(1)
+        self.assertEqual(dialog.surface_opacity.value(), 30)
+        with patch.object(QColorDialog, 'getColor', side_effect=[QColor(), QColor('#228833')]):
+            dialog.accent.click()
+            self.assertEqual(dialog.config['accent'], '')
+            dialog.accent.click()
+            self.assertEqual(dialog.config['accent'], '#228833')
+
+        photo = folder / 'photo.png'
+        image = QImage(24, 12, QImage.Format.Format_RGB32)
+        image.fill(QColor('white'))
+        self.assertTrue(image.save(str(photo)))
+        with patch.object(QFileDialog, 'getOpenFileName', side_effect=[
+                ('', ''), (str(folder / 'invalid.png'), ''), (str(photo), ''), (str(photo), '')]):
+            dialog.choose_photo()
+            dialog.choose_photo()
+            warning.assert_called_once()
+            dialog.choose_photo()
+            self.assertEqual(dialog.photo_label.text(), photo.name)
+            dialog.remove_photo()
+            self.assertEqual(dialog.config['photo'], '')
+            dialog.choose_photo()
+        dialog.opacity.setValue(100)
+        dialog.surface_opacity.setValue(0)
+        dialog.fit.setCurrentIndex(1)
+        self.assertFalse(dialog.preview.grab().isNull())
+        self.assertEqual(theme_presets.CUSTOM, original)
+        self.assertFalse(settings.contains('appearance/custom'))
+
+        with patch('signallab_pc.theme_custom_dialog.save', side_effect=OSError('Disco lleno')):
+            dialog.accept()
+        self.assertTrue(dialog.isVisible())
+        self.assertEqual(theme_presets.CUSTOM, original)
+        self.assertEqual(theme_presets.CURRENT, 'navy')
+        self.assertEqual(apply.call_args.args[1], 'navy')
+        dialog.accept()
+        self.assertEqual(settings.value('appearance/theme'), 'custom')
+        saved, available = custom_appearance.load()
+        self.assertTrue(available)
+        self.assertEqual(saved, theme_presets.CUSTOM)
+        self.assertEqual(saved['fit'], 'contain')
+        self.assertEqual(saved['surface_opacity'], 0)
+        self.assertEqual(Path(saved['photo']).parent, folder / 'images')
+        self.assertEqual(Path(saved['photo']).read_bytes(), photo.read_bytes())
+        self.assertTrue(photo.exists())
+
+        replacement = CustomThemeDialog(host)
+        replacement.remove_photo()
+        replacement.accept()
+        self.assertFalse(Path(saved['photo']).exists())
+        self.assertTrue(photo.exists())
+        self.assertEqual(custom_appearance.load()[0]['photo'], '')
+
     def test_formula_and_matrix_exports_restore_their_own_assets_and_notes(self):
         from pathlib import Path
         from tempfile import TemporaryDirectory

@@ -26,6 +26,33 @@ def direct_dft(values):
 
 
 class StochasticNoiseOracles(unittest.TestCase):
+    def test_bootstrap_cli_persists_the_observation_and_reproducible_statistics(self):
+        from contextlib import redirect_stdout
+        from io import StringIO
+        import json
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from signallab_pc import session, stochastic_cli
+        from signallab_pc.model import Signal
+        from signallab_pc.storage import save_json
+
+        with TemporaryDirectory() as folder:
+            source = Path(folder) / 'samples.json'
+            output = Path(folder) / 'result.slpc'
+            save_json(Signal([2, 4, 6, 8]), source)
+            with redirect_stdout(StringIO()) as stream:
+                status = stochastic_cli.main(['bootstrap', '--signal', str(source), '--output',
+                                              str(output), '--seed', '91', '--replicas', '32'])
+            self.assertEqual(status, 0)
+            receipt = json.loads(stream.getvalue())
+            project, _ = session.load(output)
+            observed = project.get(receipt['source_ids'][0])
+            np.testing.assert_array_equal(observed.values, [2, 4, 6, 8])
+            result = project.get(receipt['result_id'])
+            self.assertEqual(result['estimate'], 5)
+            self.assertEqual(result['seed'], 91)
+            self.assertEqual(len(result['replicate_estimates']), 32)
+
     def test_real_specification_matches_bilateral_dft_and_edge_bands(self):
         model = Noise('specified_noise', dict(frequency_hz=[0,1,3], density=[0,1,2], complex=False))
         expected = [0,2,1.5,1,0,1,1.5,2]

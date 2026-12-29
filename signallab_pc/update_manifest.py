@@ -50,6 +50,14 @@ def native_file_version(value):
 
 
 def strict_json(data):
+    from math import isfinite
+
+    def finite_number(token):
+        number = float(token)
+        if not isfinite(number):
+            raise UpdateError('Número no finito en el manifiesto.')
+        return number
+
     def unique(pairs):
         result = {}
         for key, value in pairs:
@@ -58,8 +66,10 @@ def strict_json(data):
             result[key] = value
         return result
     try:
-        return json.loads(data, object_pairs_hook=unique,
-                          parse_constant=lambda value: (_ for _ in ()).throw(UpdateError('Número no finito en el manifiesto.')))
+        return json.loads(data, object_pairs_hook=unique, parse_float=finite_number,
+                          parse_constant=finite_number)
+    except UpdateError:
+        raise
     except (UnicodeError, ValueError, RecursionError) as exc:
         raise UpdateError('No se pudo leer el manifiesto de actualización.') from exc
 

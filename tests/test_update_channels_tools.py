@@ -21,6 +21,45 @@ class Wire(io.BytesIO):
 
 
 class PreviewContracts(unittest.TestCase):
+    def test_manifest_rejects_nonfinite_values_and_transport_checks_every_redirect(self):
+        from urllib.request import Request
+        from signallab_pc.update_download import Redirect, open_url
+        from signallab_pc.update_manifest import strict_json
+
+        for token in ('NaN', 'Infinity', '-Infinity', '1e999', '-1e999'):
+            with self.subTest(token=token), self.assertRaisesRegex(UpdateError, 'finito'):
+                strict_json('{"size":' + token + '}')
+        self.assertEqual(strict_json('{"value":0.125}'), {'value': 0.125})
+        with patch('signallab_pc.update_download.urllib.request.build_opener') as builder:
+            open_url(FEED_URL)
+            opener = builder.return_value
+            request = opener.open.call_args.args[0]
+            self.assertIsInstance(request, Request)
+            self.assertEqual(request.full_url, FEED_URL)
+            self.assertEqual(opener.open.call_args.kwargs['timeout'], 15)
+            handler = builder.call_args.args[0]
+            self.assertIsInstance(handler, Redirect)
+            url = 'https://release-assets.githubusercontent.com/asset'
+            redirected = handler.redirect_request(request, None, 302, 'Found', {}, url)
+            self.assertEqual(redirected.full_url, url)
+            for invalid in ('http://github.com/file', 'https://github.com.example.org/file',
+                            'https://github.com:8443/file', 'https://github.com:bad/file'):
+                with self.subTest(url=invalid), self.assertRaises(UpdateError):
+                    handler.redirect_request(request, None, 302, 'Found', {}, invalid)
+                with self.assertRaises(UpdateError):
+                    open_url(invalid)
+            opener.open.assert_called_once()
+
+    def test_platform_selection_rejects_unsupported_architectures_and_systems(self):
+        from signallab_pc.installations import platform_tag
+
+        for machine, system, expected in (('AMD64', 'win32', 'windows-x86_64'),
+                                          ('x86_64', 'linux', 'linux-x86_64'),
+                                          ('arm64', 'win32', None), ('x86_64', 'darwin', None)):
+            with patch('signallab_pc.installations.platform.machine', return_value=machine), \
+                    patch('signallab_pc.installations.sys.platform', system):
+                self.assertEqual(platform_tag(), expected)
+
     def test_rc3_fedora_probe_uses_historical_key_for_lts_only(self):
         from signallab_pc.__main__ import main
         from tools.check_stable_upgrade import RC1_PUBLIC_KEY
