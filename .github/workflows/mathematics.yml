@@ -625,6 +625,7 @@ jobs:
           status=0
           check=--self-check-updates
           if [[ "$version" == 3.0.0-rc.2 ]]; then check=--self-check-rc2-transition; fi
+          if [[ "$version" == 3.0.0-rc.3 ]]; then check=--self-check-rc3-transition; fi
           docker run --rm --volume "$probe:/check" \
             'fedora:44@sha256:b189269dfee735c54ebcd3b4e43ff2dc0d4a4b07855468970217c9df57968eb0' \
             "/check/$portable/SignalLab-PC" "$check" /check/fedora-updates.json || status=$?

@@ -149,6 +149,7 @@ class ReleasePolicyTests(unittest.TestCase):
         self.assertLess(native_file_version('3.0.0-rc.2'),native_file_version('3.0.0-rc.10'))
         self.assertLess(native_file_version('3.0.0-rc.65534'),native_file_version('3.0.0'))
 
+    @patch('signallab_pc.__version__', '3.0.0-rc.2')
     def test_stable_transport_rejects_previews_and_wrong_family_even_with_valid_signature(self):
         for version, channel in (('2.1.0', 'preview'), ('2.1.0', 'stable')):
             raw = self.manifest(version, channel)

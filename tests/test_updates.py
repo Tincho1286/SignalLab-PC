@@ -29,6 +29,94 @@ class Response(io.BytesIO):
 
 
 class UpdateContracts(unittest.TestCase):
+    def test_replaced_installation_invalidates_the_prepared_update(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            exe = root/'SignalLab-PC.exe'
+            exe.write_bytes(b'current')
+            marker = root/MARKER
+            target = 'windows-x86_64'
+            for version in ('1.8.0', '1.9.0'):
+                marker.write_text(json.dumps(receipt(version, target, 'windows-user-v1')), encoding='utf8')
+                if version == '1.8.0':
+                    original = installed(executable=exe, frozen=True)
+            asset = self.release().assets[target]
+            path = root/asset.name
+            path.write_bytes(self.data)
+            launch = Mock()
+            with self.assertRaisesRegex(UpdateError, 'cambió'):
+                start_update(asset, path, original, launch=launch)
+            launch.assert_not_called()
+
+    def test_linux_handoff_requires_the_active_receipt_and_uses_the_same_installation(self):
+        from signallab_pc import installations
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder).resolve()
+            version = root/'versions'/'1.9.0'
+            version.mkdir(parents=True)
+            exe = version/'SignalLab-PC'
+            exe.write_bytes(b'installed')
+            target = 'linux-x86_64'
+            row = receipt('1.9.0', target, 'linux-user-v1')
+            for path in (root, version):
+                (path/MARKER).write_text(json.dumps(row), encoding='utf8')
+            self.assertIsNone(installed(executable=exe, frozen=True))
+            with patch.object(Path, 'resolve', autospec=True, side_effect=lambda p: (
+                    version if p == root/'current' else exe if p == root/'current'/'SignalLab-PC' else p)):
+                context = installed(executable=exe, frozen=True)
+                self.assertEqual(context.root, root)
+                asset = self.release().assets[target]
+                installer = root/asset.name
+                installer.write_bytes(self.data)
+                launch = Mock()
+                start_update(asset, installer, context, launch=launch)
+                command = launch.call_args.args[0]
+                self.assertEqual(command[:2], ['/bin/sh', str(installer)])
+                self.assertEqual(command[-2:], ['--target', str(root)])
+                self.assertTrue(launch.call_args.kwargs['start_new_session'])
+            for field, value in (('schema', 0), ('install_id', ''), ('application', None)):
+                (version/MARKER).write_text(json.dumps(row | {field: value}), encoding='utf8')
+                self.assertIsNone(installed(executable=exe, frozen=True))
+            with patch.object(installations.platform, 'machine', return_value='aarch64'):
+                self.assertIsNone(installations.platform_tag())
+
+    def test_invalid_metadata_and_stalled_transfers_fail_before_handoff(self):
+        from signallab_pc import update_manifest, update_download
+        from urllib.error import URLError
+
+        for signature in ('invalid!', 'AA=='):
+            envelope = json.loads(self.encoded())
+            envelope['signature'] = signature
+            with self.assertRaises(UpdateError):
+                verify_manifest(json.dumps(envelope).encode(), key=self.public, now=self.now)
+        for row in (self.payload | {'extra': 1}, self.payload | {'assets': {'windows-x86_64': {}}}):
+            with self.assertRaises(UpdateError):
+                verify_manifest(self.encoded(row), key=self.public, now=self.now)
+        with self.assertRaises(UpdateError):
+            timestamp('2026-02-30T00:00:00Z')
+        with patch.object(update_manifest, 'strict_json', return_value={'algorithm': 'other'}):
+            with self.assertRaises(UpdateError):
+                update_manifest.public_key()
+        with self.assertRaises(UpdateError):
+            fetch_release(channel='invalid')
+        with self.assertRaises(UpdateError):
+            update_download.check_url('https://github.com:99999/file')
+        with patch.object(update_download, 'MAX_MANIFEST', 1), self.assertRaisesRegex(UpdateError, 'tamaño'):
+            fetch_release(opener=lambda url: Response(self.encoded(), url))
+        with patch.object(update_download.time, 'monotonic', side_effect=[0, 61]):
+            with self.assertRaisesRegex(UpdateError, 'tardó demasiado'):
+                fetch_release(opener=lambda url: Response(self.encoded(), url))
+        with tempfile.TemporaryDirectory() as folder:
+            asset = self.release().assets['windows-x86_64']
+            with patch.object(update_download.time, 'monotonic', side_effect=[0, 1801]):
+                with self.assertRaisesRegex(UpdateError, 'tardó demasiado'):
+                    download(asset, folder, opener=lambda url: Response(self.data, url))
+            for error in (URLError('offline'), ssl.SSLCertVerificationError('invalid')):
+                with self.assertRaises(UpdateError):
+                    download(asset, folder, opener=Mock(side_effect=error))
+            self.assertFalse(list(Path(folder).iterdir()))
+
     def test_linux_headless_installer_waits_for_exit_and_validates_arguments(self):
         from contextlib import redirect_stdout, redirect_stderr
         from signallab_pc import linux_installer_ui as ui
@@ -228,6 +316,7 @@ class UpdateContracts(unittest.TestCase):
             (path.parent / 'user-notes.txt').write_text('keep extra file')
             self.assertEqual(prune(folder,'2.0.0'),0); self.assertTrue(path.exists())
 
+    @patch('signallab_pc.__version__', '3.0.0-rc.2')
     def test_network_check_requires_the_signed_feed(self):
         release = fetch_release(opener=lambda url: Response(self.encoded(), url), key=self.public, now=self.now)
         self.assertEqual(release.version, '2.0.0')

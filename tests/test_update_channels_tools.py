@@ -21,6 +21,63 @@ class Wire(io.BytesIO):
 
 
 class PreviewContracts(unittest.TestCase):
+    def test_rc3_fedora_probe_uses_historical_key_for_lts_only(self):
+        from signallab_pc.__main__ import main
+        from tools.check_stable_upgrade import RC1_PUBLIC_KEY
+
+        historical = verify_manifest(self.manifests[FEED_URL], key=self.public, now=self.now)
+        previous = self.query({page_url(1): [self.preview('3.0.0-rc.2')]})
+        with (patch('signallab_pc.__version__', '3.0.0-rc.3'),
+              patch('signallab_pc.__release_channel__', 'preview'),
+              patch('signallab_pc.installations.platform_tag', return_value='linux-x86_64'),
+              patch('signallab_pc.update_download._signed_manifest', return_value=historical) as stable,
+              patch('signallab_pc.update_download.fetch_release', return_value=previous) as preview,
+              tempfile.TemporaryDirectory() as folder):
+            path = Path(folder)/'report.json'
+            self.assertEqual(main(['--self-check-rc3-transition', str(path)]), 0)
+            stable.assert_called_once_with(FEED_URL, key=RC1_PUBLIC_KEY, expected_version='2.0.0')
+            preview.assert_called_once_with(channel='preview', target='linux-x86_64')
+            report = json.loads(path.read_bytes())
+            self.assertEqual((report['stable'], report['preview']), ('2.0.0', '3.0.0-rc.2'))
+            self.assertTrue(report['rc2_key_verified'])
+            preview.return_value = historical
+            with patch('time.sleep'):
+                self.assertEqual(main(['--self-check-rc3-transition', str(path)]), 1)
+            self.assertFalse(json.loads(path.read_bytes())['passed'])
+
+    def test_rc2_to_preview_to_stable_preserves_the_signed_channel_choice(self):
+        previous = self.preview('3.0.0-rc.2')
+        bridge = self.preview('3.0.0-rc.3')
+        catalog = {page_url(1): [bridge, previous]}
+        with patch('signallab_pc.__version__', '3.0.0-rc.2'):
+            self.assertEqual(self.query(catalog).version, '3.0.0-rc.3')
+        self.manifests[FEED_URL] = self.envelope('3.0.0', 'stable')
+        for target in FILENAMES:
+            with self.subTest(target=target), patch('signallab_pc.__version__', '3.0.0-rc.3'):
+                stable = fetch_release(opener=lambda url: Wire(self.manifests[url], url),
+                                       key=self.public, now=self.now, target=target)
+                self.assertEqual(stable.version, '3.0.0')
+                self.assertTrue(stable.newer_than('3.0.0-rc.3'))
+                self.assertEqual(stable.assets[target].name, FILENAMES[target].format(version='3.0.0'))
+                self.assertEqual(self.query(catalog, target=target).version, stable.version)
+        with patch('signallab_pc.__version__', '3.0.0-rc.2'), self.assertRaises(UpdateError):
+            fetch_release(opener=lambda url: Wire(self.manifests[url], url), key=self.public, now=self.now)
+
+    def test_transition_preview_ignores_old_channels_and_rejects_wrong_final_signatures(self):
+        old = self.preview('2.9.11')
+        bridge = self.preview('3.0.0-rc.3')
+        with patch('signallab_pc.__version__', '3.0.0-rc.3'):
+            for version, channel in (('2.0.0', 'stable'), ('3.0.1', 'stable'), ('3.0.0', 'preview')):
+                self.manifests[FEED_URL] = self.envelope(version, channel)
+                with self.subTest(version=version, channel=channel), self.assertRaises(UpdateError):
+                    self.query({page_url(1): [old]})
+            self.manifests[FEED_URL] = self.envelope('3.0.0', 'stable')
+            with self.assertRaisesRegex(UpdateError, 'firma'):
+                fetch_release(opener=lambda url: Wire(self.manifests[url], url),
+                              key=Ed25519PrivateKey.generate().public_key().public_bytes_raw(), now=self.now)
+            self.manifests[FEED_URL] = self.envelope('2.0.0', 'stable')
+            self.assertEqual(self.query({page_url(1): [old, bridge]}).version, '3.0.0-rc.3')
+
     def test_transition_probe_checks_packaged_key_and_exact_public_versions(self):
         from cryptography.exceptions import InvalidSignature
         from signallab_pc.__main__ import main
@@ -76,6 +133,8 @@ class PreviewContracts(unittest.TestCase):
         self.assertEqual(self.query({page_url(1): rows}).version, '2.0.0')
 
     def setUp(self):
+        # The legacy feed fixtures model the RC2 client unless overridden by the test.
+        self.enterContext(patch('signallab_pc.__version__', '3.0.0-rc.2'))
         self.key=Ed25519PrivateKey.generate();self.public=self.key.public_key().public_bytes_raw();self.now=datetime.now(timezone.utc);self.manifests={}
         self.manifests[FEED_URL]=self.envelope('2.0.0','stable')
 
@@ -263,6 +322,12 @@ class ResamplingContracts(unittest.TestCase):
 
 
 class PracticalUi(unittest.TestCase):
+    def test_transition_dialog_names_the_new_stable_channel(self):
+        with tempfile.TemporaryDirectory() as folder, patch('signallab_pc.update_ui.__version__', '3.0.0-rc.3'):
+            controller = self.controller(folder)
+            self.assertEqual(controller.dialog.channel.currentText(), 'Estable 3.0.0')
+            self.assertEqual(controller.dialog.channel.currentData(), 'stable')
+
     def test_channel_and_install_controls_respect_inflight_operations_and_decline(self):
         from PySide6.QtWidgets import QMessageBox
 

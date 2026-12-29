@@ -5,6 +5,14 @@ LTS_FAMILY = (2, 0)
 PREVIEW_MINIMUM = (2, 1, 0)
 
 
+def supports_final_release(version):
+    """Only the transition Preview and its successors trust the 3.0.0 Stable feed."""
+    from .update_manifest import FINAL_3_0, version_order
+
+    order = version_order(version)
+    return order[:3] == FINAL_3_0 and order[3] >= 3
+
+
 def publication_version(version, channel):
     from .update_manifest import FINAL_3_0, FINAL_RANK, version_order
 

@@ -71,9 +71,10 @@ def main(argv=None):
     if len(args) == 2 and args[0] == '--self-check':
         from .self_check import run
         return run(args[1])
-    if len(args) == 2 and args[0] in ('--self-check-updates', '--self-check-rc2-transition'):
+    if len(args) == 2 and args[0] in ('--self-check-updates', '--self-check-rc2-transition', '--self-check-rc3-transition'):
         from .self_check import check_update_transport
-        return check_update_transport(args[1], rc2_transition=args[0] == '--self-check-rc2-transition')
+        return check_update_transport(args[1], rc2_transition=args[0] == '--self-check-rc2-transition',
+                                      rc3_transition=args[0] == '--self-check-rc3-transition')
     if args[:1] == ['--install-linux']:
         from .linux_installer_ui import main as install
         return install(args[1:])

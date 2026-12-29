@@ -74,7 +74,7 @@ def start_update(asset, path, installation, *, launch=subprocess.Popen):
         raise UpdateError('La instalación automática sólo está disponible en la edición instalada correspondiente.')
     current_executable = installation.root / ('SignalLab-PC.exe' if installation.platform == 'windows-x86_64' else 'current/SignalLab-PC')
     current = installed(executable=current_executable, frozen=True)
-    if current is None or current.root != installation.root or current.platform != installation.platform:
+    if current != installation:
         raise UpdateError('La instalación cambió desde que se abrió SignalLab. Revisá su carpeta antes de actualizar.')
     if version_order(asset.version) <= version_order(current.version):
         raise UpdateError('Ya hay una versión igual o más nueva instalada. No se reemplazará por esta descarga.')

@@ -9,7 +9,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from .release_policy import LTS_FAMILY
+from .release_policy import LTS_FAMILY, supports_final_release
 from .update_manifest import FEED_URL, MAX_MANIFEST, UpdateError, verify_manifest, version_tuple
 from .update_tls import certificate_error, https_handler
 
@@ -59,6 +59,21 @@ def fetch_release(*, cancel=None, opener=open_url, key=None, now=None, channel='
 
 
 def _fetch_manifest(url, *, cancel=None, opener=open_url, key=None, now=None, expected_channel='stable',expected_version=None,deadline=None):
+    release = _signed_manifest(url, cancel=cancel, opener=opener, key=key, now=now,
+                               expected_channel=expected_channel, expected_version=expected_version, deadline=deadline)
+    if expected_channel == 'stable':
+        from . import __version__
+        if supports_final_release(__version__):
+            if release.version != '3.0.0':
+                raise UpdateError('Esta instalación requiere el manifiesto estable de SignalLab 3.0.0.')
+        elif version_tuple(release.version)[:2] != LTS_FAMILY:
+            raise UpdateError('El canal estable requiere una actualización de la familia LTS 2.0.x.')
+    return release
+
+
+def _signed_manifest(url, *, cancel=None, opener=open_url, key=None, now=None,
+                     expected_channel='stable', expected_version=None, deadline=None):
+    """Verify the transport and signature before applying the installed client's policy."""
     checkpoint(cancel)
     try:
         begin = time.monotonic()
@@ -77,11 +92,8 @@ def _fetch_manifest(url, *, cancel=None, opener=open_url, key=None, now=None, ex
                     raise UpdateError('El manifiesto supera el tamaño permitido.')
             data = bytes(data)
         checkpoint(cancel)
-        release = verify_manifest(data, key=key, now=now, expected_channel=expected_channel,
-                                  expected_version=expected_version)
-        if expected_channel == 'stable' and version_tuple(release.version)[:2] != LTS_FAMILY:
-            raise UpdateError('El canal estable requiere una actualización de la familia LTS 2.0.x.')
-        return release
+        return verify_manifest(data, key=key, now=now, expected_channel=expected_channel,
+                               expected_version=expected_version)
     except urllib.error.HTTPError as exc:
         if exc.code == 404:
             raise UpdateError('Todavía no hay un canal de actualizaciones firmado publicado. Podés consultar las versiones en GitHub.') from exc

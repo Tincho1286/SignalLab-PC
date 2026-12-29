@@ -9,6 +9,7 @@ from PySide6.QtWidgets import (QDialog, QVBoxLayout, QHBoxLayout, QLabel, QCheck
 from . import __version__,__release_channel__
 from .installations import installed, platform_tag, start_update
 from .update_download import fetch_release, download, Cancelled
+from .release_policy import supports_final_release
 
 
 class Job(QThread):
@@ -38,7 +39,10 @@ class UpdateDialog(QDialog):
         self.setWindowTitle('Actualizaciones de SignalLab PC'); self.resize(540, 380)
         layout = QVBoxLayout(self)
         self.heading = QLabel('Versión instalada: ' + __version__ + (' · Preliminar' if __release_channel__=='preview' else '')); layout.addWidget(self.heading)
-        self.channel=QComboBox();self.channel.addItem('Stable/LTS 2.0.x','stable');self.channel.addItem('Incluir preliminares de Engineering','preview')
+        stable_label = 'Estable 3.0.0' if supports_final_release(__version__) else 'Stable/LTS 2.0.x'
+        self.channel = QComboBox()
+        self.channel.addItem(stable_label, 'stable')
+        self.channel.addItem('Incluir preliminares de Engineering', 'preview')
         self.channel.setCurrentIndex(self.channel.findData(controller.channel));self.channel.setAccessibleName('Canal de actualización')
         layout.addWidget(QLabel('Versiones que querés recibir'));layout.addWidget(self.channel);self.channel.currentIndexChanged.connect(controller.channel_changed)
         self.status = QLabel('Comprobá si hay una versión nueva en el canal elegido.'); self.status.setWordWrap(True)
