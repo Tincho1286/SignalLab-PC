@@ -43,6 +43,44 @@ class InventoryTests(unittest.TestCase):
         self.assertEqual(result['counts']['dynamic_option_lists'],5)
 
 class CapabilityTests(unittest.TestCase):
+    def test_incomplete_catalogs_fail_before_comparison(self):
+        for path, value in (
+                (('format',), ''), (('platform',), 'unknown'), (('version',), 1),
+                (('conventions',), []), (('capabilities', 0, 'title'), None),
+                (('reference_cases',), [None]),
+                (('reference_cases',), [dict(id='unknown', capability_id='unknown')]),
+                (('hp_reference',), []), (('hp_reference', 'menus'), {}),
+                (('hp_reference', 'menus', 0, 'options'), {}),
+                (('hp_reference', 'menus', 0, 'options', 1), self.catalog['hp_reference']['menus'][0]['options'][0])):
+            broken = copy.deepcopy(self.catalog)
+            parent = broken
+            for key in path[:-1]:
+                parent = parent[key]
+            parent[path[-1]] = value
+            with self.subTest(path=path), self.assertRaises(ValueError):
+                validate_catalog(broken)
+        with self.assertRaisesRegex(ValueError, 'hash'):
+            check_reference('unused', {})
+
+    def test_cli_distinguishes_reference_drift_from_menu_changes(self):
+        from contextlib import redirect_stdout
+        from io import StringIO
+        from signallab_pc.capabilities import main
+
+        with tempfile.TemporaryDirectory() as folder, redirect_stdout(StringIO()):
+            source, before, after, report = [str(Path(folder)/name) for name in
+                                             ('sample.hppl', 'before.json', 'after.json', 'report.json')]
+            for path, text in ((before, SAMPLE), (after, '// comment\n'+SAMPLE)):
+                Path(source).write_text(text, encoding='utf8')
+                self.assertEqual(main(['export', '--hp-source', source, '--output', path]), 0)
+                self.assertEqual(main(['check-reference', path, source]), 0)
+            self.assertEqual(main(['check-reference', before, source]), 2)
+            self.assertEqual(main(['compare', before, after, '--output', report]), 0)
+            result = json.loads(Path(report).read_text(encoding='utf8'))
+            self.assertTrue(result['source_hash_changed'])
+            self.assertTrue(result['requires_review'])
+            self.assertFalse(result['hp_menus']['changed'])
+
     def setUp(self):self.catalog=build_catalog(SAMPLE.encode())
     def test_every_route_has_unique_id_and_no_parity_claim(self):
         expected=[capability_id(item) for items in MENUS.values() for item in items]
