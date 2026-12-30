@@ -111,6 +111,11 @@ class ExperimentalStftTests(unittest.TestCase):
 
 
 class ExperimentalWaveletTests(unittest.TestCase):
+    def test_cwt_rejects_a_clock_with_unrepresentable_equivalent_frequencies(self):
+        source = Signal([1, 2, 3], 0., 1e-310, 's', domain='continuous')
+        with np.errstate(over='raise'), self.assertRaisesRegex(ValueError, 'frecuencias equivalentes'):
+            analyze_cwt(source, [8.])
+
     def test_wavelet_uses_log_power_when_linear_power_overflows(self):
         from dataclasses import replace
 

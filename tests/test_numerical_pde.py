@@ -14,6 +14,11 @@ from signallab_pc.resources import ResourceLimitError
 
 
 class NumericalPDESolvers(unittest.TestCase):
+    def test_wave_rejects_distinct_nodes_that_round_to_the_same_coordinate(self):
+        with self.assertRaisesRegex(ValueError, 'coordenadas de la malla'):
+            evolve_field('wave', [0]*5, length=1.5e-323, coefficient=5e-324, dt=1., steps=2,
+                         velocity=[0]*5)
+
     def test_field_request_reports_conserved_mass_and_wave_speed(self):
         settings = dict(length=1,nodes=5,coefficient=1,dt=.01,steps=3)
         heat = NumericalRequest('field','heat',('1+x',),tuple(dict(settings,boundary='neumann').items()))

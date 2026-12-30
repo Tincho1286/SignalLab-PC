@@ -15,6 +15,13 @@ from signallab_pc.project import Project
 
 
 class ConverterTests(unittest.TestCase):
+    def test_adc_does_not_clip_nonfinite_noise_into_a_valid_code(self):
+        model = ADCModel(ConverterScale(3, -1, 1), noise_rms=1e308, seed=1)
+        source = Signal([1e308]*4)
+        with self.assertRaisesRegex(FloatingPointError, 'ruido'):
+            sample_adc(source, ADCRequest(model))
+        np.testing.assert_array_equal(source.values, [1e308]*4)
+
     def test_converter_rejects_collapsed_levels_and_unrepresentable_sampling_instants(self):
         from unittest.mock import patch
         from signallab_pc.converters import adc_characteristic, dac_characteristic

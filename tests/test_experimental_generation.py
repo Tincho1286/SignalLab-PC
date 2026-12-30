@@ -23,6 +23,14 @@ from signallab_pc.resources import ResourceLimitError
 
 
 class ExperimentalGenerationTests(unittest.TestCase):
+    def test_adjacent_chirp_frequencies_with_identical_logs_keep_the_tone_limit(self):
+        start = 1e200
+        stop = math.nextafter(start, math.inf)
+        self.assertEqual(math.log(start), math.log(stop))
+        plan = GeneratorPlan('chirp_exponential', 1e201, 8, frequency_hz=start, end_frequency_hz=stop)
+        expected = np.exp(2j*np.pi*np.arange(8)*.1)
+        np.testing.assert_allclose(generate_signal(plan, block_size=3).values, expected, atol=2e-15)
+
     def test_cli_roundtrip_uses_existing_project_and_matches_python(self):
         from contextlib import redirect_stderr, redirect_stdout
         from io import StringIO

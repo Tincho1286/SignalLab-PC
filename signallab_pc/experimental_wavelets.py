@@ -113,7 +113,8 @@ def analyze_cwt(source: Signal, scales, *, wavelet='cmor1.5-1.0', execution=None
         normalized_freq = pywt.scale2frequency(mother, scales, precision=12)
         if np.any(normalized_freq > .5):
             raise ValueError('Una escala ubica su frecuencia equivalente por encima de Nyquist.')
-        frequencies = normalized_freq / dt
+        with np.errstate(over='ignore', under='ignore'):
+            frequencies = normalized_freq / dt
         if not np.isfinite(frequencies).all() or np.any(frequencies <= 0):
             raise ValueError('El reloj no permite representar las frecuencias equivalentes.')
         values, exponent = bounded(source.values)

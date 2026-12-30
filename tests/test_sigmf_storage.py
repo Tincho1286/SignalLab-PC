@@ -28,6 +28,11 @@ from signallab_pc.sigmf_storage import SigmfWriter, copy_sigmf, open_sigmf, read
 
 
 class IQEncodingTests(unittest.TestCase):
+    def test_iq_scale_overflow_is_rejected_before_converting_to_integer_codes(self):
+        for datatype in ('cf64_le', 'ci16_le'):
+            with self.subTest(datatype=datatype), self.assertRaisesRegex(ValueError, 'códigos no finitos'):
+                IQEncoding(datatype, scale=1e-200).encode([1e200+1j])
+
     def test_interleaved_endianness_and_unsigned_offset(self):
         expected = struct.pack('>hhhh', 10, -20, -30, 40)
         encoding = IQEncoding('ci16_be', .1)

@@ -14,6 +14,16 @@ from signallab_pc.window_spectrum import analyze
 
 
 class AdvancedFourierTests(unittest.TestCase):
+    def test_peak_estimation_distinguishes_zero_signal_from_zero_coherent_gain(self):
+        for window in ('hann', 'blackman', 'bartlett'):
+            with self.subTest(window=window):
+                source = Signal([1, -1])
+                spectrum = zoom_fft(source, -1, 1, window=window)
+                assert_array_equal(spectrum.spectrum.values, 0)
+                with self.assertRaisesRegex(ValueError, 'ganancia coherente nula'):
+                    zoom_fft(source, -1, 1, window=window, complex_tone_peaks=1)
+        self.assertEqual(zoom_fft(Signal([0, 0]), -1, 1, complex_tone_peaks=1).peaks, ())
+
     def test_zoom_matches_direct_sum_on_same_grid_in_radians_and_hz(self):
         x = Signal([3+2j, -2, 1j, 4, .8j], -7, metadata={'sample_rate_hz':100, 'time_start_s':.013})
         zoom = zoom_fft(x, -11, 33, 225, units='Hz')

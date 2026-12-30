@@ -82,6 +82,9 @@ def _zoom_values(source, normalized, ctx, origin):
 
 
 def _peaks(values, axis, angular, origin, weights, interpolants, limit, ctx):
+    weight_sum = float(np.sum(weights))
+    if abs(weight_sum) <= 16*np.finfo(float).eps*np.sum(np.abs(weights)):
+        raise ValueError('La ventana tiene ganancia coherente nula. Elegí otra para estimar amplitud y fase.')
     scaled, exponent = bounded(values, normalize=True)
     magnitudes = np.abs(interpolants)
     maximum = float(magnitudes.max())
@@ -91,9 +94,6 @@ def _peaks(values, axis, angular, origin, weights, interpolants, limit, ctx):
     indices, _ = find_peaks(magnitudes, height=significant, plateau_size=(1, 1))
     indices = sorted(indices, key=lambda index: (-magnitudes[index], index))
     local = np.arange(len(values), dtype=float)
-    weight_sum = float(np.sum(weights))
-    if abs(weight_sum) <= 16*np.finfo(float).eps*np.sum(np.abs(weights)):
-        raise ValueError('La ventana tiene ganancia coherente nula. Elegí otra para estimar amplitud y fase.')
     rows = []
     for index in indices[:limit]:
         ctx.checkpoint()
