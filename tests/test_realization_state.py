@@ -14,6 +14,35 @@ from signallab_pc import session
 
 
 class GraphSimulationTests(unittest.TestCase):
+    def test_parallel_paths_wait_for_both_inputs_before_summing(self):
+        ports = RealizationGraph.empty('digital').blocks
+        blocks = ports + (Block(3, 'gain', 1, 0, gain='2'), Block(4, 'gain', 1, 1, gain='3'),
+                          Block(5, 'sum', 2, 0, input_signs=(1, 1)))
+        wires = (Wire(1, 3), Wire(1, 4), Wire(3, 5, target_port=1),
+                 Wire(4, 5, target_port=2), Wire(5, 2))
+        result = compile_realization(RealizationGraph('digital', blocks, wires), period_s=.1)
+        np.testing.assert_array_equal(result.model.D, [[5]])
+
+    def test_static_transfers_and_graph_limits_are_checked_before_simulation(self):
+        from signallab_pc.resources import ResourceLimitError
+
+        def chain(formulas):
+            blocks = [Block(1, 'input', 0, 0)]
+            blocks.extend(Block(i+2, 'transfer', i+1, 0, formula=f) for i, f in enumerate(formulas))
+            blocks.append(Block(len(blocks)+1, 'output', len(blocks), 0))
+            return RealizationGraph('digital', tuple(blocks), tuple(Wire(i, i+1) for i in range(1, len(blocks))))
+
+        with self.assertRaises(TypeError):
+            compile_realization(None)
+        model = compile_realization(chain(('2',)), period_s=.1).model
+        self.assertEqual(model.states, 0)
+        np.testing.assert_array_equal(model.D, [[2]])
+        for formulas, error in ((('1/z^129',), 'bloque 2'),
+                                (('1/z^65', '1/z^65'), '128 estados'),
+                                (('1',)*127, '128 bloques')):
+            with self.subTest(error=error), self.assertRaisesRegex(ResourceLimitError, error):
+                compile_realization(chain(formulas), period_s=.1)
+
     def test_editor_rejects_corrupt_blocks_and_connections_before_compiling(self):
         from copy import deepcopy
 

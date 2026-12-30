@@ -46,6 +46,42 @@ def science_receipt(project, outputs):
 
 
 class ProjectStateWorkflowTests(unittest.TestCase):
+    def test_feedback_rejects_incompatible_sources_and_corrupt_gains(self):
+        from signallab_pc.state_workflow import _feedback_gain, plan_step
+
+        with self.assertRaisesRegex(ValueError, 'no es compatible'):
+            plan_step('state_from_transfer', {}, [{'kind': 'signal'}])
+        for shape, dtype, values, message in (
+                ([1, 2], 'float64', [1], 'todos los estados'),
+                ([1, 1], 'float64', [True], 'formato numérico'),
+                ([1, 1], 'float64', [float('inf')], 'finita')):
+            document = {'diagnostics': {'gain': dict(shape=shape, dtype=dtype, values=values)}}
+            with self.subTest(values=values), self.assertRaisesRegex(ValueError, message):
+                _feedback_gain(document, 1)
+
+    def test_report_cannot_export_a_result_from_an_unrelated_step(self):
+        from signallab_pc.state_workflow import run_step
+
+        project = Project()
+        bindings = state_inputs(project)
+        document = example()
+        document['outputs'].append('open_run')
+        outputs = run_workflow(project, WorkflowDefinition(document), bindings).outputs
+        for operation, key in (('state_feedback_model', 'design'), ('state_trajectory', 'open_run')):
+            identifier = outputs[key]
+            row = project._records[identifier]
+            data = row['data']['calculated_data']
+            if key == 'design':
+                data['result']['result_id'] = bindings['command']
+            else:
+                data['trajectories']['0:outputs'][0]['result_id'] = bindings['plant']
+            # Keep the content digest valid to exercise the parent relationship itself.
+            context = ExecutionContext()
+            row['verified_provenance']['content'] = project.record_digest(identifier, context.checkpoint)
+            options = {'family': 'outputs', 'channel': 1, 'component': 0}
+            with self.subTest(operation=operation), self.assertRaisesRegex(ValueError, 'lazo cerrado|trayectoria'):
+                run_step(project, operation, options, [identifier], context)
+
     def test_invalid_state_settings_are_rejected_when_loading_a_workflow(self):
         for operation, settings, message in (
             ('state_feedback', {'schema':1, 'operation':'analysis'}, 'asignación de polos o LQR'),
@@ -157,6 +193,16 @@ class ProjectStateWorkflowTests(unittest.TestCase):
              'parameters':{'family':'outputs','channel':1,'component':0}},
             ],'outputs':['source','output']}
         definition=WorkflowDefinition(document)
+        from signallab_pc.state_workflow import plan_step
+        description = project.describe(bindings['u1'])
+        description.pop('origin')
+        description.pop('step')
+        planned, _, _ = plan_step('state_simulate', document['steps'][0]['parameters'],
+                                  [project.describe(stored), description, description])
+        output = planned['signals']['0:outputs'][0]
+        self.assertEqual(output['count'], 3)
+        self.assertNotIn('origin', output)
+        self.assertNotIn('time_start_s', output)
         wrong_time=project.add(inputs[0].copy_with(metadata={**inputs[0].metadata,'time_start_s':.75}))
         wrong_index=project.add(inputs[0].copy_with(origin=0))
         wrong_size=project.add(inputs[0].copy_with(values=[1,1]))
