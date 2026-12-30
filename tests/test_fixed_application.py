@@ -211,6 +211,67 @@ raise SystemExit(status)
         table.set_rows([{'word': word}])
         self.assertEqual(table.data(table.index(0, 6)), word)
 
+    def test_precision_panel_preserves_exact_errors_outside_the_plot_range(self):
+        from PySide6.QtWidgets import QApplication
+        from signallab_pc.precision_panel import PrecisionPanel
+        from signallab_pc.model import Signal
+
+        app = QApplication.instance() or QApplication([])
+        panel = PrecisionPanel(SynchronousWindow())
+        try:
+            panel.study.setCurrentIndex(4)
+            panel.quantization_input.set_source(Signal([1e308, -1e308]))
+            panel.quantization_amplitude.setText('2')
+            panel.calculate_quantization(panel.result_state.snapshot())
+            self.assertIsNone(panel.quantization_results[0].error)
+            self.assertIn('Error fuera del rango', panel.figure.axes[1].texts[0].get_text())
+            self.assertGreater(Fraction(panel.result['metrics']['max_absolute_error_exact']), 10**308)
+            self.assertEqual(sum(panel.result['metrics']['distribution']['bin_counts']), 2)
+        finally:
+            panel.deleteLater()
+            app.processEvents()
+
+    def test_sweep_preserves_edited_filter_provenance_and_ignores_stale_delivery(self):
+        from PySide6.QtWidgets import QApplication
+        from signallab_pc.precision_panel import PrecisionPanel
+        from signallab_pc.filters import Transfer
+        from signallab_pc.model import Signal
+        from unittest.mock import patch
+
+        app = QApplication.instance() or QApplication([])
+        window = SynchronousWindow()
+        panel = PrecisionPanel(window)
+        try:
+            panel.study.setCurrentIndex(2)
+            panel.operation_rounding.setCurrentIndex(2)
+            source = Transfer([1], [1])
+            parent = window.project.add(source)
+            panel.set_system(source, parent)
+            panel.b.setText('0.5')
+            panel.input.set_source(Signal([1, -1, 0]))
+            panel.tail.setText('0')
+            panel.fixed_filter_controls.cast_sums.setChecked(True)
+            panel.fixed_filter_controls.sweep.setText('16, 20')
+            pending = []
+            with patch.object(window, '_run_operation',
+                              side_effect=lambda label, job, accept: pending.append((job, accept))):
+                panel.calculate()
+            job, accept = pending.pop()
+            results = job()
+            self.assertEqual(len(results), 2)
+            panel.input.set_source(Signal([0, 0, 1]))
+            accept(results)
+            self.assertIn('Barrido de acumuladores', panel.report.toPlainText())
+            self.assertIsNone(panel.input.reference_id)
+            self.assertEqual(window.project.get(parent).b[0], 1)
+            self.assertEqual(list(results[0].output.values.real), [.5, -.5, 0])
+            window.project = Project()
+            accept(results)
+            self.assertFalse(window.project.headers())
+        finally:
+            panel.deleteLater()
+            app.processEvents()
+
     def test_desktop_action_uses_same_contract_and_keeps_its_draft(self):
         from PySide6.QtWidgets import QApplication
         from signallab_pc.precision_panel import PrecisionPanel

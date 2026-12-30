@@ -1194,6 +1194,80 @@ class WorkflowBuilderTests(unittest.TestCase):
         self.assertEqual(self.editor.draft.document,before)
         self.assertIsNotNone(self.editor.validate())
 
+    def test_inlet_rejects_incompatible_and_incomplete_edits_without_losing_wire(self):
+        self.inputs()
+        self.editor = editor = WorkflowBuilder(self.host)
+        editor.title.setText('Dos entradas')
+        editor.add_input()
+        editor.assign('entrada_1', self.record)
+        editor.add_input()
+        editor.assign('entrada_2', self.continuous)
+        editor.insert_operation('dft')
+        editor.connect_blocks('entrada_1', 'dft_1', 0)
+        row = editor.draft.steps[0]
+        control = next(box for box in editor.stage_detail.findChildren(QComboBox)
+                       if box.findData('entrada_1') >= 0)
+        # A previously compatible record can change while the selector is open.
+        if control.findData('entrada_2') < 0:
+            control.addItem('Continuo', 'entrada_2')
+        control.setCurrentIndex(control.findData('entrada_2'))
+        self.assertIn('otro tipo', editor.status.text())
+        self.assertEqual(control.currentData(), 'entrada_1')
+        self.assertEqual(row['inputs'], ['entrada_1'])
+        with patch.object(editor, 'try_sync', return_value=False):
+            control.setCurrentIndex(control.findData('entrada_2'))
+        self.assertEqual(control.currentData(), 'entrada_1')
+        self.assertEqual(row['inputs'], ['entrada_1'])
+        editor.select_stage(-1)
+        self.assertEqual(editor.stage_index, -1)
+
+    def test_block_errors_are_local_and_stale_results_stay_readable(self):
+        self.inputs()
+        self.editor = editor = WorkflowBuilder(self.host)
+        editor.title.setText('Análisis')
+        editor.add_input()
+        editor.assign('entrada_1', self.record)
+        editor.insert_operation('dft')
+        editor.connect_blocks('entrada_1', 'dft_1', 0)
+        with patch('signallab_pc.workflow_builder.preflight_bound_workflow',
+                   side_effect=ValueError('Etapa dft_1. Frecuencia incompatible')):
+            editor.validate_diagram()
+        self.assertEqual(editor.issue_block, 'dft_1')
+        self.assertIn('Frecuencia incompatible', editor.status.text())
+        with patch('signallab_pc.workflow_builder.record_filter', side_effect=ValueError('Puerto inválido')):
+            editor.choose_inlet_record('dft_1', 0)
+        self.assertEqual(editor.status.text(), 'Puerto inválido')
+        editor._run_data = {
+            'definition': deepcopy(editor.draft.document),
+            'calculated_data': {'records': {'dft_1': {'result_id': 'ausente'}}},
+        }
+        editor.render_run_results()
+        labels = [label.text() for label in editor.run_page.widget().findChildren(QLabel)]
+        self.assertIn('Resultado fuera de la sesión', labels)
+        self.assertEqual(editor.last_stage_record(editor.draft.steps[0]), 'ausente')
+        self.assertIsNone(editor.last_stage_record(dict(id='dft_1', operation='measure')))
+
+    def test_live_path_requires_a_complete_record_for_offline_operations(self):
+        self.inputs()
+        self.editor = editor = WorkflowBuilder(self.host)
+        editor.add_input()
+        editor.assign('entrada_1', self.record)
+        editor.set_live_source('entrada_1', 'record')
+        editor.insert_operation('signal_convolution')
+        editor.connect_blocks('entrada_1', 'signal_convolution_1', 0)
+        editor.add_input()
+        editor.assign('entrada_2', self.record)
+        editor.connect_blocks('entrada_2', 'signal_convolution_1', 1)
+        editor.refresh_live_inputs()
+        editor.live_output.setCurrentText('signal_convolution_1')
+        editor.show_live_path()
+        self.assertIn('registro completo', editor.live_path.text())
+        self.assertIsNone(editor.check_live_route())
+        self.assertEqual(editor.issue_block, 'signal_convolution_1')
+        editor.live_output.clear()
+        editor.show_live_path()
+        self.assertIn('Agregá un generador', editor.live_path.text())
+
     def test_invalid_field_preserves_editor_and_names_stage(self):
         self.editor = WorkflowBuilder(self.host)
         self.editor.title.setText('FIR')
