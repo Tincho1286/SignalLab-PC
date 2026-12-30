@@ -14,6 +14,29 @@ from signallab_pc.project import Project
 
 
 class FixedFilterTests(unittest.TestCase):
+    def test_explicit_initial_states_and_atomic_rejection_of_invalid_references(self):
+        from dataclasses import replace
+        from signallab_pc.fixed_filter import MAX_SAMPLES, sweep_accumulator
+        from signallab_pc.resources import ResourceLimitError
+
+        system = Transfer([.25, .5, .25], [1])
+        source = Signal([1, 0, 0, 0])
+        fmt = Encoding('fixed', 4, 18)
+        request = FixedFilterRequest(FilterFormats(fmt, fmt, fmt, fmt, accumulator=fmt),
+                                     initial=(Fraction(1, 2), Fraction(1, 4)))
+        result = execute_filter(system, source, request)
+        np.testing.assert_array_equal(result.output.values, [.75, .75, .25, 0])
+        with self.assertRaises(ResourceLimitError):
+            sweep_accumulator(system, source, replace(request, tail=MAX_SAMPLES//2), [22, 24])
+        project = Project()
+        with self.assertRaisesRegex(ValueError, 'origen'):
+            store_fixed_filter(project, system, source, result, system_parents=['missing'])
+        self.assertEqual(project.headers(), [])
+        corrupted = replace(result, reference_hashes=(None, result.reference_hashes[1]))
+        with self.assertRaisesRegex(ValueError, 'referencia temporal'):
+            store_fixed_filter(project, system, source, corrupted)
+        self.assertEqual(project.headers(), [])
+
     def test_direct_structures_agree_with_constant_exact_recurrence(self):
         source = Signal([1,-1,.5,0,0],origin=-4,metadata={'sample_rate_hz':8000,'time_start_s':.1})
         h = Transfer([.5,.25],[1,-.5],sample_period_s=1/8000)

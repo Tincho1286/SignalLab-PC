@@ -80,6 +80,9 @@ class SpectralConfidenceTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             white_noise_confidence(source,model='real_gaussian_white')
         rectangle = estimate_psd(PSDRequest(source,method='periodogram',window='boxcar'))
+        for values in (rectangle.values[:-1], -np.ones(len(rectangle.values)), rectangle.values+1j):
+            with self.subTest(values=values), self.assertRaisesRegex(ValueError, 'grilla'):
+                white_noise_confidence(rectangle.copy_with(values=values), model='real_gaussian_white')
         with self.assertRaises(ValueError):
             white_noise_confidence(rectangle,model='')
         with self.assertRaises(ValueError):
@@ -431,6 +434,21 @@ class AdvancedSpectralTests(unittest.TestCase):
         self.assertAlmostEqual(result.values.real.sum()*result.step,variance)
         self.assertEqual(result.metadata['a'],[1.])
         self.assertTrue(result.metadata['dc_line_excluded'])
+
+    def test_ar_psd_keeps_values_when_the_expanded_formula_exceeds_the_budget(self):
+        from unittest.mock import patch
+
+        source = Signal([1, 2, 3, 4, 1, 2, 5, 0], metadata={'sample_rate_hz': 8})
+        options = dict(method='ar', order=1, nfft=8)
+        expected = advanced_density(source, **options)
+        for limit in ('MAX_EXPANDED_LAGS', 'MAX_ALGEBRA_SOURCE'):
+            with self.subTest(limit=limit), patch('signallab_pc.statistical_spectra.'+limit, 1):
+                result = advanced_density(source, **options)
+                np.testing.assert_array_equal(result.values, expected.values)
+                self.assertIsNone(result.metadata['calculated_formula']['source'])
+        with patch('signallab_pc.ar_estimation.fit', return_value={'stationary': True, 'near_exact': True}):
+            with self.assertRaisesRegex(ValueError, 'estacionaria'):
+                advanced_density(source, **options)
 
     def test_lomb_improvement_matches_explicit_sine_regression_with_floating_mean(self):
         times=np.array([0,.32,.65,1.07,1.48,1.87,2.55,3.03,3.78])
