@@ -535,7 +535,8 @@ class SystemsPanel(QWidget):
         self._job("Calculando respuesta continua…", lambda:add_excitation_formula(control.analog_response(*args),args[0],kind),accept)
 
     def root_locus(self):
-        from .loop_study_panel import draw_locus,locus_report
+        from .loop_application import locus_report
+        from .loop_study_panel import draw_locus
         from .root_locus import study
 
         args = self.system, real_field(self.control_fields["kstart"]), real_field(self.control_fields["kstop"]), integer_field(self.control_fields["points"])

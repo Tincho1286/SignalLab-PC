@@ -155,6 +155,72 @@ class InteractiveMath(unittest.TestCase):
 
 
 class InteractiveUi(unittest.TestCase):
+    def test_control_buttons_preserve_the_input_and_publish_both_system_domains(self):
+        from PySide6.QtWidgets import QMessageBox, QPushButton
+        from signallab_pc.systems_panel import SystemsPanel, parse_list
+        from signallab_pc.toolbox import LocalContext, LocalInput, ResultView
+
+        source = LocalInput('Entrada')
+        source.mode.setCurrentIndex(1)
+        source.samples.setText('1, 2, 3')
+        output = ResultView()
+        self.widgets.extend([source, output])
+        context = LocalContext(self.host, source, output)
+        context.ready = True
+        context.tool_title = 'Control'
+        panel = SystemsPanel(context)
+        self.widgets.append(panel)
+        actions = {button.text(): button for button in panel.findChildren(QPushButton)}
+        panel.control_fields['points'].setText('25')
+        panel.fields['count'].setText('5')
+        panel.b.setText('1')
+        panel.a.setText('1, -0.5')
+        actions['Usar coeficientes b/a'].click()
+        actions['Respuesta al impulso'].click()
+        assert_allclose(context.result.values, [.5**n for n in range(5)])
+        actions['Respuesta al escalón'].click()
+        assert_allclose(context.result.values, [2 - .5**n for n in range(5)])
+        actions['Filtrar señal de entrada'].click()
+        assert_allclose(context.result.values, [1, 2.5, 4.25])
+        panel.a.setText('1')
+        panel.b.setText('1, 1')
+        actions['Usar coeficientes b/a'].click()
+        actions['Filtrar señal de entrada'].click()
+        assert_allclose(context.result.values[:3], [1, 3, 5])
+        panel.domain.setCurrentIndex(1)
+        panel.b.setText('1')
+        panel.a.setText('1, 1')
+        actions['Usar coeficientes b/a'].click()
+        panel.control_fields['gain'].setText('0.5')
+        for polarity, expected in (('negativa', 1.5), ('positiva', .5)):
+            actions['Realimentación unitaria ' + polarity].click()
+            assert_allclose(panel.system.a, [1, expected])
+            self.assertIn(polarity, panel.report.toPlainText())
+            actions['Usar coeficientes b/a'].click()
+        actions['Respuesta continua al escalón'].click()
+        assert_allclose(context.result.values, 1 - np.exp(-context.result.axis), atol=1e-11)
+        actions['Lugar de raíces (realimentación negativa)'].click()
+        self.assertEqual(self.warnings, [])
+        self.assertTrue(panel.figure.axes)
+        self.assertTrue(panel.figure.axes[0].lines)
+        actions['Aplicar bilineal H(s) → H(z)'].click()
+        self.assertEqual(panel.system.domain, 'digital')
+        self.assertEqual(panel.domain.currentIndex(), 1)
+        actions['Usar coeficientes b/a'].click()
+        panel.b.setText('1, 2')
+        actions['Usar coeficientes b/a'].click()
+        with patch.object(QMessageBox, 'information') as info:
+            actions['Respuesta continua al impulso'].click()
+            info.assert_called_once()
+        self.assertEqual(context.result.metadata['dirac_at_zero'], [1., 0.])
+        assert_allclose(context.result.values, np.exp(-context.result.axis), atol=1e-11)
+        self.assertEqual(self.warnings, [])
+        with self.assertRaisesRegex(ValueError, 'coeficiente'):
+            parse_list('')
+        panel.a.setText('0')
+        actions['Usar coeficientes b/a'].click()
+        self.assertEqual(len(self.warnings), 1)
+
     @classmethod
     def setUpClass(cls):
         from PySide6.QtWidgets import QApplication
