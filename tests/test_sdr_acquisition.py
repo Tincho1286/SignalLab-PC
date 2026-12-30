@@ -115,6 +115,33 @@ class AcquisitionTests(unittest.TestCase):
         self.assertEqual(data['peak_rf_hz'], 433e6)
         self.assertNotIn('median_density_dbfs_hz', data)
 
+    def test_paced_peak_keeps_baseband_measurements_when_rf_sum_overflows(self):
+        from signallab_pc.sdr_acquisition import _LiveAnalyzer
+
+        rate = 1e308
+        context = ExperimentalContext(ExperimentalClock(rate), center_hz=1.7e308, full_scale=1.)
+        mailbox = DisplayMailbox()
+        plan = StreamingSpectrumPlan(16, 0, 16, 'boxcar')
+        analyzer = _LiveAnalyzer(DisplayOptions(plan, waterfall_rows=8), mailbox, ExecutionContext(),
+                                 snapshot_monitor=True, paced_history=True)
+        analyzer.analyze(SampleBlock(np.tile([1, 1j, -1, -1j], 16), 0, context))
+        analyzer.publish(final=True)
+        data = mailbox.take().measurements
+        self.assertEqual(data['peak_offset_hz'], rate/4)
+        self.assertNotIn('peak_rf_hz', data)
+        self.assertAlmostEqual(data['digital_power'], 1.)
+        self.assertEqual(data['fft_enbw_hz'], rate/16)
+
+    def test_monitor_reserves_paced_history_before_opening_receiver(self):
+        receiver = ScriptedReceiver(())
+        settings = AcquisitionOptions()
+        display = DisplayOptions(StreamingSpectrumPlan(16, 0, 16, 'boxcar'), waterfall_rows=8)
+        budget = settings.queue_bytes + display.retained_rows * display.fft_point_limit * 24
+        with self.assertRaises(ResourceLimitError):
+            acquire(receiver, self.config, settings, monitor=True, display=display,
+                    execution=ExecutionContext(max_work_bytes=budget))
+        self.assertEqual((receiver.opens, receiver.starts), (0, 0))
+
     def test_receiver_watchdog_bounds_shutdown_and_missing_driver_responses(self):
         from types import SimpleNamespace
         from unittest.mock import Mock, patch
@@ -311,6 +338,22 @@ class AcquisitionTests(unittest.TestCase):
         self.assertEqual((blocks[3].context, blocks[3].lost_before), (blocks[1].context, 2))
         self.assertEqual(blocks[4].context,new_segment)
         self.assertEqual(result.configuration.effective.sample_rate_hz,2048.)
+
+    def test_recovery_keeps_an_already_observed_clock_with_no_absolute_time(self):
+        context = ExperimentalContext(ExperimentalClock(8192.), index_basis='observed')
+        block = SampleBlock([1, 1j], 0, context)
+        receiver = ScriptedReceiver((block, SdrError('disconnected', 'lost'), block,
+                                     replace(block, first_index=2), None))
+        blocks = []
+        result = acquire(receiver, self.config, AcquisitionOptions(maximum_wall_s=None),
+                         monitor=True, on_block=blocks.append)
+        self.assertEqual(result.continuity.restarts, 1)
+        self.assertEqual(result.continuity.unknown_loss_events, 1)
+        self.assertEqual(result.recoveries, 1)
+        self.assertEqual(blocks[1].context, context)
+        self.assertIsNone(blocks[1].lost_before)
+        self.assertEqual(blocks[2].context, context)
+        self.assertEqual(blocks[2].first_index, 2)
 
     def test_recovery_retries_transient_open_failures_but_stops_at_configuration_errors(self):
         sample = SampleBlock([1,2j],0,ExperimentalContext(ExperimentalClock(8192.)))
