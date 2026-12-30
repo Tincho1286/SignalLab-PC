@@ -303,14 +303,12 @@ def fit_ar(source,order,max_lag=40,points=2049):
     model.system.name='Modelo AR('+str(order)+') estimado'
     error_signal=Signal(errors,source.origin+order,1,'n','Innovación estimada (tramo válido)','discrete',metadata={'operation':'estimated_ar_innovations','model_order':order,'input_samples':n,'scope':'Primeras p muestras excluidas; resto con p antecedentes observados. No prueba blancura ni independencia.'})
     model.fit={'order':order,'input_samples':n,'estimated_mean':mean,'innovation_variance':variance,'residual_mean_square':float(np.mean(errors*errors)),'covariance_divisor':'N','method':'Yule-Walker with estimated sample mean','mean_interpretation':'El modelo describe x−media; la media se repone al generar.','source_origin':int(source.origin)}
-    rate=source.metadata.get('sample_rate_hz')
+    from .system_clock import reindex_clock, validate_period
+    clock = reindex_clock(source.metadata, order, len(errors))
+    rate = clock.get('sample_rate_hz')
     if rate is not None:
-        if not np.isfinite(rate) or rate<=0:
-            raise ValueError('La tasa de muestreo del registro debe ser positiva y finita.')
-        from .system_clock import validate_period
-        model.system.sample_period_s=validate_period(1/float(rate))
-        error_signal.metadata['sample_rate_hz']=float(rate)
-        if 'time_start_s' in source.metadata:error_signal.metadata['time_start_s']=float(source.metadata['time_start_s'])+order/float(rate)
+        model.system.sample_period_s = validate_period(1/rate)
+    error_signal.metadata.update(clock)
     model.signals.append(error_signal)
     return model
 

@@ -74,6 +74,28 @@ class KalmanFilterTests(unittest.TestCase):
         result = kalman_filter(model, [[2]], [[0]], [[1e-30]], [0], [[1]])
         self.assertAlmostEqual(result.posterior_covariance[0,0,0].real/1e-30,1)
 
+    def test_filter_rejects_nonfinite_intermediate_and_final_values(self):
+        for transition, sensor, mean, variance, first, error in (
+                (1e300, 1, 0, 1e100, False, 'propagación'),
+                (1, 1e300, 0, 1e100, True, 'observación'),
+                (1, 1e300, 1e300, 1, True, 'innovación'),
+                (1e300, 1, 1e300, 0, True, 'estimación')):
+            model = StateModel([[transition]], [[0]], [[sensor]], [[0]], 1.)
+            with self.subTest(error=error), self.assertRaisesRegex(FloatingPointError, error):
+                kalman_filter(model, [[0], [0]], [[0]], [[1]], [mean], [[variance]],
+                              mask=[[first], [False]])
+
+    def test_filter_rejects_model_mutation_before_delivery(self):
+        model = StateModel([[1]], [[0]], [[1]], [[0]], 1.)
+
+        def mutate(percent):
+            if percent >= 40:
+                model.A[0, 0] = .5
+
+        with self.assertRaisesRegex(ValueError, 'modelo cambió'):
+            kalman_filter(model, [[1], [2]], [[0]], [[1]], [0], [[1]],
+                          execution=ExecutionContext(progress=mutate))
+
     def test_input_shapes_indefiniteness_resources_and_mid_iteration_cancellation(self):
         model = StateModel([[1]], [[0]], [[1]], [[0]], 1.)
         for data,q,r,initial,prior,options in (

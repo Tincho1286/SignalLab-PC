@@ -77,6 +77,21 @@ class AdaptiveFilterTests(unittest.TestCase):
         np.testing.assert_allclose(clean_estimate,clean[-32:],atol=.0002)
         self.assertEqual(result.error.name,'Estimación limpia')
 
+    def test_adaptation_rejects_unrepresentable_steps_and_lost_rank(self):
+        source = Signal([1e308, 1e308])
+        target = Signal([1, 1])
+        with self.assertRaisesRegex(ValueError, 'paso LMS'):
+            adaptive_fir(source, target, length=1, method='lms', step=.1)
+        with self.assertRaisesRegex(ValueError, 'regularización inicial'):
+            adaptive_fir(source, target, length=1, method='rls', ridge=1e-280)
+        with self.assertRaisesRegex(FloatingPointError, 'diverge'):
+            adaptive_fir(Signal([1, 1, 1]), Signal([1, 1, 1]), length=1, method='lms', step=1e200)
+        with self.assertRaisesRegex(ValueError, 'perdió rango'):
+            adaptive_fir(Signal([0, 0, 0, 1e200]), Signal([1]*4), length=2, method='rls',
+                         ridge=1e-200, forgetting=1e-80)
+        with self.assertRaisesRegex(ValueError, 'lista'):
+            compare_adaptive(source, target, [], length=1)
+
     def test_invalid_combinations_and_cancelled_comparison_leave_no_results(self):
         x = Signal([1,2,3,4,0,-1])
         cases = (

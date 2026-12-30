@@ -64,6 +64,8 @@ class TimeSeriesIdentification(unittest.TestCase):
 
         with self.assertRaisesRegex(ValueError, 'media estacionaria'):
             analyze([2], [1], noise_mean=1e308)
+        with self.assertRaisesRegex(ValueError, 'covarianza del modelo'):
+            analyze([1e200], [1])
         with patch.object(linalg, 'solve_discrete_lyapunov', side_effect=linalg.LinAlgError):
             with self.assertRaisesRegex(ValueError, 'covarianza estacionaria'):
                 analyze([1], [1, -.5])
@@ -266,6 +268,22 @@ class TimeSeriesIdentification(unittest.TestCase):
         model=analyze([1],[1,-1.9,.9025],noise_std=0)
         with self.assertRaisesRegex(FloatingPointError,'realización'):
             realization(model,3,725,initialization='manual',initial_state=[1.7e308,0.])
+
+    def test_legacy_ar_fit_validates_the_clock_and_reindexes_innovations(self):
+        samples = [4, -2, 0, 2, 3, -1, 5]
+        for rate in (True, 'bad', 0, -1, float('inf')):
+            with self.subTest(rate=rate), self.assertRaisesRegex(ValueError, 'Fs registrada'):
+                fit_ar(Signal(samples, metadata={'sample_rate_hz': rate}), 1)
+        for start in (float('nan'), 1e20):
+            with self.subTest(start=start), self.assertRaises(ValueError):
+                fit_ar(Signal(samples, metadata={'sample_rate_hz': 16, 'time_start_s': start}), 1)
+        source = Signal(samples, origin=-4, metadata={'sample_rate_hz': '16', 'time_start_s': '3'})
+        model = fit_ar(source, 2)
+        self.assertEqual(model.system.sample_period_s, 1/16)
+        error = model.signals[-1]
+        self.assertEqual(error.origin, -2)
+        self.assertEqual(error.metadata['time_start_s'], 3+2/16)
+        self.assertEqual(error.metadata['sample_rate_hz'], 16.)
 
     def test_calibrated_legacy_fit_can_start_its_clock_from_the_axis(self):
         source=Signal([4,-2,0,2,3,-1,5],origin=-4,metadata={'sample_rate_hz':16.})
