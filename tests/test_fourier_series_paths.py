@@ -25,6 +25,10 @@ class ContinuousSeriesPhase(unittest.TestCase):
         with patch('signallab_pc.cas_integrals.integrate', side_effect=NotImplementedError):
             self.assertEqual(_finite_integral(sp.sin(T), zero, one),
                              sp.Integral(sp.sin(T), (T, zero, one)))
+        conditional = sp.Piecewise((1, sp.Symbol('a') > 0), (sp.oo, True))
+        with patch('signallab_pc.cas_integrals.integrate', return_value=conditional):
+            self.assertEqual(_finite_integral(sp.sin(T), zero, one),
+                             sp.Integral(sp.sin(T), (T, zero, one)))
         self.assertEqual(_integral(zero, zero, one, sp.exp(-2 * sp.pi * sp.I * K * T)), zero)
 
     def test_piecewise_constant_cycle_preserves_the_dc_level_and_impulse_weight(self):
@@ -40,6 +44,33 @@ class ContinuousSeriesPhase(unittest.TestCase):
                                             sp.Piecewise((T, T < sp.S.Half), (1, True)))], sp.S.One))
         impulse = analyze('Dirac(t)', period=sp.S.One)
         self.assertEqual(impulse.coefficient, 1)
+
+    def test_constant_cycle_distinguishes_isolated_samples_from_gaps(self):
+        from signallab_pc.series_algebra import _constant_cycle, analyze
+        from signallab_pc.symbolic import T
+
+        def coefficient(piece):
+            return _constant_cycle([(sp.S.Zero, sp.S.One, piece)], sp.S.One)
+
+        isolated = sp.Piecewise((100, sp.Eq(T, sp.S.Half)), (2, True))
+        self.assertEqual(coefficient(isolated).subs(K, 0), 2)
+        self.assertEqual(coefficient(isolated).subs(K, 1), 0)
+        self.assertIsNone(coefficient(sp.Piecewise((2, T < sp.S.Half))))
+        self.assertIsNone(coefficient(sp.Piecewise((1, T < sp.Symbol('a')), (2, True))))
+        with self.assertRaisesRegex(ValueError, 'período completo'):
+            analyze('1', period=sp.S.One, condition=sp.sin(T) > 0)
+
+    def test_exact_coefficients_survive_periods_outside_the_float_range(self):
+        from signallab_pc.series_algebra import execute
+
+        for period in ('10^500', '1/10^500'):
+            with self.subTest(period=period):
+                result = execute(dict(expression='1', period=period, harmonics='1'))
+                self.assertTrue(result['evaluated'])
+                self.assertIsNone(result['numeric_period'])
+                self.assertIsNone(result['numeric_coefficients'])
+                coefficient = restore(result['coefficient_encoded'])
+                self.assertEqual([coefficient.subs(K, i) for i in (-1, 0, 1)], [0, 1, 0])
 
     def test_large_period_offsets_leave_the_dc_and_impulse_phases_intact(self):
         for start in (-10**13, 0, 10**13):
