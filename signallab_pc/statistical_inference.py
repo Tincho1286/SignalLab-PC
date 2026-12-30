@@ -6,7 +6,8 @@ import math
 
 import numpy as np
 from scipy import stats
-from scipy.special import betaincinv, betainccinv
+from scipy.optimize import brentq
+from scipy.special import betaincinv, betainccinv, digamma, gammaln
 
 from .communications_data import integer, real
 from .descriptive_statistics import project_samples
@@ -361,6 +362,12 @@ def _fit_parameters(values, family, estimator, trials, checkpoint):
         alpha, beta, _, _ = stats.beta.fit(values, floc=0, fscale=1)
         return {'alpha': alpha, 'beta': beta}
     scaled, power = bounded(values, normalize=True)
+    if np.any(scaled.real == 0):
+        # A positive observation underflowed during rescaling. Solve the
+        # gamma score in log space, where every original sample is usable.
+        gap = math.log(data.mean) - math.fsum(np.log(values)) / data.count
+        shape = brentq(lambda a: math.log(a) - digamma(a) - gap, .5/gap, 1/gap, xtol=1e-16)
+        return {'shape': shape, 'scale': data.mean / shape}
     shape, _, width = stats.gamma.fit(scaled.real, floc=0)
     return {'shape': shape, 'scale': restore_scalar(width, power)}
 
@@ -435,7 +442,13 @@ def fit_distribution(source: Signal, family, *, component='real', estimator='ml'
             raise ValueError('El ajuste no convergió dentro del rango numérico.') from error
         context.checkpoint()
         log_value = model._backend.logpmf if model.discrete else model._backend.logpdf
-        term = np.asarray(log_value(values))
+        with np.errstate(under='ignore', over='ignore'):
+            term = np.asarray(log_value(values))
+            if family == 'gamma' and not np.isfinite(term).all():
+                # The ratio x/scale may underflow even when its logarithm is finite.
+                shape, scale = parameters['shape'], parameters['scale']
+                term = ((shape - 1) * (np.log(values) - math.log(scale))
+                        - values / scale - gammaln(shape) - math.log(scale))
         if np.any(np.isneginf(term)):
             likelihood = {'value': None, 'status': 'zero_joint_likelihood'}
         elif np.isfinite(term).all():

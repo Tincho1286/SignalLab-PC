@@ -120,8 +120,25 @@ class InferenceOracles(unittest.TestCase):
         self.assertEqual(tied['statistic']['value'], .5)
         self.assertIn('empates', tied['calibration'])
 
+    def test_nonfinite_reference_probabilities_are_rejected(self):
+        from unittest.mock import patch
+
+        source = Signal([.2, .4, .6])
+        reference = Distribution('uniform', {'low': 0, 'high': 1})
+        with patch('signallab_pc.statistical_inference._tail', return_value=math.nan):
+            with self.assertRaisesRegex(ValueError, 'CDF'):
+                infer_record(source, 'ks', iid=True, reference=reference)
+        with patch('signallab_pc.statistical_inference.stats.kstwo.sf', return_value=math.nan):
+            with self.assertRaisesRegex(ValueError, 'valor p'):
+                infer_record(source, 'ks', iid=True, reference=reference)
+
     def test_scaled_estimates_and_log_tail(self):
         near_limit = 1.5e308
+        for sign in (-1, 1):
+            sample = Signal([sign * near_limit]*2)
+            result = infer_record(sample, 'z', iid=True, null=-sign * near_limit, known_std=1.)
+            self.assertEqual(result['statistic'], {'value': None, 'status': 'out_of_range', 'sign': sign})
+            self.assertEqual(result['p_value'], 0)
         result = infer_record(Signal([near_limit,near_limit]), 'z', iid=True, null=near_limit, known_std=1.)
         self.assertEqual(result['statistic']['value'], 0)
         self.assertEqual(result['estimate']['value'], near_limit)
@@ -264,6 +281,44 @@ class FittingAndPersistence(unittest.TestCase):
         self.assertEqual(outside['log_likelihood']['status'], 'zero_joint_likelihood')
         boundary = fit_distribution(Signal([0,2]), 'rayleigh', estimator='moments')
         self.assertEqual(boundary['log_likelihood']['status'], 'zero_joint_likelihood')
+
+    def test_phase_fit_excludes_undefined_angles_and_uses_the_principal_branch(self):
+        source = Signal([0, 1+1j, 1-1j])
+        result = fit_distribution(source, 'normal', component='phase')
+        self.assertEqual(result['sample_counts'], [2])
+        self.assertEqual(result['excluded'], [1])
+        self.assertIn('rama principal', result['scope'])
+        parameters = result['estimated_distribution']['parameters']
+        self.assertAlmostEqual(parameters['mean'], 0)
+        self.assertAlmostEqual(parameters['std'], math.pi/4)
+
+    def test_fit_distinguishes_backend_failure_from_unavailable_likelihood(self):
+        from unittest.mock import patch
+
+        source = Signal([.25, .5, .75])
+        with patch('signallab_pc.statistical_inference.stats.beta.fit', side_effect=RuntimeError):
+            with self.assertRaisesRegex(ValueError, 'no convergió'):
+                fit_distribution(source, 'beta')
+        backend = Distribution('normal', {'mean': 0, 'std': 1})._backend
+        with patch.object(type(backend), 'logpdf', return_value=np.full(3, np.nan)):
+            result = fit_distribution(source, 'normal')
+        self.assertEqual(result['log_likelihood'], {'value': None, 'status': 'numerically_unavailable'})
+
+    def test_gamma_fit_preserves_positive_samples_across_extreme_scales(self):
+        samples = [1e-200, 1e200]
+        result = fit_distribution(Signal(samples), 'gamma')
+        parameters = result['estimated_distribution']['parameters']
+        shape, scale = parameters['shape'], parameters['scale']
+        self.assertAlmostEqual(shape * scale / 1e200, .5)
+        self.assertAlmostEqual(float(mpmath.digamma(shape)) + math.log(scale), 0., delta=1e-10)
+        with mpmath.workdps(50):
+            likelihood = sum(mpmath.log(mpmath.power(x, shape-1) * mpmath.exp(-x/scale)
+                                         / (mpmath.gamma(shape)*mpmath.power(scale, shape)))
+                             for x in samples)
+        self.assertEqual(result['log_likelihood']['status'], 'finite')
+        self.assertAlmostEqual(result['log_likelihood']['value'], float(likelihood), delta=1e-10)
+        with self.assertRaises(ValueError):
+            fit_distribution(Signal([1e-308, 1e308]), 'gamma')
 
     def test_shape_fits_satisfy_independent_likelihood_equations(self):
         samples = [.1,.3,.4,.6,.8,.85]

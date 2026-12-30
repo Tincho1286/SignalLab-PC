@@ -94,6 +94,18 @@ class UnivariateProbabilityTests(unittest.TestCase):
                 self.assertEqual(len(generate_realizations(law, 10, 11)[0].values), 10)
         self.assertEqual(len(pairs) + 8, len(FAMILIES))
 
+    def test_interval_distinguishes_rounded_tails_from_invalid_backend_results(self):
+        from unittest.mock import patch
+
+        law = Distribution('normal', {'mean': 0, 'std': 1})
+        rounded = interval_probability(law, 1e-300, 2e-300)
+        self.assertEqual(rounded, {'value': 0., 'status': 'zero_or_underflow', 'log_value': None})
+        with patch('signallab_pc.probability._tail', return_value=float('nan')):
+            self.assertEqual(distribution_value(law, 'cdf', 0),
+                             {'value': None, 'status': 'numerically_unavailable'})
+            self.assertEqual(interval_probability(law, 0, 1),
+                             {'value': None, 'status': 'numerically_unavailable', 'log_value': None})
+
     def test_intervals_and_small_normal_tails(self):
         normal = Distribution('normal', {'mean': 0, 'std': 1})
         quadratic_tail = math.erfc(10 / math.sqrt(2)) / 2
@@ -185,6 +197,14 @@ class UnivariateProbabilityTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 distribution_value(law, operation, argument)
 
+    def test_realizations_require_exact_counts_and_valid_amplitude_units(self):
+        law = Distribution('poisson', {'rate': 1e16})
+        with self.assertRaisesRegex(FloatingPointError, 'entera exacta'):
+            generate_realizations(law, 10, 1)
+        for units in (' ', 'V'*65, 42):
+            with self.subTest(units=units), self.assertRaisesRegex(ValueError, 'amplitud'):
+                generate_realizations(law, 10, 1, amplitude_units=units)
+
     def test_realizations_reproducible_with_scale_and_substream_identity(self):
         law = Distribution('normal', {'mean': 2, 'std': 3})
         count, seed = 20_000, 20261127
@@ -211,6 +231,16 @@ class UnivariateProbabilityTests(unittest.TestCase):
 
 
 class JointProbabilityTests(unittest.TestCase):
+    def test_malformed_arrays_and_noniterable_component_lists_are_rejected(self):
+        with self.assertRaisesRegex(ValueError, 'arreglo numérico'):
+            Gaussian(['bad'], [[1]])
+        with self.assertRaisesRegex(ValueError, 'real o complejo'):
+            Gaussian([0], [[1]], complex_model=1)
+        with self.assertRaisesRegex(ValueError, 'índices'):
+            gaussian_marginal(Gaussian([0, 1], np.eye(2)), 0)
+        with self.assertRaisesRegex(ValueError, 'recuento por categoría'):
+            Multinomial(2, (.5, .5)).mass(2)
+
     def test_gaussian_marginal_conditional_density_and_transform(self):
         means = [2, 3]
         model = Gaussian(means, [[4, 2], [2, 3]])
