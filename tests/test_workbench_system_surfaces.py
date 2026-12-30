@@ -148,6 +148,64 @@ class SystemSurfaceContracts(DesktopSessionFixture):
         window.open_tool(route)
         return window,window.pages[route].panel
 
+    def test_realization_diagram_exports_and_sends_a_clocked_state_model(self):
+        from signallab_pc.symbolic import Z
+        import sympy as sp
+
+        window, panel = self.analysis()
+        view = panel.realization_view
+        view.open_diagram()
+        view.send_model('analysis')
+        self.assertIsNone(view.diagram)
+        source = Transfer([1], [1, -.5], sample_period_s=.25)
+        key = window.project.add(source)
+        view.set_system(source, key=key)
+        view.open_button.click()
+        self.app.processEvents()
+        diagram = view.diagram
+        self.assertTrue(diagram.isVisible())
+        scene = diagram.view.scene()
+        self.assertTrue(scene.items())
+        view.set_system(source, key=key)
+        diagram.view.resetTransform()
+        diagram.zoom(1.15)
+        self.assertAlmostEqual(diagram.view.transform().m11(), 1.15)
+        diagram.zoom(100)
+        self.assertAlmostEqual(diagram.view.transform().m11(), 1.15)
+        for extension in ('json', 'png', 'svg'):
+            path = self.path / ('realization.' + extension)
+            with patch.object(QFileDialog, 'getSaveFileName', return_value=(str(path), '')):
+                diagram.export()
+            self.assertGreater(path.stat().st_size, 100)
+        graph = RealizationGraph.from_document(json.loads((self.path/'realization.json').read_bytes()))
+        self.assertEqual(sp.simplify(graph.transfer() - Z/(Z-sp.S.Half)), 0)
+        with patch.object(QFileDialog, 'getSaveFileName',
+                          return_value=(str(self.path/'missing'/'diagram.png'), '')):
+            diagram.export()
+        self.warning.assert_called_once()
+        self.warning.reset_mock()
+        diagram.close()
+        view.open_button.click()
+        self.assertIs(diagram.view.scene(), scene)
+        view.period.setText('0')
+        view.send_model('analysis')
+        self.warning.assert_called_once()
+        view.period.setText('.125')
+        view.states_button.menu().actions()[0].trigger()
+        self.wait_for_calculation(window)
+        stored = window.project.headers('state_space')[-1]
+        self.assertEqual(stored['parents'], [key])
+        self.assertEqual(window.project.get(stored['id']).dt, .125)
+        view.set_system(Transfer([1], [1, -.5]), advance=1)
+        self.assertFalse(view.open_button.isEnabled())
+        self.assertFalse(diagram.isVisible())
+        self.assertIn('avance', view.report.toPlainText())
+        view.set_system(source, key=key)
+        with patch.object(diagram, 'set_realization', side_effect=ValueError('diagrama inválido')):
+            view.open_diagram()
+        self.assertIn('diagrama inválido', self.warning.call_args.args[-1])
+        self.assertFalse(diagram.isVisible())
+
     def test_loop_plots_share_the_response_and_invalidate_only_after_recalculation(self):
         window, panel = self.analysis()
         with patch('signallab_pc.plot_view.enlarge_plot') as present:
