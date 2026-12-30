@@ -151,6 +151,8 @@ def measure_expression(request):
                           else harmonic_power(branch,variable,tail=direction))
                     # An exponentially decaying tail can have finite nonzero energy.
                     zero_tail_energy_certified=False
+            if mean is sp.oo:
+                return sp.oo, sp.oo
             if mean is None or state(mean)!='finite':return None
             tail_means.append(mean)
         if len(tail_means)!=2:return None
@@ -250,7 +252,9 @@ def measure_expression(request):
                    'Sólo las frecuencias que coinciden salvo múltiplos de 2π aportan términos cruzados.')
         elif (gated:=gated_periodic_measures()) is not None:
             energy,power=gated
-            scope='Los cambios de soporte separan las colas del tramo finito. La potencia global promedia las potencias de ambas colas. Si las dos son nulas, la energía se suma en el tramo restante.'
+            scope=('Una cola tiene potencia media divergente. El promedio simétrico y la energía total divergen.'
+                   if power is sp.oo else
+                   'Los cambios de soporte separan las colas del tramo finito. La potencia global promedia las potencias de ambas colas. Si las dos son nulas, la energía se suma en el tramo restante.')
         elif (tails:=piecewise_harmonic_power(value,variable,accumulated)) is not None and (tails==sp.oo or tails.is_positive is True):
             power=tails;energy=sp.oo
             scope=('Al menos una mitad del eje conserva una componente creciente. Su potencia media diverge.'

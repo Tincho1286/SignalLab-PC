@@ -270,6 +270,21 @@ def waveform_definition_key(source, domain):
         return None
 
 
+def modular_subsequences(value, index):
+    """Yield x[P*k+r] for affine modular phases with a small common period."""
+    from .jobs import checkpoint
+
+    phases = sp.Tuple(*value.atoms(sp.Mod))
+    cycle = wrapped_period(phases, index)
+    if cycle is None or cycle[0] > 256:
+        return
+    period = cycle[0]
+    for residue in range(int(period)):
+        checkpoint()
+        fixed = value.xreplace({phase: phase.subs(index, residue) for phase in phases})
+        yield sp.simplify(fixed.subs(index, period*index + residue))
+
+
 def discrete_cycle(value, index):
     cycle = wrapped_period(value, index)
     if cycle is None:

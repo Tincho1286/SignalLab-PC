@@ -317,12 +317,27 @@ class ExpressionMeasureTests(unittest.TestCase):
                 result = self.measure(expression, mode='global', domain='discrete')
                 self.assertEqual((result['energy']['exact'],result['mean_square']['exact']), ('oo',power))
 
+    def test_modulated_cycles_average_each_residue_and_preserve_alias_cancellation(self):
+        for expression, power in (
+                ('Mod(n,3)*cos(n)', '5/6'), ('Mod(n,3)*sin(n)', '5/6'),
+                ('Mod(n,3)*exp(i*n)', '5/3'), ('Step(n)*Mod(n,3)*cos(n)', '5/12'),
+                ('Mod(n,3)*cos(n)+2^(-abs(n))', '5/6'), ('Mod(n,3)*cos(n)+Mod(n,4)*sin(n)', '31/12'),
+                ('Mod(n,3)*n', 'oo'), ('n*Mod(n,3)+2^(-abs(n))', 'oo'),
+                ('Step(n)*n*Mod(n,3)', 'oo'), ('Mod(n,3)*n*sin(pi*n)', '0'),
+                ('Mod(n,3)*n*(cos(3*pi*n)-cos(pi*n))', '0')):
+            with self.subTest(expression=expression):
+                result = self.measure(expression, domain='discrete', mode='global')
+                self.assertEqual(result['mean_square']['exact'], power)
+                self.assertEqual(result['energy']['exact'], '0' if power == '0' else 'oo')
+
     def test_exponentially_weighted_trains_sum_all_cycles(self):
         import sympy as sp
 
         area = (1-sp.exp(-sp.S.Half)+sp.exp(-sp.Rational(3,2))-sp.exp(-2))/(2*(1-sp.exp(-2)))
         cases = (('continuous', 'exp(-abs(t))*PulseTrain(t,1,1/4)', area),
                  ('discrete', '(1/2)^abs(n)*ImpulseTrain(n,4)', sp.Rational(257,255)),
+                 ('discrete', 'Mod(n,3)*2^(-abs(n))+2^(-abs(n))', sp.Rational(325,63)),
+                 ('discrete', '(Mod(n,3)+1)*2^(-abs(n))', sp.Rational(325,63)),
                  ('discrete', '(1/2)^n*Step(n)*ImpulseTrain(n,4)', sp.Rational(256,255)))
         for domain,expression,energy in cases:
             with self.subTest(expression=expression):

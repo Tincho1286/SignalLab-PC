@@ -2,7 +2,7 @@
 
 import sympy as sp
 
-from .harmonic_measures import _exponential_terms, harmonic_power
+from .harmonic_measures import _exponential_terms, harmonic_power, polynomial_tone_power
 from .jobs import checkpoint
 from .periodic_fourier import _bounded_cycle, periodic_laplace
 from .periodic_signals import continuous_periodic_components, cycle_weight, discrete_cycle, repeat, wrapped_period
@@ -111,6 +111,26 @@ def _mixed_wrapped_mean_square(value, time):
     return result if result.is_nonnegative is True and result.is_finite is True else None
 
 
+def _modulated_cycle_power(value, index, tail):
+    """Each residue has asymptotic density 1/P, even on a single half-axis."""
+    from .periodic_signals import modular_subsequences
+
+    powers = []
+    for sequence in modular_subsequences(value, index):
+        if sequence.has(sp.nan, sp.zoo, sp.oo, -sp.oo):
+            return None
+        if sequence.has(index):
+            power = polynomial_tone_power(sequence, index, tail=tail)
+            if power is None:
+                return None
+        else:
+            power = sp.Abs(sequence)**2
+        powers.append(power)
+    if not powers:
+        return None
+    return sp.simplify(sp.Add(*powers) / len(powers))
+
+
 def discrete_cycle_mean_square(value, index, *, tail=0):
     """Include a tone in the cross average only when it coincides with a cycle bin."""
     if not value.has(sp.Mod) or value.free_symbols - {index}:
@@ -124,7 +144,7 @@ def discrete_cycle_mean_square(value, index, *, tail=0):
         return None
     cycle = discrete_cycle(sp.Add(*periodic), index)
     if cycle is None:
-        return None
+        return _modulated_cycle_power(value, index, tail)
     origin, samples = cycle
     period = len(samples)
     cross = sp.S.Zero
@@ -157,6 +177,9 @@ def periodic_decay_energy(value, variable, accumulate):
         checkpoint()
         if branch == 0:
             continue
+        # Preserve common decay factors before multiplying a sum by its
+        # conjugate. Otherwise SymPy may leave the entire sum squared.
+        branch = sp.factor_terms(branch)
         density = sp.expand_mul(branch * sp.conjugate(branch))
         if lower.is_finite and upper.is_finite:
             area = accumulate(lower, upper, density)

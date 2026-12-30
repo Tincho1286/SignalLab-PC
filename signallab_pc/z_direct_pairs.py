@@ -231,17 +231,9 @@ def _grows_on_tail(value, direction):
 
 def _growing_residue(value, direction):
     """A single growing subsequence rules out ordinary DTFT convergence."""
-    from .periodic_signals import wrapped_period
+    from .periodic_signals import modular_subsequences
 
-    phases = sp.Tuple(*value.atoms(sp.Mod))
-    cycle = wrapped_period(phases, N)
-    if cycle is None or cycle[0] > 256:
-        return False
-    period = cycle[0]
-    for residue in range(int(period)):
-        checkpoint()
-        fixed = value.xreplace({phase: phase.subs(N, residue) for phase in phases})
-        subsequence = sp.simplify(fixed.subs(N, period*N + residue))
+    for subsequence in modular_subsequences(value, N):
         if subsequence.has(sp.nan, sp.zoo, sp.oo, -sp.oo):
             continue
         if _grows_on_tail(subsequence, direction):
