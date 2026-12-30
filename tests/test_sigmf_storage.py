@@ -55,6 +55,31 @@ class IQEncodingTests(unittest.TestCase):
 
 
 class SigmfTests(unittest.TestCase):
+    def test_capture_discontinuities_and_metadata_limits_are_checked_before_import(self):
+        from signallab_pc.sigmf_metadata import validate_metadata
+
+        header = {'core:version': '1.2.6', 'core:datatype': 'ci16_le', 'core:sample_rate': 10,
+                  'core:extensions': [{'name': 'signallab', 'version': '1.0.0', 'optional': True}]}
+        first = {'core:sample_start': 0, 'core:global_index': 10}
+        second = {'core:sample_start': 2, 'core:global_index': 0}
+        document = {'global': header, 'captures': [first, second], 'annotations': []}
+        index = validate_metadata(document, 16)
+        self.assertEqual(index.captures[1].context.index_basis, 'observed')
+        self.assertIsNone(index.captures[1].lost_before)
+        self.assertEqual(index.captures[1].discontinuity, 'restart')
+        for invalid in (dict(document, extra=True), dict(document, annotations=[{'bad': 1}]),
+                        dict(document, annotations=[{'core:sample_start': 0, 'core:comment': float('nan')}])):
+            with self.subTest(keys=list(invalid)), self.assertRaises(ValueError):
+                validate_metadata(invalid, 16)
+        for kind, lost in (('invalid', 0), ('continuous', 1), ('gap', 0), ('restart', -1),
+                           ('restart', True), ('gap', None), ('continuous', 0)):
+            bad = dict(second, **{'signallab:discontinuity': kind, 'signallab:lost_before': lost})
+            with self.subTest(kind=kind, lost=lost), self.assertRaises(ValueError):
+                validate_metadata(dict(document, captures=[first, bad]), 16)
+        with patch('signallab_pc.sigmf_metadata.MAX_METADATA', 32):
+            with self.assertRaisesRegex(ValueError, 'tamaño'):
+                validate_metadata(document, 16)
+
     def test_inflight_capture_changes_abort_read_import_and_copy(self):
         from signallab_pc import sigmf_storage as storage
 

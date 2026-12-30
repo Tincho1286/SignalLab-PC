@@ -10,6 +10,39 @@ from signallab_pc.result_summary import transform_summary
 CUBIC='(z^(-2)+z^(-3)-2*z^(-1))/(z^(-2)+1-z^(-3))'
 
 class NumericInverseDisplayTests(unittest.TestCase):
+    def test_exact_root_intervals_and_near_unit_poles_keep_their_numerical_identity(self):
+        from signallab_pc.numeric_modes import PoleValues
+
+        values = PoleValues()
+        z = sp.Symbol('z')
+        factor = sp.Poly(z**3 - z + 1, z)
+        roots = factor.all_roots(radicals=False)
+        pairs = values.match(factor, roots)
+        self.assertEqual(set(pairs), set(roots))
+        for root, pole in pairs.items():
+            self.assertLess(abs(pole**3 - pole + 1), values.context.mpf('1e-75'))
+            self.assertEqual(root.is_real, pole.imag == 0)
+        for sign in (-1, 1):
+            pole = sign * (1 - values.context.mpf('1e-28'))
+            displayed = values.number(pole)
+            self.assertLess(abs(displayed), 1)
+            self.assertGreater(abs(displayed), sp.Rational(99, 100))
+        with self.assertRaisesRegex(ValueError, 'precisión'):
+            values.match(factor, [sp.Integer(1)])
+
+    def test_laplace_numeric_preserves_complex_residues_and_declines_nonrational_inputs(self):
+        from signallab_pc.numeric_modes import laplace_numeric
+        from signallab_pc.symbolic import S
+
+        self.assertIsNone(laplace_numeric(sp.exp(-S), S, T))
+        self.assertIsNone(laplace_numeric(1 / (S + 1)**3, S, T))
+        result = execute(dict(operation='inverse_laplace', expression='i/(s^3+2*s^2+3*s+4)'))
+        formula = read(result['result'])
+        times = np.linspace(.1, 2, 21)
+        _, expected = signal.impulse(([1], [1, 2, 3, 4]), T=times)
+        np.testing.assert_allclose(sp.lambdify(T, formula, modules='numpy')(times),
+                                   1j * expected, atol=2e-12)
+
     def test_z_numeric_expression_matches_samples_for_three_rocs(self):
         from signallab_pc.math_display import numeric_presentation
         self.assertEqual(numeric_presentation('0.123456789*0.9999999999**n'),'0.123457*0.9999999999**n')

@@ -33,6 +33,39 @@ def event_campaign(**options):
 
 
 class MonteCarloTests(unittest.TestCase):
+    def test_campaign_lock_uses_one_byte_on_windows_and_a_nonblocking_file_lock_on_posix(self):
+        from types import SimpleNamespace
+        from unittest.mock import Mock, patch
+        from signallab_pc import campaign_files
+
+        for platform in ('nt', 'posix'):
+            with self.subTest(platform=platform), TemporaryDirectory() as directory:
+                folder = Path(directory)
+                lock = Mock()
+                if platform == 'nt':
+                    module = dict(msvcrt=SimpleNamespace(LK_NBLCK=2, LK_UNLCK=0, locking=lock))
+                else:
+                    module = dict(fcntl=SimpleNamespace(LOCK_EX=2, LOCK_NB=4, LOCK_UN=8, flock=lock))
+                with patch.object(campaign_files, 'os', SimpleNamespace(name=platform)), \
+                        patch.dict(sys.modules, module):
+                    with self.assertRaisesRegex(RuntimeError, 'Interrumpida'), campaign_writer(folder):
+                        self.assertEqual((folder / 'campaign.lock').stat().st_size, 0)
+                        self.assertEqual(lock.call_count, 1)
+                        args = lock.call_args.args
+                        if platform == 'nt':
+                            self.assertEqual(args[1:], (2, 1))
+                        else:
+                            self.assertEqual(args[1:], (6,))
+                        raise RuntimeError('Interrumpida')
+                    self.assertEqual(lock.call_count, 2)
+                    expected = (0, 1) if platform == 'nt' else (8,)
+                    self.assertEqual(lock.call_args.args[1:], expected)
+                    lock.reset_mock()
+                    lock.side_effect = BlockingIOError('Ocupado')
+                    with self.assertRaisesRegex(ValueError, 'bloqueo'), campaign_writer(folder):
+                        self.fail('Se admitió un segundo escritor')
+                    self.assertEqual(lock.call_count, 1)
+
     def test_resume_rejects_invalid_checkpoint_and_different_definition_before_writing(self):
         spec = event_campaign()
         context = ExecutionContext()

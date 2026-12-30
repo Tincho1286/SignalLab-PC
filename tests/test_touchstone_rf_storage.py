@@ -92,6 +92,11 @@ class TouchstoneTests(unittest.TestCase):
     def test_structural_limits_and_ambiguous_data_rejected(self):
         v2='[Version] 2.0\n# Hz RI\n[Number of Ports] 2\n[Number of Frequencies] 1\n'
         options=[
+            ('bad.s1p','1 0 0'),
+            ('bad.s1p','# Hz H RI R 50\n1 0 0'),
+            ('bad.ts','[Version] 2.0\n# Hz RI\n[Number of Ports] 1.5\n'),
+            ('bad.ts','[Version] 2.0\n# Hz RI\n[Number of Ports 2\n'),
+            ('bad.ts',v2+'[Two-Port Data Order] 21_12\n[Network Data]\n1 0 0 0 0 0 0 0 0\n[End] extra'),
             ('many.s999p','#\n1 1 0'),
             ('empty.s1p',''),
             ('bad.s1p','# Hz S RI R 50 R 75\n1 0 0'),

@@ -18,6 +18,25 @@ from signallab_pc.sdr_virtual import VirtualFault, VirtualSdr
 
 
 class VirtualSdrTests(unittest.TestCase):
+    def test_virtual_stream_admission_and_faults_on_first_and_last_reads(self):
+        with self.assertRaises(TypeError):
+            VirtualSdr('stream')
+        for options in (dict(continuous_tone=True), dict(playback='unknown'),
+                        dict(faults=[None]), dict(faults='bad')):
+            with self.subTest(options=options), self.assertRaises(ValueError):
+                VirtualSdr(self.plan, **options)
+        receiver = VirtualSdr(replace(self.plan, samples=8),
+                              faults=[VirtualFault(1, 'overflow'), VirtualFault(2, 'drop')])
+        receiver.open()
+        receiver.configure(self.settings)
+        receiver.start_rx()
+        block = receiver.read()
+        self.assertEqual(block.context.index_basis, 'observed')
+        self.assertEqual(block.first_index, self.plan.first_index)
+        self.assertIsNone(receiver.read())
+        self.assertEqual(receiver.telemetry.state, 'idle')
+        receiver.close()
+
     def test_incomplete_receiver_cannot_silently_accept_lifecycle_operations(self):
         from signallab_pc.sdr_device import ReceivingDevice
 
@@ -127,7 +146,15 @@ class VirtualSdrTests(unittest.TestCase):
         with self.assertRaises(SdrError):
             receiver.start_rx()
         receiver.open()
+        with self.assertRaisesRegex(SdrError, 'Configurá'):
+            receiver.start_rx()
+        with self.assertRaises(TypeError):
+            receiver.configure(None)
         receiver.configure(self.settings)
+        for change in (dict(sample_rate_hz=32.), dict(center_hz=200.)):
+            incompatible = generate_signal(replace(self.plan, samples=8, **change))
+            with self.subTest(change=change), self.assertRaisesRegex(SdrError, 'coincidir'):
+                receiver.transmit_loopback(incompatible, confirmed=True)
         with self.assertRaises(SdrError):
             receiver.transmit_loopback(source)
         with self.assertRaises(SdrError):

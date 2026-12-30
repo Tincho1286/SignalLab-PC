@@ -122,6 +122,22 @@ class RFLineTests(unittest.TestCase):
 
 
 class RFMatchingTests(unittest.TestCase):
+    def test_stub_design_and_loaded_response_enforce_finite_physical_parameters(self):
+        from signallab_pc.rf_matching import loaded_two_port
+
+        for frequency, load, factor in ((1e9, 75, 1.1), (1e9, 1e-30, 1), (1e-305, 75, 1)):
+            with self.subTest(frequency=frequency, load=load), self.assertRaises(ValueError):
+                synthesize_matching('stub', frequency, 50, load, velocity_factor=factor)
+        design = synthesize_matching('stub', 1e9, 50, 75)[0]
+        for change in (dict(topology='invalid'), dict(elements=(('line_m', .1),)),
+                       dict(elements=(('line_m', 0.), ('stub_m', 1e20)))):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                evaluate_matching(replace(design, **change), [1e9])
+        result = evaluate_matching(design, [1e9, 1.2e9], load_ohm=[75., 80.])
+        self.assertAlmostEqual(abs(result.reflection[0]), 0, places=10)
+        with self.assertRaisesRegex(ValueError, 'dos puertos'):
+            loaded_two_port(None, 50)
+
     def test_l_network_matches_real_or_complex_and_sweeps_physical_elements(self):
         center = 1e9
         frequency = np.array([.9, 1, 1.1]) * center

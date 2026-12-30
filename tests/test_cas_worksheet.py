@@ -5,9 +5,11 @@ from signallab_pc.cas_engine import calculate,empty_state,restore
 
 class CasWorksheetTests(unittest.TestCase):
     def test_cas_constants_and_exact_literals_roundtrip_without_float_approximation(self):
-        from signallab_pc.cas_engine import Calculator, empty_state, restore
+        from signallab_pc.cas_engine import Calculator, empty_state, restore, FUNCTIONS
 
         calculator = Calculator(empty_state())
+        x = sp.Symbol('x', real=True)
+        self.assertEqual(FUNCTIONS['where'](x > 0, x, -x).subs(x, -2), 2)
         self.assertEqual(restore('EulerGamma'), sp.EulerGamma)
         self.assertEqual(restore('goldenratio'), sp.GoldenRatio)
         self.assertEqual(calculator.parse('1.25j'), sp.I * sp.Rational(5, 4))
