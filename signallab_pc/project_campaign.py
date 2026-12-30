@@ -28,6 +28,8 @@ def _previous(project, key, context):
     value=record['data']
     if record['kind']!='calculation' or not can_resume_campaign(value):
         raise ValueError('El registro seleccionado no contiene una campaña reanudable.')
+    if 'verified_provenance' in record:
+        project._verify_record(record, context.checkpoint, {})
     if value['operation']=='project_campaign':
         if 'verified_provenance' not in record:
             raise ValueError('La campaña del proyecto requiere procedencia verificada.')
@@ -35,7 +37,7 @@ def _previous(project, key, context):
         if not isinstance(checkpoint,dict) or checkpoint.keys()!={'definition_sha256','completed','prefix_sha256'}:
             raise ValueError('Falta el punto de control de la campaña en el proyecto.')
         checkpoint=CampaignCheckpoint(**checkpoint)
-        if settings_digest(value['definition'])!=checkpoint.definition_sha256:
+        if not isinstance(value.get('definition'), dict) or settings_digest(value['definition'])!=checkpoint.definition_sha256:
             raise ValueError('La definición de la campaña guardada difiere de su huella.')
         return value['kind'],checkpoint
     rows=value['replicate_summaries']

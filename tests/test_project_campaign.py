@@ -35,6 +35,34 @@ def interrupt_campaign(test,spec,path,stop_at=50):
 
 
 class ProjectCampaignTests(unittest.TestCase):
+    def test_invalid_project_records_cannot_resume_or_write_replica_files(self):
+        with TemporaryDirectory() as directory:
+            folder = Path(directory)
+            interrupt_campaign(self, event_spec(), folder)
+            path = folder / CAMPAIGN_MANIFEST
+            project = Project()
+            prior = prepare_campaign(project, path).publish(project)
+            original = project.get(prior)
+            before = {p.name: p.read_bytes() for p in folder.iterdir() if p.is_file()}
+            with patch('signallab_pc.monte_carlo._draw_row') as draw:
+                for field, invalid, message in (('checkpoint', {}, 'punto de control'),
+                                                ('definition', {}, 'definición')):
+                    record = project._records[prior]
+                    record['data'] = {**original, field: invalid}
+                    record['verified_provenance']['content'] = project.record_digest(prior, lambda: None)
+                    with self.subTest(field=field), self.assertRaisesRegex(ValueError, message):
+                        prepare_campaign(project, path, prior=prior)
+                record['data'] = {**original, 'report': {}}
+                with self.assertRaisesRegex(ValueError, 'cambió después'):
+                    prepare_campaign(project, path, prior=prior)
+                legacy = store_campaign(project, load_campaign(folder))
+                payload = project.get(legacy)
+                invalid = project.add({**payload, 'replicate_summaries': []})
+                with self.assertRaisesRegex(ValueError, 'réplicas históricas'):
+                    prepare_campaign(project, path, prior=invalid)
+                draw.assert_not_called()
+            self.assertEqual({p.name: p.read_bytes() for p in folder.iterdir() if p.is_file()}, before)
+
     def test_resume_from_legacy_monte_carlo_and_keep_the_native_files_intact(self):
         spec = event_spec()
         with TemporaryDirectory() as directory:
