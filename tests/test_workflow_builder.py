@@ -15,7 +15,7 @@ import numpy as np
 
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 
-from PySide6.QtWidgets import QApplication, QComboBox, QLabel, QLineEdit, QPushButton, QWidget
+from PySide6.QtWidgets import QApplication, QCheckBox, QComboBox, QLabel, QLineEdit, QPushButton, QWidget
 from PySide6.QtCore import QRect
 
 from signallab_pc import session
@@ -321,6 +321,7 @@ class WorkflowBuilderTests(unittest.TestCase):
 
     def test_warnings_identify_each_port_and_clear_after_reconnection(self):
         from signallab_pc.filters import Transfer
+        from signallab_pc.numeric_input import field_label
         from signallab_pc.theme_tokens import COLORS
 
         self.inputs()
@@ -342,6 +343,13 @@ class WorkflowBuilderTests(unittest.TestCase):
             self.assertTrue(block.warning.isVisible())
             self.assertEqual(block.pen().color().name(), COLORS['amber'])
             self.assertTrue(all(port.brush().color().name() == COLORS['amber'] for port in block.inputs))
+            inlets = [control for control in editor.stage_detail.findChildren(QComboBox)
+                      if str(control.property('workflowRowKey')).startswith('inlet:')]
+            self.assertEqual(len(inlets), len(block.inputs))
+            for control in inlets:
+                label = field_label(control)
+                self.assertTrue(control.property('inputError'))
+                self.assertTrue(label.property('inputError'))
         editor.add_input()
         editor.assign('entrada_1', self.record)
         editor.add_input()
@@ -1345,9 +1353,121 @@ class WorkflowBuilderTests(unittest.TestCase):
         self.assertIsNone(self.editor.validate())
         self.assertIn('Etapa design_fir_1', self.editor.status.text())
         self.assertEqual(field.text(), 'pi')
+        label = field.parentWidget().layout().labelForField(field)
+        self.assertTrue(field.property('inputError'))
+        self.assertTrue(label.property('inputError'))
+        field.setText('0')
+        self.assertIsNone(self.editor.validate())
+        self.assertIn('Longitud FIR', self.editor.status.text())
+        self.assertIn('Valor ingresado «0»', self.editor.status.text())
+        self.assertTrue(label.property('inputError'))
         field.setText('2^6+1')
+        self.assertFalse(label.property('inputError'))
         definition, _ = self.editor.validate()
         self.assertEqual(definition.steps[0].options['taps'], 65)
+
+    def test_fir_cutoff_marks_only_the_rejected_row_and_keeps_the_expression(self):
+        self.editor = editor = WorkflowBuilder(self.host)
+        editor.title.setText('Filtro')
+        editor.insert_operation('design_fir')
+        fields = editor.stage_detail.findChildren(QLineEdit)
+        field = next(item for item in fields if item.property('workflowRowKey') == 'f1_rad')
+        field.setText('pi')
+        editor.validate_diagram()
+        self.assertIn('Valor ingresado «pi»', editor.status.text())
+        self.assertIn('π/4', editor.status.text())
+        self.assertEqual([item for item in fields if item.property('inputError')], [field])
+        editor.jump_issue.click()
+        self.assertEqual(field.selectedText(), 'pi')
+        field.setText('pi/4')
+        self.assertIsNotNone(editor.validate())
+        self.assertFalse(field.property('inputError'))
+        self.assertFalse(editor.status.property('workflowIssue'))
+
+    def test_fir_overlap_warning_identifies_the_mode_and_compares_both_lengths(self):
+        self.inputs()
+        self.editor = editor = WorkflowBuilder(self.host)
+        editor.title.setText('Convolución')
+        editor.add_project_record(self.record)
+        editor.insert_operation('design_fir')
+        editor.insert_operation('apply_fir')
+        editor.connect_blocks('entrada_1', 'apply_fir_1', 0)
+        editor.connect_blocks('design_fir_1', 'apply_fir_1', 1)
+        mode = next(item for item in editor.stage_detail.findChildren(QComboBox)
+                    if item.property('workflowRowKey') == 'mode')
+        mode.setCurrentIndex(mode.findData('valid'))
+        self.assertIsNone(editor.validate())
+        self.assertIn('5 muestras y 63 coeficientes', editor.status.text())
+        self.assertIn('Longitud de entrada', editor.status.text())
+        self.assertTrue(mode.property('inputError'))
+        mode.setCurrentIndex(mode.findData('same'))
+        self.assertIsNotNone(editor.validate())
+        self.assertFalse(mode.property('inputError'))
+
+    def test_missing_title_and_optional_period_point_to_their_own_editors(self):
+        self.editor = editor = WorkflowBuilder(self.host)
+        editor.insert_operation('design_fir')
+        editor.title.clear()
+        self.assertIsNone(editor.validate())
+        self.assertIn('Nombre del flujo', editor.status.text())
+        self.assertTrue(editor.title.property('inputError'))
+        editor.jump_issue.click()
+        editor.title.setText('Filtro')
+        self.assertFalse(editor.title.property('inputError'))
+        field = next(item for item in editor.stage_detail.findChildren(QLineEdit)
+                     if item.property('workflowRowKey') == 'sample_period_s')
+        field.parentWidget().findChild(QCheckBox).setChecked(True)
+        field.setText('0')
+        self.assertIsNone(editor.validate())
+        self.assertIn('Período de muestreo', editor.status.text())
+        self.assertTrue(field.property('inputError'))
+        self.assertTrue(field.parentWidget().parentWidget().property('inputError'))
+        field.setText('0,001')
+        self.assertIsNotNone(editor.validate())
+        self.assertFalse(field.parentWidget().parentWidget().property('inputError'))
+        editor.set_output('design_fir_1', False)
+        self.assertIsNone(editor.validate())
+        self.assertIn('Salidas', editor.status.text())
+        editor.jump_issue.click()
+        self.assertEqual(editor.tabs.currentWidget(), editor.output_page)
+        output = editor.output_page.widget().findChild(QCheckBox)
+        self.assertTrue(output.property('inputError'))
+        output.click()
+        self.assertIsNotNone(editor.validate())
+        self.assertFalse(output.property('inputError'))
+
+    def test_sigmf_warning_marks_the_file_picker_and_clears_when_the_file_is_selected(self):
+        self.editor = editor = WorkflowBuilder(self.host)
+        editor.add_live_input('sigmf')
+        QApplication.processEvents()
+        self.assertIsNone(editor.validate())
+        editor.jump_issue.click()
+        button = next(item for item in editor.stage_detail.findChildren(QPushButton)
+                      if item.property('workflowRowKey') == 'sigmf_path')
+        self.assertTrue(button.property('inputError'))
+        self.assertIn('.sigmf-meta', editor.status.text())
+        with patch('signallab_pc.workflow_live_source.QFileDialog.getOpenFileName',
+                   return_value=('test.sigmf-meta', '')):
+            button.click()
+        self.assertFalse(button.property('inputError'))
+        editor.validate_diagram()
+        self.assertFalse(editor.status.property('workflowIssue'))
+
+    def test_live_filter_warning_opens_advanced_options_at_the_invalid_block_size(self):
+        self.editor = editor = WorkflowBuilder(self.host)
+        editor.open_live_filter_example()
+        editor.select_canvas_block('filtrado')
+        field = next(item for item in editor.stage_detail.findChildren(QLineEdit)
+                     if item.property('workflowRowKey') == 'block_size')
+        field.setText('0')
+        self.assertIsNone(editor.validate())
+        self.assertIn('Muestras por bloque', editor.status.text())
+        self.assertTrue(field.property('inputError'))
+        editor.jump_issue.click()
+        self.assertTrue(field.isVisibleTo(editor))
+        field.setText('8192')
+        self.assertIsNotNone(editor.validate())
+        self.assertFalse(field.property('inputError'))
 
     def test_invalid_parameter_does_not_insert_a_source_or_change_the_selected_stage(self):
         self.editor = editor = WorkflowBuilder(self.host)
@@ -1376,7 +1496,6 @@ class WorkflowBuilderTests(unittest.TestCase):
         self.assertEqual(editor.draft.steps[0]['parameters']['taps'], 65)
 
     def test_output_selection_in_both_tabs_stays_consistent_through_duplicate_and_rename(self):
-        from PySide6.QtWidgets import QCheckBox
         self.editor = editor = WorkflowBuilder(self.host)
         editor.title.setText('Dos filtros')
         editor.insert_operation('design_fir')

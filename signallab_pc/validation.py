@@ -23,14 +23,30 @@ class FieldError(ValueError):
         return self.field_ref() if self.field_ref is not None else None
 
 
+def _set_error_state(widget, active):
+    from PySide6.QtCore import QCoreApplication, QEvent
+    from .numeric_input import field_label
+
+    # Forms may associate a label with the editor so both halves of the row
+    # follow the same validation and correction lifecycle.
+    label_ref = getattr(widget, '_input_error_label', None)
+    label = label_ref() if label_ref is not None else field_label(widget)
+    for control in (widget, label):
+        if control is not None and bool(control.property('inputError')) != active:
+            control.setProperty('inputError', active)
+            control.style().unpolish(control)
+            control.style().polish(control)
+            # QLabel caches its size hint. Recalculate it with the new border
+            # and padding before the form lays out the text.
+            QCoreApplication.sendEvent(control, QEvent(QEvent.Type.StyleChange))
+            control.update()
+
+
 def clear_field(widget):
     if not widget.property('inputError'):
         return
-    widget.setProperty('inputError', False)
     widget.setToolTip(getattr(widget, '_input_help_tip', widget.toolTip()))
-    widget.style().unpolish(widget)
-    widget.style().polish(widget)
-    widget.update()
+    _set_error_state(widget, False)
     issue = getattr(widget, '_input_issue_ref', None)
     issue = issue() if issue is not None else None
     if issue is not None and issue.field() is widget:
@@ -54,10 +70,7 @@ def mark_field(widget, message):
     if not widget.property('inputError'):
         widget._input_help_tip = widget.toolTip()
     widget.setToolTip(message)
-    widget.setProperty('inputError', True)
-    widget.style().unpolish(widget)
-    widget.style().polish(widget)
-    widget.update()
+    _set_error_state(widget, True)
 
 
 def reveal_field(widget):

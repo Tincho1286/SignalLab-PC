@@ -5,6 +5,8 @@ from PySide6.QtWidgets import QCheckBox, QComboBox, QFileDialog, QFormLayout, QL
 from .driver_settings import configured_driver_python
 from .sdr_isolation import discover_isolated_soapy
 from .sdr_device import SdrError
+from .validation import clear_field
+from .workflow_parameter_editor import bind_row
 
 
 _DEFAULTS = dict(device=None, sigmf_path='', network_device='pluto', pluto_host='192.168.2.1', remote_host='',
@@ -34,12 +36,18 @@ class RxBlockEditor(QWidget):
         if kind=='sigmf':
             from pathlib import Path
             label=QLabel(Path(settings['sigmf_path']).name if settings['sigmf_path'] else 'Sin grabación seleccionada')
-            label.setWordWrap(True);form.addRow(label)
+            label.setWordWrap(True)
             button=QPushButton('Elegir grabación SigMF…')
             def choose_sigmf():
                 path,_=QFileDialog.getOpenFileName(self,'Elegir grabación SigMF','','SigMF (*.sigmf *.sigmf-meta)')
-                if path:settings['sigmf_path']=path;label.setText(Path(path).name)
-            button.clicked.connect(choose_sigmf);form.addRow(button)
+                if path:
+                    settings['sigmf_path']=path
+                    label.setText(Path(path).name)
+                    clear_field(button)
+            button.clicked.connect(choose_sigmf)
+            form.addRow(label, button)
+            bind_row(form, button)
+            button.setProperty('workflowRowKey', 'sigmf_path')
             self.widgets['sigmf_path'] = button
             self.describe_fields()
             form.addRow(QLabel('Se reproduce al ritmo de Fs del archivo.'))
@@ -90,6 +98,8 @@ class RxBlockEditor(QWidget):
         field=QLineEdit(str(self.settings[key]));field.setPlaceholderText(placeholder);field.setAccessibleName(label)
         field.textChanged.connect(lambda value:self.settings.__setitem__(key,value))
         self.form.addRow(label,field);self.widgets[key]=field
+        bind_row(self.form, field)
+        field.setProperty('workflowRowKey', key)
         return field
 
     def choice(self,key,label,entries,*,empty=None):
@@ -101,6 +111,8 @@ class RxBlockEditor(QWidget):
         field.setCurrentIndex(index)
         field.currentIndexChanged.connect(lambda _:self.settings.__setitem__(key,field.currentData()))
         self.form.addRow(label,field);self.widgets[key]=field
+        bind_row(self.form, field)
+        field.setProperty('workflowRowKey', key)
         return field
 
     def update_visibility(self,*_):

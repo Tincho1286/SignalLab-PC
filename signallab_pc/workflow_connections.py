@@ -52,8 +52,8 @@ def validate_inlet(row, sources, position, known, *, live=False):
     step = _request(row, sources)
     if not _accepts_source(step.operation, known[label], position, step.options):
         inlet = CATALOG[step.operation].input_name(position)
-        raise ValueError(f'«{label}» entrega otro tipo de dato. Para «{step.label}», elegí una salida '
-                         f'compatible con la entrada {position+1} («{inlet}»).')
+        raise ValueError(f'«{label}» entrega otro tipo de dato. En «{step.label}», conectá una salida de tipo '
+                         f'«{inlet}» a la entrada {position+1}.')
     if not live and all(source in known for source in sources):
         _describe_step(step, known)
 

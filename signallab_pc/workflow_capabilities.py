@@ -1,6 +1,14 @@
 """Dependency-free metadata shared by workflow engines and documentation."""
 
 
+class WorkflowParameterError(ValueError):
+    """A rejected value with its schema key, independent of the displayed language."""
+
+    def __init__(self, parameter, message):
+        super().__init__(message)
+        self.parameter = parameter
+
+
 LIVE_PAIRS = frozenset(('compare','signal_sum','signal_product'))
 LIVE_PROCESSORS = frozenset(('exp_filter','apply_fir','exp_convert','idft','exp_interval','exp_normalize',
                             'exp_wavelet','exp_stft','fixed_realize','fixed_signal','state_simulate','state_trajectory',

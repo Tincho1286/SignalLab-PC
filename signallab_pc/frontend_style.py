@@ -248,10 +248,14 @@ QToolButton#cursorCurveMenu::menu-indicator {subcontrol-position:right center;ri
 QTableWidget#cursorTable {border-radius:4px;padding:0;}
 QTableWidget#cursorTable QHeaderView::section {padding:3px 7px;}
 QPushButton:focus,QToolButton:focus,QLineEdit:focus,QComboBox:focus,QSpinBox:focus,QDoubleSpinBox:focus,QPlainTextEdit:focus,QTableView:focus {border:1px solid @accent@;}
-QFrame#inputIssue {background:@input@;border:1px solid @red@;border-radius:4px;}
-QLabel#inputIssueTitle {color:@red@;font-weight:700;}
+QFrame#inputIssue {background:@input@;border:1px solid @amber@;border-left:5px solid @amber@;border-radius:4px;}
+QLabel#inputIssueTitle {color:@amber@;font-weight:700;}
 QFrame#inputIssue QPushButton,QFrame#inputIssue QToolButton {min-height:16px;padding:3px 7px;}
-QLineEdit[inputError="true"],QComboBox[inputError="true"],QSpinBox[inputError="true"],QDoubleSpinBox[inputError="true"],QPlainTextEdit[inputError="true"],QWidget[inputError="true"] QLineEdit {border:1px solid @red@;}
+QLabel[inputError="true"] {background:@selected@;color:@amber@;border-left:4px solid @amber@;padding:3px 6px;font-weight:600;}
+QGroupBox[inputError="true"]::title {background:@selected@;color:@amber@;font-weight:600;}
+QComboBox[inputError="true"],QLineEdit[inputError="true"],QPushButton[inputError="true"],QCheckBox[inputError="true"],
+QSpinBox[inputError="true"],QDoubleSpinBox[inputError="true"],QPlainTextEdit[inputError="true"],
+QTableView[inputError="true"],QWidget[inputError="true"] QLineEdit {background:@selected@;border:2px solid @amber@;color:@text@;}
 QToolButton#documentArea:focus,QToolButton#studioSearch:focus,QPushButton#catalogArea:focus,QPushButton#toolLink:focus,QPushButton#catalogShortcut:focus,QPushButton#favoriteShortcut:focus {border:1px solid @accent@;}
 QToolButton[segment="true"]:focus {border:1px solid @text@;}
 QPushButton#primary:focus,QPushButton[primaryAction="true"]:focus {border:1px solid @text@;}

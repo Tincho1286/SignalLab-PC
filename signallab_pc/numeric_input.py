@@ -10,32 +10,52 @@ def _form_label(layout,field):
     if not isinstance(layout,(QFormLayout,QBoxLayout,QGridLayout)):return None
     if isinstance(layout,QFormLayout):
         label=layout.labelForField(field)
-        if label is not None and hasattr(label,'text'):return label.text()
+        if label is not None and hasattr(label,'text'):return label
     for index in range(layout.count()):
         nested=layout.itemAt(index).layout()
         if nested is not None:
             if label:=_form_label(nested,field):return label
     return None
 
-def field_name(widget):
-    if not hasattr(widget, 'parentWidget'):
-        return 'Este campo'
+def _field_label(field, parent):
     from PySide6.QtCore import Qt
-    from PySide6.QtWidgets import QLabel,QMainWindow,QScrollArea,QStackedWidget,QTabWidget
+    from PySide6.QtWidgets import QLabel
+    if label := _form_label(parent.layout(), field):
+        return label
+    for label in parent.findChildren(QLabel, options=Qt.FindChildOption.FindDirectChildrenOnly):
+        if label.buddy() is field:
+            return label
+    return None
+
+
+def _field_context(widget):
+    from PySide6.QtWidgets import QMainWindow,QScrollArea,QStackedWidget,QTabWidget
     field = widget
     while field is not None:
-        if field.accessibleName():
-            return field.accessibleName()
         parent = field.parentWidget()
-        if parent is not None:
-            if isinstance(parent,(QMainWindow,QScrollArea,QStackedWidget,QTabWidget)):break
-            if label:=_form_label(parent.layout(),field):return label
-            for label in parent.findChildren(QLabel,options=Qt.FindChildOption.FindDirectChildrenOnly):
-                if label.buddy() is field:return label.text()
+        if isinstance(parent, (QMainWindow, QScrollArea, QStackedWidget, QTabWidget)):
+            parent = None
+        yield field, parent
         field = parent
+
+
+def field_label(widget):
+    for field, parent in _field_context(widget):
+        if parent is not None and (label := _field_label(field, parent)):
+            return label
+    return None
+
+
+def field_name(widget):
+    if hasattr(widget, 'parentWidget'):
+        for field, parent in _field_context(widget):
+            if field.accessibleName():
+                return field.accessibleName()
+            if parent is not None and (label := _field_label(field, parent)):
+                return label.text()
     return 'Este campo'
 
-def _scalar_field(widget,reader,detail,expected,default):
+def _scalar_field(widget,reader,expected,default):
     from .validation import invalid
     entered=widget.text().strip()
     source=entered.replace('π','pi').replace('−','-')
@@ -43,21 +63,21 @@ def _scalar_field(widget,reader,detail,expected,default):
     try:
         return default if not source and default is not None else reader(source)
     except (ValueError,SyntaxError,TypeError,ArithmeticError) as exc:
-        invalid(widget,detail,str(exc)+' '+expected,value=entered)
+        invalid(widget, str(exc) if entered else 'Ingresá un valor.', expected, value=entered)
 
 def real_field(widget,*,minimum=None,maximum=None,strict=False,default=None):
     from .validation import invalid
-    value=_scalar_field(widget,real_value,'no se pudo interpretar el valor.','Ingresá una constante real finita: pi/4, 10^(-3), 1e-3 o 1/100.',default)
+    value=_scalar_field(widget, real_value, 'Ejemplos de valores reales: pi/4, 10^(-3), 1e-3 o 1/100.', default)
     if minimum is not None and (value<=minimum if strict else value<minimum):invalid(widget,'valor fuera de rango.',f'Debe ser {"mayor que" if strict else "mayor o igual que"} {minimum}.',value=widget.text())
     if maximum is not None and value>maximum:invalid(widget,'valor fuera de rango.',f'Debe ser menor o igual que {maximum}.',value=widget.text())
     return value
 
 def complex_field(widget,*,default=None):
-    return _scalar_field(widget,constant_value,'no se pudo interpretar el valor.','Ingresá una constante real o compleja finita, como pi/4 o 1+2i.',default)
+    return _scalar_field(widget, constant_value, 'Ejemplos de valores reales o complejos: pi/4 o 1+2i.', default)
 
 def integer_field(widget,*,minimum=None,maximum=None,default=None):
     from .validation import invalid
-    value=_scalar_field(widget,integer_value,'debe ser entero, sin parte decimal.','Ingresá un entero o una expresión exacta como 2^8.',default)
+    value=_scalar_field(widget, integer_value, 'Ejemplos de enteros: 4, -3 o 2^8.', default)
     if minimum is not None and value<minimum:invalid(widget,'valor fuera de rango.',f'Ingresá un entero mayor o igual que {minimum}.',value=widget.text())
     if maximum is not None and value>maximum:invalid(widget,'valor fuera de rango.',f'Ingresá un entero menor o igual que {maximum}.',value=widget.text())
     return value

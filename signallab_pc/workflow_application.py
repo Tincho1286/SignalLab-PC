@@ -22,7 +22,7 @@ from .operations import finite_measures
 from .project import Project
 from .resources import ResourceLimitError
 from .workflow_operation_catalog import CATALOG
-from .workflow_capabilities import LIVE_MONITORS
+from .workflow_capabilities import LIVE_MONITORS, WorkflowParameterError
 
 
 MAX_STEPS = 24
@@ -75,9 +75,11 @@ def _parameters(operation, sources, options):
     length=options.get('length')
     centered=options.get('centered',True)
     phase=options.get('phase_reference','sample_indices')
+    if length is not None and (type(length) is not int or length < 1):
+        raise WorkflowParameterError('length', 'La DFT requiere una longitud positiva. Ingresá un entero o dejá '
+                                     'desactivada la longitud para usar todas las muestras.')
     if (not options.keys()<={'length','centered','phase_reference'} or type(centered) is not bool
-            or not isinstance(phase,str) or phase not in DFT_REFERENCES
-            or length is not None and (type(length) is not int or length<1)):
+            or not isinstance(phase,str) or phase not in DFT_REFERENCES):
         raise ValueError('La DFT requiere una longitud positiva, un orden y una referencia de fase válidos.')
     return {'length':length,'centered':centered,'phase_reference':phase}
 
@@ -92,12 +94,21 @@ def _design_parameters(options):
     beta=options.get('beta',8.6)
     period=options.get('sample_period_s')
     band=kind in ('bandpass','bandstop')
-    if (kind not in ('lowpass','highpass','bandpass','bandstop') or type(taps) is not int or taps<1
-            or type(f1) not in (float,int) or not 0<f1<math.pi
-            or (band and (type(f2) not in (float,int) or not f1<f2<math.pi))
-            or (not band and f2 is not None) or not isinstance(window,str)
-            or type(beta) not in (float,int) or not 0<=beta<=float_info.max
-            or period is not None and (type(period) not in (float,int) or not 0<period<=float_info.max)):
+    if type(taps) is not int or taps < 1:
+        raise WorkflowParameterError('taps', 'Longitud FIR. Ingresá al menos un coeficiente. Por ejemplo, 63.')
+    if type(f1) not in (float, int) or not 0 < f1 < math.pi:
+        raise WorkflowParameterError('f1_rad', 'Primer corte. Elegí una frecuencia mayor que 0 y menor que π '
+                                     'rad/muestra. Por ejemplo, π/4.')
+    if band and (type(f2) not in (float, int) or not f1 < f2 < math.pi):
+        raise WorkflowParameterError('f2_rad', 'Segundo corte. Debe ser mayor que el primero y menor que π '
+                                     'rad/muestra. Por ejemplo, π/2 si el primero es π/4.')
+    if type(beta) not in (float, int) or not 0 <= beta <= float_info.max:
+        raise WorkflowParameterError('beta', 'β de Kaiser. Ingresá un valor finito mayor o igual a cero.')
+    if period is not None and (type(period) not in (float,int) or not 0<period<=float_info.max):
+        raise WorkflowParameterError('sample_period_s', 'Período de muestreo. Ingresá un valor positivo en '
+                                     'segundos. Para Fs = 1000 Hz, usá 0,001 s.')
+    if (kind not in ('lowpass','highpass','bandpass','bandstop') or
+            (not band and f2 is not None) or not isinstance(window,str)):
         raise ValueError('Revisá la longitud, los cortes en rad/muestra y el período de muestreo.')
     return dict(kind=kind,taps=taps,f1_rad=f1,f2_rad=f2,window=window,beta=beta,sample_period_s=period)
 
@@ -213,14 +224,19 @@ def _check_step(step, descriptions):
                         raise ValueError(f'Entrada {name}. {exc}') from exc
         return {'kind':'calculation'},4096
     if step.operation in ('apply_fir','measure'):
-        if not all(_accepts_source(step.operation,info,index) for index,info in enumerate(sources)):
-            raise ValueError('La operación requiere una señal temporal y un filtro FIR causal en coeficientes cuando corresponda.')
+        for index, info in enumerate(sources):
+            if not _accepts_source(step.operation, info, index):
+                detail = ('Conectá una señal temporal al primer puerto.' if index == 0 else
+                          'Conectá un filtro FIR causal al segundo puerto. Podés usar la salida de Diseño FIR.')
+                raise WorkflowParameterError(f'inlet:{index}', detail)
         if step.operation=='measure':
             return {'kind':'calculation'},4096
         taps=sources[1]['numerator_count']
         mode=step.options['mode']
         if mode=='valid' and first['count']<taps:
-            raise ValueError('El modo valid requiere al menos tantas muestras como coeficientes FIR.')
+            raise WorkflowParameterError('mode', 'Solo solapamiento completo requiere al menos tantas muestras '
+                                         f'como coeficientes FIR. Hay {first["count"]} muestras y {taps} coeficientes. '
+                                         'Elegí «Longitud de entrada» o usá una señal más larga.')
         count=first['count']+({'same':0,'full':taps-1,'valid':1-taps}[mode])
         output={field:first[field] for field in ('kind','domain','data_kind','units','comparison_traits')}
         if (clock := first.get('physical_clock')) is not None:
@@ -231,7 +247,8 @@ def _check_step(step, descriptions):
         return {**output,'count':count},4096+64*count+160*taps
     if step.operation=='idft':
         if not _accepts_source(step.operation,first,0):
-            raise ValueError('La DFT inversa requiere un registro de bins DFT.')
+            raise WorkflowParameterError('inlet:0', 'La DFT inversa requiere un registro de bins DFT. '
+                                         'Conectá la salida de una DFT sin centrar.')
         traits=(first['comparison_traits'][0],None,None,None,None)
         origin = first.get('inverse_origin', 0) if step.options['restore_origin'] else 0
         output = dict(kind='signal',domain='discrete',data_kind='temporal',count=first['count'],
@@ -242,7 +259,8 @@ def _check_step(step, descriptions):
             output['origin'] = origin
         return output,4096+64*first['count']
     if not _accepts_source(step.operation,first,0):
-        raise ValueError('La DFT requiere una secuencia temporal de índices enteros.')
+        raise WorkflowParameterError('inlet:0', 'La DFT requiere una secuencia temporal de índices enteros. '
+                                     'Conectá una señal discreta, por ejemplo, x[n].')
     count=step.options['length'] or first['count']
     centered=step.options['centered']
     traits=(first['comparison_traits'][0],None,step.options['phase_reference'],None,None)

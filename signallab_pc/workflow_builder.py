@@ -14,7 +14,8 @@ from .figure_controls import WrappedControls
 from .input_files import read_json
 from .live_workflow import LIVE_OPERATIONS, accepts_analysis, terminal_analysis, temporal_dependencies
 from .workflow_live_source import RxBlockEditor, default_settings
-from .workflow_capabilities import LIVE_MONITORS
+from .validation import FieldError, clear_field, mark_field, reveal_field
+from .workflow_capabilities import LIVE_MONITORS, WorkflowParameterError
 from .workflow_application import MAX_DOCUMENT_BYTES, WorkflowDefinition, _accepts_source, _ARITY, _parameters
 from .workflow_browser import WorkflowOperationBrowser
 from .workflow_canvas import WorkflowCanvas
@@ -25,7 +26,7 @@ from .workflow_draft import WorkflowDraft, definition_text
 from .workflow_examples import RF_STUDY, definition as example_definition, sections as example_sections
 from .workflow_fields import FIELDS, initial
 from .workflow_help import quick_guide
-from .workflow_parameter_editor import parameter_editor
+from .workflow_parameter_editor import bind_row, parameter_editor
 from .window_fit import WatchWorkArea, fit_window
 from .workspaces import ROUTES
 
@@ -146,6 +147,7 @@ class WorkflowBuilder(QDialog):
         self.title.setMaxLength(100)
         form = QFormLayout()
         form.addRow('Nombre del flujo', self.title)
+        bind_row(form, self.title)
         root.addLayout(form)
         toolbar = _bar(root)
         self.document_toolbar=toolbar.parentWidget()
@@ -261,6 +263,7 @@ class WorkflowBuilder(QDialog):
         _button(actions, 'Validar', self.validate)
         self.issue_block = ''
         self.issues = {}
+        self.issue_rows = {}
         self.jump_issue = _button(actions, 'Ir al aviso', self.focus_issue)
         self.jump_issue.setObjectName('workflowIssueJump')
         self.jump_issue.hide()
@@ -457,6 +460,8 @@ class WorkflowBuilder(QDialog):
             stage = self.draft.steps[self.stage_index]
             try:
                 stage['parameters'] = self.stage_reader()
+            except FieldError as exc:
+                raise FieldError(f'Etapa {stage["id"]}. {exc}', exc.field()) from exc
             except ValueError as exc:
                 raise ValueError(f'Etapa {stage["id"]}. {exc}') from exc
 
@@ -551,13 +556,16 @@ class WorkflowBuilder(QDialog):
             self.tabs.setCurrentWidget(self.stage_page)
             self.status.setText('Añadí una fuente SDR RX o de reproducción en el catálogo.')
 
-    def mark_issues(self, issues):
+    def mark_issues(self, issues, *, rows=None):
         self.issues = issues
+        self.issue_rows = rows or {}
         self._issue_index = 0
         self.canvas.set_issues(issues)
         self.issue_block = next(iter(issues), '')
-        self.jump_issue.setVisible(self.issue_block in self.canvas.nodes)
-        self.jump_issue.setText('Recorrer avisos' if len(issues) > 1 else 'Ir al bloque')
+        form_issue = bool(self.issue_rows.get(''))
+        self.jump_issue.setVisible(form_issue or self.issue_block in self.canvas.nodes)
+        caption = 'Ir al campo' if form_issue else 'Ir al bloque'
+        self.jump_issue.setText('Recorrer avisos' if len(issues) > 1 else caption)
         self.issue_count.setVisible(bool(issues))
         self.issue_count.setText(f'!  {len(issues)} avisos' if len(issues) > 1 else '!  Aviso')
         if self.status.property('workflowIssue') != bool(issues):
@@ -567,12 +575,55 @@ class WorkflowBuilder(QDialog):
         if issues:
             self.status.setText(issues[self.issue_block])
         self.status.setToolTip('\n'.join(issues.values()))
+        self.highlight_rows()
+
+    def highlight_rows(self):
+        """Follow the selected block even when its form has just been rebuilt."""
+        if 'title' in self.issue_rows.get('', ()):
+            mark_field(self.title, self.issues[''])
+        else:
+            clear_field(self.title)
+        if self.output_page.widget() is not None:
+            for control in self.output_page.widget().findChildren(QCheckBox):
+                if 'outputs' in self.issue_rows.get('', ()):
+                    mark_field(control, self.issues[''])
+                else:
+                    clear_field(control)
+        detail = self.stage_detail.widget()
+        if detail is None:
+            return
+        name = self.selection_name()
+        targets = self.issue_rows.get(name, ())
+        for control in detail.findChildren(QWidget):
+            if targets and control.property('workflowRowKey') in targets:
+                mark_field(control, self.issues[name])
+                control.setProperty('workflowMarked', True)
+            elif control.property('workflowMarked'):
+                clear_field(control)
+                control.setProperty('workflowMarked', False)
+        if self.inputs_scroll.widget() is not None:
+            for combo in self.inputs_scroll.widget().findChildren(QComboBox):
+                source = combo.property('workflowInput')
+                if source in self.issues and 'record' in self.issue_rows.get(source, ()):
+                    mark_field(combo, self.issues[source])
+                elif source:
+                    clear_field(combo)
 
     def focus_issue(self):
         names = list(self.issues)
         if names:
             self.issue_block = names[self._issue_index]
-            self.focus_block(self.issue_block)
+            if 'title' in self.issue_rows.get('', ()):
+                reveal_field(self.title)
+            elif 'outputs' in self.issue_rows.get('', ()):
+                self.tabs.setCurrentWidget(self.output_page)
+                reveal_field(self.output_page.widget().findChild(QCheckBox))
+            else:
+                self.focus_block(self.issue_block)
+                for field in self.stage_detail.widget().findChildren(QWidget):
+                    if field.property('inputError') and field.focusPolicy() != Qt.FocusPolicy.NoFocus:
+                        reveal_field(field)
+                        break
             self.status.setText(self.issues[self.issue_block])
             self._issue_index = (self._issue_index + 1) % len(names)
 
@@ -604,8 +655,29 @@ class WorkflowBuilder(QDialog):
             if message := self.missing_inlets(step):
                 missing[step['id']] = message
         missing.update(self.missing_bindings(self.draft.inputs))
-        self.mark_issues(missing)
+        self.mark_issues(missing, rows=self.connection_rows(missing))
         return bool(missing)
+
+    def connection_rows(self, issues):
+        rows = {name: ('record',) for name in self.draft.inputs if name in issues}
+        for step in self.draft.steps:
+            if step['id'] in issues:
+                rows[step['id']] = tuple(f'inlet:{i}' for i, source in enumerate(step['inputs']) if not source)
+        return rows
+
+    def entered_value(self, name, parameter):
+        if name == self.selection_name():
+            for field in self.stage_detail.widget().findChildren(QWidget):
+                if field.property('workflowRowKey') == parameter:
+                    if not isinstance(field, (QLineEdit, QComboBox)):
+                        break
+                    text = field.currentText() if isinstance(field, QComboBox) else field.text()
+                    value = ' '.join(text.split())
+                    return value if len(value) <= 72 else value[:69] + '…'
+        index = self.stage_index_for(name)
+        if index >= 0:
+            return self.draft.steps[index]['parameters'].get(parameter)
+        return None
 
     def report_issue(self, error):
         message = str(error)
@@ -613,7 +685,17 @@ class WorkflowBuilder(QDialog):
             self.status.setText(message)
             return
         stage = re.search(r'Etapa ([A-Za-z_0-9]+)\.', message)
-        self.mark_issues({stage[1] if stage else '': message})
+        name = stage[1] if stage else ''
+        cause = getattr(error, '__cause__', None)
+        rows = {}
+        if isinstance(cause, WorkflowParameterError):
+            rows[name] = (cause.parameter,)
+            value = None if cause.parameter.startswith('inlet:') else self.entered_value(name, cause.parameter)
+            if value is not None:
+                message += f' Valor ingresado «{value}».'
+        elif isinstance(error, WorkflowParameterError):
+            rows[''] = (error.parameter,)
+        self.mark_issues({name: message}, rows=rows)
 
     def _connect(self, row, source, position):
         sources = row['inputs'].copy()
@@ -633,7 +715,7 @@ class WorkflowBuilder(QDialog):
         try:
             self._connect(self.draft.steps[index], source, position)
         except (ValueError, TypeError, KeyError, MemoryError) as exc:
-            self.mark_issues({target: str(exc)})
+            self.mark_issues({target: str(exc)}, rows={target: (f'inlet:{position}',)})
             return
         self.selected_input = None
         self.rebuild_stages(self.stage_index_for(target))
@@ -706,6 +788,8 @@ class WorkflowBuilder(QDialog):
                 chooser.currentIndexChanged.connect(lambda _idx, control=chooser, pos=position:
                                                     self.set_source(stage, pos, control))
                 form.addRow(item.input_name(position), chooser)
+                bind_row(form, chooser)
+                chooser.setProperty('workflowRowKey', f'inlet:{position}')
             try:
                 from .workflow_help import settings_help
 
@@ -732,6 +816,7 @@ class WorkflowBuilder(QDialog):
         if previous is not None:
             previous.deleteLater()
         self.stage_detail.setWidget(detail)
+        self.highlight_rows()
 
     def set_source(self, stage, position, control):
         prior = max(0, control.findData(stage['inputs'][position]))
@@ -747,7 +832,7 @@ class WorkflowBuilder(QDialog):
         try:
             self._connect(stage, control.currentData(), position)
         except (ValueError, TypeError, KeyError, MemoryError) as error:
-            self.mark_issues({stage['id']: str(error)})
+            self.mark_issues({stage['id']: str(error)}, rows={stage['id']: (f'inlet:{position}',)})
             with QSignalBlocker(control):
                 control.setCurrentIndex(prior)
             return
@@ -768,7 +853,7 @@ class WorkflowBuilder(QDialog):
             known = draft_descriptions(self.project, self.draft, live=live)
             accepts = record_filter(row, position, known=known, live=live)
         except (ValueError, TypeError, KeyError) as error:
-            self.mark_issues({target: str(error)})
+            self.mark_issues({target: str(error)}, rows={target: (f'inlet:{position}',)})
             return
         picker = ProjectPicker(self, None, accepts_record=accepts)
         picker.setWindowTitle('Cargar ' + CATALOG[row['operation']].input_name(position).lower())
@@ -792,7 +877,7 @@ class WorkflowBuilder(QDialog):
         try:
             self.connect_record(draft, row, position, key, previous if replaceable else None)
         except (ValueError, TypeError, KeyError, MemoryError) as error:
-            self.mark_issues({target: str(error)})
+            self.mark_issues({target: str(error)}, rows={target: (f'inlet:{position}',)})
             return
         self.accept_record_draft(draft, target)
 
@@ -971,6 +1056,7 @@ class WorkflowBuilder(QDialog):
             self.add_source_editor(box,name,available)
         box.addStretch()
         self.inputs_scroll.setWidget(view)
+        self.highlight_rows()
 
     def add_source_editor(self, box, name, available):
         from .results_browser import add_record_choice
@@ -1011,6 +1097,9 @@ class WorkflowBuilder(QDialog):
                                           self.assign(label, control.currentData()))
         if assigned in (None,'record'):
             fields.addRow('Señal con Fs' if assigned=='record' else 'Registro',combo)
+            bind_row(fields, combo)
+            combo.setProperty('workflowRowKey', 'record')
+            combo.setProperty('workflowInput', name)
             if combo.count() == 1:
                 notice = _note('Guardá un resultado compatible en el proyecto o elegí otra fuente.')
                 notice.setObjectName('workflowFieldIssue')
@@ -1179,6 +1268,7 @@ class WorkflowBuilder(QDialog):
             box.addWidget(check)
         box.addStretch()
         self.output_page.setWidget(view)
+        self.highlight_rows()
 
     def set_output(self, name, checked):
         if self.stage_index_for(name) < 0:
@@ -1249,13 +1339,14 @@ class WorkflowBuilder(QDialog):
                     return 'El registro ya no está en el proyecto. Elegí otra señal para reproducir.'
             return 'Seleccioná una señal discreta con Fs en el bloque de reproducción.'
         if kind == 'sigmf' and not self.live_settings['sigmf_path']:
-            return 'Elegí la grabación SigMF en el bloque de reproducción.'
+            return 'Falta la grabación SigMF. Pulsá «Elegir grabación SigMF…» y seleccioná el archivo .sigmf-meta o .sigmf.'
         if kind == 'hardware' and self.live_settings['device'] not in self.live_devices:
-            return 'Buscá y seleccioná el equipo en el bloque SDR RX antes de iniciar.'
+            return 'Falta el receptor USB. Pulsá «Buscar dispositivos…» y elegí el receptor en «Equipo USB».'
         if kind == 'network':
             field = 'pluto_host' if self.live_settings['network_device']=='pluto' else 'remote_host'
             if not self.live_settings[field].strip():
-                return 'Ingresá la IP o el nombre del equipo de red en el bloque SDR RX.'
+                target = 'Pluto' if field == 'pluto_host' else 'servidor'
+                return f'Falta la dirección de red. Ingresá la IP o el nombre del {target} en el bloque SDR RX.'
         return ''
 
     def check_live_route(self):
@@ -1288,7 +1379,15 @@ class WorkflowBuilder(QDialog):
                     issues[name] = (f'«{name}» necesita un registro completo o debe cerrar la rama. '
                                     f'Para ver «{target}» en vivo, conectá el visor antes de «{name}».')
         previous = self.issue_block
-        self.mark_issues(issues)
+        rows = self.connection_rows(issues)
+        if source in issues:
+            kind = self.live_source[1]
+            if kind == 'network':
+                key = 'pluto_host' if self.live_settings['network_device'] == 'pluto' else 'remote_host'
+            else:
+                key = {'hardware': 'device', 'sigmf': 'sigmf_path'}.get(kind, 'record')
+            rows[source] = (key,)
+        self.mark_issues(issues, rows=rows)
         if issues:
             message = next(iter(issues.values()))
             self.live_path.setText(message)

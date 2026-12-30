@@ -342,6 +342,8 @@ class CalculationDeliveryContracts(DesktopSessionFixture):
         self.assertIs(issue.field(),panel.delay)
         self.assertIn('Desplazamiento',issue.message.text())
         self.assertIn('2^(',issue.message.text())
+        self.assertIn('paréntesis',issue.message.text())
+        self.assertNotIn('sin parte decimal',issue.message.text())
         self.assertEqual(window.project.headers(),[])
         panel.delay.setText('2^2')
         window.calculate_active();self.wait_for_calculation(window)

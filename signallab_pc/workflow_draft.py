@@ -4,6 +4,7 @@ from copy import deepcopy
 import json
 
 from .workflow_application import MAX_DOCUMENT_BYTES, MAX_STEPS, WorkflowDefinition, _ARITY, _LABEL
+from .workflow_capabilities import WorkflowParameterError
 
 
 def definition_text(definition):
@@ -139,11 +140,13 @@ class WorkflowDraft:
 
     def definition(self):
         if not self.document['title'].strip():
-            raise ValueError('Dale un nombre al flujo.')
+            raise WorkflowParameterError('title', 'Nombre del flujo. Escribí un nombre para identificar el análisis. '
+                                         'Por ejemplo, «Filtro y espectro».')
         if not self.steps:
             raise ValueError('Agregá al menos una etapa.')
         if not self.outputs:
-            raise ValueError('Marcá al menos una salida principal.')
+            raise WorkflowParameterError('outputs', 'Falta elegir qué resultados guardar. En «Salidas», marcá al menos '
+                                         'un bloque. Por ejemplo, el último de la cadena.')
         for step in self.steps:
             if not all(step['inputs']):
                 raise ValueError(f'Etapa {step["id"]}. Elegí una fuente para cada entrada.')

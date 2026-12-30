@@ -7,6 +7,7 @@ from .experimental_dsp import MAX_FILTER_ORDER, ConversionPlan, OscillatorState,
 from .experimental_comparison import record_reference
 from .experimental_editing import select_interval
 from .experimental_generation import GeneratorPlan, MAX_RECORD_SAMPLES, generate_signal
+from .workflow_capabilities import WorkflowParameterError
 from .experimental_measurements import measure_record, normalize_record
 from .experimental_signal import ExperimentalClock, MAX_BLOCK_SAMPLES, _finite
 from .experimental_time_frequency import STFT_WINDOWS, analyze_stft, stft_layout, stft_frame_signal, synthesize_stft
@@ -64,7 +65,8 @@ def parameters(operation, options):
     if operation == 'exp_filter':
         block = options.get('block_size',8192)
         if options.keys()-{'block_size'} or type(block) is not int or not 1 <= block <= MAX_BLOCK_SAMPLES:
-            raise ValueError('Indicá una cantidad de muestras por bloque válida.')
+            raise WorkflowParameterError('block_size', f'Muestras por bloque. Elegí un entero entre 1 y '
+                                         f'{MAX_BLOCK_SAMPLES}. Por ejemplo, 8192.')
         return {'block_size':block}
     if operation == 'exp_stft':
         values = dict(mode='reconstruct', window_length=None, overlap=None, nfft=None, window='hann', beta=5.,
@@ -82,15 +84,18 @@ def parameters(operation, options):
                 or values['boundary'] not in ('centered','tail') or values['spectral_phase'] not in ('global','local')
                 or values['frequency_unit'] not in ('angular','hz')):
             raise ValueError('Elegí una salida, ventana, modo de bordes y ejes compatibles con STFT.')
-        for label, minimum in (('window_length',2),('overlap',0),('nfft',2),('frame',1)):
+        for label, title, minimum in (('window_length', 'Longitud de ventana', 2),
+                                      ('overlap', 'Solape en muestras', 0),
+                                      ('nfft', 'Puntos de FFT por ventana', 2),
+                                      ('frame', 'Número de ventana', 1)):
             value = values[label]
             if value is None and label!='frame':
                 continue
             if type(value) is not int or value < minimum:
-                raise ValueError('Longitud, solapamiento, NFFT y ventana seleccionada requieren enteros válidos.')
+                raise WorkflowParameterError(label, f'{title}. Usá un entero mayor o igual a {minimum}.')
         values['beta'] = _finite(values['beta'], 'β de Kaiser')
         if not 0 <= values['beta'] <= 30:
-            raise ValueError('β de Kaiser debe estar entre 0 y 30.')
+            raise WorkflowParameterError('beta', 'β de Kaiser debe estar entre 0 y 30.')
         return values
     if operation == 'exp_wavelet':
         try:
@@ -102,9 +107,14 @@ def parameters(operation, options):
         return options
     if operation == 'exp_interval':
         start, stop = options.get('first_sample', 0), options.get('stop_sample')
-        if (options.keys()-{'first_sample', 'stop_sample'} or type(start) is not int or start < 0
-                or stop is not None and (type(stop) is not int or stop <= start)):
+        if options.keys()-{'first_sample', 'stop_sample'}:
             raise ValueError('El intervalo usa desplazamientos enteros [inicio, fin).')
+        if type(start) is not int or start < 0:
+            raise WorkflowParameterError('first_sample', 'Inicio del intervalo. Usá 0 para la primera muestra '
+                                         'o un entero positivo para empezar más adelante.')
+        if stop is not None and (type(stop) is not int or stop <= start):
+            raise WorkflowParameterError('stop_sample', f'Fin del intervalo. Elegí un entero mayor que {start}. '
+                                         'El fin queda fuera del tramo. Desmarcá «Indicar valor» para llegar al final.')
         return {'first_sample': start, 'stop_sample': stop}
     if operation == 'exp_convert':
         settings = dict(mode='ddc', offset_hz=0., up=1, down=1, phase=0, phase_rad=0., output_origin=0, flush=False)

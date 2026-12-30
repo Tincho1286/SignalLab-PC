@@ -414,6 +414,32 @@ class Frontend(unittest.TestCase):
         self.assertFalse(field.property('inputError'))
         self.assertEqual(field.toolTip(), 'Cantidad de muestras')
 
+    def test_invalid_form_row_keeps_the_whole_label_inside_the_amber_border(self):
+        from PySide6.QtWidgets import QFormLayout, QLineEdit
+        from signallab_pc.desktop_theme import desktop_style
+        from signallab_pc.numeric_input import integer_field
+        from signallab_pc.validation import FieldError
+
+        panel = QWidget()
+        self.widgets.append(panel)
+        panel.setStyleSheet(desktop_style())
+        form = QFormLayout(panel)
+        field = QLineEdit('0')
+        form.addRow('Cantidad de muestras', field)
+        label = form.labelForField(field)
+        panel.show()
+        self.settle()
+        with self.assertRaises(FieldError):
+            integer_field(field, minimum=1)
+        self.settle()
+        self.assertTrue(label.property('inputError'))
+        self.assertGreater(label.contentsRect().left(), 4)
+        self.assertGreaterEqual(label.contentsRect().width(), label.fontMetrics().horizontalAdvance(label.text()))
+        field.setText('8')
+        self.settle()
+        self.assertFalse(label.property('inputError'))
+        self.assertFalse(field.property('inputError'))
+
     def test_wrapping_document_header_does_not_force_the_preferred_workspace_height(self):
         from PySide6.QtWidgets import QLabel
         from signallab_pc.problem_document import ProblemDocument

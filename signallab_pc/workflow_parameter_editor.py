@@ -1,6 +1,7 @@
 """Typed Qt editors for workflow parameters and nested scientific settings."""
 
 from copy import deepcopy
+from weakref import ref
 
 from PySide6.QtCore import QSignalBlocker, Qt
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QFormLayout, QGroupBox, QHBoxLayout, QLabel, QLineEdit,
@@ -13,6 +14,12 @@ from .validation import invalid
 from .workflow_application import MAX_DOCUMENT_BYTES
 from .workflow_fields import (Choice, ComplexGrid, Optional, Sequence, Variant, initial, parameter_help_keys,
                               parameter_label, variant_selector, visible_parameter)
+
+
+def bind_row(form, widget):
+    label = form.labelForField(widget)
+    label.setBuddy(widget)
+    widget._input_error_label = ref(label)
 
 
 def _describe(widget, guidance, path):
@@ -55,7 +62,7 @@ def _complex_editor(spec, value, label):
             try:
                 return _complex_value(box.text())
             except (ValueError, TypeError, SyntaxError) as exc:
-                invalid(box, 'se requiere un número complejo finito.', str(exc))
+                invalid(box, 'se requiere un número complejo finito.', str(exc), value=box.text())
 
         return box, read
     rows = [[pair] for pair in value] if spec.mode == 'vector' else value
@@ -81,7 +88,7 @@ def _complex_editor(spec, value, label):
                     cells.append(converted[value])
                 except (ValueError, TypeError, SyntaxError) as exc:
                     box.table.setCurrentIndex(index)
-                    invalid(box, f'fila {row + 1}, columna {column + 1}.', str(exc))
+                    invalid(box, f'fila {row + 1}, columna {column + 1}.', str(exc), value=value)
             result.append(cells)
         return [line[0] for line in result] if fixed else result
 
@@ -208,20 +215,26 @@ def _mapping(spec, value, guidance, path, *, compact=False):
         field_path = (*path, name)
         control, reader = _build(field, value.get(name, initial(field)), label, guidance, field_path)
         control.setAccessibleName(label)
+        editor = control.findChild(QLineEdit) if isinstance(field, Optional) else control
+        if editor is None:
+            editor = control
+        editor.setProperty('workflowRowKey', name)
         _describe(control, guidance, field_path)
         if isinstance(field, (dict, Variant, Optional, Sequence)) or isinstance(field, ComplexGrid) and field.mode != 'scalar':
             group = QGroupBox(label)
+            editor._input_error_label = ref(group)
             layout = QVBoxLayout(group)
             layout.addWidget(control)
             rows.addRow(group)
         else:
             rows.addRow(label, control)
-            rows.labelForField(control).setBuddy(control)
+            bind_row(rows, control)
         readers[name] = (field, reader)
     if advanced_rows.rowCount():
         toggle = QPushButton('Opciones avanzadas')
         toggle.setCheckable(True)
         toggle.toggled.connect(advanced.setVisible)
+        advanced._open_advanced_options = lambda: toggle.setChecked(True)
         advanced.hide()
         grid.addRow(toggle)
         grid.addRow(advanced)
