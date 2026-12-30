@@ -501,6 +501,83 @@ class WorkbenchResultContracts(DesktopSessionFixture):
                 self.assertIn('Qué cargar en cada campo',library.text.toPlainText())
                 self.assertIn('help-diagram-0',library.text.toHtml())
 
+    def test_multirate_editors_preserve_units_and_validate_sources_and_clocks(self):
+        from signallab_pc.multirate_panel import CascadeSourceDialog, StageModelDialog
+        from signallab_pc.state_space import StateModel
+
+        window = self.window()
+        route = ROUTES['multirate_cascade', 0]
+        window.open_tool(route)
+        panel = window.pages[route].panel
+        first, second = panel.rows[:2]
+        panel.draw()
+        panel.send_to_cas()
+        first.describe_clock(None)
+        with self.assertRaisesRegex(ValueError, 'requiere'):
+            panel.load_example_form({})
+        panel.define_source()
+        self.assertFalse(panel.sources)
+        model = StateModel([[.5]], [[1]], [[1]], [[0]], .1)
+        key = window.project.add(model)
+        with patch.object(window, 'choose_record', return_value=key):
+            first.choose()
+        self.assertEqual(first.key, key)
+        with patch.object(StageModelDialog, 'exec', return_value=0):
+            first.define()
+        self.assertEqual(first.key, key)
+        with patch.object(StageModelDialog, 'exec', side_effect=ValueError('matriz inválida')):
+            first.define()
+        self.assertEqual(first.key, key)
+        first.input_units.setText('V')
+        first.output_units.setText('A')
+        first.initial.setText('4')
+
+        def edit(dialog):
+            dialog.matrices['A'].setText('bad')
+            dialog.confirm()
+            self.assertIsNone(dialog.result_model)
+            dialog.matrices['A'].setText('.25')
+            dialog.confirm()
+            return dialog.result()
+
+        with patch.object(StageModelDialog, 'exec', edit):
+            first.define()
+        self.assertIsNone(first.key)
+        self.assertEqual(first.model.A[0, 0], .25)
+        self.assertEqual([first.input_units.text(), first.output_units.text(), first.initial.text()],
+                         ['V', 'A', '4'])
+        second.set_model(StateModel([[0]], [[1]], [[1]], [[0]], np.sqrt(2)), None)
+        second.describe_clock(first.model)
+        self.assertIn('relación', second.clock_hint.text())
+        with self.assertRaisesRegex(ValueError, 'relación'):
+            second.bridge(first.model)
+        second.set_model(model, key)
+        panel.pop_stage()
+        panel.calculate()
+        self.assertFalse(panel.sources)
+
+        def enter_samples(dialog):
+            dialog.source.samples.setText('bad')
+            dialog.confirm()
+            self.assertIsNone(dialog.result_signal)
+            dialog.source.samples.setText('1, 2, 3')
+            dialog.confirm()
+            return dialog.result()
+
+        with patch.object(CascadeSourceDialog, 'exec', enter_samples):
+            panel.define_source()
+        source, identifier = panel.sources[0]
+        self.assertIsNone(identifier)
+        self.assertEqual(source.metadata['sample_rate_hz'], 10)
+        self.assertEqual(source.metadata['amplitude_units'], 'V')
+        key = window.project.add(source)
+        with patch.object(window, 'choose_record', return_value=key):
+            panel.choose_source()
+        self.assertEqual(panel.sources[0][1], key)
+        with patch.object(window, 'choose_record', return_value=key):
+            panel.choose_run()
+        self.assertEqual(panel.sources[0][1], key)
+
     def test_multirate_stage_limits_and_clock_checks_preserve_the_current_draft(self):
         from signallab_pc.multirate_panel import MAX_STAGES
         from signallab_pc.state_space import StateModel
@@ -557,6 +634,10 @@ class WorkbenchResultContracts(DesktopSessionFixture):
         panel.set_source(0,signal,window.project.add(signal))
         with patch.object(window,'_run_operation',side_effect=lambda _label,work,accept:accept(work())):
             panel.calculate()
+        signal, key = panel.plot_choices.currentData()
+        with patch('signallab_pc.cas_transfer.send_to_cas') as send:
+            panel.send_to_cas()
+            send.assert_called_once_with(window, key, value=signal)
         self.app.processEvents()
         launcher=surface.findChild(PlotLauncher)
         self.assertIs(launcher,surface.graph_launcher)
@@ -564,6 +645,16 @@ class WorkbenchResultContracts(DesktopSessionFixture):
         with patch.object(launcher,'open_entry') as opened:
             launcher.open_default()
             self.assertIs(opened.call_args.args[0][0](),panel.canvas)
+        report = next(window.project.get(row['id']) for row in window.project.headers('calculation')
+                      if window.project.get(row['id']).get('kind') == 'multirate-cascade')
+        before = panel.text()
+        report['calculated_data']['models'] = []
+        with self.assertRaisesRegex(ValueError, 'no coinciden'):
+            panel.load_run(window.project.add(report))
+        self.assertEqual(panel.text(), before)
+        with self.assertRaisesRegex(ValueError, 'compatibles'):
+            panel.load_example_form({'models': [], 'sources': [], 'plan': report['request']})
+        self.assertEqual(panel.text(), before)
 
     def test_control_report_opens_its_current_figure_and_locus_hover_keeps_endpoints_clear(self):
         from types import SimpleNamespace
