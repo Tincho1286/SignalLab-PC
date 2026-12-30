@@ -211,6 +211,37 @@ def ordinary_boundary(pair, frequency):
     return result,condition
 
 
+def _grows_on_tail(value, direction):
+    if value.is_polynomial(N):
+        return value.is_constant(N) is False
+    term = value if direction == 1 else value.subs(N, -N)
+    ratio = sp.hypersimp(term, N)
+    if ratio is None:
+        return False
+    # Only strict growth is decisive. Unit ratios include convergent tails.
+    return (sp.Abs(sp.limit(ratio, N, sp.oo)) > 1) is sp.true
+
+
+def _growing_residue(value, direction):
+    """A single growing subsequence rules out ordinary DTFT convergence."""
+    from .periodic_signals import wrapped_period
+
+    phases = sp.Tuple(*value.atoms(sp.Mod))
+    cycle = wrapped_period(phases, N)
+    if cycle is None or cycle[0] > 256:
+        return False
+    period = cycle[0]
+    for residue in range(int(period)):
+        checkpoint()
+        fixed = value.xreplace({phase: phase.subs(N, residue) for phase in phases})
+        subsequence = sp.simplify(fixed.subs(N, period*N + residue))
+        if subsequence.has(sp.nan, sp.zoo, sp.oo, -sp.oo):
+            continue
+        if _grows_on_tail(subsequence, direction):
+            return True
+    return False
+
+
 def growing_tail(expression,lower,upper):
     """Prove unbounded growth on an infinite interval of the combined samples."""
     for value,lo,hi in pieces(expression,lower,upper) or ():
@@ -230,14 +261,10 @@ def growing_tail(expression,lower,upper):
             if edge.is_finite:
                 continue
             checkpoint()
-            term = value if direction == 1 else value.subs(N,-N)
-            ratio = sp.hypersimp(term,N)
-            if ratio is None:
-                continue
-            # A rational quotient has a well-defined limit. Only strict
-            # growth is decisive here. Unit ratios include convergent tails.
-            limit = sp.limit(ratio,N,sp.oo)
-            if (sp.Abs(limit)>1) is sp.true:
+            if value.has(sp.Mod):
+                if _growing_residue(value, direction):
+                    return True
+            elif _grows_on_tail(value, direction):
                 return True
     return False
 

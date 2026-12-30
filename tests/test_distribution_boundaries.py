@@ -14,7 +14,10 @@ class DistributionBoundaries(unittest.TestCase):
         for source, lower, upper in (
                 ('n^2', '0', 'oo'), ('n', '-oo', '0'), ('(n-3)^3', '-oo', 'oo'),
                 ('where(n>=2,n^2,0)', '0', 'oo'), ('n^2+1', '0', 'oo'),
-                ('n+Mod(n,3)', '0', 'oo'), ('n^2+Mod(n,5)', '-oo', '0')):
+                ('n+Mod(n,3)', '0', 'oo'), ('n^2+Mod(n,5)', '-oo', '0'),
+                ('n*Mod(n,3)', '0', 'oo'), ('n*Mod(n-1,5)', '-oo', '0'),
+                ('exp(n/4)*Mod(n,3)', '0', 'oo'), ('2^(-n)*Mod(n,4)', '-oo', '0'),
+                ('n*Mod(n,3)*Mod(n,4)', '0', 'oo')):
             with self.subTest(source=source):
                 result = execute(dict(operation='dtft_expression', expression=source, lower=lower, upper=upper))
                 self.assertFalse(result['evaluated'])
@@ -29,6 +32,16 @@ class DistributionBoundaries(unittest.TestCase):
                 result = execute(dict(operation='dtft_expression', expression=source, lower=lower, upper=upper))
                 self.assertTrue(result['evaluated'])
                 self.assertEqual(sp.simplify(parse(result['result']).subs(W, 0)), expected)
+
+    def test_residue_growth_excludes_canceled_and_decaying_subsequences(self):
+        from signallab_pc.z_direct_pairs import growing_tail
+
+        for expression in ('(1/2)^n*Mod(n,3)', 'n*Mod(n,3)-n*Mod(n,3)',
+                           'Mod(n,3)', 'Mod(n,3)/(n+1)', 'n*Mod(2*n,2)'):
+            with self.subTest(expression=expression):
+                self.assertFalse(growing_tail(parse(expression), sp.S.Zero, sp.oo))
+        self.assertFalse(growing_tail(parse('n*Mod(n,3)'), sp.S.Zero, sp.Integer(9)))
+        self.assertFalse(growing_tail(parse('exp(n/4)*Mod(n,3)'), -sp.oo, sp.S.Zero))
 
     def test_periodized_sinc_and_triangular_pulses_preserve_dc_and_edges(self):
         from signallab_pc.periodic_comb_inverse import inverse_weighted_comb
