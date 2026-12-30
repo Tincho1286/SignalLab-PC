@@ -69,7 +69,11 @@ def scene_image(scene):
 class DiagramView(QGraphicsView):
     def wheelEvent(self,event):
         if event.modifiers()&Qt.KeyboardModifier.ControlModifier:
-            factor=1.15 if event.angleDelta().y()>0 else 1/1.15
+            delta = event.angleDelta().y() or event.pixelDelta().y()
+            if not delta:
+                event.accept()
+                return
+            factor=1.15 if delta>0 else 1/1.15
             if .25<=self.transform().m11()*factor<=4:self.scale(factor,factor)
             event.accept();return
         super().wheelEvent(event)

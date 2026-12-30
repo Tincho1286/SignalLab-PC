@@ -22,6 +22,62 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class DiagramExchangeContracts(DesktopSessionFixture):
+    def test_diagram_zoom_tracks_vertical_input_and_ignores_horizontal_scroll(self):
+        from PySide6.QtCore import QPoint, QPointF
+        from PySide6.QtGui import QWheelEvent
+
+        window = self.window()
+        editor = RealizationEditor(RealizationGraph.empty('analog'), window, owner=window)
+        self.addCleanup(editor.close)
+        editor.show()
+        self.app.processEvents()
+        view = editor.view
+        initial = view.transform().m11()
+
+        def wheel(angle, pixels=QPoint()):
+            position = view.viewport().rect().center()
+            event = QWheelEvent(QPointF(position), QPointF(view.viewport().mapToGlobal(position)),
+                                pixels, angle, Qt.MouseButton.NoButton, Qt.KeyboardModifier.ControlModifier,
+                                Qt.ScrollPhase.ScrollUpdate, False)
+            self.app.sendEvent(view.viewport(), event)
+            self.assertTrue(event.isAccepted())
+
+        wheel(QPoint(120, 0))
+        self.assertEqual(view.transform().m11(), initial)
+        self.assertTrue(editor.fit_mode)
+        wheel(QPoint(0, 120))
+        self.assertAlmostEqual(view.transform().m11(), initial*1.15)
+        self.assertFalse(editor.fit_mode)
+        wheel(QPoint(), QPoint(0, -12))
+        self.assertAlmostEqual(view.transform().m11(), initial)
+        QTest.keyClick(view, Qt.Key.Key_Escape)
+        self.assertFalse(editor.wires)
+
+    def test_diagram_interaction_and_formula_fallback_preserve_the_graph(self):
+        window = self.window()
+        empty = RealizationGraph.empty('analog')
+        graph = RealizationGraph('analog', empty.blocks + (Block(3, 'gain', 170, 0, gain='4/3'),),
+                                 (Wire(1, 3), Wire(3, 2)))
+        with patch('signallab_pc.realization_editor.render_latex', side_effect=ValueError('Sin render')):
+            editor = RealizationEditor(graph, window, owner=window)
+        self.addCleanup(editor.close)
+        editor.show()
+        self.app.processEvents()
+        view = editor.view
+        self.assertFalse(view.viewport().grab().isNull())
+        item = editor.blocks[3]
+        self.assertEqual(item.fallback, '4/3')
+        start = view.mapFromScene(editor.blocks[1].output.scenePos())
+        self.assertIs(view.block_at(start), editor.blocks[1])
+        QTest.mouseMove(view.viewport(), start)
+        QTest.mouseClick(view.viewport(), Qt.MouseButton.LeftButton, pos=start)
+        self.assertIsNone(view.cable_preview)
+        self.assertEqual(editor.graph().transfer(), sp.Rational(4, 3))
+        with patch.object(QInputDialog, 'getText', return_value=('2', True)):
+            QTest.mouseDClick(view.viewport(), Qt.MouseButton.LeftButton, pos=view.mapFromScene(item.scenePos()))
+        self.assertEqual(editor.graph().transfer(), 2)
+        self.assertEqual(len(editor.wires), 2)
+
     def test_sum_ports_and_feedback_preserve_the_exact_closed_loop(self):
         window = self.window()
         empty = RealizationGraph.empty('analog')
