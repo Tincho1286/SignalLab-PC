@@ -211,6 +211,28 @@ class DistributionBoundaries(unittest.TestCase):
         self.assertTrue(spectrum.has(PVCot))
         self.assertTrue(spectrum.has(ImpulseTrain))
 
+    def test_mixed_periodic_and_decaying_dtft_preserves_lines_and_regular_terms(self):
+        for source, expected in (
+                ('where(n>=0,Mod(n,3),2^n)', sp.Rational(1, 2)-sp.Rational(1, 3)),
+                ('Mod(n,3)+Step(n)*2^(-n)', sp.Rational(2, 3)),
+                ('Mod(n,3)+Step(-n)*2^n', sp.Rational(2, 3)),
+                ('Step(n)*Mod(n,3)+Step(-n-1)*2^n', sp.Rational(1, 2)-sp.Rational(1, 3))):
+            with self.subTest(source=source):
+                result = execute(dict(operation='dtft_expression', expression=source, lower='-oo', upper='oo'))
+                self.assertEqual(result['method'], 'periodic_abel_limit')
+                spectrum = parse(result['result'])
+                self.assertTrue(spectrum.has(ImpulseTrain))
+                # At pi the period-three comb has no line and cot(3*pi/2)=0.
+                regular = spectrum.replace(ImpulseTrain, lambda *args: sp.S.Zero)
+                regular = regular.replace(PVCot, lambda arg, period: sp.cot(arg*period/2))
+                self.assertEqual(sp.simplify(regular.subs(W, sp.pi)), expected)
+        for source in ('where(n>=0,Mod(n,3),2^(-n))', 'where(n>=0,Mod(n,3),1/(1-n))',
+                       'where(n>=0,Mod(n,3),n*2^(-n))'):
+            with self.subTest(source=source):
+                result = execute(dict(operation='dtft_expression', expression=source, lower='-oo', upper='oo'))
+                self.assertFalse(result['evaluated'])
+                self.assertEqual(result['condition'], 'False')
+
     def test_scalar_parser_keeps_decimal_values_and_conditions_exact(self):
         self.assertEqual(parse('sin(0.125*pi*n)').args[0],sp.pi*N/8)
         mask = parse('(n==0)|(n==2)')

@@ -81,22 +81,38 @@ def discrete_spectrum(value, index, frequency, z, lower, upper):
             terms.append(finite[0].subs(z,sp.exp(sp.I*frequency)))
             continue
         if start==-sp.oo and stop==sp.oo:return None
-        tones=tone_dtft(branch,index,frequency,start,stop)
-        if tones is not None:
-            if tones!=0:
-                terms.append(tones)
-                has_tail=True
-            continue
-        cycle=discrete_cycle(branch,index)
-        if cycle is None and not branch.has(index):cycle=(0,[branch])
-        if cycle is None:return None
-        period=len(cycle[1])
-        direction=1 if start.is_finite else -1
-        origin=start if direction==1 else stop-period+1
-        weight=cycle_weight(cycle,origin,lambda position:sp.exp(-sp.I*frequency*position))
-        if weight==0:continue
-        terms.append(_half_comb(weight,sp.Integer(period),direction,frequency))
-        has_tail=True
+        # A periodic tail can coexist with an ordinary summable correction.
+        # Keep the entire cycle together to preserve cancellation of aliases.
+        whole_cycle = discrete_cycle(branch, index)
+        components = (branch,) if whole_cycle is not None else sp.Add.make_args(branch)
+        for component in components:
+            checkpoint()
+            tones = tone_dtft(component, index, frequency, start, stop)
+            if tones is not None:
+                if tones != 0:
+                    terms.append(tones)
+                    has_tail = True
+                continue
+            cycle = whole_cycle if component is branch else discrete_cycle(component, index)
+            if cycle is None:
+                regular = interval(component, start, stop)
+                if regular is None:
+                    return None
+                unit = sp.exp(sp.I*frequency)
+                if sp.simplify(regular[1].subs(z, unit)) is not sp.true:
+                    return None
+                correction = regular[0].subs(z, unit)
+                if correction.has(sp.Sum, sp.oo, -sp.oo, sp.zoo, sp.nan):
+                    return None
+                terms.append(correction)
+                continue
+            period = len(cycle[1])
+            direction = 1 if start.is_finite else -1
+            origin = start if direction == 1 else stop-period+1
+            weight = cycle_weight(cycle, origin, lambda position: sp.exp(-sp.I*frequency*position))
+            if weight != 0:
+                terms.append(_half_comb(weight, sp.Integer(period), direction, frequency))
+                has_tail = True
     return sp.Add(*terms) if has_tail else None
 
 
