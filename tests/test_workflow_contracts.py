@@ -856,6 +856,63 @@ class WorkflowContracts(unittest.TestCase):
         tabs.setTabEnabled(0,False);launcher.refresh();self.assertFalse(launcher.isEnabled());self.assertEqual(launcher.available(),[])
         self.assertEqual(self.warnings,[])
 
+    def test_numeric_measures_keep_reports_and_reject_stale_windows(self):
+        from PySide6.QtWidgets import QFileDialog
+        from signallab_pc.expression_measures_panel import ExpressionMeasuresPanel
+
+        panel = ExpressionMeasuresPanel(self.host, 'interval')
+        self.widgets.append(panel)
+        panel.method.setCurrentIndex(1)
+        panel.domain.setCurrentIndex(1)
+        panel.expression.setText('n')
+        panel.lower.setText('-2')
+        panel.upper.setText('2')
+        panel.choose()
+        with self.assertRaisesRegex(ValueError, 'temporal'):
+            panel.load_expression(None)
+        panel.calculate()
+        self.assertEqual(panel.last[1]['calculation_status'], 'approximate')
+        self.assertAlmostEqual(panel.last[1]['energy'], 10)
+        self.assertIn('Energía del intervalo', panel.report.toPlainText())
+        panel.start.setText('1')
+        panel.stop.setText('-1')
+        with patch.object(panel.sample_button, 'invalid_interval') as invalid:
+            panel.sample()
+        invalid.assert_called_once()
+        panel.start.setText('-1')
+        panel.stop.setText('1')
+        with patch.object(self.host, '_run_operation') as pending:
+            panel.sample()
+        _, compute, accept = pending.call_args.args
+        data = compute()
+        panel.expression.setText('2*n')
+        self.assertFalse(panel.sample_button.isEnabled())
+        accept(data)
+        panel.sample()
+        self.assertEqual(len(self.host.project.headers()), 1)
+        self.assertIsNone(panel.sample_key)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'report.txt'
+            with patch.object(QFileDialog, 'getSaveFileName', return_value=(str(path), '')):
+                panel.save()
+            self.assertIn('Energía del intervalo', path.read_text(encoding='utf8'))
+            with patch.object(QFileDialog, 'getSaveFileName', return_value=(directory, '')):
+                panel.save()
+            self.assertEqual(len(self.warnings), 1)
+
+    def test_periodic_measures_request_a_period_when_detection_fails(self):
+        from signallab_pc.expression_measures_panel import ExpressionMeasuresPanel
+
+        panel = ExpressionMeasuresPanel(self.host, 'periodic')
+        self.widgets.append(panel)
+        panel.expression.setText('exp(-abs(t))')
+        panel.period.clear()
+        panel.calculate()
+        self.assertEqual(len(self.warnings), 1)
+        self.assertIn('período', self.warnings[0])
+        self.assertIsNone(panel.last)
+        self.assertEqual(self.host.project.headers(), [])
+
     def test_measures_plot_action_stays_with_report(self):
         from signallab_pc.expression_measures_panel import ExpressionMeasuresPanel
         panel=ExpressionMeasuresPanel(self.host,'interval');self.widgets.append(panel);panel.resize(1040,620);panel.show()
@@ -869,6 +926,15 @@ class WorkflowContracts(unittest.TestCase):
         self.assertEqual(self.warnings,[]);self.assertTrue(panel.sample_button.isEnabled());self.app.processEvents();self.assertTrue(panel.sample_button.isVisible())
         panel.sample_button.click();self.app.processEvents();self.assertEqual(self.warnings,[]);window=panel.output.canvas._signallab_window;self.widgets.append(window);self.assertTrue(window.isVisible())
         assert_allclose(panel.output.result.values,[0,0,1,0,0]);self.assertAlmostEqual(panel.output.result.metadata['energy'],1)
+        panel.prepare_cas()
+        self.assertTrue(panel.cas_menu.actions())
+        panel.prepare_signal_reuse()
+        self.assertTrue(panel.signal_menu.actions())
+        with patch('signallab_pc.cas_transfer.send_to_cas') as send:
+            panel.prepare_cas()
+            action = next(a for a in panel.cas_menu.actions() if a.text() == 'Muestras de la ventana')
+            action.trigger()
+            send.assert_called_once_with(self.host, panel.sample_key)
         count = len(self.host.project.headers())
         window.hide();panel.tabs.setCurrentIndex(0);panel.sample_button.click();self.app.processEvents();self.assertTrue(window.isVisible());self.assertEqual(self.warnings,[])
         self.assertEqual(len(self.host.project.headers()), count)
