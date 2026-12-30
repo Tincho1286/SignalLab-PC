@@ -38,9 +38,16 @@ class DesktopDelivery(DesktopSessionFixture):
         editor.receive(original)
         editor.edit_cell(editor.table.item(1, 0))
         for other in (Signal([1, 2]), original.copy_with(values=[8, 9], step=-.25),
-                      original.copy_with(values=[8, 9], step=.5)):
+                      original.copy_with(values=[8, 9], step=.5),
+                      Signal([8, 9], 0., .25, 'ms', domain='continuous')):
             with self.assertRaisesRegex(ValueError, 'pegado'):
                 editor.paste_values(other)
+            np.testing.assert_array_equal(editor.current.values, original.values)
+            self.assertFalse(editor.pending)
+        with self.assertRaisesRegex(ValueError, 'coincidir'):
+            editor.paste_values(original.copy_with(values=[8, 9], origin=.125))
+        np.testing.assert_array_equal(editor.current.values, original.values)
+        self.assertFalse(editor.pending)
         for invalid in ('0', '1e-310'):
             editor.step.setText(invalid)
             editor.render()
@@ -56,6 +63,44 @@ class DesktopDelivery(DesktopSessionFixture):
         self.assertIs(editor.commit(show=True), edited)
         self.assertEqual(len(window.project.headers()), 1)
         np.testing.assert_allclose(original.axis, [0., .25, .5, .75])
+
+    def test_editor_recovers_from_invalid_cells_and_keeps_the_clocked_draft(self):
+        from signallab_pc.experimental_edit_dialog import EditRecordDialog
+        from signallab_pc.sample_paste_dialog import PasteSignalDialog
+
+        window = self.window()
+        editor = SignalEditorPanel(window)
+        self.addCleanup(editor.deleteLater)
+        source = Signal([1, 2, 3], -1, metadata={'sample_rate_hz': 8, 'time_start_s': .5})
+        editor.receive(source)
+        editor.table.item(0, 1).setText('bad')
+        self.assertEqual(editor.current.values[0], 1)
+        self.assertFalse(editor.pending)
+        editor.table.setCurrentCell(1, 1)
+
+        def paste(dialog):
+            dialog.text.setPlainText('5, 6')
+            dialog.apply()
+            return dialog.result()
+
+        with patch.object(PasteSignalDialog, 'exec', paste):
+            editor.paste()
+        np.testing.assert_array_equal(editor.current.values, [1, 5, 6])
+        self.assertTrue(editor.pending)
+        with patch.object(EditRecordDialog, 'exec', return_value=0):
+            editor.edit_record()
+        self.assertTrue(editor.pending)
+        editor.history.stack.undo()
+        np.testing.assert_array_equal(editor.current.values, source.values)
+        editor.history.stack.redo()
+        editor.origin.setText('bad')
+        for action in (editor._commit_clicked, editor.paste, editor.extract_dialog, editor.edit_record):
+            with self.subTest(action=action.__name__):
+                self.warning.reset_mock()
+                action()
+                self.warning.assert_called_once()
+                self.assertFalse(window.project.headers())
+                np.testing.assert_array_equal(editor.current.values, [1, 5, 6])
 
     def test_extract_dialog_orders_selected_endpoints_on_either_axis(self):
         from PySide6.QtWidgets import QDialog, QDialogButtonBox, QLineEdit, QTableWidgetSelectionRange

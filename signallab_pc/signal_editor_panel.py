@@ -190,6 +190,8 @@ class SignalEditorPanel(QWidget):
         count = len(value.values)
         if value.domain != source.domain or (count > 1 and (value.step > 0) != (source.step > 0)):
             raise ValueError('El pegado debe conservar el dominio y el sentido del eje del editor.')
+        if source.domain == 'continuous' and value.units != source.units:
+            raise ValueError('El pegado debe conservar las unidades del eje del editor.')
         end = value.origin + count-1 if value.domain == 'discrete' else value.origin+(count-1)*value.step
         low, high = sorted((value.origin,end))
         segment = extract(source,low,high)
