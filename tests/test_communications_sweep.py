@@ -204,6 +204,7 @@ except ValueError as error:
                     with self.assertRaisesRegex(ValueError, message):
                         load_sweep(folder)
             for key, value, message in (('engine_contract', 999, 'contrato de cálculo'),
+                                         ('external_sha256', {'peer': 3}, 'huellas válidas'),
                                          ('specification', [], 'requiere una configuración'),
                                          ('specification', {}, 'está incompleta')):
                 definition = original['definition'] | {key: value}

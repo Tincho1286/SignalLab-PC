@@ -33,6 +33,13 @@ class FlatLinkContracts(unittest.TestCase):
                                - report['input_noise_density_dbm_per_hz']
                                - 10*math.log10(spec.symbol_rate_hz*spec.constellation.bits_per_symbol))
         self.assertEqual(self.project.dependencies()[link], (key,))
+        from signallab_pc.communications_experiment import run_experiment
+        from signallab_pc.communications_storage import store_experiment
+
+        before = self.project.headers()
+        with self.assertRaisesRegex(ValueError, 'presupuesto RF'):
+            store_experiment(self.project, run_experiment(replace(spec, bit_count=80)), rf_link_record=link)
+        self.assertEqual(self.project.headers(), before)
         for bad in (ExperimentSpec(), replace(spec, symbol_rate_hz=2e6)):
             with self.assertRaises(ValueError):
                 calibrate_experiment(self.project, link, bad)

@@ -101,11 +101,65 @@ class CommunicationsStorageTests(unittest.TestCase):
                     view = load_experiment(copied, mapping[identifier])
                     self.assertEqual(view.records['input_bits'], mapping[restored.records['input_bits']])
 
+    def test_loading_rejects_corrupted_roles_reports_and_channel_associations(self):
+        from signallab_pc.communications_impairments import TimingOffset
+        from signallab_pc.communications_pipeline import ChannelPipelineSpec, ChannelStage
+        from signallab_pc.operation_provenance import settings_digest
+
+        chain = ChannelPipelineSpec((ChannelStage(TimingOffset(1)),))
+        result = run_experiment(ExperimentSpec(bit_count=80, channel_pipeline=chain))
+        for change, error in (('invalid_type', 'relaciones'), ('invalid_role', 'relaciones'),
+                              ('empty_role', 'relaciones'), ('short', 'relaciones'),
+                              ('duplicate', 'relaciones'), ('report', 'informe'),
+                              ('missing', 'no conserva'), ('wrong_tx', 'no corresponde'),
+                              ('wrong_output', 'no corresponde'), ('wrong_report', 'no corresponde'),
+                              ('wrong_spec', 'no corresponde')):
+            with self.subTest(change=change):
+                project = Project()
+                identifier = store_experiment(project, result)
+                data = project._records[identifier]['data']
+                roles = data['roles']
+                if change == 'invalid_type':
+                    data['roles'] = {}
+                elif change == 'invalid_role':
+                    roles[0] = 2
+                elif change == 'empty_role':
+                    roles[0] = ''
+                elif change == 'short':
+                    roles.pop()
+                elif change == 'duplicate':
+                    roles[0] = roles[1]
+                elif change == 'report':
+                    data['report']['metrics'] = None
+                elif change == 'missing':
+                    roles[roles.index('channel_output')] = 'other'
+                elif change in ('wrong_report', 'wrong_spec'):
+                    report = data['report']
+                    if change == 'wrong_report':
+                        report['channel_pipeline'] = {}
+                    else:
+                        changed = replace(result.specification, channel_pipeline=ChannelPipelineSpec(
+                            (ChannelStage(TimingOffset(2)),)))
+                        report['specification'] = changed.document()
+                    data['report_sha256'] = settings_digest(report)
+                else:
+                    role = 'tx' if change == 'wrong_tx' else 'channel_output'
+                    first, matched = roles.index(role), roles.index('matched')
+                    roles[first], roles[matched] = roles[matched], roles[first]
+                with self.assertRaisesRegex(ValueError, error):
+                    load_experiment(project, identifier)
+                with self.assertRaises(ValueError):
+                    load_experiment(project, identifier, verify_sources=True)
+
     def test_existing_project_remains_consistent_during_failed_delivery(self):
         project = Project()
         old = project.add(Signal([3, 4], origin=3))
         before = project.headers()
         result = run_experiment(ExperimentSpec(bit_count=80, eb_n0_db=None))
+        with self.assertRaisesRegex(ValueError, 'bits'):
+            store_experiment(project, result, bit_record=old)
+        with self.assertRaisesRegex(ValueError, 'bits'):
+            store_experiment(project, result, bit_record='missing')
         with self.assertRaises(TypeError):
             store_experiment(None, result)
         with self.assertRaises(ResourceLimitError):

@@ -28,6 +28,33 @@ class ChannelLinkContracts(unittest.TestCase):
         for role, signal in original.signals().items():
             np.testing.assert_array_equal(signal.values, control.signals()[role].values)
 
+    def test_clock_planning_and_reception_with_no_usable_channel_reference(self):
+        from signallab_pc.communications_experiment import experiment_signal_clocks, experiment_signal_sizes
+
+        base = ExperimentSpec(bit_count=80, eb_n0_db=None)
+        for operation in (MultipathSpec((ChannelPath(0), ChannelPath(0, -1))),
+                          FadingSpec((FadingPath(0, 0),), 3), TimingOffset(.5)):
+            with self.subTest(operation=operation):
+                spec = replace(base, channel_pipeline=ChannelPipelineSpec((ChannelStage(operation),)))
+                clocks = experiment_signal_clocks(spec, experiment_signal_sizes(spec))
+                if isinstance(operation, TimingOffset):
+                    self.assertNotIn('observed', clocks)
+                else:
+                    self.assertEqual(clocks['observed'], {'sample_rate_hz': base.symbol_rate_hz})
+                result = run_experiment(spec)
+                self.assertEqual(result.reception.synchronization.state, 'unavailable')
+                self.assertIsNone(result.received_bits)
+                self.assertIsNone(result.metrics)
+        search = SynchronizationSpec('estimated', search_first=1000, search_last=1100)
+        spec = replace(base, synchronization=search)
+        self.assertNotIn('observed', experiment_signal_clocks(spec, experiment_signal_sizes(spec)))
+
+    def test_channel_binding_rejects_external_data_without_a_pipeline(self):
+        with self.assertRaisesRegex(ValueError, 'cadena'):
+            ExperimentSpec(channel_pipeline={})
+        with self.assertRaisesRegex(ValueError, 'señales externas'):
+            run_experiment(ExperimentSpec(bit_count=80), external={'peer': Signal([1, 2])})
+
     def test_known_integer_channel_delay_keeps_the_symbol_grid(self):
         config = ExperimentSpec(bit_count=160, seed=8, eb_n0_db=None)
         baseline = run_experiment(config)

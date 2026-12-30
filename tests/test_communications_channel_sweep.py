@@ -119,6 +119,41 @@ class ChannelSweepContracts(unittest.TestCase):
             with self.assertRaises((ValueError, OSError)):
                 load_sweep(folder)
 
+    def test_retry_and_reopen_verify_external_sources_and_run_archives(self):
+        from signallab_pc import session
+        from signallab_pc.project import Project
+
+        source = Signal(np.full(12, .01j), metadata={'sample_rate_hz': 96000, 'time_start_s': 0})
+        pipeline = ChannelPipelineSpec((ChannelStage(InterferenceSpec(ExternalInterference()), 'peer'),))
+        base = ExperimentSpec(bit_count=80, eb_n0_db=None, channel_pipeline=pipeline)
+        spec = SweepSpec(base, (SweepAxis('channel.1.power', (.001,)),))
+        with TemporaryDirectory() as directory:
+            folder = Path(directory)
+            result = run_sweep(spec, folder, external={'peer': source})
+            inputs = folder / 'external-sources.slproj'
+            archive = inputs.read_bytes()
+            (folder / 'campaign.json').unlink()
+            self.assertEqual(run_sweep(spec, folder, external={'peer': source}).runs, result.runs)
+            self.assertEqual(inputs.read_bytes(), archive)
+            for values, error in (((source, source), 'repetidos'),
+                                  ((source.copy_with(values=2*source.values),), 'cambiaron')):
+                project = Project()
+                for signal in values:
+                    project.add(signal, title='peer')
+                session.save(inputs, project, session.empty_workspace())
+                with self.assertRaisesRegex(ValueError, error):
+                    load_sweep(folder)
+            inputs.write_bytes(archive)
+            run_file = folder / result.runs[0]['file']
+            with TemporaryDirectory() as other:
+                run_sweep(spec, other, external={'peer': source.copy_with(values=2*source.values)})
+                run_file.write_bytes((Path(other) / run_file.name).read_bytes())
+            with self.assertRaisesRegex(ValueError, 'difieren del catálogo'):
+                load_sweep(folder)
+            session.save(run_file, Project(), session.empty_workspace())
+            with self.assertRaisesRegex(ValueError, 'experimento verificable'):
+                load_sweep(folder)
+
     def test_unavailable_axes_and_invalid_channel_values_stop_before_catalog(self):
         pipeline = ChannelPipelineSpec((ChannelStage(InterferenceSpec(BandInterference(1000))),))
         base = ExperimentSpec(bit_count=80, channel_pipeline=pipeline)
@@ -141,6 +176,14 @@ class ChannelSweepContracts(unittest.TestCase):
             result = run_sweep(spec, folder)
             ber = summarize_sweep_repetitions(result)[0]['measurements']['ber']
             self.assertEqual(ber, {'mean': 0.0, 'confidence': None, 'valid': 3})
+
+            # Finite EVMs may still give an unrepresentable upper confidence bound.
+            for row, value in zip(result.runs, (0., 1e308, 1e308), strict=True):
+                row['metrics']['evm']['percent'] = value
+            evm = summarize_sweep_repetitions(result)[0]['measurements']['evm']
+            self.assertEqual(evm['valid'], 3)
+            self.assertAlmostEqual(evm['mean']/1e308, 2/3)
+            self.assertIsNone(evm['confidence'])
 
 
 class ChannelSweepFigures(unittest.TestCase):
