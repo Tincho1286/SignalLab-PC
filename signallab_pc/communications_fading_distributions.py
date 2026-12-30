@@ -115,8 +115,9 @@ def analyze_fading_distributions(realization, execution: ExecutionContext | None
             ctx.checkpoint(50 * start // size)
             span = slice(start, start + _BLOCK)
             values = source.values[span]
-            envelope[span] = np.abs(values) / scale
-            angles = np.angle(values * reference.conjugate())
+            with np.errstate(over='ignore', invalid='ignore'):
+                envelope[span] = np.abs(values) / scale
+                angles = np.angle(values * reference.conjugate())
             phase[span] = np.where(angles >= math.pi, angles - math.tau, angles)
         if not np.isfinite(envelope).all() or not np.isfinite(phase).all():
             raise ValueError('El diagnóstico requiere coeficientes normalizados finitos.')

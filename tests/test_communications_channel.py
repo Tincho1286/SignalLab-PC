@@ -21,6 +21,8 @@ from signallab_pc.resources import ResourceLimitError
 
 class CommunicationsChannelTests(unittest.TestCase):
     def test_channel_rejects_unrepresentable_power_and_nonfinite_samples(self):
+        with self.assertRaisesRegex(FloatingPointError, 'potencia'):
+            analyze_multipath(MultipathSpec((ChannelPath(0, 1e154, 1e154),)))
         for gain in (1e-200, 1e154, 1e200):
             with self.subTest(gain=gain), self.assertRaisesRegex(FloatingPointError, 'potencia'):
                 analyze_multipath(MultipathSpec((ChannelPath(0, gain), ChannelPath(1, gain))))

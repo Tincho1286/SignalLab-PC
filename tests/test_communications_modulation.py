@@ -193,6 +193,18 @@ class CommunicationsModulationTests(unittest.TestCase):
                     self.assertEqual(decoded.valid_bits, size)
                     self.assertEqual(waveform.metadata['communications']['bits_per_symbol'], spec.bits_per_symbol)
 
+    def test_padding_metadata_must_match_the_constellation_and_last_symbol(self):
+        spec = ConstellationSpec('qam', 16)
+        signal = modulate(group_bits(generate_bits(7, 3), spec, pad=True), spec)
+        self.assertEqual(decide_symbols(signal, spec).valid_bits, 7)
+        fields = signal.metadata['communications']
+        for change in (dict(bits_per_symbol=2), dict(valid_bits=4), dict(valid_bits=9),
+                       dict(valid_bits=True)):
+            with self.subTest(change=change):
+                candidate = signal.copy_with(metadata={**signal.metadata, 'communications': {**fields, **change}})
+                self.assertEqual(decide_symbols(candidate, spec).valid_bits, 8)
+        self.assertEqual(decide_symbols(signal, spec, valid_bits=6).valid_bits, 6)
+
     def test_nearest_geometry_ties_and_large_finite_observations(self):
         spec = ConstellationSpec('psk', 4, 'natural')
         np.testing.assert_array_equal(decide_symbols(Signal([0, 1+1j, 1-1j]), spec).labels, [0, 1, 0])

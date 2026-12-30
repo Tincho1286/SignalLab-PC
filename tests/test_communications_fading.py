@@ -14,6 +14,13 @@ from signallab_pc.resources import ResourceLimitError
 
 
 class FadingContracts(unittest.TestCase):
+    def test_distribution_rejects_overflow_of_normalized_coefficients(self):
+        path = FadingPath(average_power=1e-200)
+        part, = apply_fading(Signal([1, 2]), FadingSpec((path,), 3)).realizations
+        part.coefficients.values[0] = 1e300
+        with np.errstate(over='raise'), self.assertRaisesRegex(ValueError, 'normalizados finitos'):
+            part.distributions()
+
     def test_fading_rejects_missing_configuration_and_invalid_waveforms(self):
         for path in ('1', '1=1,2,3,4'):
             with self.assertRaisesRegex(ValueError, 'retardo'):

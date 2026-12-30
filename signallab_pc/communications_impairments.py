@@ -20,12 +20,11 @@ _SINC_BLOCK = 2048
 _SINC_HALF_WIDTH = 32
 
 
-def _finish(signal, values, specification, operation, name, source_hash, metadata, ctx, *, evidence=None):
+def _finish(signal, values, specification, operation, name, source_hash, metadata, ctx, *, evidence):
     metadata.pop('core_provenance', None)
     metadata.update(operation=operation)
     metadata[operation] = {'schema': 1, 'specification': asdict(specification), 'source_sha256': source_hash}
-    if evidence is not None:
-        metadata[operation].update(evidence)
+    metadata[operation].update(evidence)
     result = signal.copy_with(values=values, metadata=metadata, expression='', name=name)
     result._core_verification = (content_digest(result, ctx.checkpoint), (source_hash,), None)
     verify_inputs((signal,), (source_hash,), ctx.checkpoint)
