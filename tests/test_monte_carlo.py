@@ -33,6 +33,23 @@ def event_campaign(**options):
 
 
 class MonteCarloTests(unittest.TestCase):
+    def test_campaign_rejects_invalid_scientific_context_and_missing_manifest(self):
+        from signallab_pc.monte_carlo import run_inline_campaign
+
+        for invalid in ([], '{} ' * 30000, '[]'):
+            with self.subTest(kind=type(invalid)), self.assertRaisesRegex(ValueError, 'contexto científico'):
+                event_campaign(scientific_context=invalid)
+        with TemporaryDirectory() as folder:
+            path = Path(folder)
+            with self.assertRaises(TypeError):
+                run_campaign({}, path)
+            with self.assertRaises(TypeError):
+                run_inline_campaign({})
+            checkpoint = CampaignCheckpoint.capture('0' * 64, [], lambda: None)
+            with self.assertRaisesRegex(ValueError, 'manifiesto'):
+                run_campaign(event_campaign(), path, resume_checkpoint=checkpoint)
+            self.assertFalse(list(path.glob('*.json')))
+
     def test_campaign_lock_uses_one_byte_on_windows_and_a_nonblocking_file_lock_on_posix(self):
         from types import SimpleNamespace
         from unittest.mock import Mock, patch

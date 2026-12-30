@@ -26,6 +26,21 @@ def frequency(values, *, units='rad/s', origin=0., step=1., operation=None):
 
 
 class FourierGate(unittest.TestCase):
+    def test_fourier_reports_reject_nonrepresentable_energies_and_invalid_coefficient_metadata(self):
+        coefficients = fourier.discrete_series(Signal([1, 2, 3]))
+        for changes, message in ((dict(distribution=True), 'índices'),
+                                 (dict(input_origin=1.5), 'entero'),
+                                 (dict(input_units=42), 'texto')):
+            with self.subTest(changes=changes), self.assertRaisesRegex(ValueError, message):
+                fourier.synthesize_discrete(coefficients.copy_with(metadata={**coefficients.metadata, **changes}))
+        spectrum = frequency([1, 2], step=20)
+        density = frequency([1e308, 1e308], step=20)
+        with self.assertRaisesRegex(ValueError, 'integral de energía'):
+            fourier.energy_report(spectrum, density=density)
+        source = Signal([1e200, 1e200], 0, 1, 's', domain='continuous')
+        with self.assertRaisesRegex(ValueError, 'energía temporal'):
+            fourier.energy_report(spectrum, source)
+
     def test_unrepresentable_sampling_grids_are_rejected(self):
         cases = [(inf, 2, 8, 'finitos'), (0, 1, 1, 'dos puntos'),
                  (2, 1, 8, 'crecientes'), (1e16, 1e16+2, 4, 'float64')]

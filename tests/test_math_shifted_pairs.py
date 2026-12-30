@@ -7,6 +7,16 @@ from signallab_pc.cas_engine import restore
 
 
 class ShiftedPairContracts(unittest.TestCase):
+    def test_z_support_and_coordinate_are_checked_before_summation(self):
+        from signallab_pc.z_algebra import direct
+
+        for expression, lower, upper, reason in (
+                ('n', '1/2', '2', 'Inicio'), ('n', '0', 'pi', 'Final'),
+                ('n', '2', '1', 'índice final'), ('z', '0', '1', 'Inversa'),
+                ('t', '0', '1', 'Inversa'), ('s', '0', '1', 'Inversa')):
+            with self.subTest(expression=expression, lower=lower, upper=upper), self.assertRaisesRegex(ValueError, reason):
+                direct(dict(expression=expression, lower=lower, upper=upper))
+
     def transform(self,source,operation='z_expression',lower='0',upper='oo'):
         return execute(dict(operation=operation,expression=source,lower=lower,upper=upper))
 

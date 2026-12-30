@@ -8,6 +8,25 @@ from signallab_pc.symbolic import execute,parse,S,T,TAU,W,Z
 
 
 class AlgebraSupportTests(unittest.TestCase):
+    def test_integer_support_distinguishes_unreachable_gaps_from_missing_samples(self):
+        from signallab_pc.expression_definition import prepare
+        from signallab_pc.symbolic import N, T
+
+        support = (sp.Integer(-2), sp.Integer(3))
+        for expression, expected in (
+                ('Piecewise((1,n<=-1),(2,n>=0))', [1, 1, 2, 2, 2, 2]),
+                ('Step(n-1/2)+Dirac(2*n-1)', [0, 0, 0, 1, 1, 1]),
+                ('sin(pi*n)/sin(pi*n/2)', [-2, 0, 2, 0, -2, 0]),
+                ('Piecewise((sin(pi*n/3)/sin(pi*n/3),n<2),(0,True))', [1, 1, 1, 1, 0, 0])):
+            with self.subTest(expression=expression):
+                definition = prepare(expression, N, 'discrete', support)
+                self.assertEqual([sp.simplify(definition.expression.subs(N, n)) for n in range(-2, 4)],
+                                 expected)
+        with self.assertRaisesRegex(ValueError, 'índice 1'):
+            prepare('Piecewise((1,n<1),(2,n>1))', N, 'discrete', support)
+        with self.assertRaisesRegex(ValueError, 'valor principal'):
+            prepare('PVCot(t,1)', T, 'continuous', support)
+
     def assert_value(self, expression, variable, point, expected):
         actual = parse(expression).subs(variable,point)
         self.assertEqual(sp.simplify(actual-expected),0)

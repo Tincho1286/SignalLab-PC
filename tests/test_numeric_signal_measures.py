@@ -9,6 +9,27 @@ from signallab_pc.symbolic import execute
 
 
 class NumericSignalMeasures(unittest.TestCase):
+    def test_breakpoints_preserve_wrapped_edges_and_reject_unresolvable_phase(self):
+        import sympy as sp
+        from signallab_pc.numeric_integration import breakpoints, integration_spans
+        from signallab_pc.symbolic import T, parse
+
+        wrapped = parse('PulseTrain(t,1/4,1/16)')
+        self.assertEqual(breakpoints(wrapped, T, 0., 1.),
+                         [.0625, .25, .3125, .5, .5625, .75, .8125])
+        with self.assertRaisesRegex(ValueError, 'bordes trigonométricos'):
+            breakpoints(parse('Step(cos(4*pi*t)-1+1/10**40)'), T, 0., 1.)
+        for expression in ('Step(sin(t)*cos(t))', 'exp(-abs(t**2-1))', 'exp(-a*t)', 'exp(t**2)'):
+            with self.subTest(expression=expression):
+                self.assertEqual(breakpoints(parse(expression), T, 0., 1.), [])
+        start = sp.Integer(10**16)
+        with self.assertRaisesRegex(ValueError, 'precisión temporal'):
+            list(integration_spans(sp.sin(T), T, start, start + 1, relative_time=True))
+        spans = list(integration_spans(sp.sin(T - start), T, start, start + 1, relative_time=True))
+        function, left, right, _ = spans[0]
+        self.assertEqual((left, right), (0., 1.))
+        np.testing.assert_allclose(function(np.array([.25, .5])), np.sin([.25, .5]))
+
     def calculate(self, expression, lower=0, upper=1, **overrides):
         request=dict(operation='signal_measures_numerical',expression=expression,
                      lower=lower,upper=upper,start=lower,stop=upper,count=65,

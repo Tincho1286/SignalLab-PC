@@ -10,6 +10,18 @@ from signallab_pc.jobs import OperationCancelled
 
 
 class WorksheetEquations(TestCase):
+    def test_complement_and_empty_branches_respect_the_active_domain(self):
+        self.assertEqual(self.evaluate('solve_real(not(x>1 and x<3),x)'),
+                         sp.Union(sp.Interval(-sp.oo, 1), sp.Interval(3, sp.oo)))
+        self.assertEqual(self.evaluate('solve_real([x>0,where(x<0,1,0)>0],x)'), sp.EmptySet)
+        self.assertEqual(self.evaluate('solve_real([x>0,where(x<0,x,-1)=where(x<0,x,1)],x)'),
+                         sp.EmptySet)
+        with self.assertRaisesRegex(ValueError, 'escalar'):
+            self.evaluate('solve_real(matrix([[1]]),x)')
+        unresolved = self.evaluate('solve([sin(x)=0,y^2=1],[x,y])')
+        self.assertIsInstance(unresolved, sp.ConditionSet)
+        self.assertEqual(self.last['result_status'], 'pending')
+
     def setUp(self):
         self.state=empty_state()
 
