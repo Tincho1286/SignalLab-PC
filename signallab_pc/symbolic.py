@@ -703,6 +703,9 @@ def _execute(request):
         if answer['evaluated']:
             answer.update(roc_fields(plane,sp.oo),roc_condition_encoded=encode(region))
             answer['convergence'] = answer['roc']
+        elif not empty and plane == -sp.oo:
+            answer['convergence_abscissa'] = 'No determinada'
+            answer['convergence'] = 'No determinada'
         return attach(answer,definition,exact=result,condition=sp.And(condition,region))
     if operation == "inverse_laplace":
         from .cas_engine import encode

@@ -457,6 +457,18 @@ def ordinary_laplace(value, variable, output, *, split_support=True):
         unshifted = sp.Add(*terms)
         if unshifted == 0:
             continue
+        if unshifted.has(sp.Mod):
+            from .periodic_fourier import periodic_laplace
+
+            # A shifted half-axis may have a positive integration variable.
+            # Recover the entire real cycle before applying the exponential shift.
+            time = sp.Dummy('time', real=True)
+            periodic = periodic_laplace(unshifted.xreplace({variable: time}), time, output)
+            if periodic is not None:
+                results.append(periodic.subs(output, output-shift))
+                if periodic != 0:
+                    planes.append(sp.re(shift))
+                continue
         rational = _rational_laplace(unshifted,variable,output)
         result, plane, condition = (rational if rational is not None else
                                     sp.laplace_transform(unshifted,variable,output))

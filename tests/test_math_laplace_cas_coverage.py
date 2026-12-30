@@ -22,6 +22,40 @@ def integrate_oracle(function, frequency, lower=0, upper=math.inf):
 
 
 class RationalTimeLaplaceContracts(unittest.TestCase):
+    def test_exponential_translation_of_wrapped_waveform_preserves_both_tails(self):
+        for expression, lower, upper, offset in (
+                ('Mod(t,2)*exp(-abs(t))', '-1', '1', 0),
+                ('(1+Mod(t,2))*exp(-abs(t))', '-1', '1', 1),
+                ('Step(t)*Mod(t,2)*exp(-t)', '-1', 'oo', 0)):
+            with self.subTest(expression=expression):
+                result = execute(dict(operation='laplace', interpretation='bilateral', expression=expression))
+                self.assertTrue(result['evaluated'])
+                self.assertEqual((result['roc_lower'], result['roc_upper']), (lower, upper))
+                transform = restore(result['cas_encoded'])
+                for frequency in (0, .25+.5j, -.25-.3j):
+                    # Independent quadrature over a single period on each half-axis.
+                    right = integrate_oracle(lambda t: t+offset, 1+frequency, upper=2)
+                    expected = right/(1-cmath.exp(-2*(1+frequency)))
+                    if upper == '1':
+                        left = integrate_oracle(lambda t: 2-t+offset, 1-frequency, upper=2)
+                        expected += left/(1-cmath.exp(-2*(1-frequency)))
+                    self.assertAlmostEqual(complex(transform.subs(S, frequency)), expected, places=11)
+        unilateral = execute(dict(operation='laplace', expression='Mod(t,2)*exp(-t)'))
+        self.assertEqual(unilateral['convergence_abscissa'], '-1')
+        self.assertTrue(unilateral['evaluated'])
+        for expression in ('Mod(t,2)+exp(-abs(t))', 'Mod(t,2)*exp(-t)'):
+            result = execute(dict(operation='laplace', interpretation='bilateral', expression=expression))
+            self.assertTrue(result['convergence_empty'])
+            self.assertFalse(result['evaluated'])
+
+    def test_pending_laplace_integral_does_not_claim_an_entire_plane(self):
+        request = dict(operation='laplace', expression='Mod(t,2)*cos(t)')
+        result = execute(dict(request, interpretation='bilateral'))
+        self.assertFalse(result['evaluated'])
+        self.assertEqual(result['roc'], 'No determinada')
+        self.assertIsNone(result['inverse_laplace_hint'])
+        self.assertEqual(execute(request)['convergence_abscissa'], 'No determinada')
+
     def test_bilateral_train_and_regular_tail_intersect_their_convergence_strips(self):
         source = 'ImpulseTrain(t,1)*exp(-abs(t)) + exp(-t/2)*Step(t)'
         result = execute(dict(operation='laplace', interpretation='bilateral', expression=source))

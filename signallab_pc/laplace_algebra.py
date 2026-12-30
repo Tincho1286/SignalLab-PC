@@ -172,7 +172,7 @@ def _direct(definition,value):
     else:
         result = sp.factor_terms(sp.Add(*pieces))
     hint = None
-    if not condition.free_symbols and condition == sp.true:
+    if evaluated and not condition.free_symbols and condition == sp.true:
         if upper == sp.oo:
             hint = {'interpretation': 'bilateral', 'laplace_roc': 'right'}
         elif lower == -sp.oo:
@@ -186,6 +186,9 @@ def _direct(definition,value):
         'roc_lower': str(lower), 'roc_upper': str(upper), 'inverse_laplace_hint': hint,
         'scope': ('No existe una ROC abierta común. No se presenta la cancelación formal de las dos mitades como una transformada válida.' if condition == sp.false else
                   'Se integra sobre toda la recta temporal. La ROC es la intersección de las convergencias de t≥0 y t≤0; sus bordes están excluidos. Los impulsos se integran una sola vez. Las condiciones adicionales también deben cumplirse.')}
+    if not evaluated and condition is not sp.false:
+        answer.update(roc='No determinada', roc_lower=None, roc_upper=None,
+                      scope='Quedó una integral pendiente. Los tramos resueltos no bastan para determinar la ROC.')
     if condition is sp.false:
         from .periodic_fourier import windowed_periodic_fourier
         from .periodic_generalized import continuous_spectrum
@@ -198,7 +201,7 @@ def _direct(definition,value):
             answer.update(boundary_fourier=str(spectrum),boundary_distribution=True,
                           periodic_fourier_source=definition.source)
 
-    records.append(step('Franja común','Intersección de las convergencias',after=roc_text(lower,upper) if condition is not sp.false else 'ROC vacía',conditions=condition,source='laplace_algebra.direct'))
+    records.append(step('Franja común','Intersección de las convergencias',after=answer['roc'],conditions=condition,source='laplace_algebra.direct'))
     records.append(step('Resultado','Suma de los aportes compatibles' if condition is not sp.false else 'La definición queda sin evaluar por convergencia vacía',value,result,conditions=condition,source='laplace_algebra.direct'))
     answer['procedure']=records
     from .cas_engine import encode
