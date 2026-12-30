@@ -1308,6 +1308,11 @@ class HelpCatalogContracts(DesktopSessionFixture):
                     np.testing.assert_allclose(panel.items[0].b,[0,.5,0],atol=1e-12)
                 elif name.startswith('fase-reconstruir'):
                     np.testing.assert_allclose(panel.reconstruction_data['response'].values,2,atol=1e-12)
+                    if name == 'fase-reconstruir-magnitude':
+                        target = self.path / 'reconstruction.csv'
+                        with patch.object(QFileDialog, 'getSaveFileName', return_value=(str(target), '')):
+                            panel.export_compensation()
+                        self.assertGreater(len(target.read_text(encoding='utf-8').splitlines()), 1)
                 else:
                     expected = {'fir-ventana-impulse-estandar':[1,1,1],
                                 'fir-ventana-impulse-propia':[.5,1,.5],

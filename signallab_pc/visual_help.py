@@ -166,13 +166,6 @@ def _diagrams_for(section):
             from .random_guide_visuals import covariance_diagram
             diagrams.append(covariance_diagram())
         return diagrams
-    if route and ((route[1]=='basic' and route[2] in ('shift','reverse','scale','parity')) or route[1]=='time_transform'):
-        from .transform_help import transform_help_image
-        operation=route[2] if route[1]=='basic' else {0:'affine',1:'shift',2:'reverse',3:'scale',4:'parity'}[route[2]]
-        return [('Transformación del eje y los valores',transform_help_image(operation,route[1]=='time_transform'),'Azul: registro de entrada. Verde: salida o parte par. Violeta: parte impar. Las figuras mantienen la misma escala de amplitud y tiempo/índice. Los tallos son muestras discretas; las líneas continuas representan el modelo lineal entre puntos. El informe de tu cálculo indica el intervalo y paso reales.')]
-    if route and route[1:3]==('basic','sum'):
-        from .windowing_help import windowing_help_image
-        return [('Sumar en el mismo índice',windowing_help_image(sum_mode=True),'Azul: primera señal x[n]. Ámbar: segunda señal v[n]. Verde: suma de los valores correspondientes. Las tres figuras usan la misma escala de amplitud. La salida cubre ambos registros y cada entrada vale cero fuera de sus datos. En continuo se aplica la misma suma temporal sobre una rejilla interpolada; los impulsos Dirac se mantienen separados de las muestras.') ]
     if route and route[1:3] in (('signal_product',0),('fir_window',0)):
         from .windowing_help import windowing_help_image
         caption = ('Azul: señal de entrada. Ámbar: ventana alineada por índice. Verde: producto de ambas '
@@ -181,9 +174,6 @@ def _diagrams_for(section):
                    'Azul: h[n]. Ámbar: ventana de L=5 desde n=−2. Verde: producto. Un retardo de dos muestras '
                    'lo lleva a n=0…4. El largo L de la ventana se elige independientemente de h[n].')
         return [('Enventanado punto a punto', windowing_help_image(), caption)]
-    if route and route[1:3] in (('inverse_dtft',0),('dtft_symbolic',1)):
-        from .inverse_dtft_help import inverse_dtft_help_image
-        return [('Un período y sus muestras',inverse_dtft_help_image(),'Azul: X(ω) durante un período de 2π, en rad/muestra. Verde: la secuencia resultante en índices enteros, también negativos. En el ejemplo, la banda |ω|≤π/3 produce x[0]=1/3 y x[n]=sin(πn/3)/(πn) para n≠0. El intervalo de salida no recorta la secuencia teórica.')]
     if route and route[1]=='cas':
         from .cas_reference import cas_help_image
         return [('Leer la hoja',cas_help_image(),'Entradas azules, salidas verdes y aclaraciones grises. Cada resultado mantiene su referencia rN.') ]
@@ -257,9 +247,6 @@ def illustrated_diagrams(section):
     if route and route[1:3]==('basic','sum'):
         from .windowing_help import windowing_help_image
         return [('Sumar en el mismo índice',windowing_help_image(sum_mode=True),'Azul: primera señal x[n]. Ámbar: segunda señal v[n]. Verde: suma de los valores correspondientes. Las tres figuras usan la misma escala de amplitud. La salida cubre ambos registros y cada entrada vale cero fuera de sus datos. En continuo se aplica la misma suma temporal sobre una rejilla interpolada; los impulsos Dirac se mantienen separados de las muestras.') ]
-    if route and route[1:3] in (('signal_product',0),('fir_window',0)):
-        from .windowing_help import windowing_help_image
-        return [('Enventanado punto a punto',windowing_help_image(),'Azul: señal o h[n] cargada. Ámbar: ventana alineada sobre los mismos índices. Verde: producto de los valores de cada índice. En este ejemplo n₀=−2 y N=5; retardar dos muestras lleva el registro resultante a n=0…4. En FIR, L se elige independientemente de h[n]; el ejemplo usa L=5 y n_w=−2. La fórmula se evalúa en ese intervalo; un registro finito vale cero fuera de sus datos.')]
     if route and route[1:3] in (('inverse_dtft',0),('dtft_symbolic',1)):
         from .inverse_dtft_help import inverse_dtft_help_image
         return [('Un período y sus muestras',inverse_dtft_help_image(),'Azul: X(ω) durante un período de 2π, en rad/muestra. Verde: la secuencia resultante en índices enteros, también negativos. En el ejemplo, la banda |ω|≤π/3 produce x[0]=1/3 y x[n]=sin(πn/3)/(πn) para n≠0. El intervalo de salida no recorta la secuencia teórica.')]
@@ -364,19 +351,6 @@ def illustrated_diagrams(section):
         line(420,100,535,100,amber);line(535,150,420,150,amber);text(430,65,100,40,'Directa',amber,12);text(430,155,100,40,'Inversa',amber,12)
         text(45,230,860,65,'X(z) = Σ x[n] z^(−n)' if z else 'X(s) = ∫₀∞ x(t) exp(−st) dt',ink,22)
         text(45,310,860,90,'La ROC se expresa mediante |z|, no mediante z real. El intervalo de muestras sólo controla la visualización.' if z else 'La inversa causal usa x(t)=0 para t<0. Una expresión sin resolver se informa, no se sustituye por un resultado supuesto.',ink,16)
-    elif kind=='course_tools' and task=='convert':
-        title='Dos formas de convertir una respuesta analógica';caption='Verde: respuesta analógica Ha. Azul: respuesta digital Hd. Naranja: dato que controla la conversión. Una respuesta ideal no implica una realización FIR/IIR finita.'
-        text(40,15,400,45,'Bilineal: cambia el eje de frecuencia',teal,17)
-        text(40,75,390,80,'Ha(jΩ) → Hd(exp(jω))',blue,21)
-        text(40,165,390,65,'Ω = (2/T) tan(ω/2)',amber,22)
-        text(40,255,390,105,'T: segundos entre muestras. Los cortes se mueven; no se suman réplicas.',ink,16)
-        line(475,25,475,385,C['muted'])
-        text(505,15,410,45,'Invarianza: suma réplicas',teal,17)
-        line(520,160,910,160,C['muted'])
-        for center,color in [(575,blue),(715,teal),(855,blue)]:
-            curve([(center-50,160),(center-50,90),(center+50,90),(center+50,160)],color)
-        text(505,185,410,55,'Separación: 2π/T rad/s',amber,19)
-        text(505,255,410,105,'Ωmáx declara el soporte: fuera, Ha=0. Si las réplicas se superponen aparece aliasing.',ink,16)
     elif kind=='course_tools' and task=='bandpass_sampling':
         title='Banda de la señal y frecuencia de muestreo';caption='Esquema de soporte espectral de una señal real. Verde: banda positiva; azul: su reflejo negativo. Ωs separa las réplicas generadas al muestrear; no es el ancho B.'
         line(65,230,900,230,C['muted']);line(480,80,480,250,C['muted'])

@@ -417,6 +417,87 @@ class InteractiveUi(unittest.TestCase):
         assert_allclose(panel.bandpass_result['lower'][:2],[22,11])
         self.assertEqual(self.warnings,[])
 
+    def test_course_band_reports_energy_and_rejects_reversed_bounds(self):
+        from signallab_pc.course_tools_panel import CourseToolsPanel
+        from signallab_pc.model import Signal
+
+        panel = CourseToolsPanel(self.host, 'band')
+        self.widgets.append(panel)
+        spectrum = Signal(np.ones(129), -np.pi, np.pi/64, 'rad/muestra', 'X', 'frequency')
+        key = self.host.project.add(spectrum)
+        panel.source.set_source(spectrum, key)
+        panel.fields['low'].setText('-pi/2')
+        panel.fields['high'].setText('pi/2')
+        panel.calculate()
+        self.assertEqual(self.warnings, [])
+        self.assertEqual(self.host.project.dependencies()[panel.records[0]], (key,))
+        assert_allclose(panel.items[0].values[[0, 64, -1]], [0, .5, 1], atol=1e-12)
+        before = self.host.project.document()
+        panel.fields['low'].setText('pi')
+        panel.calculate()
+        self.assertTrue(self.warnings)
+        self.assertEqual(self.host.project.document(), before)
+
+    def test_course_designs_preserve_bessel_edges_and_sos_conditioning(self):
+        from signallab_pc.course_tools_panel import CourseToolsPanel
+        from signallab_pc.filters import Transfer
+        from scipy import signal
+
+        analog = CourseToolsPanel(self.host, 'analog')
+        digital = CourseToolsPanel(self.host, 'iir')
+        self.widgets.extend([analog, digital])
+        for field, value in (('method', 'bessel_prototype'), ('bessel_kind', 'bandpass'),
+                             ('bessel_norm', 'mag')):
+            control = analog.fields[field]
+            control.setCurrentIndex(control.findData(value))
+        analog.fields['bessel_low'].setText('2')
+        analog.fields['bessel_high'].setText('5')
+        analog.calculate()
+        self.assertEqual(self.warnings, [])
+        expected = signal.bessel(2, [2, 5], btype='bandpass', analog=True, norm='mag')
+        omega = np.array([0., 2., 3., 5., 8.])
+        assert_allclose(analog.items[0].response(omega), signal.freqs(*expected, worN=omega)[1],
+                        atol=1e-12)
+        digital.fields['method'].setCurrentIndex(digital.fields['method'].findData('butter'))
+        digital.calculate()
+        self.assertEqual(self.warnings, [])
+        original = digital.items[0]
+        scaling = digital.fields['sos_scaling']
+        scaling.setCurrentIndex(scaling.findData('balanced'))
+        digital.calculate()
+        self.assertEqual(self.warnings, [])
+        grid = np.linspace(0, np.pi, 33)
+        assert_allclose(digital.items[0].response(grid), original.response(grid), atol=1e-11)
+        self.assertIsNotNone(digital.items[0].sos)
+        self.assertIsInstance(self.host.project.get(digital.records[0]), Transfer)
+
+    def test_course_system_picker_respects_domain_and_reconstruction_mode(self):
+        from signallab_pc.course_tools_panel import CourseToolsPanel
+        from signallab_pc.filters import Transfer
+
+        panel = CourseToolsPanel(self.host, 'phase')
+        self.widgets.append(panel)
+        mode = panel.fields['phase_mode']
+        mode.setCurrentIndex(mode.findData('reconstruct'))
+        panel.choose_system()
+        self.assertEqual(mode.currentData(), 'reconstruct')
+        panel.set_system(Transfer([1], [1, 1], 'analog'))
+        self.assertEqual(mode.currentData(), 'reconstruct')
+        self.assertIn('discreto', self.warnings.pop())
+        key = self.host.project.add(Transfer([1, 2, 1], [1]))
+        with patch.object(self.host, 'choose_record', return_value=key):
+            panel.choose_system()
+        self.assertEqual(panel.parent_id, key)
+        self.assertEqual(mode.currentData(), 'factor')
+        mode.setCurrentIndex(mode.findData('linear'))
+        panel.calculate()
+        self.assertEqual(self.warnings, [])
+        self.assertIsNotNone(panel.phase_adjustment)
+        with patch.object(self.host, 'send_system') as send:
+            panel.send(9)
+            self.assertEqual(send.call_args.args[1], panel.records[0])
+            self.assertEqual(send.call_args.args[2][1:3], ('systems', 9))
+
     def test_filter_bands_draw_the_correct_rejection_regions_in_both_scales(self):
         from matplotlib.figure import Figure
         from signallab_pc.course_tools_panel import CourseToolsPanel
