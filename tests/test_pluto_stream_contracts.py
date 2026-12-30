@@ -1,7 +1,6 @@
 """Pluto adapter invariants with in-memory IIO calls only."""
 import ctypes as ct
 import errno
-import os
 from threading import Event
 from types import SimpleNamespace
 from unittest import TestCase
@@ -29,7 +28,7 @@ class PlutoReceiveContracts(TestCase):
     def test_runtime_library_resolution_and_missing_abi(self):
         for platform, folder, suffix in [('win32','Library/bin','.dll'), ('linux','lib','.so.0')]:
             with self.subTest(platform=platform), patch.object(p.sys,'platform',platform), \
-                 patch.dict(os.environ,SIGNALLAB_MANAGED_SDR_RUNTIME='local'), \
+                 patch.object(p, 'os', SimpleNamespace(environ={'SIGNALLAB_MANAGED_SDR_RUNTIME': 'local'})), \
                  patch.object(p.ct,'CDLL',side_effect=[Mock(),Mock()]) as load:
                 iio,ad=p._libraries()
                 paths=[call.args[0].replace(chr(92),'/') for call in load.call_args_list]
