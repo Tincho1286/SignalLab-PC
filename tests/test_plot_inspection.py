@@ -356,6 +356,47 @@ class Samples(unittest.TestCase):
 
 
 class Interaction(unittest.TestCase):
+    def test_cursor_fallback_and_tooltip_preserve_the_last_valid_reading(self):
+        from PySide6.QtCore import QEvent, QPoint
+        from PySide6.QtGui import QHelpEvent
+        from PySide6.QtWidgets import QToolTip
+
+        probe = self.probe
+        probe.set_inspector_visible(False)
+        probe.open_values()
+        probe.motion(None)
+        x, y = self.axis.transData.transform((0, 0))
+        event = MouseEvent('motion_notify_event', self.canvas, x, y)
+        probe._pending_motion = event
+        probe.update_motion_frame()
+        probe.discard_motion()
+        self.assertTrue(probe.live)
+        with patch.object(QToolTip, 'showText') as tooltip:
+            help_event = QHelpEvent(QEvent.Type.ToolTip, QPoint(1, 1), QPoint(20, 30))
+            self.assertTrue(probe.hint.event(help_event))
+            tooltip.assert_called_once_with(QPoint(20, 30), probe.hint.text(), probe.hint)
+        self.axis.clear()
+        self.axis.set_xlim(-1, 1)
+        self.axis.set_ylim(-1, 1)
+        self.canvas.draw()
+        x, y = self.axis.transData.transform((0, 0))
+        event = MouseEvent('motion_notify_event', self.canvas, x, y)
+        probe.apply_motion(event)
+        self.assertFalse(probe.live)
+        self.assertEqual(probe.hint.text(), self.axis.format_coord(event.xdata, event.ydata))
+
+    def test_inspector_closes_when_the_axes_become_unreadable(self):
+        self.probe.open_inspector()
+        self.assertTrue(self.probe.inspect_action.isChecked())
+        self.axis.set_axis_off()
+        self.canvas.draw()
+        self.assertFalse(self.probe.inspect_action.isChecked())
+        self.assertFalse(self.probe.inspector.isVisible())
+        self.assertFalse(self.probe.action.isVisible())
+        self.axis.set_axis_on()
+        self.canvas.draw()
+        self.assertTrue(self.probe.action.isVisible())
+
     def test_table_navigation_rejects_stale_and_invalid_rows(self):
         from signallab_pc.result_table import ResultTable
         table = ResultTable()

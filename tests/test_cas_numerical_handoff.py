@@ -35,6 +35,12 @@ class CasNumericalHandoffTests(unittest.TestCase):
 
         limits=convert(sp.And(x>sp.Float('.5'),x<=2))['intervals']
         self.assertEqual(limits,[[math.nextafter(.5,math.inf),2.]])
+        with self.assertRaisesRegex(ValueError, 'dominio excede'):
+            convert(x > sp.Rational(*sys.float_info.max.as_integer_ratio()))
+        with self.assertRaisesRegex(ValueError, 'intervalos reales'):
+            convert(sp.Ne(sp.cosh(sp.sin(x)), 0, evaluate=False))
+        with self.assertRaisesRegex(ValueError, 'intervalos reales'):
+            convert(sp.Eq((x-1)/(x+1), 0))
         for condition in (sp.false,sp.Eq(x**2,4),sp.Ne(sp.cosh(x**9),0,evaluate=False),
                           sp.Ne(sp.cosh(sp.I*x),0,evaluate=False),sp.Eq(sp.sin(x),1),
                           sp.Gt(x,sp.Integer(10)**400),sp.Integer(1)):

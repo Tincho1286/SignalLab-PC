@@ -17,6 +17,10 @@ class NumericSignalMeasures(unittest.TestCase):
         wrapped = parse('PulseTrain(t,1/4,1/16)')
         self.assertEqual(breakpoints(wrapped, T, 0., 1.),
                          [.0625, .25, .3125, .5, .5625, .75, .8125])
+        self.assertEqual(breakpoints(parse('Step(a)+Step(t-1/4)'), T, 0., 1.), [.25])
+        self.assertEqual(breakpoints(parse('Step(t^2+1)'), T, 0., 1.), [])
+        self.assertEqual(breakpoints(parse('Step(Mod(t,1/2)-1/4)'), T, 0., 1.), [.25, .5, .75])
+        self.assertEqual(breakpoints(parse('sin(t)+Mod(t^2,1)'), T, 0., 1.), [])
         with self.assertRaisesRegex(ValueError, 'bordes trigonométricos'):
             breakpoints(parse('Step(cos(4*pi*t)-1+1/10**40)'), T, 0., 1.)
         for expression in ('Step(sin(t)*cos(t))', 'exp(-abs(t**2-1))', 'exp(-a*t)', 'exp(t**2)'):
@@ -29,6 +33,10 @@ class NumericSignalMeasures(unittest.TestCase):
         function, left, right, _ = spans[0]
         self.assertEqual((left, right), (0., 1.))
         np.testing.assert_allclose(function(np.array([.25, .5])), np.sin([.25, .5]))
+        shifted = sp.cos((T-start)**2+1)
+        function, left, right, _ = next(integration_spans(shifted, T, start, start+1, relative_time=True))
+        self.assertEqual((left, right), (0., 1.))
+        np.testing.assert_allclose(function(np.array([.25, .5])), np.cos([1.0625, 1.25]))
 
     def calculate(self, expression, lower=0, upper=1, **overrides):
         request=dict(operation='signal_measures_numerical',expression=expression,
