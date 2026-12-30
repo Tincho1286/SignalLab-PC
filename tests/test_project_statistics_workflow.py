@@ -30,6 +30,31 @@ def example():
 
 
 class ProjectStatisticsWorkflowTests(unittest.TestCase):
+    def test_statistical_stages_reject_unknown_parameters_and_unverified_evidence(self):
+        from signallab_pc.statistics_workflow import _verify, parameters
+
+        for name, options, reason in (
+                ('random_iid', {}, 'familia'),
+                ('random_iid', dict(family='normal', parameters={'mean': 0, 'std': 1}, count=10, seed=1,
+                                    amplitude_units=' '), 'unidad'),
+                ('stat_fit', {'iid': True}, 'familia'),
+                ('monte_carlo_fir', {}, 'semilla'),
+                ('monte_carlo_fir', {'seed': 1, 'metric': 'median'}, 'media')):
+            with self.subTest(name=name), self.assertRaisesRegex(ValueError, reason):
+                parameters(name, options)
+        project = Project()
+        key = project.add(Signal([1, 2, 3, 4]))
+        with self.assertRaisesRegex(ValueError, 'procedencia verificada'):
+            _verify(project, key, ExecutionContext(), {})
+        definition = WorkflowDefinition(dict(
+            schema=1, title='Registro sin reloj', inputs=['source'], outputs=['density'],
+            steps=[dict(id='density', operation='psd', inputs=['source'],
+                        parameters={'method': 'periodogram'})]))
+        before = project.headers()
+        with self.assertRaises(ValueError):
+            run_workflow(project, definition, {'source': key})
+        self.assertEqual(project.headers(), before)
+
     def test_stationary_filter_psd_and_conditional_uncertainties_against_independent_oracles(self):
         project=Project()
         receipt=run_workflow(project,WorkflowDefinition(example()),{})

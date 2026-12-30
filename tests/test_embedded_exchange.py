@@ -23,6 +23,42 @@ from signallab_pc.resources import ResourceLimitError
 
 
 class EmbeddedExchangeTests(unittest.TestCase):
+    def test_binary_exchange_rejects_truncated_growing_and_overbudget_files(self):
+        from io import BytesIO
+        from unittest.mock import patch
+        from signallab_pc import embedded_exchange as exchange
+
+        encoding = Encoding('fixed', 6, 5)
+        vector = CodeVector('x', encoding, (1, 2, 3, 4), 'n')
+        bundle = EmbeddedBundle((vector,))
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / 'words.bin'
+            export_embedded(path, bundle)
+            data = path.read_bytes()
+            for corrupted, error in ((data[:-1], 'truncó'), (data + b'0', 'cambió')):
+                with self.subTest(error=error), self.assertRaisesRegex(ValueError, error):
+                    exchange._read_binary(BytesIO(corrupted), len(data), ExecutionContext())
+            second = CodeVector('y', encoding, (5, 6, 7), 'n')
+            export_embedded(path, EmbeddedBundle((vector, second)))
+            with patch.object(exchange, 'MAX_WORDS', 4):
+                with self.assertRaises(ResourceLimitError):
+                    EmbeddedBundle((vector, second))
+                with self.assertRaises(ResourceLimitError):
+                    import_embedded(path)
+                with self.assertRaises(ResourceLimitError):
+                    bundle_from_transfer(Transfer([1, 2, 3, 4, 5], [1]), encoding)
+            export_embedded(path, bundle)
+            with patch.object(exchange, 'MAX_FILE', len(data) - 1):
+                with self.assertRaises(ResourceLimitError):
+                    import_embedded(path)
+                with self.assertRaises(ResourceLimitError):
+                    export_embedded(path, bundle)
+                self.assertEqual(path.read_bytes(), data)
+            other = path.with_suffix('.txt')
+            other.write_text('1', encoding='utf8')
+            with self.assertRaisesRegex(ValueError, 'importar códigos'):
+                import_embedded(other)
+
     def test_legacy_project_exports_exact_words_and_rejects_non_word_records(self):
         from signallab_pc.fixed_quantization import QuantizationSpec, quantify
 

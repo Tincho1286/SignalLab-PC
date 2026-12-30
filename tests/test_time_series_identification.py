@@ -23,6 +23,41 @@ from signallab_pc.time_series_identification import arma_diagnostics, arma_forec
 
 
 class TimeSeriesIdentification(unittest.TestCase):
+    def test_headless_studies_preserve_existing_outputs_on_invalid_inputs(self):
+        from signallab_pc.storage import save_json
+
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            model, source, output = root / 'model.json', root / 'source.json', root / 'out.slpc'
+            save_json(Signal([1, 3, 5, 6, 9, 10, 9, 14, 15, 14, 17, 18]), source)
+            output.write_bytes(b'previous')
+            model.write_text('[]', encoding='utf8')
+            for args, message in (
+                    (['analyze-model', '--model', str(output)], 'distinta'),
+                    (['analyze-model', '--model', str(model)], 'objeto JSON'),
+                    (['spectral-cross', '--signal', str(source), '--second-signal', str(output)], 'segunda señal'),
+                    (['lomb', '--signal', str(source), '--times', 'null', '--low', '0.1', '--high', '0.4'],
+                     'vector JSON')):
+                with self.subTest(command=args[0]), redirect_stderr(StringIO()) as stderr:
+                    self.assertEqual(main([*args, '--output', str(output)]), 1)
+                    self.assertIn(message, stderr.getvalue())
+                    self.assertEqual(output.read_bytes(), b'previous')
+            with redirect_stderr(StringIO()), self.assertRaises(SystemExit) as missing:
+                main(['spectral-cross', '--signal', str(source), '--output', str(output)])
+            self.assertEqual(missing.exception.code, 2)
+            self.assertEqual(output.read_bytes(), b'previous')
+            model.write_text('{"state_model":null}', encoding='utf8')
+            with redirect_stderr(StringIO()) as stderr:
+                self.assertEqual(main(['kalman', '--model', str(model), '--output', str(output)]), 1)
+                self.assertIn('state_model', stderr.getvalue())
+            with redirect_stdout(StringIO()) as stdout:
+                self.assertEqual(main(['identify', '--signal', str(source), '--output', str(output)]), 0)
+            receipt = json.loads(stdout.getvalue())
+            project, _ = session.load(output)
+            fit = project.get(receipt['result_id'])
+            self.assertNotIn('forecast_scope', fit)
+            self.assertNotIn('residual_diagnostics', fit)
+
     def test_stationary_analysis_rejects_invalid_or_inaccurate_lyapunov_solutions(self):
         from unittest.mock import patch
         from scipy import linalg
