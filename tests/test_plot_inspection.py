@@ -356,6 +356,63 @@ class Samples(unittest.TestCase):
 
 
 class Interaction(unittest.TestCase):
+    def test_linked_reference_uses_its_own_grid_and_keeps_pins_during_empty_motion(self):
+        self.figure.clear()
+        upper, lower = self.figure.subplots(2, 1, sharex=True)
+        upper.plot([0, 1, 2], [1, 2, 3], label='Entrada')
+        reference, = lower.plot([0, 1, 2], [5, 6, 7], label='Salida')
+        lower.plot([0, 1, 2], [0, 1, 0], label='Error')
+        self.canvas.draw()
+        probe = self.probe
+        probe.choose_curve(id(reference))
+        probe.read_position(upper, 1, 2)
+        self.assertEqual(probe.live_key, id(reference))
+        self.assertEqual(probe.live[probe.live_key], (1, 6))
+        probe.pin('a')
+        probe.read_position(upper, 2, 3)
+        probe.pin('b')
+        before = (probe.a.copy(), probe.b.copy())
+        probe.apply_motion(SimpleNamespace(inaxes=upper, xdata=8., ydata=0.))
+        self.assertFalse(probe.live)
+        self.assertEqual((probe.a, probe.b), before)
+        self.assertEqual(probe.unavailable_key, id(reference))
+
+    def test_sample_table_marks_continuous_coordinates_and_skips_unlinked_curves(self):
+        from signallab_pc.result_table import ResultTable
+
+        source = Signal([1, 3, 2], .25, .25, 's', domain='continuous')
+        self.axis.clear()
+        plot_samples(self.axis, source.axis, source.values.real, discrete=False, source=source,
+                     component='real', label='x')
+        self.axis.plot(source.axis, [0, 1, 0], label='Referencia')
+        configure_signal_axis(self.axis, source)
+        table = ResultTable()
+        self.addCleanup(table.deleteLater)
+        table.link_figure(self.canvas)
+        table.set_signals([source])
+        self.canvas.draw()
+        self.assertTrue(self.probe.focus_sample(source, 1))
+        self.assertIn('0.5 s', self.probe.sample_note.text())
+        self.assertEqual(len(self.probe.available_value_rows(table)), 1)
+        self.assertEqual(self.probe.available_value_rows(table)[0][2], 1)
+
+    def test_3d_rotation_does_not_overwrite_cursor_readings(self):
+        from signallab_pc.probe_data import attach_wireframe
+
+        self.figure.clear()
+        axis = self.figure.add_subplot(111, projection='3d')
+        x, y = np.meshgrid(np.arange(4), np.arange(4))
+        axis.plot_wireframe(x, y, x+y)
+        attach_wireframe(axis, x, y, x+y, 1)
+        self.canvas.draw()
+        event = SimpleNamespace(inaxes=axis, xdata=0., ydata=0., buttons={1})
+        with patch.object(self.probe, 'apply_motion') as read:
+            self.probe.motion(event, force=True)
+            read.assert_not_called()
+            event.buttons = set()
+            self.probe.motion(event, force=True)
+            read.assert_called_once_with(event)
+
     def test_cursor_fallback_and_tooltip_preserve_the_last_valid_reading(self):
         from PySide6.QtCore import QEvent, QPoint
         from PySide6.QtGui import QHelpEvent
