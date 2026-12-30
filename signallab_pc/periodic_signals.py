@@ -170,7 +170,11 @@ def continuous_periodic_components(value, time):
     if not value.has(sp.Mod) or value.free_symbols - {time}:
         return None
     components = []
-    for term in sp.Add.make_args(sp.expand_mul(value)):
+    # The parser preserves grouping with unevaluated sums. Flatten them before
+    # classifying a wrapped waveform and a tone as separate components.
+    expanded = sp.expand_mul(value)
+    flattened = sp.Add(*sp.Add.make_args(expanded))
+    for term in sp.Add.make_args(flattened):
         checkpoint()
         if not term.has(time):
             components.append((None, term))

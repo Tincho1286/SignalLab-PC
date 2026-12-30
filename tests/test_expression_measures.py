@@ -282,6 +282,9 @@ class ExpressionMeasureTests(unittest.TestCase):
                  (f'(Step(t)-Step(t-2))*({trains})', 2, 0),
                  ('PulseTrain(t,1,1/4)+exp(-abs(t))', sp.oo, sp.Rational(1,4)),
                  ('PulseTrain(t,1,1/4)+cos(t)', sp.oo, sp.Rational(3,4)),
+                 ('Repeat(t,t,2)+cos(t)+sin(2*t)', sp.oo, sp.Rational(7,3)),
+                 ('Repeat(t,t,2)+3*sin(2*pi*t)+2*cos(pi*t)', sp.oo, sp.Rational(47,6)-3/sp.pi),
+                 ('2*cos(pi*t)+(Repeat(t,t,2)+3*sin(2*pi*t))', sp.oo, sp.Rational(47,6)-3/sp.pi),
                  ('PulseTrain(t,1,1/4)+cos(2*pi*t)', sp.oo, sp.Rational(3,4)+1/sp.pi))
         for expression, energy, mean_square in cases:
             with self.subTest(expression=expression):

@@ -216,6 +216,8 @@ def imaginary_axis(value,parameter,frequency):
 
 def periodic_integral(value, time, lower, upper, *, laplace_variable=None):
     """Reuse full cycles where possible, or split a finite span at its wraps."""
+    lower, upper = sp.sympify(lower, strict=True), sp.sympify(upper, strict=True)
+
     def integrate(pieces):
         terms=[]
         for left,right,branch in pieces:
