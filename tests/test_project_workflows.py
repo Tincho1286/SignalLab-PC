@@ -104,6 +104,42 @@ class ProjectWorkflowTests(unittest.TestCase):
         receipt=validate_workflow(self.project,definition,{'original':self.source,'reference':self.source})
         self.assertEqual(receipt['status'],'preflight_validated')
 
+    def test_preflight_rejects_unsuitable_comparison_axes_and_bad_design_fields(self):
+        document = roundtrip()
+        document['steps'] = [dict(id='difference', operation='compare',
+                                  inputs=['original', 'reference'], parameters={'alignment': 'physical'})]
+        document['inputs'].append('reference')
+        document['outputs'] = ['difference']
+        definition = WorkflowDefinition(document)
+        continuous = self.project.add(Signal([1, 2], 0., .25, 's', domain='continuous'))
+        before = self.project.document()
+        for first in (self.source, continuous):
+            with self.assertRaisesRegex(ValueError, 'Etapa difference.*ejes compatibles'):
+                validate_workflow(self.project, definition, {'original': first, 'reference': continuous})
+        self.assertEqual(self.project.document(), before)
+        design = dict(id='filter', operation='design_fir', inputs=[])
+        for options in (dict(kind='lowpass', taps=9), dict(kind='lowpass', taps=9, f1_rad=1, fs=8)):
+            with self.assertRaisesRegex(ValueError, 'f1_rad'):
+                WorkflowDefinition(dict(document, inputs=[], steps=[dict(design, parameters=options)],
+                                        outputs=['filter']))
+
+    def test_late_resource_failure_identifies_the_step_and_rolls_back(self):
+        from signallab_pc.filters import Transfer
+        from unittest.mock import patch
+
+        key = self.project.add(Transfer([.5, .5], [1]))
+        document = roundtrip()
+        document['inputs'].append('filter')
+        document['steps'][-1] = dict(id='filtered', operation='apply_fir',
+                                     inputs=['restored', 'filter'], parameters={})
+        document['outputs'] = ['filtered']
+        before = self.project.document()
+        with patch('signallab_pc.workflow_application.apply_fir',
+                   side_effect=ResourceLimitError('Memoria de convolución')):
+            with self.assertRaisesRegex(ResourceLimitError, 'Etapa filtered.*Memoria de convolución'):
+                run_workflow(self.project, WorkflowDefinition(document), dict(self.bindings, filter=key))
+        self.assertEqual(self.project.document(), before)
+
     def test_preflight_detects_mismatched_sampling_period_on_fir(self):
         from signallab_pc.filters import Transfer
 

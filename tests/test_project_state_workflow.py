@@ -145,6 +145,9 @@ class ProjectStateWorkflowTests(unittest.TestCase):
         design = project.describe(results['design'])
         self.assertEqual(design['data_kind'], 'state_feedback_design')
         self.assertEqual(design['model'], project.describe(results['model']))
+        detached = project.add(project.get(results['design']), parents=[bindings['command']])
+        self.assertNotIn('model', project.describe(detached))
+        self.assertNotEqual(project.describe(detached).get('data_kind'), 'state_feedback_design')
         pole=.25
         model=project.get(results['controlled'])
         np.testing.assert_allclose(model.A,[[pole]],rtol=0,atol=2e-14)
