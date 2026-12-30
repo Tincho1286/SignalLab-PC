@@ -341,6 +341,7 @@ class WorkflowBuilderTests(unittest.TestCase):
             block = editor.canvas.nodes[name]
             self.assertTrue(block.warning.isVisible())
             self.assertEqual(block.pen().color().name(), COLORS['amber'])
+            self.assertTrue(all(port.brush().color().name() == COLORS['amber'] for port in block.inputs))
         editor.add_input()
         editor.assign('entrada_1', self.record)
         editor.add_input()
@@ -356,6 +357,7 @@ class WorkflowBuilderTests(unittest.TestCase):
         self.assertTrue(editor.issue_count.isHidden())
         self.assertTrue(editor.jump_issue.isHidden())
         self.assertFalse(any(node.warning.isVisible() for node in editor.canvas.nodes.values()))
+        self.assertEqual(editor.canvas.nodes['exp_filter_1'].inputs[0].pen().color().name(), COLORS['green'])
 
     def test_disconnected_receiver_never_silently_bypasses_the_mix(self):
         self.editor = editor = WorkflowBuilder(self.host)

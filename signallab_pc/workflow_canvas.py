@@ -50,6 +50,12 @@ class Port(QGraphicsEllipseItem):
         self.setCursor(Qt.CursorShape.CrossCursor if index is None else Qt.CursorShape.PointingHandCursor)
         self._normal_pen = QPen(self.pen())
 
+    def set_missing(self, missing):
+        self._normal_pen.setColor(QColor(COLORS['amber' if missing else 'green']))
+        self._normal_pen.setWidthF(2.5 if missing else 1.7)
+        self.setPen(self._normal_pen)
+        self.setBrush(QBrush(QColor(COLORS['amber' if missing else 'panel'])))
+
     def hoverEnterEvent(self,event):
         pen=QPen(self._normal_pen);pen.setWidthF(3.)
         self.setPen(pen)
@@ -276,6 +282,9 @@ class WorkflowCanvas(DiagramView):
     def set_issues(self, names):
         for name,node in self.nodes.items():
             node.issue = name in names
+            connected = {edge.target.index for edge in self.edges.get(name, ()) if edge.target.node is node}
+            for port in node.inputs:
+                port.set_missing(node.issue and port.index not in connected)
             width = NODE_WIDTH - (43 if node.issue else 27)
             node.heading.setText(QFontMetrics(node.heading.font()).elidedText(
                 node.title, Qt.TextElideMode.ElideRight, width))
