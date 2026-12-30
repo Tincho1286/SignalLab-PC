@@ -195,8 +195,21 @@ class DesktopSTFT(DesktopSessionFixture):
         reopened = self.window()
         reopened.project, _ = project_archive.load(path)
         before = reopened.project.headers()
+        reopened.focus_result(key)
+        reopened.prepare_selected_reuse()
+        action, = reopened.reuse_actions
+        self.assertIn('STFT', action.text())
+        pending = []
+        with patch.object(reopened, '_run_view_operation',
+                          side_effect=lambda label, work, accept: pending.append((work, accept))):
+            action.trigger()
+        work, accept = pending.pop()
+        result = work()
+        with patch.object(reopened, 'project', type(reopened.project)()):
+            accept(result)
+            self.assertNotIn(route, reopened.pages)
         with patch('signallab_pc.stft_tools.analyze', side_effect=AssertionError('unexpected FFT')):
-            reopened.reopen_stft(key)
+            action.trigger()
             self.wait_for_calculation(reopened)
         restored = reopened.pages[route].panel
         self.assertEqual(reopened.project.headers(), before)

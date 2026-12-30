@@ -187,6 +187,39 @@ class ToolboxTests(unittest.TestCase):
             self.assertEqual(window.project.document(),before)
             window.show_menu('Proyecto')
 
+    def test_catalog_import_and_export_preserve_the_selection_and_dependencies(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from PySide6.QtWidgets import QFileDialog
+        from signallab_pc.project import Project
+
+        window = self.window
+        window.show_menu('Proyecto')
+        project = Project()
+        source = project.add(Signal([1, 2, 3], origin=-2))
+        project.add({'report': 'Informe de prueba'}, title='Medidas', parents=[source])
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / 'session.json'
+            project.save(path)
+            with patch.object(QFileDialog, 'getOpenFileName', return_value=(str(path), '')):
+                window.import_project()
+            self.assertEqual(len(window.project.headers()), 2)
+            row = next(i for i, item in enumerate(window.visible_records) if item['title'] == 'Medidas')
+            window.project_list.setCurrentRow(row)
+            target = Path(folder) / 'resultado.json'
+            with patch.object(QFileDialog, 'getSaveFileName',
+                              return_value=(str(target), 'Resultado con dependencias (*.json)')):
+                window.export_selected()
+            imported = Project()
+            self.assertEqual(imported.merge(target), 2)
+            self.assertEqual(len(imported.headers('signal')), 1)
+            before = window.project.document()
+            path.write_text('{', encoding='utf-8')
+            with patch.object(QFileDialog, 'getOpenFileName', return_value=(str(path), '')):
+                window.import_project()
+            self.assertEqual(window.project.document(), before)
+            self.assertEqual(len(self.warnings), 1)
+
     def test_dialog_cancellation_and_session_save_do_not_discard_unsaved_data(self):
         from pathlib import Path
         from tempfile import TemporaryDirectory

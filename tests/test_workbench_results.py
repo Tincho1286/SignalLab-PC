@@ -11,6 +11,33 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class WorkbenchResultContracts(DesktopSessionFixture):
+    def test_catalog_reuse_respects_clock_and_sigmf_reference_validity(self):
+        from signallab_pc.state_space import StateModel
+
+        window = self.window()
+        window.show()
+        for period in (None, .125):
+            model = StateModel([[.5]], [[1]], [[1]], [[0]], dt=period)
+            key = window.publish(model)
+            window.focus_result(key)
+            window.prepare_selected_reuse()
+            choices = [action.text().lower() for action in window.reuse_actions]
+            self.assertEqual(any('kalman' in label for label in choices), period is not None, choices)
+            self.assertEqual(any('discretiz' in label for label in choices), period is None)
+        reference = dict(format='sigmf', path_hint='registro.sigmf-meta', samples=4,
+                         sample_rate_hz=8000., dataset_sha512='a'*128,
+                         metadata_sha256='b'*64, hash_declared=True)
+        for valid in (False, True):
+            key = window.publish(dict(reference, samples=4 if valid else 0))
+            window.focus_result(key)
+            window.prepare_selected_reuse()
+            choices = [action for action in window.reuse_actions if 'Recepción SDR' in action.text()]
+            self.assertEqual(len(choices), int(valid))
+            if valid:
+                with patch.object(window, 'send_sigmf_reference') as open_reference:
+                    choices[0].trigger()
+                    open_reference.assert_called_once_with(key)
+
     def test_catalog_actions_open_saved_items_and_follow_their_original_tool(self):
         from PySide6.QtCore import QPoint
         from signallab_pc.results_browser import record_description, record_timestamp
