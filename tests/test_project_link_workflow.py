@@ -166,6 +166,9 @@ class ProjectLinkWorkflowTests(unittest.TestCase):
         other_clock=run_workflow(project,WorkflowDefinition(document),{}).outputs['digital']
         before=project.headers()
         self.assertEqual(project.describe(reference)['status'],'measured')
+        record = project.describe(reference)
+        self.assertEqual(record['signals']['tx']['data_kind'], 'temporal')
+        self.assertIn('observed', record['signals'])
         for other,message in ((reference,'distintos'),(other_pilot,'mismos pilotos'),(other_clock,'pulso, reloj')):
             with self.subTest(other=other),self.assertRaisesRegex(ValueError,message):
                 compare_communications(project,reference,other)

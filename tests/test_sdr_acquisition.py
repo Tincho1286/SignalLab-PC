@@ -74,6 +74,47 @@ class ScriptedReceiver:
 
 
 class AcquisitionTests(unittest.TestCase):
+    def test_monitor_stops_before_reopening_on_a_read_failure_or_reached_deadline(self):
+        block = SampleBlock([1, 2j], 0, ExperimentalContext(ExperimentalClock(8192.)))
+        for reason in ('user_stop', 'wall_limit'):
+            with self.subTest(reason=reason):
+                stop = Event()
+                receiver = ScriptedReceiver((block, SdrError('disconnected', 'lost')))
+                original_read = receiver.read
+
+                def read(**kwargs):
+                    if receiver.telemetry.samples:
+                        if reason == 'user_stop':
+                            stop.set()
+                        else:
+                            receiver.elapsed = 1.
+                    return original_read(**kwargs)
+
+                receiver.read = read
+                settings = AcquisitionOptions(maximum_wall_s=.5)
+                with patch('signallab_pc.sdr_acquisition.monotonic', side_effect=lambda: receiver.elapsed):
+                    result = acquire(receiver, self.config, settings, monitor=True, stop=stop)
+                self.assertEqual(result.continuity.received_samples, 2)
+                self.assertEqual(result.recoveries, 0)
+                self.assertEqual(receiver.opens, 1)
+                self.assertEqual(receiver.telemetry.state, 'closed')
+
+    def test_paced_display_keeps_dc_power_without_inventing_a_noise_floor(self):
+        from signallab_pc.sdr_acquisition import _LiveAnalyzer
+
+        context = ExperimentalContext(ExperimentalClock(1024.), center_hz=433e6, full_scale=1.)
+        mailbox = DisplayMailbox()
+        plan = StreamingSpectrumPlan(16, 0, 16, 'boxcar')
+        analyzer = _LiveAnalyzer(DisplayOptions(plan, waterfall_rows=8), mailbox, ExecutionContext(),
+                                 snapshot_monitor=True, paced_history=True)
+        analyzer.analyze(SampleBlock(np.ones(64), 0, context))
+        analyzer.publish(final=True)
+        data = mailbox.take().measurements
+        self.assertAlmostEqual(data['digital_power'], 1.)
+        self.assertAlmostEqual(data['digital_power_dbfs'], 0.)
+        self.assertEqual(data['peak_rf_hz'], 433e6)
+        self.assertNotIn('median_density_dbfs_hz', data)
+
     def test_receiver_watchdog_bounds_shutdown_and_missing_driver_responses(self):
         from types import SimpleNamespace
         from unittest.mock import Mock, patch

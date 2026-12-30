@@ -106,6 +106,9 @@ class ProjectStateWorkflowTests(unittest.TestCase):
         definition['steps'][-1]['parameters']={'alignment':'physical'}
         results=run_workflow(project,WorkflowDefinition(definition),bindings).outputs
         # P=1 satisfies the scalar DARE with A=.5, Q=7/8 and R=B=1.
+        design = project.describe(results['design'])
+        self.assertEqual(design['data_kind'], 'state_feedback_design')
+        self.assertEqual(design['model'], project.describe(results['model']))
         pole=.25
         model=project.get(results['controlled'])
         np.testing.assert_allclose(model.A,[[pole]],rtol=0,atol=2e-14)

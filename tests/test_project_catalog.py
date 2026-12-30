@@ -17,6 +17,15 @@ from signallab_pc.project_cli import main
 
 
 class ProjectCatalogTests(unittest.TestCase):
+    def test_legacy_spectra_do_not_invent_an_inverse_clock_or_origin(self):
+        project = Project()
+        for clock in (None, 'unknown', [8, 1]):
+            spectrum = Signal([1, 2], 0, 1, 'rad/muestra', domain='frequency',
+                              metadata={'operation': 'DFT', 'input_clock': clock})
+            details = project.describe(project.add(spectrum))
+            self.assertNotIn('inverse_clock', details)
+            self.assertNotIn('inverse_origin', details)
+
     def setUp(self):
         self.project=Project()
         self.signal=Signal([1,2,3],origin=-1,metadata={'amplitude_units':'V','sample_rate_hz':40.})
