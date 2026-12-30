@@ -91,7 +91,11 @@ def _nonlinear(equations,variables,condition):
     if result is None:
         result = sp.nonlinsolve(expressions,variables)
         if not isinstance(result,sp.FiniteSet) or any(item.has(sp.Set) for item in result):
-            if result is sp.EmptySet and all(expr.is_polynomial(*variables) for expr in expressions):
+            # A generic polynomial solve can discard parameter values for which
+            # the equations become dependent, e.g. x*y=1 and x*y=a at a=1.
+            if result is sp.EmptySet and all(expr.is_polynomial(*variables)
+                                              and not expr.free_symbols.difference(variables)
+                                              for expr in expressions):
                 return result
             space = sp.ProductSet(*([sp.S.Complexes]*len(variables)))
             constraints = [sp.Eq(bare(expr),0) for expr in residuals]

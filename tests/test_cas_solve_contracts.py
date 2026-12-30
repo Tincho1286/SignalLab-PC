@@ -53,6 +53,26 @@ class WorksheetEquations(TestCase):
                          sp.FiniteSet(sp.Tuple(-1,sp.Rational(-1,2))))
         self.assertEqual(self.evaluate('solve([x=1,y=1/(x-1)],[x,y])'),sp.EmptySet)
 
+    def test_generic_empty_system_preserves_exceptional_parameter_values(self):
+        result = self.evaluate('solve([x*y=1,x*y=a],[x,y])')
+        self.assertIsInstance(result, sp.ConditionSet)
+        self.assertEqual(result.free_symbols, {sp.Symbol('a')})
+        self.assertEqual(self.last['result_status'], 'pending')
+        compatible = self.evaluate('subst(r1,a,1)')
+        self.assertEqual(compatible.contains(sp.Tuple(2, sp.S.Half)), sp.true)
+        self.assertEqual(compatible.contains(sp.Tuple(2, 1)), sp.false)
+        inconsistent = self.evaluate('subst(r1,a,2)')
+        self.assertEqual(inconsistent.contains(sp.Tuple(2, sp.S.Half)), sp.false)
+        self.assertEqual(inconsistent.contains(sp.Tuple(2, 1)), sp.false)
+        self.assertEqual(self.evaluate('solve([x*y=1,x*y=2],[x,y])'), sp.EmptySet)
+
+    def test_nonlinear_solver_filters_wrong_principal_roots_and_duplicate_equations(self):
+        self.assertEqual(self.evaluate('solve([sqrt(x)=y,y^2=4],[x,y])'), sp.FiniteSet((4, 2)))
+        self.assertEqual(self.evaluate('solve([y=x^2,y=x^2,x^2=1],[x,y])'),
+                         sp.FiniteSet((-1, 1), (1, 1)))
+        self.assertEqual(self.evaluate('solve_real(Piecewise((x^2,x<0),(x-1,True))<1,x)'),
+                         sp.Interval.open(-1, 2))
+
     def test_nonlinear_candidates_are_verified_even_without_an_explicit_coordinate(self):
         expected=sp.FiniteSet(*(sp.Tuple(x,y) for x in range(-3,4) for y in range(-3,4)
                                 if x*x+y*y==5 and x*y==2))
