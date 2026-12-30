@@ -20,6 +20,20 @@ from signallab_pc.resources import ResourceLimitError
 
 
 class CommunicationsChannelTests(unittest.TestCase):
+    def test_channel_rejects_unrepresentable_power_and_nonfinite_samples(self):
+        for gain in (1e-200, 1e154, 1e200):
+            with self.subTest(gain=gain), self.assertRaisesRegex(FloatingPointError, 'potencia'):
+                analyze_multipath(MultipathSpec((ChannelPath(0, gain), ChannelPath(1, gain))))
+        with self.assertRaisesRegex(ValueError, 'impulso'):
+            multipath_frequency(None)
+        source = Signal([1, 2])
+        source.values[0] = np.nan
+        with self.assertRaisesRegex(ValueError, 'finitas'):
+            apply_multipath(source, MultipathSpec((ChannelPath(0),)))
+        noise = AWGNSpec('snr', 0, 3, domain='real', signal_power=5e307)
+        with np.errstate(over='ignore'), self.assertRaisesRegex(FloatingPointError, 'varianza medida'):
+            add_awgn(Signal([0, 0]), noise)
+
     def test_complex_channel_uses_per_sample_power_without_sps_factor(self):
         source = iq_signal([1+2j, -3j, -4+0j], SymbolClock(2000, 4, -0.75, 500e3),
                            origin=-4, amplitude_units='V')

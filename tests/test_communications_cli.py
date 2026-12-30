@@ -29,6 +29,15 @@ class CommunicationsCLITests(unittest.TestCase):
             return stderr.getvalue()
         return json.loads(stdout.getvalue())
 
+    def test_link_preserves_explicit_constellation_rotation(self):
+        with TemporaryDirectory() as folder:
+            path = Path(folder)/'link.slproj'
+            report = self.invoke('link', '--bits', 80, '--rotation', .25, '--no-noise', '--output', path)
+            self.assertEqual(report['specification']['constellation']['rotation_rad'], .25)
+            project, _ = session.load(path)
+            restored = load_experiment(project, report['record'], verify_sources=True)
+            self.assertEqual(restored.specification.constellation.rotation_rad, .25)
+
     def test_link_uses_same_python_service_without_qt(self):
         with TemporaryDirectory() as folder:
             path = Path(folder)/'link.slproj'
@@ -141,6 +150,19 @@ raise SystemExit(main())
             self.assertEqual(response.units, 'rad/muestra')
             np.testing.assert_allclose(response.values, (2-1j*np.exp(-2j*response.axis))/np.sqrt(5))
 
+    def test_fading_diagnostics_require_doppler_and_skip_inactive_paths(self):
+        with TemporaryDirectory() as folder:
+            source, output = Path(folder)/'input.slbin', Path(folder)/'fading.slproj'
+            save_binary_signal(Signal(np.ones(20), metadata={'sample_rate_hz': 8000}), source)
+            args = ('--signal', source, '--path=0=0', '--output', output)
+            error = self.invoke('fading', *args, '--diagnostics', expected=1)
+            self.assertIn('--doppler-max-hz', error)
+            self.assertFalse(output.exists())
+            stats = self.invoke('fading', *args, '--distributions')
+            self.assertNotIn('distribution_record', stats['paths'][0])
+            project, _ = session.load(output)
+            np.testing.assert_array_equal(project.get(stats['record']).values, np.zeros(20))
+
     def test_fading_stores_its_realizations_in_the_session(self):
         with TemporaryDirectory() as folder:
             root = Path(folder)
@@ -244,6 +266,16 @@ raise SystemExit(main())
             self.assertEqual(receipt['statistics']['net_gain_db'], -60)
             self.assertEqual(result.origin, 3)
             np.testing.assert_allclose(result.values, x.values*1e-3)
+            receipt = self.invoke('propagation', '--signal', source, '--model', 'free-space',
+                                  '--distance-m', 100, '--carrier-hz', 1e9, '--output', output)
+            project, _ = session.load(output)
+            result = project.get(receipt['record'])
+            self.assertEqual(result.metadata['center_frequency_hz'], 1e9)
+            np.testing.assert_allclose(result.values, x.values*299792458/(4*np.pi*100*1e9))
+            receipt = self.invoke('propagation', '--signal', source, '--model', 'gain',
+                                  '--gain-db', 0, '--output', output)
+            project, _ = session.load(output)
+            np.testing.assert_array_equal(project.get(receipt['record']).values, x.values)
 
     def test_channel_pipeline_cli_composes_and_archives_the_stages(self):
         with TemporaryDirectory() as folder:
@@ -291,6 +323,31 @@ raise SystemExit(main())
             self.assertEqual(first['completed'], 4)
             self.assertEqual(len(first['repetitions']), 2)
             self.assertEqual(self.invoke('sweep', '--resume', '--output', destination), first)
+
+    def test_resume_cli_uses_the_saved_plan_and_keeps_completed_runs(self):
+        from signallab_pc.communications_sweep import SweepAxis, SweepSpec, load_sweep, run_sweep
+        from signallab_pc.execution import ExecutionContext
+        from signallab_pc.jobs import OperationCancelled
+        from threading import Event
+
+        spec = SweepSpec(ExperimentSpec(bit_count=80), (SweepAxis('eb_n0_db', (4, 6)),))
+        cancel = Event()
+
+        def interrupt(percent):
+            if percent >= 50:
+                cancel.set()
+
+        with TemporaryDirectory() as folder:
+            with self.assertRaises(OperationCancelled):
+                run_sweep(spec, folder, ExecutionContext(cancel=cancel, progress=interrupt))
+            partial = load_sweep(folder)
+            self.assertEqual(len(partial.runs), 1)
+            error = self.invoke('sweep', '--resume', '--axis', 'eb_n0_db=8', '--output', folder, expected=1)
+            self.assertIn('catálogo', error)
+            self.assertEqual(load_sweep(folder).runs, partial.runs)
+            resumed = self.invoke('sweep', '--resume', '--output', folder)
+            self.assertTrue(resumed['complete'])
+            self.assertEqual(load_sweep(folder).runs[0], partial.runs[0])
 
     def test_sweep_cli_runs_and_verifies_a_reproducible_grid(self):
         with TemporaryDirectory() as folder:

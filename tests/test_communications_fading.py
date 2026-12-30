@@ -14,6 +14,22 @@ from signallab_pc.resources import ResourceLimitError
 
 
 class FadingContracts(unittest.TestCase):
+    def test_fading_rejects_missing_configuration_and_invalid_waveforms(self):
+        for path in ('1', '1=1,2,3,4'):
+            with self.assertRaisesRegex(ValueError, 'retardo'):
+                parse_fading_path(path)
+        with self.assertRaisesRegex(ValueError, 'lineal'):
+            parse_fading_path('1=1', k_scale='unknown')
+        source = Signal([1, 2])
+        spec = FadingSpec((FadingPath(0, 100, 100),), 3)
+        with self.assertRaisesRegex(ValueError, 'configuración'):
+            apply_fading(source, None)
+        source.values[0] = np.inf
+        with self.assertRaisesRegex(ValueError, 'finitas'):
+            apply_fading(source, spec)
+        with self.assertRaisesRegex(FloatingPointError, 'rango'):
+            apply_fading(Signal([1e308]), spec)
+
     def test_distribution_densities_against_polar_quadrature_and_counts(self):
         for k in (0, 4):
             with self.subTest(k=k):

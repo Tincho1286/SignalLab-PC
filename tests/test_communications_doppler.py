@@ -16,6 +16,19 @@ from signallab_pc.resources import ResourceLimitError
 
 
 class DopplerContracts(unittest.TestCase):
+    def test_zero_doppler_is_a_dc_mass_and_extreme_units_fail_explicitly(self):
+        source = Signal([1, 1j, -1, -1j], metadata={'sample_rate_hz': 8})
+        result = analyze_clarke(source, 0)
+        np.testing.assert_array_equal(result.theoretical_psd, [0, 0, .5, 0])
+        np.testing.assert_array_equal(result.theoretical_correlation, np.ones(4))
+        self.assertIsNone(result.coherence_seconds)
+        with self.assertRaisesRegex(ValueError, 'configuración'):
+            apply_carrier_shift(source, None)
+        with self.assertRaisesRegex(ValueError, 'coherencia'):
+            clarke_coherence_seconds(5e-324)
+        with self.assertRaisesRegex(ValueError, 'densidad'):
+            analyze_clarke(Signal([1, 2], metadata={'sample_rate_hz': 1e-310}), 1e-311)
+
     def test_doppler_density_retains_power_under_a_change_of_time_units(self):
         count = 128
         tone = np.exp(5j * math.tau * np.arange(count) / count)

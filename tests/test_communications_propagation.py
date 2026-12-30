@@ -15,6 +15,18 @@ from signallab_pc.resources import ResourceLimitError
 
 
 class PropagationContracts(unittest.TestCase):
+    def test_invalid_models_and_overflow_are_rejected_before_publication(self):
+        with self.assertRaisesRegex(ValueError, 'ganancia fija'):
+            PropagationSpec(model='free-space')
+        with self.assertRaisesRegex(ValueError, 'configuración'):
+            evaluate_propagation(None)
+        with self.assertRaisesRegex(ValueError, 'ganancia'):
+            evaluate_propagation(PropagationSpec(gain_db=7000))
+        source = Signal([1e308])
+        with self.assertRaisesRegex(FloatingPointError, 'salida'):
+            apply_propagation(source, PropagationSpec(gain_db=20))
+        np.testing.assert_array_equal(source.values, [1e308])
+
     def test_space_loss_matches_friis_and_preserves_sample_clock_and_units(self):
         wavelength = 299_792_458 / 1e9
         loss = -10*math.log10((wavelength/(4*np.pi*1000))**2)
@@ -60,6 +72,8 @@ class PropagationContracts(unittest.TestCase):
 
     def test_mismatched_carrier_near_field_and_execution_limits(self):
         x = Signal(np.ones(128), metadata={'center_frequency_hz': 9e8})
+        matched = apply_propagation(x, PropagationSpec(FreeSpaceLoss(100, 9e8)))
+        self.assertEqual(matched.statistics.carrier_hz, 9e8)
         with self.assertRaisesRegex(ValueError, 'coincidir'):
             apply_propagation(x, PropagationSpec(FreeSpaceLoss(100, 2.4e9)))
         with self.assertRaisesRegex(ValueError, 'espacio libre'):
