@@ -148,7 +148,9 @@ def stft_view_data(result, *, sides='centered', scale='density', frequency_unit=
         spacing = (rate / nfft) * (math.tau if frequency_unit == 'rad' else 1)
         if not 0 < spacing < math.inf:
             raise ValueError('El espaciado espectral no se puede representar.')
-        enbw = (energy / gain**2) * (rate * (math.tau if frequency_unit == 'rad' else 1))
+        # Apply the window bandwidth before converting to radians: the full
+        # angular sample rate can overflow even when the bandwidth is finite.
+        enbw = (energy / gain**2) * rate * (math.tau if frequency_unit == 'rad' else 1)
         if not 0 < enbw < math.inf:
             raise ValueError('El ancho equivalente de la ventana excede el rango numérico.')
         if sides!='one-sided':

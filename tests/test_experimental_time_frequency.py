@@ -85,6 +85,21 @@ class ExperimentalStftTests(unittest.TestCase):
         with self.assertRaises(OperationCancelled):
             spectrogram(source, **defaults, execution=ExecutionContext(cancel=stop))
 
+    def test_angular_bandwidth_uses_the_window_scale_before_unit_conversion(self):
+        from signallab_pc.experimental_time_frequency import stft_frame_signal
+
+        rate = 4e307
+        source = Signal(np.ones(16), metadata={'sample_rate_hz': rate})
+        result = spectrogram(source, length=8, overlap=4, nfft=8, window='hann',
+                             frequency_unit='rad', scale='density_db')
+        self.assertAlmostEqual(result.metadata['equivalent_noise_bandwidth']/rate, 1.5*math.tau/8)
+        self.assertAlmostEqual(result.metadata['bin_spacing']/rate, math.tau/8)
+        self.assertTrue(np.isfinite(result.frequencies).all())
+        large = Signal(np.full(16, 2e154), metadata={'sample_rate_hz': 8})
+        result = spectrogram(large, length=8, overlap=4, nfft=8, scale='density_db')
+        with self.assertRaisesRegex(ValueError, 'densidad por Hz'):
+            stft_frame_signal(result.transform, 1, physical=True, hz=True, density=True)
+
     def test_unclocked_stft_and_extreme_density_scale(self):
         source = Signal(np.full(16, 1e180), -4)
         options = dict(length=8, overlap=4, nfft=8, boundary='centered', frequency_unit='rad')
@@ -96,6 +111,35 @@ class ExperimentalStftTests(unittest.TestCase):
 
 
 class ExperimentalWaveletTests(unittest.TestCase):
+    def test_wavelet_uses_log_power_when_linear_power_overflows(self):
+        from dataclasses import replace
+
+        source = Signal(np.full(64, 1e180))
+        result = analyze_cwt(source, [4, 8])
+        self.assertTrue(np.isfinite(result.power(db=True)).all())
+        with self.assertRaisesRegex(FloatingPointError, 'escala en dB'):
+            result.power()
+        large = Signal(np.full(64, 1.7e308))
+        with self.assertRaisesRegex(FloatingPointError, 'coeficientes wavelet'):
+            decompose_wavelet(large, wavelet='haar', level=1)
+        tone = Signal(1.7e308*np.cos(np.arange(128)*np.pi/4))
+        with self.assertRaisesRegex(FloatingPointError, 'CWT'):
+            analyze_cwt(tone, [4, 8], wavelet='morl')
+        decomposition = decompose_wavelet(Signal(np.ones(64)), wavelet='haar', level=1)
+        band = np.full(32, 1.7e308)
+        with self.assertRaisesRegex(FloatingPointError, 'síntesis'):
+            reconstruct_wavelet(replace(decomposition, approximation=band, details=(band,)))
+
+    def test_wavelet_rejects_oversized_input_before_allocating_coefficients(self):
+        from unittest.mock import patch
+        from signallab_pc.experimental_wavelets import wavelet_level
+
+        with patch('signallab_pc.experimental_wavelets.MAX_WAVELET_SAMPLES', 32):
+            with self.assertRaises(ResourceLimitError):
+                analyze_cwt(Signal(np.ones(64)), [4, 8])
+            with self.assertRaises(ResourceLimitError):
+                wavelet_level(64, 'haar')
+
     def test_cli_scalogram_has_exact_arrays_and_no_qt_dependency(self):
         from signallab_pc.operation_provenance import content_digest
         from signallab_pc.storage import save_json
