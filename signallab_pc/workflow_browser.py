@@ -5,6 +5,7 @@ from PySide6.QtWidgets import QComboBox, QLabel, QLineEdit, QTreeWidgetItem, QVB
 
 from .tool_catalog import normalize
 from .workflow_canvas import OperationTree
+from .workflow_help import quick_guide
 from .workflow_operation_catalog import CATALOG, LIVE_ROLES, SEARCH_TERMS, live_role, operation_mode
 
 
@@ -49,7 +50,7 @@ class WorkflowOperationBrowser(QWidget):
                 self.tree.addTopLevelItem(group)
             item = QTreeWidgetItem(group, [op.name])
             item.setData(0, Qt.ItemDataRole.UserRole, key)
-            item.setToolTip(0, f'{op.result}\n{op.hint}\n{live_role(key)}')
+            item.setToolTip(0, f'{quick_guide(key)}\n\n{live_role(key)}')
             index = ' '.join((key.replace('_',' '), op.area, op.name, op.result, *op.sources, SEARCH_TERMS.get(key,'')))
             self.entries.append((key, item, normalize(index)))
         self.search.textChanged.connect(self.filter)

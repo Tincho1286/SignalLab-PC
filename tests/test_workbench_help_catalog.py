@@ -694,7 +694,7 @@ class HelpCatalogContracts(DesktopSessionFixture):
         self.assertIn('field:'+normalize('Previa P'), library.guide_anchors)
 
     def test_workflow_help_covers_all_operations_and_links_to_existing_articles(self):
-        from signallab_pc.workflow_help import guides
+        from signallab_pc.workflow_help import guides, quick_guide
         from signallab_pc.workflow_operation_catalog import CATALOG
 
         articles = {item['article_id'] for item in sections()}
@@ -705,6 +705,12 @@ class HelpCatalogContracts(DesktopSessionFixture):
             with self.subTest(block=block):
                 self.assertIn(article['article_id'], articles)
                 self.assertEqual(tuple(title for title, _ in article['blocks']), required)
+                summary = quick_guide(block)
+                self.assertTrue(article['blocks'][0][1].startswith(summary))
+                self.assertIn('Entradas ·', summary)
+                self.assertIn('Salida · ' + CATALOG[block].result, summary)
+                for port in CATALOG[block].sources:
+                    self.assertIn(port, summary)
                 self.assertTrue(article['references'])
                 self.assertTrue(all(key in articles for key, _ in article['related']))
 
@@ -726,6 +732,9 @@ class HelpCatalogContracts(DesktopSessionFixture):
         chapter.assert_called_with(library, 'workflow-field:block_size')
         self.assertIn('workflow-field:block_size', library.guide_anchors)
         body = library.text.toPlainText()
+        self.assertIn('Registro con Fs', body)
+        self.assertIn('Sistema digital causal', body)
+        self.assertIn('Salida · Registro filtrado con estado final', body)
         self.assertIn('Parámetros de entrada',body)
         self.assertIn('Condiciones de validez',body)
         self.assertIn('Cómo interpretar la salida',body)

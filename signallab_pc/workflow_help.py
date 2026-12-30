@@ -12,6 +12,21 @@ def article_id(block):
     return 'workflow-block:'+block
 
 
+@lru_cache(maxsize=1)
+def _quick_starts():
+    notes = read_data('workflow-blocks.json', 'quick_start')
+    if notes.keys() != CATALOG.keys() or not all(isinstance(text, str) and text.strip() for text in notes.values()):
+        raise ValueError('Cada bloque de Flujos requiere una explicación de uso.')
+    return notes
+
+
+def quick_guide(block):
+    """Use the same port names in the diagram, the picker and the library."""
+    operation = CATALOG[block]
+    inputs = ' · '.join(operation.sources) if operation.sources else 'Sin cables de entrada. Configurá el bloque.'
+    return f'{_quick_starts()[block]}\n\nEntradas · {inputs}\nSalida · {operation.result}'
+
+
 def _references(entries):
     references = block_pairs(entries)
     if any(urlsplit(url).scheme != 'https' or not urlsplit(url).hostname for _, url in references):
@@ -50,6 +65,8 @@ def guides():
         if key not in CATALOG or key in result:
             raise ValueError('La guía corresponde a un bloque desconocido o duplicado.')
         sections = block_pairs(row['blocks'])
+        title, purpose = sections[0]
+        sections[0] = (title, quick_guide(key) + '\n\n' + purpose)
         diagram = row.get('diagram', ())
         if diagram and (len(diagram) != 3 or any(not isinstance(entry,str) or not entry.strip() for entry in diagram)):
             raise ValueError('El esquema de Flujos requiere tres etapas con texto.')
