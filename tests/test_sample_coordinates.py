@@ -13,6 +13,14 @@ from signallab_pc.signal_segment import extract
 
 
 class SampleCoordinateTests(unittest.TestCase):
+    def test_signal_rejects_missing_samples_and_unrepresentable_axes(self):
+        with self.assertRaisesRegex(ValueError, 'al menos una muestra'):
+            Signal([])
+        for options in (dict(step=0), dict(step=float('inf')), dict(origin=float('nan')),
+                        dict(domain='unknown'), dict(origin=1j), dict(origin=2**63-1)):
+            with self.subTest(options=options), self.assertRaises(ValueError):
+                Signal([1, 2], **options)
+
     def test_numeric_laplace_accepts_both_real_and_infinite_integration_limits(self):
         from signallab_pc.transform_direct_numerical import calculate
         for interpretation in ('unilateral', 'bilateral'):

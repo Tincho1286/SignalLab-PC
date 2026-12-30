@@ -385,6 +385,32 @@ class SoapySdrTests(unittest.TestCase):
         sdr.close()
         self.assertEqual(device.actions[-2:], ['deactivate', 'close'])
 
+    def test_soapy_discovery_open_and_configuration_preserve_cancellation(self):
+        with patch('signallab_pc.sdr_soapy.import_module',
+                   side_effect=ModuleNotFoundError(name='missing_dependency')):
+            with self.assertRaises(SdrError) as caught:
+                discover_soapy()
+            self.assertEqual(caught.exception.code, 'incompatible_driver')
+        with patch.object(self.api.Device, 'enumerate', side_effect=OperationCancelled):
+            with self.assertRaises(OperationCancelled):
+                discover_soapy(binding=self.api)
+        sdr = SoapySdr(self.descriptor, binding=self.api)
+        with patch.object(self.api, 'Device', side_effect=OperationCancelled):
+            with self.assertRaises(OperationCancelled):
+                sdr.open()
+        self.assertIsNone(sdr._device)
+        sdr.open()
+        self.addCleanup(sdr.close)
+        settings = SdrConfiguration(433e6, 2e6, agc=True, agc_mode='slow_attack')
+        with self.assertRaisesRegex(SdrError, 'AGC'):
+            sdr.configure(settings)
+        with patch.object(sdr._device, 'setFrequency', side_effect=OperationCancelled):
+            with self.assertRaises(OperationCancelled):
+                sdr.configure(settings)
+        self.assertIsNone(sdr.configuration)
+        self.assertEqual(sdr.telemetry.state, 'idle')
+        self.assertEqual(sdr._device.actions, [])
+
     def test_driver_missing_configuration_and_disconnect_are_distinguishable(self):
         with patch('signallab_pc.sdr_soapy.import_module', side_effect=ModuleNotFoundError(name='SoapySDR')):
             with self.assertRaises(SdrError) as caught:
@@ -629,6 +655,18 @@ class SoapySdrTests(unittest.TestCase):
         settings = SdrConfiguration(433e6, 2e6, gain_db=6.,buffer_samples=3)
         source = generate_signal(GeneratorPlan('tone', 2e6, 8, center_hz=433e6, frequency_hz=100e3, amplitude=.5))
         return sdr,settings,source
+
+    def test_fake_driver_configuration_failure_never_opens_a_stream(self):
+        sdr, settings, source = self.tx_fixture()
+        self.addCleanup(sdr.close)
+        for error, expected in ((RuntimeError('bad setting'), SdrError),
+                                (OperationCancelled(), OperationCancelled)):
+            with self.subTest(error=error), patch.object(sdr._device, 'setFrequency', side_effect=error):
+                with self.assertRaises(expected):
+                    sdr.transmit_burst(settings, source, confirmed=True)
+            self.assertEqual(sdr._device.actions, [])
+            self.assertEqual(sdr.telemetry.transmitted_samples, 0)
+            self.assertEqual(sdr.telemetry.state, 'idle')
 
     def test_tx_burst_requires_explicit_request_and_closes_on_all_outcomes(self):
         sdr,settings,source=self.tx_fixture()

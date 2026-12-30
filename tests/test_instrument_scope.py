@@ -42,6 +42,12 @@ class ScopeTests(TestCase):
                 with self.subTest(bounds=bounds), self.assertRaises(ValueError):
                     scpi.block('CURVE?', **bounds)
         self.assertEqual(source.sent, [])
+        for options in (dict(channel='CH5'), dict(channel=1), dict(max_points=0), dict(max_points=True)):
+            scope = VirtualInstrument()
+            with self.subTest(options=options), self.assertRaises(ValueError):
+                capture_scope(scope, **options)
+            self.assertEqual(scope.sent, [])
+            self.assertTrue(scope.closed)
 
     def test_failed_transport_close_preserves_the_primary_read_error(self):
         source = VirtualInstrument()
@@ -115,6 +121,8 @@ class ScopeTests(TestCase):
             ('WFMOUTPRE:XUNIT?', b'"Hz"\n', 'configuration'),
             ('WFMOUTPRE:NR_PT?', b'-1\n', 'response'),
             ('WFMOUTPRE:YMULT?', b'nan\n', 'response'),
+            ('WFMOUTPRE:YMULT?', b'not-a-number\n', 'response'),
+            ('WFMOUTPRE:BYT_NR?', b'4\n', 'response'),
         )
         for query, reply, code in examples:
             with self.subTest(query=query):

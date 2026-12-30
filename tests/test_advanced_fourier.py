@@ -91,6 +91,17 @@ class AdvancedFourierTests(unittest.TestCase):
 
     def test_domains_admission_and_cancellation(self):
         x = Signal([1,2,3])
+        with self.assertRaisesRegex(ValueError, 'paso angular'):
+            chirp_z(x, 4, initial_angle_rad=1, angle_step_rad=1e-16)
+        with self.assertRaisesRegex(ValueError, 'paso radial'):
+            chirp_z(x, 4, initial_radius=100, radius_ratio=np.nextafter(1., 2.), angle_step_rad=0)
+        result = zoom_fft(x, -1, 1, 24, compare_dft=True)
+        assert_array_equal(result.dft_bins, [0])
+        assert_allclose(result.dft_values, [6])
+        invalid = Signal([1, 2])
+        invalid.values[0] = np.nan
+        with self.assertRaisesRegex(ValueError, 'finitas'):
+            zoom_fft(invalid, -1, 1, 24)
         for options in ({'count':0}, {'units':'k'}, {'window_options':{'bad':1}}, {'complex_tone_peaks':51}):
             with self.subTest(options=options), self.assertRaises(ValueError):
                 zoom_fft(x, -1, 1, **options)
