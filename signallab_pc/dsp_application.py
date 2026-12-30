@@ -369,7 +369,8 @@ def estimate_psd(request: PSDRequest, execution: ExecutionContext | None = None)
 def _fold_density(result):
     size=len(result.values)
     bins=np.fft.ifftshift(result.values).real[:size//2+1].copy()
-    bins[1:(None if size%2 else -1)] *= 2
+    with np.errstate(over='ignore'):
+        bins[1:(None if size%2 else -1)] *= 2
     if not np.isfinite(bins).all():
         raise FloatingPointError('La PSD unilateral excede el rango finito.')
     result.metadata['sidedness']='one-sided, power folded'

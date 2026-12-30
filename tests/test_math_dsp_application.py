@@ -88,6 +88,14 @@ class DSPApplicationTests(unittest.TestCase):
         x=Signal([1e150,1e150],metadata={'sample_rate_hz':4})
         assert_allclose(estimate_psd(PSDRequest(x,method='periodogram',window='boxcar')).values.real,[0,5e299])
 
+    def test_one_sided_psd_rejects_overflow_only_at_the_folding_step(self):
+        source = Signal(1.5e154*np.tile([1., 0., -1., 0.], 4), metadata={'sample_rate_hz': 1})
+        options = dict(method='ar', ar_order=0, nfft=16)
+        bilateral = estimate_psd(PSDRequest(source, sidedness='two-sided', **options))
+        np.testing.assert_allclose(bilateral.values.real/1e308, 1.125, rtol=1e-12)
+        with np.errstate(over='raise'), self.assertRaisesRegex(FloatingPointError, 'PSD unilateral'):
+            estimate_psd(PSDRequest(source, sidedness='one-sided', **options))
+
     def test_psd_small_finite_rate_preserves_centered_bins(self):
         rate = 1e-309
         source = Signal([1e-160, -1e-160, 1e-160, -1e-160])

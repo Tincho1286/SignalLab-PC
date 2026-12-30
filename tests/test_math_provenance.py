@@ -98,6 +98,12 @@ class VerifiedProvenanceTests(unittest.TestCase):
         source_id, model_id = project.add(x), project.add(model)
         other_id = project.add(Transfer([.5, .5], [1], sample_period_s=.1))
         out = apply_fir(FIRRequest(x, model))
+        before = project.headers()
+        with self.assertRaisesRegex(ValueError, 'procedencia'):
+            store_signal(project, out.copy_with(), parents=(source_id, model_id))
+        with self.assertRaisesRegex(ValueError, 'origen repetido'):
+            store_signal(project, out, parents=(source_id, source_id))
+        self.assertEqual(project.headers(), before)
         with self.assertRaisesRegex(ValueError, 'origen registrado'):
             store_signal(project, out, parents=(source_id, other_id))
         with self.assertRaisesRegex(ValueError, 'todos los orígenes'):
@@ -127,6 +133,9 @@ class VerifiedProvenanceTests(unittest.TestCase):
         design = design_fir(FIRDesignRequest('lowpass', 7, .25))
         project = Project()
         crafted = replace(design, specification=replace(design.specification, f1=.2))
+        with self.assertRaisesRegex(ValueError, 'procedencia'):
+            store_fir_design(project, replace(design, _verification=None))
+        self.assertEqual(project.headers(), [])
         with self.assertRaisesRegex(ValueError, 'cambió después'):
             store_fir_design(project, crafted)
         self.assertEqual(project.headers(), [])
