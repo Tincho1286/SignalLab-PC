@@ -13,6 +13,41 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class WorkbenchInputContracts(DesktopSessionFixture):
+    def test_input_inspector_shows_import_details_impulses_and_complex_components(self):
+        from PySide6.QtWidgets import QDialog, QDialogButtonBox
+        from signallab_pc.signal_inspector import SignalInspector
+
+        window = self.window()
+        route = ROUTES['fourier', 1]
+        window.open_tool(route)
+        field = window.pages[route].context.source
+        signal = Signal([1+2j, 3-4j], units='s', domain='continuous', expression='exp(i*t)',
+                        metadata={'source_file': 'registro.mat', 'source_variable': 'canalA',
+                                  'dirac_terms': [[i, [i+1., 0.]] for i in range(13)]})
+        key = window.project.add(signal)
+        field.set_source(signal, key)
+        dialogs = []
+        with patch.object(QDialog, 'exec', lambda dialog: dialogs.append(dialog)):
+            field.inspect_loaded()
+        dialog, = dialogs
+        self.addCleanup(dialog.deleteLater)
+        inspector = dialog.findChild(SignalInspector)
+        report = inspector.info.toPlainText()
+        for text in ('Resultados de la sesión', 'registro.mat', 'canalA', 'Impulsos ideales',
+                     'Primeros 12 impulsos'):
+            self.assertIn(text, report)
+        self.assertIsNone(inspector.drawn)
+        inspector.tabs.setCurrentIndex(inspector.plot_index)
+        self.assertEqual(inspector.drawn, 0)
+        inspector.components.setCurrentIndex(1)
+        self.assertEqual(inspector.drawn, 1)
+        self.assertTrue(inspector.figure.axes)
+        with patch.object(inspector.canvas, 'draw_idle') as redraw:
+            inspector.draw()
+            redraw.assert_not_called()
+        dialog.findChild(QDialogButtonBox).button(QDialogButtonBox.StandardButton.Close).click()
+        np.testing.assert_array_equal(field.loaded.values, signal.values)
+
     def test_csv_and_historical_result_remain_independent_after_reopen(self):
         window = self.window()
         route = ROUTES['basic','generate']

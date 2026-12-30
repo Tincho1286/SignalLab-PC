@@ -1089,6 +1089,40 @@ class WorkflowContracts(unittest.TestCase):
 
 
 
+    def test_sampling_reports_fixed_point_and_rejects_invalid_quantizer_ranges(self):
+        from PySide6.QtWidgets import QFileDialog
+        from signallab_pc.sampling_panel import SamplingPanel
+
+        panel = SamplingPanel(self.host)
+        self.widgets.append(panel)
+        self.host.signal = None
+        panel.low.setText('1')
+        panel.high.setText('1')
+        with self.assertRaisesRegex(ValueError, 'máximo'):
+            panel.quantize()
+        panel.high.setText('2')
+        panel.zero.setChecked(True)
+        with self.assertRaisesRegex(ValueError, 'cero'):
+            panel.quantize()
+        panel.zero.setChecked(False)
+        with self.assertRaisesRegex(ValueError, 'señal'):
+            panel.quantize()
+        panel.fixed_value.setText('-0.75')
+        panel.integer_bits.setText('2')
+        panel.fractional_bits.setText('2')
+        panel.fixed()
+        report = panel.report.toPlainText()
+        self.assertIn('-3/4', report)
+        self.assertIn('11.01', report)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'informe.txt'
+            with patch.object(QFileDialog, 'getSaveFileName', return_value=(str(path), '')):
+                panel.save_report()
+            self.assertEqual(path.read_text(encoding='utf8'), report)
+            with patch.object(QFileDialog, 'getSaveFileName', return_value=('', '')):
+                panel.save_report()
+            self.assertEqual(path.read_text(encoding='utf8'), report)
+
     def test_sampling_only_validates_controls_used_by_the_selected_operation(self):
         from signallab_pc.sampling_panel import SamplingPanel
         self.host.signal=Signal([1,2,3]);self.host._set_signal=lambda signal:setattr(self.host,'signal',signal)
