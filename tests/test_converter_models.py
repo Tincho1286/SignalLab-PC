@@ -15,6 +15,35 @@ from signallab_pc.project import Project
 
 
 class ConverterTests(unittest.TestCase):
+    def test_converter_rejects_collapsed_levels_and_unrepresentable_sampling_instants(self):
+        from unittest.mock import patch
+        from signallab_pc.converters import adc_characteristic, dac_characteristic
+        from signallab_pc.resources import ResourceLimitError
+
+        with self.assertRaisesRegex(ValueError, 'niveles consecutivos'):
+            ConverterScale(8, 1., math.nextafter(1., 2.))
+        with self.assertRaisesRegex(ValueError, 'modelo ADC'):
+            ADCRequest(None)
+        scale = ConverterScale(2, 0., 1., gain=math.ulp(0.))
+        with self.assertRaisesRegex(ValueError, 'LSB'):
+            adc_characteristic(ADCModel(scale, (0., 0., 0.)))
+        with self.assertRaisesRegex(ValueError, 'niveles finitos'):
+            dac_characteristic(DACModel(ConverterScale(2, 0., 1.), (0., 0., 0., -4.)))
+        model = ADCModel(ConverterScale(8, -10., 10.), aperture_s=.5)
+        source = Signal([0, 1, 4, 9], 0, 1, 's', 'x', 'continuous')
+        result = sample_adc(source, ADCRequest(model, times_s=(.5, 1.5)))
+        np.testing.assert_allclose(result.observed, [.5, 2.5])
+        with self.assertRaisesRegex(ValueError, 'resolución'):
+            tiny = ADCModel(model.scale, aperture_s=1e-19)
+            sample_adc(source, ADCRequest(tiny, times_s=(1.,)))
+        with self.assertRaisesRegex(ValueError, 'segundos'):
+            sample_adc(Signal(source.values, 0, 1, 'ms', 'x', 'continuous'), ADCRequest(model, times_s=(1.,)))
+        with patch('signallab_pc.converters.MAX_ANALOG_POINTS', 3), self.assertRaises(ResourceLimitError):
+            sample_adc(source, ADCRequest(model, times_s=(1.,)))
+        with self.assertRaisesRegex(ValueError, 'jitter'):
+            jitter = ADCModel(model.scale, jitter_rms_s=1., seed=0)
+            sample_adc(source, ADCRequest(jitter, times_s=(1., 1.01)))
+
     def test_adc_threshold_inclusion_clipping_and_missing_code(self):
         model=ADCModel(ConverterScale(2,0.,4.),(1.,0.,0.))
         source=Signal([-1,0,1.99,2,3,4],origin=-4,metadata={'sample_rate_hz':1000,'time_start_s':.2})

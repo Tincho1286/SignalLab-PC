@@ -10,6 +10,24 @@ from signallab_pc.result_summary import transform_summary
 CUBIC='(z^(-2)+z^(-3)-2*z^(-1))/(z^(-2)+1-z^(-3))'
 
 class NumericInverseDisplayTests(unittest.TestCase):
+    def test_cubic_inverse_validates_the_roc_and_streams_exact_support_samples(self):
+        from signallab_pc.z_inverse import inverse as inverse_rational
+
+        request = dict(expression='1/(z**3+z+1)', start=0, count=8)
+        for options, message in ((dict(roc='invalid'), 'soporte'), (dict(count=0), 'positiva'),
+                                 (dict(expression='oo'), 'finita'),
+                                 (dict(expression='1/(z**3+a*z+1)', roc='radius', radius='1/2'), 'parámetros')):
+            with self.subTest(options=options), self.assertRaisesRegex(ValueError, message):
+                inverse_rational({**request, **options})
+        samples = []
+        inverse_rational(request, sample_sink=samples)
+        np.testing.assert_allclose([complex(value) for value in samples], [0, 0, 0, 1, 0, -1, -1, 1],
+                                   atol=1e-14)
+        samples.clear()
+        inverse_rational(dict(request, roc='radius', radius='1/2'), sample_sink=samples)
+        np.testing.assert_allclose([complex(value) for value in samples], [1, 0, 0, 0, 0, 0, 0, 0],
+                                   atol=1e-14)
+
     def test_exact_root_intervals_and_near_unit_poles_keep_their_numerical_identity(self):
         from signallab_pc.numeric_modes import PoleValues
 
