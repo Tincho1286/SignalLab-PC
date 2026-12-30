@@ -22,6 +22,23 @@ def integrate_oracle(function, frequency, lower=0, upper=math.inf):
 
 
 class RationalTimeLaplaceContracts(unittest.TestCase):
+    def test_bilateral_strips_keep_the_inversion_line_and_reject_undetermined_support(self):
+        from signallab_pc.symbolic import execute
+
+        result = execute(dict(operation='laplace', interpretation='bilateral',
+                              expression='exp(2*t)*Heaviside(-t)+exp(-t)*Heaviside(t)'))
+        self.assertEqual(result['inverse_laplace_hint'],
+                         dict(interpretation='bilateral', laplace_roc='line', sigma='1/2'))
+        with self.assertRaisesRegex(ValueError, 'soporte real'):
+            execute(dict(operation='laplace', interpretation='bilateral',
+                         expression='Piecewise((1,sin(t)>0),(0,True))'))
+        with self.assertRaisesRegex(ValueError, 'parámetros'):
+            execute(dict(operation='inverse_laplace', interpretation='bilateral',
+                         expression='1/(s+a)+exp(-s)/(s+1)', laplace_roc='line', sigma='0'))
+        train = execute(dict(operation='laplace', interpretation='bilateral', expression='ImpulseTrain(t,1)'))
+        self.assertTrue(train['boundary_distribution'])
+        self.assertIn('ImpulseTrain(w, 2*pi)', train['boundary_fourier'])
+
     def assert_matches_integral(self, expression, function, *, options=None, lower=0,
                                 upper=math.inf, frequencies=(1, .7+.9j)):
         result = execute(dict(operation='laplace', expression=expression, **(options or {})))

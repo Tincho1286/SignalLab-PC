@@ -4,6 +4,27 @@ from signallab_pc.cas_engine import calculate,empty_state,restore
 
 
 class CasWorksheetTests(unittest.TestCase):
+    def test_recalled_constraints_reject_nonscalar_and_circular_bindings(self):
+        from signallab_pc.cas_engine import Calculator, empty_state, encode, restore
+
+        state = empty_state()
+        state['variables'] = {'x': encode(sp.Symbol('y')), 'y': encode(sp.Symbol('x'))}
+        with self.assertRaisesRegex(ValueError, 'circular'):
+            Calculator(state).parse('x')
+        state['variables'] = {'w': encode(sp.Matrix([[1]]))}
+        with self.assertRaisesRegex(ValueError, 'coordenada'):
+            Calculator(state).recall_domain({'coordinate_variable': 'w'})
+        calculator = Calculator(empty_state())
+        with self.assertRaisesRegex(ValueError, 'escalar'):
+            calculator.resolve_condition(sp.Symbol('a') > 0, {sp.Symbol('a'): sp.Matrix([[1]])})
+        calculator.recall_domain({'frequency_condition': 'w>0'})
+        self.assertEqual(str(calculator.domain_restrictions[-1]), 'w > 0')
+        self.assertEqual(restore('Symbol("test")'), sp.Symbol('test'))
+        result = calculator.parse('approx(laplace_transform(exp(-t),t,s))')
+        self.assertEqual(result[1:], (sp.Float(-1), sp.true))
+        approx = calculator.special('approx', [sp.Tuple(sp.S.Half, sp.S.One)], [sp.true])
+        self.assertEqual(approx, sp.Tuple(sp.Float(.5), sp.Float(1)))
+
     def test_cas_constants_and_exact_literals_roundtrip_without_float_approximation(self):
         from signallab_pc.cas_engine import Calculator, empty_state, restore, FUNCTIONS
 
