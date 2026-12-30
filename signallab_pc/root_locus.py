@@ -49,7 +49,15 @@ def _polynomials(system):
 
 def _polynomial(denominator,numerator,gain):
     scale=max(1.,gain)
-    return denominator/scale+(gain/scale)*numerator
+    with np.errstate(under='ignore'):
+        den = denominator / scale
+        num = (gain / scale) * numerator
+    # A lost coefficient can mimic a degree change or hide a damping term.
+    # Only an actual cancellation should remove a pole from the locus.
+    if np.any((denominator != 0) & (den == 0)) or (
+            gain != 0 and np.any((numerator != 0) & (num == 0))):
+        raise FloatingPointError('La ganancia y la escala de los coeficientes exceden la precisión disponible.')
+    return den + num
 
 
 def _critical_gains(denominator,numerator,start,stop):

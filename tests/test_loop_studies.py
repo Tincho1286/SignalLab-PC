@@ -16,6 +16,22 @@ from signallab_pc.root_locus import study
 
 
 class LoopStudyTests(unittest.TestCase):
+    def test_locus_rejects_lost_coefficients_but_keeps_exact_degree_changes(self):
+        for numerator, denominator, gain in (
+                ([1e200], [1, 0], 1e300),
+                ([1], [1, 1e-200, 0], 1e300),
+                ([1e-200], [1, 1], 1e-200)):
+            with self.subTest(numerator=numerator, denominator=denominator):
+                with self.assertRaisesRegex(FloatingPointError, 'precisión'):
+                    study(Transfer(numerator, denominator, 'analog'), 0, gain, 3)
+        with self.assertRaisesRegex(ValueError, 'escala'):
+            study(Transfer([1], [1, 1e-200, 1e200], 'analog'), 0, 1, 3)
+        change = study(Transfer([-1, 1], [1, 3], 'analog'), 0, 2, 3)
+        self.assertTrue(np.isnan(change.poles[1, 0]))
+        self.assertEqual(change.singular_gains, (1,))
+        large = study(Transfer([1], [1, 0], 'analog'), 0, 1e300, 3)
+        assert_allclose(large.poles[:, 0], -large.gains)
+
     def test_locus_marks_breakaway_and_uses_derivatives_between_simple_roots(self):
         plant=Transfer([1],[1,2,0],'analog')
         result=study(plant,0,2,61)
