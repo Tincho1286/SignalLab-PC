@@ -189,6 +189,24 @@ class CommunicationsChannelTests(unittest.TestCase):
 
 
 class MultipathContracts(unittest.TestCase):
+    def test_ambiguous_path_and_overflowing_gain_or_power_are_rejected(self):
+        from signallab_pc.communications_channel import parse_channel_path
+
+        for text in ('4', '=1', '4='):
+            with self.subTest(text=text), self.assertRaisesRegex(ValueError, 'retardo'):
+                parse_channel_path(text)
+        self.assertEqual(parse_channel_path('4 = 0.35*i'), ChannelPath(4, 0, .35))
+        with self.assertRaisesRegex(ValueError, 'normaliza'):
+            MultipathSpec((ChannelPath(0),), normalize_power=1)
+        with self.assertRaisesRegex(ValueError, 'configuración'):
+            analyze_multipath(None)
+        for paths, message in (
+                ((ChannelPath(0, 1e308), ChannelPath(0, 1e308)), 'ganancia coherente'),
+                ((ChannelPath(0, 1e200),), 'potencia'),
+                ((ChannelPath(0, 1e154), ChannelPath(1, 1e154)), 'potencia')):
+            with self.subTest(paths=paths), self.assertRaisesRegex(FloatingPointError, message):
+                analyze_multipath(MultipathSpec(paths))
+
     def test_coherent_power_profile_and_symbol_spaced_isi(self):
         paths = (ChannelPath(1, 1, 1), ChannelPath(1, 1, -1), ChannelPath(5, 0, 1))
         spec = MultipathSpec(paths)

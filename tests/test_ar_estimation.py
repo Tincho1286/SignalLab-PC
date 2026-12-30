@@ -11,6 +11,20 @@ from signallab_pc import ar_estimation as ar
 
 
 class Arithmetic(unittest.TestCase):
+    def test_ill_conditioned_regression_and_unreliable_yule_walker_are_rejected(self):
+        source = Signal([1, 2, 5, 2, 8, 4, 7, 3, 6, 2])
+        with patch('numpy.linalg.lstsq', return_value=(np.array([1., 2.]), [], 2, np.array([1., 1e-11]))):
+            with self.assertRaisesRegex(ValueError, 'condicionado'):
+                ar.fit(source, 1)
+        with patch('scipy.linalg.solve_toeplitz', return_value=np.array([2.])):
+            with self.assertRaisesRegex(ValueError, 'precisión'):
+                ar.fit(source, 1, method='yw')
+        row = ar.fit(source, 1)
+        with patch('signallab_pc.ar_estimation.signal.lfilter', return_value=np.array([1., np.inf])):
+            report = ar.forecast(source, row, 2)
+            self.assertEqual(len(report['signals']), 1)
+            self.assertIn('sin intervalo', report['report'])
+
     def test_burg_second_order_against_scalar_errors(self):
         x=[-2.,0.,1.,5.,-4.]
         previous, following = x[:-1], x[1:]
