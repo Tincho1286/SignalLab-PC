@@ -17,6 +17,37 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class WorksheetControlContracts(DesktopSessionFixture):
+    def test_history_preserves_selection_on_rejected_reuse_and_imports_the_chosen_result(self):
+        from PySide6.QtWidgets import QLabel
+
+        window, sheet = self.worksheet()
+        self.evaluation(window, sheet, '1+exp(-i*w)')
+        first = sheet.selected_entry()
+        sheet.operate_result('unsupported')
+        self.assertEqual(len(sheet.entries), 1)
+        for restrictions, message in ((dict(context_rewrite=False), 'condiciones'),
+                                      (dict(frequency_units='incompatible'), 'mezcla')):
+            with self.subTest(restrictions=restrictions), patch.dict(first['answer'], restrictions), \
+                    patch.object(QMessageBox, 'information') as alert:
+                sheet.send_result('frequency')
+                self.assertIn(message, alert.call_args.args[2])
+                self.assertEqual(window.current_operation, CAS_ROUTE)
+        sheet.update_numeric_actions()
+        sheet.update_numeric_actions()
+        self.evaluation(window, sheet, 'solve(x^5-x+1,x)')
+        sheet.show_result(exact=True)
+        dialog = sheet.formula_dialogs[-1]
+        self.assertTrue(any('CRootOf' in label.text() for label in dialog.findChildren(QLabel)))
+        dialog.close()
+        sheet.jump_to_cell(sheet.history.findData(first['cell']))
+        self.assertEqual(sheet.selected_entry()['result_id'], first['result_id'])
+        with patch.object(window, 'choose_record', return_value=first['result_id']):
+            sheet.choose_source()
+            self.wait_for_calculation(window)
+        self.assertEqual(sheet.entries[-1]['status'], 'done')
+        self.assertTrue(sheet.entries[-1]['imported'])
+        self.assertEqual(window.project.dependencies()[sheet.entries[-1]['result_id']], (first['result_id'],))
+
     def worksheet(self):
         window = self.window()
         window.open_cas()

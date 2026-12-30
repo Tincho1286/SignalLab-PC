@@ -8,6 +8,70 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class MonteCarloWorkbenchTests(DesktopSessionFixture):
+    def test_campaign_reopens_resumes_and_exports_the_saved_replicas(self):
+        import csv
+        import json
+        from threading import Event
+        from unittest.mock import patch
+        from PySide6.QtWidgets import QFileDialog
+        from signallab_pc.execution import ExecutionContext
+        from signallab_pc.jobs import OperationCancelled
+        from signallab_pc.monte_carlo import run_campaign
+        from test_monte_carlo import event_campaign
+
+        window = self.window()
+        route = ROUTES['statistical_experiment', 'campaign']
+        window.open_tool(route)
+        panel = window.pages[route].panel
+        panel.export()
+        panel.resume()
+        partial = self.path / 'partial'
+        spec = event_campaign()
+        stop = Event()
+        context = ExecutionContext(cancel=stop, progress=lambda value: stop.set() if value >= 62 else None)
+        with self.assertRaises(OperationCancelled):
+            run_campaign(spec, partial, context)
+        with patch.object(QFileDialog, 'getExistingDirectory', side_effect=['', str(partial)]):
+            panel.reopen()
+            self.assertIsNone(panel.campaign)
+            panel.reopen()
+            self.wait_for_calculation(window)
+        self.assertEqual(len(panel.campaign.replicas), 4)
+        self.assertTrue(panel.resume_button.isEnabled())
+        self.assertFalse(window.project.headers())
+        panel.resume_button.click()
+        self.wait_for_calculation(window)
+        self.assertEqual(len(panel.campaign.replicas), 8)
+        self.assertFalse(panel.resume_button.isEnabled())
+        self.assertTrue(window.project.headers('calculation'))
+
+        path = self.path / 'replicas'
+        with patch.object(QFileDialog, 'getSaveFileName', side_effect=[('', ''), (str(path), '')]):
+            panel.export_button.click()
+            self.assertFalse(path.with_suffix('.csv').exists())
+            panel.export_button.click()
+            self.wait_for_calculation(window)
+        with path.with_suffix('.csv').open(encoding='utf8') as stream:
+            rows = list(csv.reader(stream))
+        self.assertEqual(len(rows), 9)
+        self.assertEqual([int(row[0]) for row in rows[1:]], list(range(1, 9)))
+        self.assertEqual([float(row[1]) for row in rows[1:]], [0.] * 8)
+
+        definition = self.path / 'definition.json'
+        definition.write_text(json.dumps(spec.document()), encoding='utf8')
+        panel.directory.clear()
+        with patch.object(QFileDialog, 'getOpenFileName', side_effect=[
+                ('', ''), (str(definition), ''), (str(definition), '')]):
+            panel.calculate_file()
+            panel.calculate_file()
+            self.assertFalse(window._workers)
+            panel.directory.setText(str(self.path / 'fresh'))
+            panel.calculate_file()
+            self.wait_for_calculation(window)
+        self.assertEqual(panel.campaign.replicas, ((0,),) * 8)
+        self.assertEqual(panel.campaign.folder, self.path / 'fresh')
+        self.warning.assert_not_called()
+
     def test_default_campaign_opens_its_convergence_plot_from_results(self):
         window = self.window()
         window.show()

@@ -33,6 +33,52 @@ from signallab_pc.workspaces import ROUTES
 
 
 class CommunicationsDesktopTests(unittest.TestCase):
+    def test_pipeline_configuration_roundtrips_without_rebinding_archived_or_incompatible_signals(self):
+        from signallab_pc.communications_pipeline_editor import ChannelPipelineEditor
+
+        project = self.window.project
+        original = project.add(Signal([1, 2], name='Original'))
+        archived = project.add(Signal([1, 2], name='Archivada'))
+        project.organize(archived, archived=True)
+        project.add(Signal([1, 2], 0, 1, 's', domain='continuous'))
+        editor = ChannelPipelineEditor(lambda: project)
+        self.addCleanup(editor.deleteLater)
+        editor.configuration.setPlainText('{')
+        self.assertIn('inválida', editor.stages.item(0).text())
+        editor.append()
+        editor.reorder(1)
+        self.assertEqual(editor.configuration.toPlainText(), '{')
+        editor.configuration.setPlainText('{"schema":1,"stages":[]}')
+        editor.preset.setCurrentIndex(editor.preset.findText('Interferencia externa'))
+        for _ in range(3):
+            editor.append()
+        self.assertEqual(tuple(editor.choices), ('interferente', 'interferente_2', 'interferente_3'))
+        choice = editor.choices['interferente']
+        choice.showPopup()
+        choice.hidePopup()
+        self.assertEqual(choice.findData(archived), -1)
+        self.assertEqual(choice.count(), 2)
+        choice.setCurrentIndex(choice.findData(original))
+        previous = editor.specification()
+        editor.reorder(1)
+        self.assertEqual(editor.specification(), previous)
+        target = Path(self.folder) / 'channel.json'
+        with patch.object(QFileDialog, 'getSaveFileName', side_effect=[('', ''), (str(target), '')]):
+            editor.save()
+            self.assertFalse(target.exists())
+            editor.save()
+        editor.reorder(0)
+        self.assertEqual(len(editor.specification().stages), 2)
+        missing = Path(self.folder) / 'missing.json'
+        with patch.object(QFileDialog, 'getOpenFileName', side_effect=[
+                ('', ''), (str(missing), ''), (str(target), '')]):
+            editor.load()
+            editor.load()
+            self.assertEqual(len(editor.specification().stages), 2)
+            editor.load()
+        self.assertEqual(editor.specification(), previous)
+        self.assertEqual(editor.bindings()['interferente'], original)
+
     def test_single_sample_channel_keeps_iq_without_offering_an_fft(self):
         from signallab_pc.communications_panel import _SPECTRUM, _IQ
 
@@ -251,6 +297,14 @@ class CommunicationsDesktopTests(unittest.TestCase):
         self.assertEqual(page.workspace.tabs.currentIndex(), 1)
         row = next(row for row in self.window.project.headers() if row['title'] == 'Experimento de comunicaciones')
         result = load_experiment(self.window.project, row['id'])
+        from signallab_pc import session
+        target = Path(self.folder) / 'experiment'
+        with patch.object(QFileDialog, 'getSaveFileName', return_value=(str(target), '')):
+            panel._export_experiment()
+            self.wait()
+        exported, _ = session.load(target.with_suffix('.slproj'))
+        saved, = [item for item in exported.headers() if item['title'] == 'Experimento de comunicaciones']
+        self.assertEqual(load_experiment(exported, saved['id']).report['metrics'], result.report['metrics'])
         expected = run_experiment(ExperimentSpec(bit_count=160, seed=15))
         self.assertEqual(result.report['metrics'], expected.report()['metrics'])
         self.assertEqual(len(self.window.project.headers()), 1+len(result.records))

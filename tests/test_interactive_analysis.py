@@ -155,6 +155,49 @@ class InteractiveMath(unittest.TestCase):
 
 
 class InteractiveUi(unittest.TestCase):
+    def test_fourier_editor_samples_compares_and_exports_the_displayed_spectrum(self):
+        from PySide6.QtWidgets import QFileDialog
+        from signallab_pc.fourier_panel import FourierPanel
+        from signallab_pc.storage import load_json
+        from signallab_pc.toolbox import LocalContext, LocalInput, ResultView
+
+        source = LocalInput('Entrada')
+        source.bind_project(self.host)
+        output = ResultView()
+        self.widgets.extend([source, output])
+        owner = LocalContext(self.host, source, output)
+        panel = FourierPanel(owner)
+        self.widgets.append(panel)
+        with self.assertRaisesRegex(ValueError, 'resultado'):
+            panel.export(True)
+        with self.assertRaisesRegex(ValueError, 'resultado'):
+            panel.use_result()
+        panel.expression.setText('cos(2*pi*t)')
+        panel.nt.setText('16')
+        panel.temporal()
+        assert_allclose(panel.result.axis, np.arange(16) / 16)
+        assert_allclose(panel.result.values, np.cos(2*np.pi*np.arange(16)/16), atol=1e-14)
+        source.mode.setCurrentIndex(1)
+        source.samples.setText('1, 2, 3, 4')
+        source.origin.setText('0')
+        panel.nw.setText('33')
+        panel.compare()
+        panel.plot_mode.setCurrentIndex(2)
+        self.assertTrue(panel.figure.axes[0].get_legend())
+        self.assertTrue(panel.figure.axes[1].get_legend())
+        self.assertEqual(panel.result.values.size, 33)
+        self.assertAlmostEqual(panel.result.values[16].real, 10)
+        with tempfile.TemporaryDirectory() as folder:
+            target = Path(folder) / 'spectrum.json'
+            with patch.object(QFileDialog, 'getSaveFileName', side_effect=[('', ''), (str(target), '')]):
+                panel.export(True)
+                self.assertFalse(target.exists())
+                panel.export(True)
+            assert_allclose(load_json(target).values, panel.result.values)
+        panel.use_result()
+        self.assertIs(owner.result, panel.result)
+        self.assertEqual(self.warnings, [])
+
     def test_control_buttons_preserve_the_input_and_publish_both_system_domains(self):
         from PySide6.QtWidgets import QMessageBox, QPushButton
         from signallab_pc.systems_panel import SystemsPanel, parse_list

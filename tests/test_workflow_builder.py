@@ -34,6 +34,39 @@ from signallab_pc.workspaces import ROUTES
 
 
 class WorkflowBuilderTests(unittest.TestCase):
+    def test_builder_recovers_unreadable_settings_without_losing_links_or_the_edited_draft(self):
+        from PySide6.QtWidgets import QPushButton
+
+        self.inputs()
+        self.editor = editor = WorkflowBuilder(self.host)
+        editor.title.setText('Recuperación')
+        editor.add_input()
+        editor.assign('entrada_1', self.record)
+        editor.insert_operation('dft')
+        editor.connect_blocks('entrada_1', 'dft_1', 0)
+        stage = editor.draft.steps[0]
+        settings = deepcopy(stage['parameters'])
+        with patch('signallab_pc.workflow_builder.parameter_editor', side_effect=ValueError('Campo inválido')):
+            editor.mount_stage(0)
+        self.assertIn('Campo inválido', editor.status.text())
+        reset = next(button for button in editor.stage_detail.findChildren(QPushButton)
+                     if button.text() == 'Restablecer parámetros')
+        reset.click()
+        self.assertEqual(stage['parameters'], settings)
+        self.assertEqual(stage['inputs'], ['entrada_1'])
+        self.assertEqual(editor.draft.bindings['entrada_1'], self.record)
+        editor.focus_block('ausente')
+        editor.choose_inlet_record('ausente', 0)
+        editor.connect_blocks('entrada_1', 'ausente', 0)
+        with patch.object(editor.draft, 'duplicate', side_effect=ValueError('Límite alcanzado')):
+            editor.duplicate_stage_at_selection()
+        self.assertIn('Límite alcanzado', editor.status.text())
+        self.assertEqual(len(editor.draft.steps), 1)
+        editor.draft.bindings['entrada_1'] = 'missing'
+        self.assertEqual(editor.source_description('entrada_1'), 'Registro ausente')
+        editor.draft.bindings['entrada_1'] = self.record
+        self.assertIsNotNone(editor.validate())
+
     @classmethod
     def setUpClass(cls):
         cls.app = QApplication.instance() or QApplication([])
