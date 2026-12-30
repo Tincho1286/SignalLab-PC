@@ -40,6 +40,16 @@ def adjustment():
 
 
 class ExperimentalComparisonTests(TestCase):
+    def test_explicit_null_amplitude_cannot_override_experimental_units(self):
+        from signallab_pc.experimental_comparison import _input_description
+
+        source, _, _ = records()
+        source.metadata['amplitude_units'] = None
+        with self.assertRaisesRegex(ValueError, 'unidad de amplitud'):
+            _input_description(source)
+        del source.metadata['amplitude_units']
+        self.assertEqual(_input_description(source)['experimental_reference']['amplitude_units'], 'V')
+
     def test_replay_model_with_clock_rf_and_calibration_and_store_verified_report(self):
         model, recorded, expected = records()
         project = Project()

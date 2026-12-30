@@ -17,6 +17,13 @@ def network(matrix, *, grid=(1.0, 2.0, 3.0), **kwargs):
 
 
 class RFNetworkTests(unittest.TestCase):
+    def test_loads_cannot_silently_broadcast_along_the_frequency_axis(self):
+        references = np.full((3, 2), 50.)
+        for load in ([25, 50, 75], [[25], [50], [75]], ['25', '50']):
+            with self.subTest(load=load), self.assertRaisesRegex(ValueError, 'por puerto'):
+                load_reflection(load, references)
+        assert_allclose(load_reflection([25, 75], references), np.tile([-1/3, .2], (3, 1)))
+
     def test_input_snapshot_is_immutable_including_metadata(self):
         f = np.array([0, 1e9])
         s = np.zeros((2, 1, 1), dtype=complex)

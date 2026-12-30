@@ -21,6 +21,15 @@ class Wire(io.BytesIO):
 
 
 class PreviewContracts(unittest.TestCase):
+    def test_manifest_size_and_type_are_checked_before_parsing(self):
+        from signallab_pc.update_manifest import MAX_MANIFEST
+
+        with patch('signallab_pc.update_manifest.strict_json') as parse:
+            for data in ('{}', b' ' * (MAX_MANIFEST + 1)):
+                with self.assertRaisesRegex(UpdateError, 'tamaño permitido'):
+                    verify_manifest(data)
+            parse.assert_not_called()
+
     def test_manifest_rejects_nonfinite_values_and_transport_checks_every_redirect(self):
         from urllib.request import Request
         from signallab_pc.update_download import Redirect, open_url

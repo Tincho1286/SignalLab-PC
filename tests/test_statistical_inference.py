@@ -404,4 +404,5 @@ class FittingAndPersistence(unittest.TestCase):
             args = ['infer', *base_args, '--method','welch','--null','0','--iid']
             self.assertIn('otro registro', invoke([*args, '--second-record',first], 1))
             self.assertIn('archivo distinto', invoke([*args, '--second-signal',str(out)], 1))
+            invoke(args, 1)
             self.assertEqual(out.read_bytes(), saved)

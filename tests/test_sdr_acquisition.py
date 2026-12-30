@@ -916,6 +916,18 @@ class AcquisitionTests(unittest.TestCase):
                         execution=ExecutionContext(cancel=cancel))
             self.assertEqual(path.read_bytes(), previous)
 
+    def test_record_replay_rejects_invalid_configuration_without_starting(self):
+        source = SampleBlock([1, 1j], 0, ExperimentalContext(ExperimentalClock(8192.))).to_signal()
+        device = VirtualSdr(source)
+        device.open()
+        try:
+            with self.assertRaisesRegex(TypeError, 'configuración SDR'):
+                device.configure(None)
+            self.assertEqual(device.telemetry.state, 'idle')
+            self.assertIsNone(device.configuration)
+        finally:
+            device.close()
+
     def test_nominal_replay_timeout_preserves_the_pending_samples(self):
         import signallab_pc.sdr_virtual as module
         plan = GeneratorPlan('tone', 4., 8, frequency_hz=1., center_hz=100.)

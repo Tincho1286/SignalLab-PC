@@ -67,6 +67,9 @@ class FixedPointTests(unittest.TestCase):
             FixedWord.from_pattern(encoding, '0x20')
         with self.assertRaises(ValueError):
             FixedWord.from_pattern(encoding, '0b000001')
+        for raw in (None, 0b11, b'0x01', '0b' + '0'*100):
+            with self.subTest(raw=raw), self.assertRaisesRegex(ValueError, 'patrón binario'):
+                FixedWord.from_pattern(encoding, raw)
 
     def test_operations_align_differently_scaled_operands_and_round_at_destination(self):
         left = FixedWord(Encoding('fixed', 3, 2), -7)

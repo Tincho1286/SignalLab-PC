@@ -72,6 +72,11 @@ class SigmfTests(unittest.TestCase):
         self.assertEqual(index.captures[1].context.index_basis, 'observed')
         self.assertIsNone(index.captures[1].lost_before)
         self.assertEqual(index.captures[1].discontinuity, 'restart')
+        for context in (ExperimentalContext(ExperimentalClock(10)),
+                        ExperimentalContext(ExperimentalClock(10, 1, .5), index_basis='observed')):
+            inconsistent = dict(second, **{'signallab:context': context.document()})
+            with self.assertRaisesRegex(ValueError, 'reloj coherente'):
+                validate_metadata(dict(document, captures=[first, inconsistent]), 16)
         for invalid in (dict(document, extra=True), dict(document, annotations=[{'bad': 1}]),
                         dict(document, annotations=[{'core:sample_start': 0, 'core:comment': float('nan')}])):
             with self.subTest(keys=list(invalid)), self.assertRaises(ValueError):
