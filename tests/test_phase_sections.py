@@ -9,6 +9,28 @@ from signallab_pc.phase_adjustment import adjustment_summary, factor_phase, line
 
 
 class PhaseSections(TestCase):
+    def test_phase_report_preserves_both_factors_and_the_full_coefficient_lists(self):
+        from signallab_pc.phase_summary import phase_summary, transfer_formula
+
+        original = Transfer([1, -2], [1], name='Entrada')
+        factors = factor_phase(original)['systems'][:2]
+        for selected, symbol in ((0, 'Hm'), (1, 'Hap')):
+            report = phase_summary(original, factors, selected, 'Cabecera\n\nClasificación calculada')
+            self.assertIn(symbol + '(z)', report.sections[0].formulas[0].text)
+            self.assertIn('H(z) = Hm(z)', report.plain_text())
+            self.assertIn('Clasificación calculada', report.plain_text())
+            self.assertIn('Sistema de entrada', report.plain_text())
+        long_filter = Transfer(np.arange(1, 13), [1], name='Extenso')
+        summary = phase_summary(long_filter, [long_filter, factors[1]], 0, '')
+        self.assertIn('Sum(b[k]', summary.sections[0].formulas[0].expression)
+        self.assertIn('12*z^(-11)', summary.plain_text())
+        self.assertIn('1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12', summary.plain_text())
+        analog = Transfer([1, 1j, -1j], [1], domain='analog')
+        formula, compact = transfer_formula(analog)
+        self.assertFalse(compact)
+        self.assertIn('H(s)', formula.text)
+        self.assertIn('-1*i', formula.text)
+
     def check_cascade(self, h, w, response, delay, shift, reflections):
         factor = factor_phase(h)
         self.assertEqual(factor['phase_adjustment'], dict(

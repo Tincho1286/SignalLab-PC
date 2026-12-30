@@ -17,6 +17,20 @@ from signallab_pc import plot_inspection as inspection
 
 
 class Samples(unittest.TestCase):
+    def test_curve_report_distinguishes_missing_clock_and_numeric_delay_from_exact_models(self):
+        for component, expected in (('real', 'Reloj no registrado'), ('delay_numeric', 'Retardo representado')):
+            with self.subTest(component=component):
+                source = Signal([1, 2], expression='cos(t)', metadata={'operation': 'sampling'})
+                trace = self.trace(source.axis, source.values.real, source, component)
+                report = inspection.definition(trace).plain_text()
+                self.assertIn(expected, report)
+                self.assertNotIn('g((0.0)', report)
+        trace = self.trace([0, 1], [1, 2])
+        self.assertIn('Definición no registrada', inspection.definition(trace).plain_text())
+        transfer = Transfer(np.arange(1, 13), [1])
+        inspection.system_curve(trace.artist, transfer, 'magnitude')
+        self.assertIn('Coeficientes numéricos', inspection.definition(trace).plain_text())
+
     def test_arrow_direction_follows_the_display_not_storage_order(self):
         for descending in (False,True):
             axis = Figure().subplots()

@@ -17,6 +17,51 @@ from signallab_pc.cas_engine import calculate
 from signallab_pc.result_expressions import expression_result
 
 class HealthExchangeContracts(unittest.TestCase):
+    def test_historical_transforms_recover_bounds_and_preserve_the_selected_roc(self):
+        from signallab_pc.symbolic_process import explain
+        from signallab_pc.transform_context import result_roc
+        from signallab_pc.transform_steps import summary
+
+        cases = (
+            (dict(operation='z_finite', origin='-2', samples=[[1, 0], [2, 0]]), 'a=-2; b=-1'),
+            (dict(operation='z_expression', expression='(1/2)**n', lower='0', upper='oo'), 'a=0; b=oo'),
+            (dict(operation='z_inverse_expression', expression='z/(z-1/2)', roc='right'), 'derecho'),
+            (dict(operation='z_inverse_expression', expression='z/(z-1/2)', roc='left'), 'izquierdo'),
+            (dict(operation='laplace', expression='exp(-t)'), 'integral'),
+            (dict(operation='inverse_laplace', expression='1/(s+1)'), 'ROC'),
+        )
+        for request, expected in cases:
+            with self.subTest(request=request):
+                result = execute(request)
+                historical = {k: v for k, v in result.items() if k != 'procedure'}
+                steps = explain(request, historical)['derivation']
+                self.assertIn(expected, ' '.join(step['text'] for step in steps))
+                self.assertEqual(len(summary(steps).sections), len(steps))
+                self.assertEqual(historical['result'], result['result'])
+        legacy = explain(cases[0][0], {'result': 'z**2+2*z'})
+        self.assertIn('a=-2; b=-1', legacy['derivation'][0]['text'])
+        self.assertEqual(len(summary([]).sections), 1)
+
+        for request, expected in (
+                (dict(operation='inverse_laplace', laplace_roc='left'), {'mode': 'left'}),
+                (dict(operation='inverse_laplace', laplace_roc='line', sigma='-3/2'),
+                 {'mode': 'line', 'sigma': -1.5}),
+                (dict(operation='inverse_laplace', laplace_roc='line', sigma='i'), None),
+                (dict(operation='inverse_laplace', laplace_roc='line', sigma='bad'), None),
+                (dict(operation='z_inverse_expression', roc='left'), {'mode': 'left'}),
+                (dict(operation='z_inverse_expression', roc='radius', radius='2'), {'mode': 'radius', 'radius': 2.}),
+                (dict(operation='z_inverse_expression', roc='radius', radius='0'), None),
+                (dict(operation='z_inverse_expression', roc='radius', radius='bad'), None),
+                (dict(operation='z_finite'), {'mode': 'right'}),
+                (dict(operation='laplace', interpretation='bilateral'), None)):
+            with self.subTest(request=request):
+                self.assertEqual(result_roc({'request': request, 'result': {}}), expected)
+        for hint, expected in (({'laplace_roc': 'right'}, {'mode': 'right'}),
+                               ({'laplace_roc': 'line', 'sigma': '2'}, {'mode': 'line', 'sigma': 2.}),
+                               ({'laplace_roc': 'line', 'sigma': 'i'}, None),
+                               ({'laplace_roc': 'line', 'sigma': 'bad'}, None)):
+            self.assertEqual(result_roc({'result': {'inverse_laplace_hint': hint}}), expected)
+
     def imported(self,unit='rad/muestra',cell=1,state=None):
         p=dict(kind='expression',source='Piecewise((1, abs(w)<pi/2),(0,True))',variable='w',frequency_units=unit,frequency_condition='True',conditions=['Dominio de origen conservado.'])
         return import_result(dict(cell=cell,state=state,payload=p))

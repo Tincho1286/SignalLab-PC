@@ -11,7 +11,17 @@ def build(request, result):
     if not inverse:
         text = 'La definición corresponde al soporte indicado; fuera de él la señal se considera cero. El método concreto se indica en el resultado, sin reconstruir operaciones internas no registradas.' if z else 'Se aplica la definición integral con la interpretación temporal elegida.'
         steps.append({'title':'1. Definición y soporte', 'text':text, 'formula':definition})
-        if z:steps[0]['text'] += ' a='+str(request.get('origin', request.get('lower', '0')))+'; b='+str(request.get('upper', request.get('origin', 0)+len(request.get('samples', []))-1 if op=='z_finite' else 'oo'))+'.'
+        if z:
+            lower = request.get('origin', request.get('lower', '0'))
+            upper = request.get('upper', 'oo')
+            if op == 'z_finite':
+                support = result.get('input_definition', {}).get('support', {})
+                lower = support.get('lower', lower)
+                upper = support.get('upper', request.get('upper'))
+                if upper is None:
+                    from .symbolic import parse
+                    upper = parse(str(lower)) + len(request.get('samples', [])) - 1
+            steps[0]['text'] += f' a={lower}; b={upper}.'
         if z and result.get('method')=='table_pairs':steps.append({'title':'Pares y propiedades', 'text':'Se separaron los puntos completados por continuidad del resto del soporte antes de simplificar las identidades de índices enteros. Se aplicaron linealidad y pares de secuencias geométricas, potencias de n o series logarítmicas; se conserva la intersección de sus condiciones de convergencia.'})
         steps.append({'title':'2. Convergencia', 'text':'La expresión y su región de convergencia forman un único resultado. Las ramas condicionadas conservan sus restricciones.'})
     else:
