@@ -58,6 +58,10 @@ class EmbeddedExchangeTests(unittest.TestCase):
             other.write_text('1', encoding='utf8')
             with self.assertRaisesRegex(ValueError, 'importar códigos'):
                 import_embedded(other)
+            with patch.object(exchange, 'MAX_FILE', len(data) - 1):
+                with self.assertRaisesRegex(ResourceLimitError, 'archivo binario'):
+                    exchange._write_binary(path, bundle, exchange._format_header(bundle), ExecutionContext())
+            self.assertEqual(path.read_bytes(), data)
 
     def test_legacy_project_exports_exact_words_and_rejects_non_word_records(self):
         from signallab_pc.fixed_quantization import QuantizationSpec, quantify

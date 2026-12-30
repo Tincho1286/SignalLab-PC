@@ -231,6 +231,33 @@ class DesktopSessionTests(DesktopSessionFixture):
         self.assertEqual(window.pages[route].discrete_source.expression.text(), 'n+2')
         self.assertEqual(capture(window)['tabs'][-1], ['tool', 'basic', 'generate'])
 
+    def test_cancelling_replacement_disposes_only_the_prepared_pages(self):
+        from signallab_pc import session_desktop
+
+        window = self.window()
+        route = ROUTES['basic', 'generate']
+        window.open_tool(route)
+        current = window.pages[route]
+        current.discrete_source.expression.setText('n+1')
+        path = self.path / 'cancelled.slpc'
+        session.save(path, window.project, capture(window))
+        current.discrete_source.expression.setText('n-5')
+        destroyed = []
+        prepare = session_desktop.prepare
+
+        def track_pages(*args):
+            pages = prepare(*args)
+            pages[route].destroyed.connect(lambda: destroyed.append(True))
+            return pages
+
+        with patch.object(session_desktop, 'prepare', side_effect=track_pages), \
+                patch.object(window.sessions, 'can_replace', return_value=False):
+            self.assertFalse(window.sessions.open_path(path))
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        self.assertEqual(destroyed, [True])
+        self.assertIs(window.pages[route], current)
+        self.assertEqual(current.discrete_source.expression.text(), 'n-5')
+
     def test_inactive_draft_is_disposed_when_replaced_without_opening_its_tab(self):
         window = self.window()
         route = ROUTES['basic', 'generate']

@@ -88,6 +88,34 @@ class DSPApplicationTests(unittest.TestCase):
         x=Signal([1e150,1e150],metadata={'sample_rate_hz':4})
         assert_allclose(estimate_psd(PSDRequest(x,method='periodogram',window='boxcar')).values.real,[0,5e299])
 
+    def test_psd_formula_preserves_dc_nyquist_and_interior_bins_in_cas(self):
+        from sympy import Rational
+        from signallab_pc.cas_engine import calculate, restore
+
+        for size in (5, 6):
+            with self.subTest(size=size):
+                source = Signal(np.arange(1, size+1), metadata={'sample_rate_hz': 12})
+                result = estimate_psd(PSDRequest(source, method='periodogram', window='boxcar',
+                                                 sidedness='one-sided'))
+                formula = result.metadata['calculated_formula']['source']
+                answer = calculate({'source': formula, 'cell': 1})
+                exact = restore(answer['state']['results']['1'])
+                frequency, = exact.free_symbols
+                values = [complex(exact.subs(frequency, Rational(12*k, size)).evalf()) for k in range(size//2+1)]
+                assert_allclose(values, result.values, atol=1e-13)
+                project = Project()
+                key = store_signal(project, result)
+                self.assertEqual(project.dependencies()[key], ())
+                self.assertEqual(project.get(key).metadata['calculated_formula']['source'], formula)
+
+    def test_store_plain_signal_without_claiming_calculated_provenance(self):
+        project = Project()
+        value = Signal([1, -1], origin=-2)
+        key = store_signal(project, value)
+        self.assertNotIn('verified_provenance', project.headers()[0])
+        self.assertEqual(project.get(key).origin, -2)
+        np.testing.assert_array_equal(project.get(key).values, value.values)
+
     def test_one_sided_psd_rejects_overflow_only_at_the_folding_step(self):
         source = Signal(1.5e154*np.tile([1., 0., -1., 0.], 4), metadata={'sample_rate_hz': 1})
         options = dict(method='ar', ar_order=0, nfft=16)
