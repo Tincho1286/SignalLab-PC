@@ -1,7 +1,18 @@
 """One explorer entry per coherent workflow, retaining legacy result routes."""
 from .navigation import MENUS,FILTER_KEYS,FILTER_ROUTE,TRANSFORM_ALIASES,Z_ROUTE
-from .tool_groups import GROUPS,GROUP_ROUTES,GROUP_FOR
+from .tool_groups import GROUPS,GROUP_ROUTES,GROUP_FOR,members
 ROUTES={item[1:3]:item for items in MENUS.values() for item in items}
+
+
+def resolve_container(item):
+    """Open the first operation of a legacy container in its own document."""
+    if item[1] == 'tool_group':
+        return ROUTES[members(item[2])[0]]
+    if item[1] == 'filter_lab':
+        return ROUTES['system_analysis', 0]
+    return item
+
+
 STATIONS=[(area,title,symbol,[GROUP_ROUTES[key][1:3]]) for key,(area,title,symbol,_) in GROUPS.items()]
 STATIONS += [('Sistemas','Filtros','design',[FILTER_ROUTE[1:3]]),('Sistemas','Conectar sistemas','blocks',[('interconnection',0)]),('Transformadas','Transformada Z','zplane',[Z_ROUTE[1:3]])]
 # Keep categories together in the explorer and the menu bar.

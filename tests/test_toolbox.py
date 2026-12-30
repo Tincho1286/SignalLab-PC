@@ -91,6 +91,30 @@ class ToolboxTests(unittest.TestCase):
         timer=QElapsedTimer();timer.start()
         while self.window._workers and timer.elapsed()<15000:QTest.qWait(10)
         self.assertFalse(self.window._workers);self.assertEqual(self.warnings,[])
+    def test_legacy_containers_reopen_the_existing_operation_and_its_draft(self):
+        from signallab_pc.navigation import FILTER_ROUTE, GROUP_ROUTES
+        from signallab_pc.workspaces import ROUTES
+
+        for container, target in ((FILTER_ROUTE, ('system_analysis', 0)),
+                                  (GROUP_ROUTES['signals'], ('basic', 'generate'))):
+            with self.subTest(target=target):
+                route = ROUTES[target]
+                self.window.open_tool(container)
+                page = self.window.pages[route]
+                self.assertIs(self.window.stack.currentWidget(), page)
+                tabs = self.window.documents.count()
+                if target[0] == 'system_analysis':
+                    page.panel.b.setText('1, 2, 3')
+                self.window.show_menu('Inicio')
+                self.window.open_tool(route)
+                self.assertIs(self.window.stack.currentWidget(), page)
+                self.window.open_tool(container)
+                self.assertIs(self.window.stack.currentWidget(), page)
+                if target[0] == 'system_analysis':
+                    self.assertEqual(page.panel.b.text(), '1, 2, 3')
+                self.assertEqual(self.window.documents.count(), tabs)
+                self.assertEqual(self.window.title.text(), route[0])
+
     def test_home_search_and_direct_menu_need_no_signal(self):
         from PySide6.QtWidgets import QLineEdit,QListWidget
         self.assertEqual(self.window.category,'Inicio')

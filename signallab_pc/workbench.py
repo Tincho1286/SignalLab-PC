@@ -10,7 +10,7 @@ from .project import Project
 from .design import configure_theme,icon
 from .desktop_theme import desktop_style,configure_desktop
 from .desktop_settings import desktop_settings
-from .workspaces import STATIONS,ROUTES
+from .workspaces import STATIONS,ROUTES,resolve_container
 from .theory_panel import TheoryPanel
 from .result_summary import operation_label
 from . import __version__
@@ -498,15 +498,14 @@ class WorkbenchWindow(ToolboxWindow):
     def open_tool(self,item):
         from .tool_catalog import BY_KEY,locate,normalized_key,AREA_BY_ID
         from .problem_document import document_route
-        from .tool_groups import members
         item=tuple(item);requested=item
         if item==CAS_ROUTE:self.open_cas();return
         if item[1]=='workspace':
             entry=BY_KEY[tuple(item[2])];doc_route=document_route(entry)
             document=self.pages.get(doc_route)
             item=(document.current_route if document is not None else None) or ROUTES[entry['key']]
-        elif item[1]=='tool_group':item=ROUTES[members(item[2])[0]]
-        elif item[1]=='filter_lab':item=ROUTES['system_analysis',0]
+        else:
+            item=resolve_container(item)
         key=normalized_key(item);route=ROUTES[key];entry=locate(route)
         if entry is None:raise ValueError('La herramienta no tiene una ubicación pública: '+str(key))
         doc_route, document, view = self.prepare_tool(route, entry)

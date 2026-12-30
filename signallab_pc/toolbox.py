@@ -1642,7 +1642,8 @@ class ToolboxWindow(SignalLabWindow):
         item=self.documents.tabData(index)
         if item:self.open_tool(tuple(item))
     def open_tool(self,item):
-        key=tuple(item)
+        from .workspaces import resolve_container
+        item = key = resolve_container(tuple(item))
         if key not in self.pages:
             page=ToolPage(self,item);self.pages[key]=page;self.stack.addWidget(page)
             self._configure_readable_layouts()
