@@ -11,6 +11,65 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class WorkbenchResultContracts(DesktopSessionFixture):
+    def test_catalog_actions_open_saved_items_and_follow_their_original_tool(self):
+        from PySide6.QtCore import QPoint
+        from signallab_pc.results_browser import record_description, record_timestamp
+
+        window = self.window()
+        window.show()
+        route = ROUTES['basic', 'generate']
+        source = Signal([1, 2], 1., 1e-6, 's', domain='continuous')
+        key = window.project.add(source, title='Registro', tool={'route': list(route)})
+        result = window.project.add({'report': 'Medidas'}, parents=[key])
+        window.focus_result(key)
+        self.app.processEvents()
+        browser = window.result_browser
+        listing = window.project_list
+        listing.refresh_icons()
+        item = listing.currentItem()
+        class TestMenu(QMenu):
+            def exec(self, position):
+                opened.append([action.text() for action in self.actions()])
+
+        opened = []
+        with patch('signallab_pc.results_browser.QMenu', TestMenu):
+            browser.result_context_menu(listing.visualItemRect(item).center())
+            with patch.object(listing, 'itemAt', return_value=None):
+                browser.result_context_menu(QPoint(0, 0))
+        self.assertEqual(opened, [[action.text() for action in
+                                   (browser.rename_action, browser.edit_action, browser.archive_action)]])
+        browser.open_detail()
+        self.assertIsNotNone(browser.signal_plot)
+        self.assertEqual(browser.signal_plot.signal.units, 's')
+        browser.reveal_values()
+        with patch('signallab_pc.cas_transfer.send_to_cas') as send:
+            browser.send_cas()
+            send.assert_called_once_with(window, key)
+        with patch.object(window, 'open_tool') as open_tool:
+            browser.open_tool()
+            open_tool.assert_called_once_with(route)
+        browser.set_links([key, 'missing'], [])
+        self.assertEqual(browser.link_ids, [key])
+        record = window.project._records[key]
+        _, axis = record_description(record, window.project.describe(key), compact=True)
+        self.assertIn('1.0…1.000001 s', axis)
+        self.assertEqual(record_timestamp({'created': None}), '')
+        info = {'data_kind': 'sigmf_recording', 'count': 123, 'sample_rate_hz': 8}
+        self.assertEqual(record_description({'kind': 'calculation'}, info),
+                         ('Referencia SigMF', '123 muestras · Fs 8 Hz'))
+        window.focus_result(result)
+        with patch.object(window, 'open_selected_signal') as open_report:
+            browser.open_detail()
+            open_report.assert_called_once()
+        browser.trail.append(('missing', browser.values_index))
+        browser.follow_back()
+        self.assertEqual(browser.active_record['id'], result)
+        invalid = {**record, 'tool': {'route': ['Old route', 'basic', []]}}
+        browser.set_record(invalid)
+        self.assertIsNone(browser.tool_route)
+        self.assertTrue(browser.origin_tool.isHidden())
+        self.assertEqual(len(window.project.headers()), 2)
+
     def test_catalog_links_restore_the_previous_report_and_discard_invalid_navigation(self):
         from PySide6.QtCore import QUrl
         window=self.window()
