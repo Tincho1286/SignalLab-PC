@@ -666,6 +666,50 @@ class RFWorkbenchTests(DesktopSessionFixture):
         library.follow_reference(QUrl('library:operation/terminar'))
         self.assertIn('Terminá el puerto 2',library.text.toPlainText())
 
+    def test_rf_matrix_removal_and_rejected_drafts_preserve_the_other_frequencies(self):
+        from signallab_pc.validation import FieldError
+
+        window = self.window()
+        panel = self.panel(window, 'network')
+        panel.mode.setCurrentIndex(panel.mode.findData('define'))
+        editor = panel.network_matrices
+        editor.ports.setValue(3)
+        for index, frequency in enumerate(('300', '200', '100')):
+            if index:
+                editor.add_button.click()
+            editor.frequency.setText(frequency)
+            editor.matrix.model.setData(editor.matrix.model.index(1, 0), str(index+1))
+        editor.selector.setCurrentIndex(1)
+        editor.remove_button.click()
+        self.assertEqual(editor.selector.currentIndex(), 1)
+        self.assertIn('Matriz 2', editor.selector.currentText())
+        self.assertEqual(editor.frequency.text(), '100')
+        grid, matrices = editor.definition()
+        self.assertEqual(grid, [100, 300])
+        self.assertEqual([m[1][0] for m in matrices], [[3., 0.], [1., 0.]])
+        draft = editor.draft()
+        for invalid in ({}, {**draft, 'ports': 0}, {**draft, 'selected': 2},
+                        {**draft, 'selected': True}, {**draft, 'matrices': []}):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                editor.restore_draft(invalid)
+            self.assertEqual(editor.draft(), draft)
+        for item in ({'frequency': '200'}, {'frequency': '200', 'cells': [[0, 1]]},
+                     {'frequency': '200', 'cells': [[-1, 0, '1']]},
+                     {'frequency': '200', 'cells': [[0, 1, '1'], [0, 1, '2']]}):
+            with self.subTest(item=item), self.assertRaises(ValueError):
+                editor.restore_draft({**draft, 'matrices': [draft['matrices'][0], item]})
+            self.assertEqual(editor.draft(), draft)
+        editor.frequency.setText('invalid')
+        editor.selector.setCurrentIndex(0)
+        with self.assertRaisesRegex(FieldError, 'frecuencia real'):
+            editor.definition()
+        self.assertEqual(editor.selector.currentIndex(), 1)
+        editor.restore_draft(draft)
+        self.assertEqual(editor.definition(), (grid, matrices))
+        editor.selector.setCurrentIndex(-1)
+        editor.selector.setCurrentIndex(1)
+        self.assertEqual(editor.draft(), draft)
+
     def test_rf_matrix_points_to_duplicate_and_invalid_coefficient(self):
         from signallab_pc.validation import FieldError
 

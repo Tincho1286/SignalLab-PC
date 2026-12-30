@@ -124,6 +124,27 @@ class TouchstoneTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             read_touchstone(self.folder)
 
+    def test_truncated_input_and_matrix_budgets_are_rejected_before_delivery(self):
+        from io import BytesIO
+        from unittest.mock import patch
+        from signallab_pc.touchstone import _lines
+
+        content = b'# Hz S RI\n1 0 0\n'
+        with self.assertRaisesRegex(ValueError, 'cambió'):
+            list(_lines(BytesIO(content), len(content)+1, sha256(), ExecutionContext()))
+        header = ('[Version] 2.0\n# Hz S RI R 50\n[Number of Ports] 64\n'
+                  '[Number of Frequencies] 245\n[Network Data]\n[End]\n')
+        with self.assertRaisesRegex(ResourceLimitError, 'matriz'):
+            read_touchstone(self.create('many.ts', header))
+        target = self.create('existing.s2p', '# previous\n')
+        network = RFNetwork([1, 2], np.ones((2, 2, 2)))
+        for limit, maximum in (('MAX_CELLS', 7), ('MAX_BYTES', 10)):
+            with self.subTest(limit=limit), patch('signallab_pc.touchstone.'+limit, maximum):
+                with self.assertRaises(ResourceLimitError):
+                    write_touchstone(target, network)
+                self.assertEqual(target.read_bytes(), b'# previous\n')
+                self.assertEqual(len(list(self.folder.glob('existing*'))), 1)
+
     def test_export_refuses_loss_of_reference_information_and_is_atomic(self):
         destination=self.create('current.s2p', '# old\n')
         source=RFNetwork([1],np.ones((1,2,2)),reference_ohm=[50,100])
@@ -178,6 +199,17 @@ class TouchstoneTests(unittest.TestCase):
 
 
 class RFStorageTests(unittest.TestCase):
+    def test_grid_reader_checks_dimensions_and_encoded_length(self):
+        from signallab_pc.rf_storage import stored_cascade_grid
+
+        data = encode_network(RFNetwork([1, 2], np.ones((2, 2, 2))))
+        ctx = ExecutionContext()
+        with self.assertRaises(ResourceLimitError):
+            stored_cascade_grid(dict(data, ports=64, frequencies=245), ctx)
+        for encoded in (None, data['data_base64'][:-4]):
+            with self.subTest(encoded=encoded), self.assertRaisesRegex(ValueError, 'longitud'):
+                stored_cascade_grid(dict(data, data_base64=encoded), ctx)
+
     def test_json_and_binary_project_preserve_rf_lineage_and_signal(self):
         project = Project()
         signal = project.add(Signal([3,2],-1,name='existing'))
