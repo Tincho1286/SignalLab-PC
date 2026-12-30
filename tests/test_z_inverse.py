@@ -15,6 +15,25 @@ def contour(function,radius,start=-8,count=25):
     return coefficients[n%len(theta)]*radius**n
 
 class RationalInverseZTests(unittest.TestCase):
+    def test_quintic_poles_are_separated_by_the_selected_radius(self):
+        function = lambda z: 1/(z**5-z-1)
+        for radius in (.5, 1., 2.):
+            with self.subTest(radius=radius):
+                result, actual = samples('1/(z^5-z-1)', 'radius', str(radius))
+                self.assertEqual(len(result['pole_definitions']), 5)
+                self.assertEqual(result['zero_included'], radius == .5)
+                self.assertEqual(result['infinity_included'], radius == 2.)
+                np.testing.assert_allclose(actual, contour(function, radius), atol=1e-11, rtol=1e-11)
+
+    def test_near_pole_radius_needs_exact_or_certifiably_separated_sides(self):
+        for radius in ('1/2', '1/2+1/10^70', '1/2-1/10^70'):
+            with self.subTest(radius=radius), self.assertRaisesRegex(ValueError, 'radio'):
+                samples('1/((z-1/2)*(z-2))', 'radius', radius)
+        _, right = samples('1/(z-1/2)', 'radius', '1/2+1/10^70')
+        _, left = samples('1/(z-1/2)', 'radius', '1/2-1/10^70')
+        np.testing.assert_array_equal(right[8:12], [0, 1, .5, .25])
+        np.testing.assert_array_equal(left[6:10], [-8, -4, -2, 0])
+
     def test_rational_and_logarithmic_tails_share_one_annulus_and_one_rounding(self):
         for mode, radius in (('right', '2'), ('radius', '1.1')):
             result, actual = samples('1/(z-1)+log(1-1/(2*z))',mode,radius,start=-2,count=13)

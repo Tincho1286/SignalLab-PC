@@ -4,6 +4,43 @@ from signallab_pc.cas_engine import calculate,empty_state,restore
 
 
 class CasWorksheetTests(unittest.TestCase):
+    def test_exact_complex_disjunction_and_four_argument_calculus_survive_reopening(self):
+        x = sp.Symbol('x')
+        for source, expected in (
+                ('2j+3', 3+2*sp.I), ('(x>0)|(x<-1)', sp.Or(x>0, x<-1)),
+                ('integrate(x,x,0,1)', sp.S.Half), ('sum(n,n,1,4)', 10), ('prod(n,n,1,4)', 24)):
+            with self.subTest(source=source):
+                result = calculate({'cell': 1, 'source': source})
+                self.assertEqual(restore(result['state']['results']['1']), expected)
+                restored = calculate({'cell': 2, 'source': 'r1', 'state': result['state']})
+                self.assertEqual(restore(restored['state']['results']['2']), expected)
+
+    def test_laplace_requires_explicit_support_for_an_incomplete_piecewise_cell(self):
+        state = calculate({'source': 'piecewise((t,t>0))', 'cell': 1})['state']
+        with self.assertRaisesRegex(ValueError, 'soporte'):
+            calculate({'source': 'laplace_transform(r1,t,s)', 'cell': 2, 'state': state})
+        self.assertEqual(set(state['results']), {'1'})
+
+    def test_preview_keeps_the_last_valid_precision_when_refinement_fails(self):
+        from unittest.mock import patch
+        from sympy.core.evalf import PrecisionExhausted
+        from signallab_pc.cas_engine import numeric_set_preview
+
+        first = sp.Rational(10**340+1, 10**340)
+        roots = sp.FiniteSet(first, first+sp.Rational(1, 10**15))
+        evaluate = sp.Rational.evalf
+
+        def limited(value, digits, **kwargs):
+            if digits > 12:
+                raise PrecisionExhausted
+            return evaluate(value, digits, **kwargs)
+
+        with patch.object(sp.Rational, 'evalf', limited):
+            preview = numeric_set_preview(roots, str(roots))
+        self.assertEqual(preview['digits'], 12)
+        self.assertTrue(preview['coincident_at_display_precision'])
+        self.assertEqual(len(roots), 2)
+
     def test_recalled_constraints_reject_nonscalar_and_circular_bindings(self):
         from signallab_pc.cas_engine import Calculator, empty_state, encode, restore
 

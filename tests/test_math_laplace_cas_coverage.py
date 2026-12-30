@@ -22,6 +22,33 @@ def integrate_oracle(function, frequency, lower=0, upper=math.inf):
 
 
 class RationalTimeLaplaceContracts(unittest.TestCase):
+    def test_bilateral_train_and_regular_tail_intersect_their_convergence_strips(self):
+        source = 'ImpulseTrain(t,1)*exp(-abs(t)) + exp(-t/2)*Step(t)'
+        result = execute(dict(operation='laplace', interpretation='bilateral', expression=source))
+        self.assertEqual((result['roc_lower'], result['roc_upper']), ('-1/2', '1'))
+        transform = restore(result['cas_encoded'])
+        for frequency in (0, .25+.5j, -.25-.3j):
+            expected = sum(cmath.exp(-abs(k)-frequency*k) for k in range(-160, 161))
+            expected += 1/(frequency+.5)
+            self.assertAlmostEqual(complex(transform.subs(S, frequency)), expected, places=11)
+
+    def test_bilateral_support_and_shifted_components_retain_parameter_conditions(self):
+        direct = dict(operation='laplace', interpretation='bilateral')
+        with self.assertRaisesRegex(ValueError, 'parámetros'):
+            execute(dict(direct, expression='Piecewise((1,t<a),(0,True))'))
+        empty = execute(dict(direct, expression='Step(t)*exp(2*t)+Step(-t)*exp(-2*t)'))
+        self.assertTrue(empty['convergence_empty'])
+        self.assertNotIn('boundary_fourier', empty)
+        inverse = execute(dict(operation='inverse_laplace', interpretation='bilateral',
+                               expression='exp(-s)/(s+a)+1/(s+1)', laplace_roc='right'))
+        self.assertEqual(inverse['method'], 'shifted_rational_sum')
+        self.assertEqual(restore(inverse['cas_domain_condition']), sp.true)
+        value = restore(inverse['cas_encoded'])
+        a = next(symbol for symbol in value.free_symbols if symbol.name == 'a')
+        for time in (-1, .5, 2):
+            expected = (math.exp(-time) if time > 0 else 0) + (math.exp(-2*(time-1)) if time > 1 else 0)
+            self.assertAlmostEqual(float(value.subs({a: 2, T: time})), expected)
+
     def test_bilateral_strips_keep_the_inversion_line_and_reject_undetermined_support(self):
         from signallab_pc.symbolic import execute
 
