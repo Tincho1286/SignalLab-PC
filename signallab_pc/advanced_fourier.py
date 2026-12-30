@@ -94,6 +94,10 @@ def _peaks(values, axis, angular, origin, weights, interpolants, limit, ctx):
     indices, _ = find_peaks(magnitudes, height=significant, plateau_size=(1, 1))
     indices = sorted(indices, key=lambda index: (-magnitudes[index], index))
     local = np.arange(len(values), dtype=float)
+    derivatives = -1j*local*scaled
+    # On a coarse grid the adjacent bins can be several lobes apart.
+    # Bracket the local maximum near the sampled peak, not a sidelobe.
+    radius = math.pi / len(values)
     rows = []
     for index in indices[:limit]:
         ctx.checkpoint()
@@ -103,13 +107,13 @@ def _peaks(values, axis, angular, origin, weights, interpolants, limit, ctx):
             ctx.checkpoint()
             return np.exp(-1j*w*local)
 
-        derivatives = -1j*local*scaled
-
         def slope(w):
             phases = phase_vector(w)
             return float(np.real(np.dot(derivatives,phases)*np.conj(np.dot(scaled,phases))))
 
         frequency = float(center)
+        left = max(left, center-radius)
+        right = min(right, center+radius)
         if slope(left)>0 and slope(right)<0:
             frequency = brentq(slope,left,right,xtol=max(1e-15,4*math.ulp(frequency)))
         # Off-grid components near a neighbouring tone are estimates of a local maximum.

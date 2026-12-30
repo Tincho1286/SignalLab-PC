@@ -14,6 +14,25 @@ from signallab_pc.window_spectrum import analyze
 
 
 class AdvancedFourierTests(unittest.TestCase):
+    def test_coarse_grid_refines_a_tone_locally_even_when_adjacent_bins_span_multiple_lobes(self):
+        for size, frequency in ((5, .1), (9, -.1), (64, .01)):
+            with self.subTest(size=size, frequency=frequency):
+                n = np.arange(-3, size-3)
+                source = Signal(2*np.exp(1j*(frequency*n+.4)), origin=-3)
+                result = zoom_fft(source, -np.pi, np.pi, count=5, complex_tone_peaks=1)
+                peak, = result.peaks
+                self.assertEqual(peak.sampled_frequency, 0.)
+                self.assertAlmostEqual(peak.refined_frequency, frequency, places=12)
+                self.assertAlmostEqual(peak.amplitude, 2., places=12)
+                self.assertAlmostEqual(peak.phase_rad, .4, places=12)
+
+    def test_coarse_grid_keeps_its_sample_when_the_local_slope_has_no_bracket(self):
+        source = Signal(np.exp(.1j*np.arange(64)))
+        result = zoom_fft(source, -np.pi, np.pi, count=5, complex_tone_peaks=1)
+        peak, = result.peaks
+        self.assertEqual(peak.refined_frequency, peak.sampled_frequency)
+        self.assertAlmostEqual(peak.amplitude, abs(np.mean(source.values)))
+
     def test_peak_estimation_distinguishes_zero_signal_from_zero_coherent_gain(self):
         for window in ('hann', 'blackman', 'bartlett'):
             with self.subTest(window=window):

@@ -14,6 +14,17 @@ from signallab_pc.matlab_import import MatlabFile, expression, make_signal, vect
 
 
 class FilterStudyContracts(unittest.TestCase):
+    def test_window_report_preserves_parseval_at_zero_and_outside_binary64_power_range(self):
+        from signallab_pc.model import Signal
+
+        for level, expected in ((0., '0'), (1e-308, '2e-616'), (1e155, '2e310')):
+            with self.subTest(level=level):
+                source = Signal([level, level, 0, 0])
+                report = course.window_fft(source, 4, 8, 'boxcar', 0, 128)['report']
+                self.assertIn('Energía temporal: '+expected, report)
+                self.assertIn('Suma |X[k]|²/NFFT: '+expected, report)
+                self.assertEqual(report.count('fuera del rango float64'), 2 if level else 0)
+
     def test_windowed_spectrum_has_physical_phase_and_observed_clock(self):
         from signallab_pc.model import Signal
         samples = np.array([3+2j, -1, 4j, 7])
