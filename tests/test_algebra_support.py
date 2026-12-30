@@ -51,6 +51,21 @@ class AlgebraSupportTests(unittest.TestCase):
         expected = sp.DiracDelta(T)-sp.exp(-T)*sp.Heaviside(T,1)
         self.assertEqual(sp.simplify(parse(result['result'])-expected),0)
 
+    def test_derivative_of_a_causal_pulse_includes_only_nonzero_jumps(self):
+        result = execute(dict(operation='continuous_convolution', left='Dirac(t,1)',
+                              right='t*Step(2-t)', causal=True))
+        expected = sp.Heaviside(T, 1)-sp.Heaviside(T-2, 1)-2*sp.DiracDelta(T-2)
+        self.assertEqual(sp.simplify(parse(result['result'])-expected), 0)
+
+    def test_convolution_rejects_invalid_distributions_and_wrong_time_axis(self):
+        for left, right, message in (
+                ('Dirac(t,1)', '1/sqrt(t)', 'límites laterales finitos'),
+                ('Dirac(t)*Dirac(t-1)', '1', 'raíces reales simples'),
+                ('Dirac(t)/t', '1', 'peso'),
+                ('n', '1', 'variable temporal')):
+            with self.subTest(left=left, right=right), self.assertRaisesRegex(ValueError, message):
+                execute(dict(operation='continuous_convolution', left=left, right=right))
+
     def test_cross_correlation_integrates_the_overlap_on_both_sides(self):
         for b in (1,3):
             result = execute(dict(operation='continuous_correlation',left='exp(-t)*Step(t)',

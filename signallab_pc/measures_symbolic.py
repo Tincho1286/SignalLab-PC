@@ -4,6 +4,21 @@ import sympy as sp
 from .resources import ensure_working_set
 
 
+def _periodic_density_pole(density, time):
+    """A nonintegrable pole in one period makes every sufficiently long average infinite."""
+    if not density.has(sp.tan, sp.cot):
+        if not any(factor.exp.is_negative and factor.base.has(sp.sin, sp.cos)
+                   for factor in density.atoms(sp.Pow)):
+            return None
+    from .signal_period import expression_period
+    from .cas_integrals import nonintegrable_pole
+
+    period = expression_period(density, time)
+    if period is None or period.is_positive is not True:
+        return None
+    return nonintegrable_pole(density, time, sp.S.Zero, period)
+
+
 def measure_expression(request):
     from .symbolic import parse,T,N,W,S,Z
     from .cycle_measures import cycle_mean_square, discrete_cycle_mean_square, periodic_decay_energy
@@ -206,6 +221,9 @@ def measure_expression(request):
             power=simplify_measure(cycle_energy(cycle,first,density)/cycle)
             energy=energy_from_mean(power)
             scope='La definición se repite en todo el eje. La potencia se calcula sobre un período completo.'
+        elif domain == 'continuous' and (pole := _periodic_density_pole(power_density, variable)) is not None:
+            energy = power = sp.oo
+            scope = f'La densidad tiene un polo no integrable en t = {pole} dentro de un período.'
         elif power is not None:
             energy=energy_from_mean(power)
             scope='Se agrupan las componentes con la misma frecuencia antes de calcular su potencia.'

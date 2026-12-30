@@ -187,6 +187,22 @@ class ExpressionMeasureTests(unittest.TestCase):
                 result=self.measure(expression,domain='discrete',mode='global')
                 self.assertEqual((result['mean_square']['exact'],result['energy']['exact']),(power,energy))
                 self.assertEqual(result['mean_square']['status'],'finite')
+    def test_global_energy_and_power_diverge_at_nonintegrable_periodic_poles(self):
+        for expression in ('1/sin(t)', '1/cos(2*t+pi/3)', 'tan(t)', '1/sqrt(abs(sin(t)))'):
+            with self.subTest(expression=expression):
+                result = self.measure(expression, mode='global')
+                for field in ('energy', 'mean_square', 'rms'):
+                    self.assertEqual(result[field], {'exact': 'oo', 'status': 'divergent'})
+                self.assertIn('polo no integrable', result['scope'])
+
+    def test_periodic_pole_check_distinguishes_integrable_and_regular_densities(self):
+        from signallab_pc.measures_symbolic import _periodic_density_pole
+        from signallab_pc.symbolic import T, parse
+
+        for density in ('1/sqrt(abs(sin(t)))', '1/(1+sin(t)^2)', '1/(1+t^2)', '1/(sin(t)+t^2+2)'):
+            with self.subTest(density=density):
+                self.assertIsNone(_periodic_density_pole(parse(density), T))
+
     def test_period_proof_continuous_and_discrete(self):
         r=self.measure('sin(t)',mode='periodic',period='2*pi')
         self.assertTrue(r['period_verified']);self.assertEqual(r['mean_square']['exact'],'1/2');self.assertEqual(r['period_energy']['exact'],'pi')
