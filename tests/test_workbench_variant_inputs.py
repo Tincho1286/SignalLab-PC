@@ -493,6 +493,61 @@ class VariantInputContracts(DesktopSessionFixture):
         self.assertEqual(temporal._preserved_system.sample_period_s,0.125)
         self.assertEqual(temporal.parent_id,ordinary_key)
 
+    def test_formula_copy_keeps_the_original_clock_and_rejects_an_invalid_period(self):
+        window = self.window()
+        source_route = ROUTES['systems', 9]
+        target_route = ROUTES['system_analysis', 0]
+        window.open_tool(source_route)
+        source = window.pages[source_route]
+        window.open_tool(target_route)
+        target = window.pages[target_route]
+        original = Transfer([1], [1, -.5], sample_period_s=.125)
+        key = window.project.add(original)
+        source.panel.set_system(original, key)
+        source.panel.definition_mode.setCurrentIndex(1)
+        source.panel.transfer_formula.setText('z/(z-1/2)')
+        source.panel.sample_period.setText('0')
+        self.assertIn('período T', copy_inputs(source, target))
+        self.assertIsNone(target.panel.input_id)
+        source.panel.sample_period.setText('1/8')
+        self.assertIn('Se copió', copy_inputs(source, target))
+        self.assertEqual(target.panel.definition_mode.currentIndex(), 1)
+        self.assertEqual(target.panel.transfer_formula.text(), 'z/(z-1/2)')
+        self.assertEqual(target.panel.input_id, key)
+        from signallab_pc.system_clock import editor_period
+        self.assertEqual(editor_period(target.panel), .125)
+
+    def test_advanced_transfer_copy_keeps_its_formula_and_independent_system(self):
+        from signallab_pc.transfer_input import read_system
+
+        window = self.window()
+        source_route = ROUTES['system_analysis', 0]
+        target_route = ROUTES['course_tools', 'gain']
+        window.open_tool(source_route)
+        source = window.pages[source_route]
+        window.open_tool(target_route)
+        target = window.pages[target_route]
+        original = Transfer([1], [1, -.25], advance=1, sample_period_s=.25)
+        key = window.project.add(original)
+        source.panel.set_system(original, key)
+        self.assertIn('Se copió', copy_inputs(source, target))
+        self.assertEqual(target.panel.definition_mode.currentIndex(), 1)
+        self.assertEqual(target.panel.transfer_formula.text(), source.panel.transfer_formula.text())
+        self.assertEqual(target.panel.parent_id, key)
+        copied = read_system(target.panel, allow_advance=True)
+        self.assertIsNot(copied, original)
+        self.assertEqual((copied.advance, copied.sample_period_s), (1, .25))
+        np.testing.assert_array_equal(copied.a, original.a)
+
+    def test_filter_designs_without_shared_specs_keep_their_own_inputs(self):
+        window = self.window()
+        first, second = ROUTES['systems', 6], ROUTES['fir_window', 0]
+        window.open_tool(first)
+        window.open_tool(second)
+        plan = prepare_inputs(window.pages[first], window.pages[second])
+        self.assertFalse(plan.actions)
+        self.assertIn('Cada método', plan.note)
+
     def test_gain_to_phase_respects_domain_and_the_selected_reconstruction_mode(self):
         gain_key = ('course_tools','gain')
         phase_key = ('course_tools','phase')
