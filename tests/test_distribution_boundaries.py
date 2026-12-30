@@ -33,6 +33,24 @@ class DistributionBoundaries(unittest.TestCase):
                 self.assertTrue(result['evaluated'])
                 self.assertEqual(sp.simplify(parse(result['result']).subs(W, 0)), expected)
 
+    def test_polynomial_tones_merge_aliases_before_testing_decay(self):
+        from signallab_pc.z_direct_pairs import growing_tail
+
+        for source, lower, upper in (
+                ('n*cos(n)', '0', 'oo'), ('n*sin(2*pi*n/3)', '0', 'oo'),
+                ('(n+1)*cos(pi*n/2)', '-oo', '0'), ('n*exp(i*n/2)', '0', 'oo'),
+                ('n*(1+(-1)^n)', '-oo', 'oo'), ('n*exp(i*pi*n/3)*Mod(n,3)', '0', 'oo')):
+            with self.subTest(source=source):
+                result = execute(dict(operation='dtft_expression', expression=source, lower=lower, upper=upper))
+                self.assertFalse(result['evaluated'])
+                self.assertEqual(result['condition'], 'False')
+                self.assertEqual(result['calculation_status']['code'], 'no_convergence')
+        for source in ('n*sin(pi*n)', 'n*(cos(3*pi*n)-cos(pi*n))',
+                       'n*exp(-n/4)*sin(n)', 'n*exp(-n/4)*cos(n)*Mod(n,3)'):
+            with self.subTest(source=source):
+                self.assertFalse(growing_tail(parse(source), sp.S.Zero, sp.oo))
+        self.assertTrue(growing_tail(parse('n*exp(-n/4)*sin(n)'), -sp.oo, sp.S.Zero))
+
     def test_residue_growth_excludes_canceled_and_decaying_subsequences(self):
         from signallab_pc.z_direct_pairs import growing_tail
 

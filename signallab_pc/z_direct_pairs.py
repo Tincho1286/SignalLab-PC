@@ -214,6 +214,13 @@ def ordinary_boundary(pair, frequency):
 def _grows_on_tail(value, direction):
     if value.is_polynomial(N):
         return value.is_constant(N) is False
+    if value.has(sp.sin, sp.cos, sp.exp, sp.Pow):
+        from .harmonic_measures import polynomial_tone_power
+
+        # A divergent mean square rules out convergence to zero even when
+        # consecutive samples have no limiting ratio. Merge aliases first.
+        if polynomial_tone_power(value, N, tail=direction) is sp.oo:
+            return True
     term = value if direction == 1 else value.subs(N, -N)
     ratio = sp.hypersimp(term, N)
     if ratio is None:
