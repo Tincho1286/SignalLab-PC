@@ -99,7 +99,7 @@ class Frontend(unittest.TestCase):
         self.assertEqual(saved, theme_presets.CUSTOM)
         self.assertEqual(saved['fit'], 'contain')
         self.assertEqual(saved['surface_opacity'], 0)
-        self.assertEqual(Path(saved['photo']).parent, folder / 'images')
+        self.assertTrue(Path(saved['photo']).parent.samefile(folder / 'images'))
         self.assertEqual(Path(saved['photo']).read_bytes(), photo.read_bytes())
         self.assertTrue(photo.exists())
 

@@ -332,7 +332,8 @@ class UpdateContracts(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'no corresponde'): update_signing.sign('2.0.0', [], private, 'Notes')
 
     def test_offline_signer_binds_both_native_installer_proofs(self):
-        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
+        repository = Path(__file__).resolve().parents[1]
+        sys.path.insert(0, str(repository / 'tools'))
         import update_signing
         from tools.distribution_receipt import source_fingerprint
         import subprocess
@@ -344,7 +345,7 @@ class UpdateContracts(unittest.TestCase):
                 path = root / template.format(version='2.0.0'); path.write_bytes(self.data); paths.append(path)
                 proof = dict(version='2.0.0', filename=path.name, sha256=hashlib.sha256(self.data).hexdigest(),
                     size=len(self.data), source_fingerprint=source_fingerprint(),
-                    source_commit=subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip())
+                    source_commit=subprocess.check_output(["git","rev-parse","HEAD"],cwd=repository,text=True).strip())
                 (root / ('installer-' + tag.split('-')[0] + '.json')).write_text(json.dumps(proof))
             with patch.object(update_signing, 'public_key', return_value=self.public), patch.object(update_signing, 'APP_VERSION', '2.0.0'), patch('signallab_pc.update_manifest.public_key', return_value=self.public):
                 data = update_signing.sign('2.0.0', paths, private, 'Authenticated notes', now=self.now)
