@@ -131,9 +131,15 @@ class WorkflowBuilderTests(unittest.TestCase):
                 with patch.object(self.editor,'screen',return_value=SimpleNamespace(availableGeometry=lambda:area)):
                     self.editor._fit_to_screen()
                 self.assertTrue(area.contains(self.editor.frameGeometry()), self.editor.frameGeometry())
-        scroll.ensureWidgetVisible(self.editor.execute)
-        position = self.editor.execute.mapTo(scroll.viewport(), self.editor.execute.rect().center())
-        self.assertTrue(scroll.viewport().rect().contains(position))
+                self.editor.insert_operation('exp_filter')
+                self.editor.validate_diagram()
+                self.app.processEvents()
+                for value in (0, scroll.verticalScrollBar().maximum()):
+                    scroll.verticalScrollBar().setValue(value)
+                    for control in (self.editor.status, self.editor.jump_issue, self.editor.execute):
+                        position = control.mapTo(self.editor, control.rect().center())
+                        self.assertTrue(self.editor.rect().contains(position))
+                        self.assertFalse(scroll.geometry().contains(position))
 
     def test_minimized_constructor_is_restored_with_its_draft(self):
         from PySide6.QtCore import Qt
@@ -291,6 +297,65 @@ class WorkflowBuilderTests(unittest.TestCase):
             QCoreApplication.sendPostedEvents(None,QEvent.Type.DeferredDelete)
             start.assert_not_called()
         self.assertFalse(self.host._workers)
+
+    def test_replay_explains_the_required_record_before_enabling_execution(self):
+        from PySide6.QtWidgets import QDialogButtonBox
+        from signallab_pc.workflow_desktop import _choose_inputs
+
+        definition = WorkflowDefinition({
+            'schema': 1, 'title': 'Espectro', 'inputs': ['x'],
+            'steps': [dict(id='spectrum', operation='dft', inputs=['x'], parameters={})],
+            'outputs': ['spectrum'],
+        })
+
+        def inspect_dialog(dialog):
+            warning = dialog.findChild(QLabel, 'workflowFieldIssue')
+            self.assertIn(CATALOG['dft'].input_name(0), warning.text())
+            self.assertIn('Guardá un resultado', warning.text())
+            buttons = dialog.findChild(QDialogButtonBox)
+            self.assertFalse(buttons.button(QDialogButtonBox.StandardButton.Ok).isEnabled())
+            return 0
+
+        with patch('PySide6.QtWidgets.QDialog.exec', new=inspect_dialog):
+            self.assertIsNone(_choose_inputs(self.host, definition, {}))
+
+    def test_warnings_identify_each_port_and_clear_after_reconnection(self):
+        from signallab_pc.filters import Transfer
+        from signallab_pc.theme_tokens import COLORS
+
+        self.inputs()
+        self.editor = editor = WorkflowBuilder(self.host)
+        editor.title.setText('Filtro y espectro')
+        editor.insert_operation('exp_filter')
+        editor.insert_operation('dft')
+        self.assertIsNone(editor.validate())
+        self.assertTrue(editor.status.property('workflowIssue'))
+        self.assertIn('2 avisos', editor.issue_count.text())
+        self.assertIn('Registro con Fs', editor.status.text())
+        self.assertIn('Sistema digital causal', editor.status.text())
+        self.assertIn('Arrastrá', editor.status.text())
+        for name in ('exp_filter_1', 'dft_1', 'exp_filter_1'):
+            editor.jump_issue.click()
+            self.assertEqual(editor.selection_name(), name)
+            self.assertIn(name, editor.status.text())
+            block = editor.canvas.nodes[name]
+            self.assertTrue(block.warning.isVisible())
+            self.assertEqual(block.pen().color().name(), COLORS['amber'])
+        editor.add_input()
+        editor.assign('entrada_1', self.record)
+        editor.add_input()
+        editor.connect_blocks('entrada_1', 'exp_filter_1', 0)
+        editor.connect_blocks('entrada_2', 'exp_filter_1', 1)
+        editor.connect_blocks('exp_filter_1', 'dft_1', 0)
+        editor.validate_diagram()
+        self.assertEqual(editor.issue_block, 'entrada_2')
+        self.assertIn('Sistema digital causal', editor.status.text())
+        editor.assign('entrada_2', self.project.add(Transfer([.5, .5], [1], sample_period_s=1/32)))
+        self.assertIsNotNone(editor.validate())
+        self.assertFalse(editor.status.property('workflowIssue'))
+        self.assertTrue(editor.issue_count.isHidden())
+        self.assertTrue(editor.jump_issue.isHidden())
+        self.assertFalse(any(node.warning.isVisible() for node in editor.canvas.nodes.values()))
 
     def test_disconnected_receiver_never_silently_bypasses_the_mix(self):
         self.editor = editor = WorkflowBuilder(self.host)

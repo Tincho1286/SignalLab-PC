@@ -7,7 +7,7 @@ from PySide6.QtCore import QPointF, QSignalBlocker, QSize, QTimer, Qt
 from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QFileDialog, QFormLayout, QInputDialog, QLabel,
                                QLineEdit, QListWidget, QMenu, QMessageBox, QPushButton, QScrollArea, QSpinBox,
-                               QSplitter, QTabWidget, QVBoxLayout, QWidget)
+                               QHBoxLayout, QSplitter, QTabWidget, QVBoxLayout, QWidget)
 
 from .atomic_file import write_text
 from .figure_controls import WrappedControls
@@ -24,6 +24,7 @@ from .workflow_desktop import _REFERENCE_NETWORK, preflight_bound_workflow, run_
 from .workflow_draft import WorkflowDraft, definition_text
 from .workflow_examples import RF_STUDY, definition as example_definition, sections as example_sections
 from .workflow_fields import FIELDS, initial
+from .workflow_help import quick_guide
 from .workflow_parameter_editor import parameter_editor
 from .window_fit import WatchWorkArea, fit_window
 from .workspaces import ROUTES
@@ -102,8 +103,7 @@ class _OperationPicker(QDialog):
         if self.operation is None:
             self.details.clear()
             return
-        row = CATALOG[self.operation]
-        self.details.setText(f'{row.hint}\nSalida · {row.result}\n{live_role(self.operation)}')
+        self.details.setText(f'{quick_guide(self.operation)}\n\n{live_role(self.operation)}')
 
 
 class WorkflowBuilder(QDialog):
@@ -242,14 +242,27 @@ class WorkflowBuilder(QDialog):
         self.run_page = _scroll()
         self.tabs.addTab(self.run_page,'Resultados')
         root.addWidget(self.tabs, 1)
+        # Keep diagnostics and their controls visible on short displays.
+        controls = QVBoxLayout()
+        controls.setContentsMargins(8, 4, 8, 4)
+        controls.setSpacing(5)
+        frame.addLayout(controls)
         self.status = _note('Agregá una operación o abrí una definición para editarla.')
         self.status.setObjectName('instrumentStatus')
         self.status.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-        root.addWidget(self.status)
-        actions = _bar(root)
+        self.issue_count = QLabel()
+        self.issue_count.setObjectName('workflowIssueCount')
+        self.issue_count.hide()
+        status_row = QHBoxLayout()
+        status_row.addWidget(self.issue_count, 0, Qt.AlignmentFlag.AlignVCenter)
+        status_row.addWidget(self.status, 1)
+        controls.addLayout(status_row)
+        actions = _bar(controls)
         _button(actions, 'Validar', self.validate)
         self.issue_block = ''
-        self.jump_issue = _button(actions, 'Ir al bloque con el aviso', lambda: self.focus_block(self.issue_block))
+        self.issues = {}
+        self.jump_issue = _button(actions, 'Ir al aviso', self.focus_issue)
+        self.jump_issue.setObjectName('workflowIssueJump')
         self.jump_issue.hide()
         self.execute = _button(actions, 'Ejecutar flujo', self.run)
         self.execute.setObjectName('primary')
@@ -257,7 +270,6 @@ class WorkflowBuilder(QDialog):
         self.stop_execution.hide()
         self.back_button = _button(actions, 'Volver al escritorio', self.hide)
         self.back_button.setToolTip('Deja abierto el borrador durante esta sesión.')
-        from PySide6.QtWidgets import QHBoxLayout
         footer = QHBoxLayout()
         footer.setContentsMargins(8, 0, 8, 4)
         footer.addStretch(1)
@@ -269,7 +281,7 @@ class WorkflowBuilder(QDialog):
         self.result_count = QLabel()
         self.result_count.setObjectName('desktopStatus')
         footer.addWidget(self.result_count)
-        frame.addLayout(footer)
+        controls.addLayout(footer)
 
         self.stages.currentRowChanged.connect(self.select_stage)
         self.tabs.currentChanged.connect(self.tab_changed)
@@ -408,7 +420,7 @@ class WorkflowBuilder(QDialog):
         try:
             definition = WorkflowDefinition(read_json(path, max_bytes=MAX_DOCUMENT_BYTES))
         except (ValueError, OSError, MemoryError) as exc:
-            self.status.setText(str(exc))
+            self.report_issue(exc)
             return
         if self.confirm_replace():
             self._load(definition)
@@ -419,7 +431,7 @@ class WorkflowBuilder(QDialog):
         try:
             definition = example_definition(key)
         except (ValueError, OSError, MemoryError) as exc:
-            self.status.setText(str(exc))
+            self.report_issue(exc)
             return
         reference = 'network' if key == RF_STUDY else None
         self._load(definition, bindings={reference: _REFERENCE_NETWORK} if reference else None, reference=reference)
@@ -433,7 +445,7 @@ class WorkflowBuilder(QDialog):
                 return
             write_text(path, definition_text(definition))
         except (ValueError, OSError, MemoryError) as exc:
-            self.status.setText(str(exc))
+            self.report_issue(exc)
             return
         self.saved_document = deepcopy(self.draft.document)
         self.saved_bindings = dict(self.draft.bindings)
@@ -452,7 +464,7 @@ class WorkflowBuilder(QDialog):
         try:
             self.sync_stage()
         except ValueError as exc:
-            self.status.setText(str(exc))
+            self.report_issue(exc)
             return False
         return True
 
@@ -540,9 +552,68 @@ class WorkflowBuilder(QDialog):
             self.status.setText('Añadí una fuente SDR RX o de reproducción en el catálogo.')
 
     def mark_issues(self, issues):
+        self.issues = issues
+        self._issue_index = 0
         self.canvas.set_issues(issues)
         self.issue_block = next(iter(issues), '')
-        self.jump_issue.setVisible(bool(self.issue_block))
+        self.jump_issue.setVisible(self.issue_block in self.canvas.nodes)
+        self.jump_issue.setText('Recorrer avisos' if len(issues) > 1 else 'Ir al bloque')
+        self.issue_count.setVisible(bool(issues))
+        self.issue_count.setText(f'!  {len(issues)} avisos' if len(issues) > 1 else '!  Aviso')
+        if self.status.property('workflowIssue') != bool(issues):
+            self.status.setProperty('workflowIssue', bool(issues))
+            self.status.style().unpolish(self.status)
+            self.status.style().polish(self.status)
+        if issues:
+            self.status.setText(issues[self.issue_block])
+        self.status.setToolTip('\n'.join(issues.values()))
+
+    def focus_issue(self):
+        names = list(self.issues)
+        if names:
+            self.issue_block = names[self._issue_index]
+            self.focus_block(self.issue_block)
+            self.status.setText(self.issues[self.issue_block])
+            self._issue_index = (self._issue_index + 1) % len(names)
+
+    @staticmethod
+    def missing_inlets(step):
+        operation = CATALOG[step['operation']]
+        missing = [operation.input_name(i) for i, name in enumerate(step['inputs']) if not name]
+        if missing:
+            ports = '», «'.join(missing)
+            return (f'En «{operation.name}» ({step["id"]}) falta conectar «{ports}». '
+                    'Arrastrá un cable o elegí un resultado del proyecto.')
+        return ''
+
+    def missing_bindings(self, names):
+        issues = {}
+        unbound = {name: '' for name in names if name not in self.draft.bindings}
+        for step in self.draft.steps:
+            for i, source in enumerate(step['inputs']):
+                if source in unbound and not unbound[source]:
+                    port = CATALOG[step['operation']].input_name(i)
+                    unbound[source] = f' para «{step["id"]}» ({port})'
+        for name, target in unbound.items():
+            issues[name] = f'Asigná un registro del proyecto a «{name}»{target}. Seleccioná la entrada y elegí el registro.'
+        return issues
+
+    def missing_connections(self):
+        missing = {}
+        for step in self.draft.steps:
+            if message := self.missing_inlets(step):
+                missing[step['id']] = message
+        missing.update(self.missing_bindings(self.draft.inputs))
+        self.mark_issues(missing)
+        return bool(missing)
+
+    def report_issue(self, error):
+        message = str(error)
+        if message == self.issues.get(self.issue_block):
+            self.status.setText(message)
+            return
+        stage = re.search(r'Etapa ([A-Za-z_0-9]+)\.', message)
+        self.mark_issues({stage[1] if stage else '': message})
 
     def _connect(self, row, source, position):
         sources = row['inputs'].copy()
@@ -562,7 +633,6 @@ class WorkflowBuilder(QDialog):
         try:
             self._connect(self.draft.steps[index], source, position)
         except (ValueError, TypeError, KeyError, MemoryError) as exc:
-            self.status.setText(str(exc))
             self.mark_issues({target: str(exc)})
             return
         self.selected_input = None
@@ -590,8 +660,7 @@ class WorkflowBuilder(QDialog):
             heading = _note(item.name)
             heading.setObjectName('sectionTitle')
             layout.addWidget(heading)
-            layout.addWidget(_note(item.hint))
-            layout.addWidget(_note('Salida · ' + item.result))
+            layout.addWidget(_note(quick_guide(stage['operation'])))
             layout.addWidget(_note(live_role(stage['operation'])))
             if record := self.last_stage_record(stage):
                 _button(_bar(layout), 'Ver la última salida calculada',
@@ -647,7 +716,7 @@ class WorkflowBuilder(QDialog):
                 layout.addWidget(_note(f'No se pueden cargar los campos de {stage["id"]}. '
                                        'Podés restablecer los parámetros para editar esta etapa.'))
                 _button(_bar(layout), 'Restablecer parámetros', self.reset_parameters)
-                self.status.setText(str(exc))
+                self.mark_issues({stage['id']: str(exc)})
             else:
                 layout.addWidget(params)
                 for editor in params.findChildren(QLineEdit):
@@ -678,7 +747,6 @@ class WorkflowBuilder(QDialog):
         try:
             self._connect(stage, control.currentData(), position)
         except (ValueError, TypeError, KeyError, MemoryError) as error:
-            self.status.setText(str(error))
             self.mark_issues({stage['id']: str(error)})
             with QSignalBlocker(control):
                 control.setCurrentIndex(prior)
@@ -700,7 +768,7 @@ class WorkflowBuilder(QDialog):
             known = draft_descriptions(self.project, self.draft, live=live)
             accepts = record_filter(row, position, known=known, live=live)
         except (ValueError, TypeError, KeyError) as error:
-            self.status.setText(str(error))
+            self.mark_issues({target: str(error)})
             return
         picker = ProjectPicker(self, None, accepts_record=accepts)
         picker.setWindowTitle('Cargar ' + CATALOG[row['operation']].input_name(position).lower())
@@ -724,7 +792,6 @@ class WorkflowBuilder(QDialog):
         try:
             self.connect_record(draft, row, position, key, previous if replaceable else None)
         except (ValueError, TypeError, KeyError, MemoryError) as error:
-            self.status.setText(str(error))
             self.mark_issues({target: str(error)})
             return
         self.accept_record_draft(draft, target)
@@ -762,7 +829,7 @@ class WorkflowBuilder(QDialog):
         try:
             index = self.draft.add_step(operation, initial(FIELDS[operation]))
         except ValueError as exc:
-            self.status.setText(str(exc))
+            self.report_issue(exc)
             return
         positions = self.canvas.positions()
         if isinstance(position,QPointF):
@@ -779,7 +846,7 @@ class WorkflowBuilder(QDialog):
         try:
             self.draft.rename(name, value.strip())
         except ValueError as exc:
-            self.status.setText(str(exc))
+            self.mark_issues({name: str(exc)})
             return False
         if self._live_output_explicit and self.live_output.currentText() == name:
             with QSignalBlocker(self.live_output):
@@ -802,7 +869,7 @@ class WorkflowBuilder(QDialog):
         try:
             self.draft.duplicate(self.stage_index)
         except ValueError as exc:
-            self.status.setText(str(exc))
+            self.mark_issues({self.selection_name(): str(exc)})
             return
         self.rebuild_stages(self.stage_index + 1)
 
@@ -813,7 +880,7 @@ class WorkflowBuilder(QDialog):
         try:
             self.draft.move(self.stage_index, new_index)
         except ValueError as exc:
-            self.status.setText(str(exc))
+            self.mark_issues({self.selection_name(): str(exc)})
             return
         self.rebuild_stages(new_index)
 
@@ -837,7 +904,7 @@ class WorkflowBuilder(QDialog):
         try:
             name = self.draft.add_input()
         except ValueError as exc:
-            self.status.setText(str(exc))
+            self.report_issue(exc)
             return
         if self.tabs.currentWidget() is self.stage_page:
             self.select_canvas_block(name)
@@ -923,6 +990,10 @@ class WorkflowBuilder(QDialog):
         if name == self.reference_network:
             combo.addItem('Atenuador de la guía · Touchstone', _REFERENCE_NETWORK)
         rules = tuple(self.constraints(name))
+        if rules:
+            ports = [f'{CATALOG[operation].name} · {CATALOG[operation].input_name(position)}'
+                     for operation, position, _ in rules]
+            fields.addRow(_note('\n'.join(ports)))
         for row, info in available:
             if assigned=='record' and not can_stream_record(info):
                 continue
@@ -940,6 +1011,10 @@ class WorkflowBuilder(QDialog):
                                           self.assign(label, control.currentData()))
         if assigned in (None,'record'):
             fields.addRow('Señal con Fs' if assigned=='record' else 'Registro',combo)
+            if combo.count() == 1:
+                notice = _note('Guardá un resultado compatible en el proyecto o elegí otra fuente.')
+                notice.setObjectName('workflowFieldIssue')
+                fields.addRow(notice)
         else:
             combo.deleteLater()
         bar = _bar(box)
@@ -965,7 +1040,8 @@ class WorkflowBuilder(QDialog):
                 self.project.describe(key)
             name=self.draft.add_input()
         except (ValueError,TypeError,KeyError) as error:
-            self.status.setText(str(error));return
+            self.report_issue(error)
+            return
         self.draft.bindings[name]=key
         self.tabs.setCurrentWidget(self.stage_page)
         self.select_canvas_block(name)
@@ -1030,7 +1106,7 @@ class WorkflowBuilder(QDialog):
                     source = self.suggest_companion_input(row, 1-position, known, live=live)
                     draft.connect(source or draft.add_input(), row['id'], 1-position)
         except (ValueError, TypeError, KeyError, MemoryError) as error:
-            self.status.setText(str(error))
+            self.report_issue(error)
             return
         if not self.title.text().strip():
             draft.document['title'] = CATALOG[operation].name
@@ -1127,33 +1203,18 @@ class WorkflowBuilder(QDialog):
             self.status.setText('Agregá un bloque para construir el flujo.')
             return
         if not self.try_sync():
-            self.mark_issues({self.selection_name(): self.status.text()})
             return
         if self.live_source:
             self.refresh_live_inputs()
             self.check_live_route()
             return
-        missing = {}
-        for step in self.draft.steps:
-            absent = [CATALOG[step['operation']].input_name(i) for i, name in enumerate(step['inputs']) if not name]
-            if absent:
-                missing[step['id']] = f'En «{step["id"]}» falta conectar {", ".join(absent).lower()}.'
-        for name in self.draft.inputs:
-            if name not in self.draft.bindings:
-                missing[name] = f'Asigná un registro del proyecto a «{name}».'
-        self.mark_issues(missing)
-        if missing:
-            self.status.setText(next(iter(missing.values())))
+        if self.missing_connections():
             return
         try:
             definition = self.draft.definition()
             preflight_bound_workflow(self.project,definition,self.draft.bindings)
         except (ValueError,TypeError,MemoryError,KeyError,OSError) as error:
-            message = str(error)
-            self.status.setText(message)
-            steps = re.match(r'Etapa ([A-Za-z_0-9]+)\.',message)
-            if steps:
-                self.mark_issues({steps[1]: message})
+            self.report_issue(error)
         else:
             self.status.setText(f'Listo para ejecutar · {len(definition.steps)} bloques · {len(definition.outputs)} salidas.')
 
@@ -1212,27 +1273,24 @@ class WorkflowBuilder(QDialog):
             name = step['id']
             if name not in required:
                 continue
-            missing = [CATALOG[step['operation']].input_name(i)
-                       for i,item in enumerate(step['inputs']) if not item]
-            if missing:
-                issues[name] = f'En «{name}» falta conectar la entrada «{"», «".join(missing)}».'
+            if message := self.missing_inlets(step):
+                issues[name] = message
             required.update(item for item in step['inputs'] if item)
-        for label in self.draft.inputs:
-            if label in required and label!=source and label not in self.draft.bindings:
-                issues[label] = f'Asigná un registro del proyecto a «{label}».'
+        issues.update(self.missing_bindings(label for label in self.draft.inputs if label in required and label != source))
         if not issues:
             for target in outputs:
                 chain = self.live_chain(source,target)
                 if chain is None:
-                    issues[target] = f'La salida «{target}» no recibe muestras de «{source}». Revisá las conexiones.'
+                    issues[target] = (f'La salida «{target}» no recibe muestras de «{source}». '
+                                      'Conectá la fuente a esa rama o elegí otra salida para el visor.')
                 elif (unsupported := self.unsupported_live_step(chain)) is not None:
                     name = unsupported['id']
-                    issues[name] = f'«{name}» necesita un registro completo o una salida final. Revisá el recorrido hasta «{target}».'
+                    issues[name] = (f'«{name}» necesita un registro completo o debe cerrar la rama. '
+                                    f'Para ver «{target}» en vivo, conectá el visor antes de «{name}».')
         previous = self.issue_block
         self.mark_issues(issues)
         if issues:
             message = next(iter(issues.values()))
-            self.status.setText(message)
             self.live_path.setText(message)
             return None
         if previous:
@@ -1329,10 +1387,9 @@ class WorkflowBuilder(QDialog):
         self.sync_stage()
         if self.window.project is not self.project:
             raise ValueError('El proyecto activo cambió. Cerrá el constructor y abrilo desde ese proyecto.')
+        if self.missing_connections():
+            return None
         definition = self.draft.definition()
-        for label in definition.inputs:
-            if label not in self.draft.bindings:
-                raise ValueError(f'Asigná un registro en Entradas para {label}.')
         bindings = dict(self.draft.bindings)
         receipt = preflight_bound_workflow(self.project, definition, bindings)
         estimate = max(row['estimated_retained_and_decoded_bytes'] for row in receipt['steps'])
@@ -1353,7 +1410,7 @@ class WorkflowBuilder(QDialog):
                 return plan
             return self._preflight()
         except (ValueError, TypeError, MemoryError, KeyError, OSError) as exc:
-            self.status.setText(str(exc))
+            self.report_issue(exc)
         return None
 
     def run(self):
@@ -1402,20 +1459,21 @@ class WorkflowBuilder(QDialog):
     def on_job_finished(self, worker, _result):
         if worker is self._active_job:
             if worker.delivery_error:
-                self.status.setText(worker.delivery_error)
+                self.report_issue(worker.delivery_error)
             elif worker.cancel_event.is_set():
                 self.status.setText('Ejecución cancelada.')
             self.set_execution_locked(False)
 
     def on_job_failed(self, worker, message):
         if worker is self._active_job:
-            self.status.setText('Ejecución cancelada.' if worker.cancel_event.is_set() else message)
             self.set_execution_locked(False)
-            failed = re.search(r'Etapa ([A-Za-z_0-9]+)\.',message)
-            if failed and not worker.cancel_event.is_set():
+            if worker.cancel_event.is_set():
+                self.status.setText('Ejecución cancelada.')
+                return
+            self.report_issue(message)
+            if self.issue_block in self.canvas.nodes:
                 self.tabs.setCurrentWidget(self.stage_page)
-                self.select_canvas_block(failed[1])
-                self.mark_issues({failed[1]: message})
+                self.select_canvas_block(self.issue_block)
 
     def accept_run(self, receipt):
         self._receipt_key = receipt.result_id
@@ -1511,7 +1569,8 @@ class WorkflowBuilder(QDialog):
         try:
             record=self.project.get(key);SampleBlock.from_signal(record,stop=1)
         except (ValueError,TypeError,KeyError) as error:
-            self.status.setText(str(error));return
+            self.report_issue(error)
+            return
         open_live_workflow(self,LiveWorkflow((),'registro','registro',MAX_BLOCK_SAMPLES),record=record)
 
     def transmit_record(self,key):
@@ -1563,7 +1622,7 @@ class WorkflowBuilder(QDialog):
         except (ValueError,TypeError,MemoryError,KeyError,OSError) as error:
             if self.live_source and self.issue_block == self.live_source[0]:
                 self.focus_live_source()
-            self.status.setText(str(error))
+            self.report_issue(error)
             return
         self.refresh_run_footer()
         from .workflow_desktop import open_live_workflow

@@ -33,8 +33,14 @@ QLabel#calculationStatus {color:@muted@;padding:0 6px;}
 QStackedWidget#documentStack {background:transparent;}
 QLabel#workspaceSection {color:@text@;font-size:9pt;font-weight:650;padding:4px 0;border-bottom:1px solid @rule@;}
 QLabel#instrumentStatus,QLabel#casWorksheetStatus {background:@chrome@;color:@muted@;border:1px solid @rule@;padding:4px 7px;}
+QLabel#instrumentStatus[workflowIssue="true"] {background:@input@;color:@text@;border:1px solid @amber@;border-left:5px solid @amber@;font-weight:600;}
+QLabel#workflowIssueCount {background:@amber@;color:@input@;padding:5px 9px;font-weight:700;border-radius:4px;}
+QLabel#workflowFieldIssue {color:@amber@;font-weight:600;border-left:3px solid @amber@;padding:3px 6px;}
+QPushButton#workflowIssueJump {border:2px solid @amber@;color:@amber@;font-weight:650;}
+QPushButton#workflowIssueJump:hover {background:@hover@;}
 QTextBrowser#casWorksheetReport {background:@report@;border:1px solid @rule@;border-radius:0;padding:4px;}
 QGraphicsView#workflowCanvas {background:@report@;border:1px solid @border@;border-radius:0;}
+QDialog#workflowEditor {background:@window@;}
 QWidget#workflowCatalog,QWidget#workflowInspector {background:@chrome@;}
 QTabBar#documents::tab {color:@muted@;border:1px solid transparent;border-top:2px solid transparent;border-radius:0;padding:3px 7px;min-width:65px;margin-bottom:0;}
 QTabBar#documents::tab:selected {color:@text@;background:@window@;border-top-color:@accent@;}

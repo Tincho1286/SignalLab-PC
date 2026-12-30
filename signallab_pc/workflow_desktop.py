@@ -44,7 +44,17 @@ def _choose_inputs(window, definition, previous, *, example_network=False):
     catalog=[(record,window.project.describe(record['id'])) for record in reversed(window.project.headers())
              if not record.get('organization',{}).get('archived') or record['id'] in previous.values()]
     choices={}
+    destinations = {label: [] for label in definition.inputs}
+    for step in definition.steps:
+        operation = CATALOG[step.operation]
+        for position, source in enumerate(step.sources):
+            if source in destinations:
+                destinations[source].append(f'{operation.name} · {operation.input_name(position)}')
     for label in definition.inputs:
+        guidance = QLabel('\n'.join(destinations[label]))
+        guidance.setWordWrap(True)
+        guidance.setTextFormat(Qt.TextFormat.PlainText)
+        form.addRow(guidance)
         select=QComboBox()
         select.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
         select.setMinimumContentsLength(18)
@@ -59,6 +69,8 @@ def _choose_inputs(window, definition, previous, *, example_network=False):
                 add_record_choice(select, record, info)
         if select.count()==1:
             select.setItemText(0,'No hay resultados compatibles')
+            guidance.setObjectName('workflowFieldIssue')
+            guidance.setText(guidance.text() + '\nGuardá un resultado de ese tipo en el proyecto y volvé a abrir el flujo.')
         select.setCurrentIndex(max(0,select.findData(default)))
         form.addRow(label,select)
         choices[label]=select
@@ -287,7 +299,7 @@ def open_live_workflow(builder, plan, *, record=None):
     try:
         _show_live_dialog(dialog,builder,plan,record)
     except (ValueError,TypeError,MemoryError,KeyError,OSError) as error:
-        builder.status.setText(f'No se pudo abrir el visor en vivo. {error}')
+        builder.report_issue(f'No se pudo abrir el visor en vivo. {error}')
     finally:
         dialog.deleteLater()
 

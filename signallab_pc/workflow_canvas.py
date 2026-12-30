@@ -75,7 +75,21 @@ class Block(QGraphicsRectItem):
         header.setAcceptedMouseButtons(Qt.MouseButton.NoButton)
         header.setPen(QPen(Qt.PenStyle.NoPen))
         header.setBrush(QBrush(QColor(COLORS['chrome'])))
-        self.text(title,13,7,'text',bold=True)
+        self.title = title
+        self.heading = self.text(title,13,7,'text',bold=True)
+        self.warning = QGraphicsSimpleTextItem('!', self)
+        self.warning.setFont(QFont('', 11, QFont.Weight.Bold))
+        self.warning.setBrush(QBrush(QColor(COLORS['input'])))
+        bounds = self.warning.boundingRect()
+        self.warning.setPos(NODE_WIDTH-16.5-bounds.width()/2, 12.5-bounds.height()/2)
+        self.warning.setAcceptedMouseButtons(Qt.MouseButton.NoButton)
+        self.warning.hide()
+        self.warning_background = QGraphicsEllipseItem(NODE_WIDTH-26, 3, 19, 19, self)
+        self.warning_background.setBrush(QBrush(QColor(COLORS['amber'])))
+        self.warning_background.setPen(QPen(Qt.PenStyle.NoPen))
+        self.warning_background.setAcceptedMouseButtons(Qt.MouseButton.NoButton)
+        self.warning_background.stackBefore(self.warning)
+        self.warning_background.hide()
         self.text(result,13,29,'muted')
         self.output = None if terminal else Port(self,None,result,QPointF(NODE_WIDTH,height/2),self.accent)
         self.inputs=[]
@@ -94,10 +108,11 @@ class Block(QGraphicsRectItem):
         item.setText(QFontMetrics(font).elidedText(text,Qt.TextElideMode.ElideRight,NODE_WIDTH-27))
         item.setBrush(QBrush(QColor(COLORS[token])))
         item.setPos(x,y)
+        return item
 
     def apply_border(self):
         color = COLORS['amber'] if self.issue else self.accent if self.isSelected() else COLORS['border']
-        self.setPen(QPen(QColor(color),2.4 if self.isSelected() else 1.15))
+        self.setPen(QPen(QColor(color), 3 if self.issue else 2.4 if self.isSelected() else 1.15))
 
     def itemChange(self, change, value):
         if self.scene() is not None:
@@ -261,6 +276,11 @@ class WorkflowCanvas(DiagramView):
     def set_issues(self, names):
         for name,node in self.nodes.items():
             node.issue = name in names
+            width = NODE_WIDTH - (43 if node.issue else 27)
+            node.heading.setText(QFontMetrics(node.heading.font()).elidedText(
+                node.title, Qt.TextElideMode.ElideRight, width))
+            node.warning_background.setVisible(node.issue)
+            node.warning.setVisible(node.issue)
             message = names.get(name, '')
             node.setToolTip(f'{node.description}\n\n{message}' if message else node.description)
             node.apply_border()

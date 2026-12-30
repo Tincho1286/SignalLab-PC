@@ -1,4 +1,5 @@
 """Settings of an RX input block; no receiver is opened by selecting a node."""
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QCheckBox, QComboBox, QFileDialog, QFormLayout, QLabel, QLineEdit, QPushButton, QWidget
 
 from .driver_settings import configured_driver_python
@@ -29,6 +30,7 @@ class RxBlockEditor(QWidget):
         self.form=form
         self.widgets={}
         self.notice=QLabel('');self.notice.setWordWrap(True)
+        self.notice.setTextFormat(Qt.TextFormat.PlainText)
         if kind=='sigmf':
             from pathlib import Path
             label=QLabel(Path(settings['sigmf_path']).name if settings['sigmf_path'] else 'Sin grabación seleccionada')
@@ -112,6 +114,7 @@ class RxBlockEditor(QWidget):
         def lookup():
             try:return discover_isolated_soapy(python=python),''
             except SdrError as error:return (),str(error)
+        self.notice.setObjectName('')
         self.notice.setText('Buscando equipos…')
         def accepted(result):
             from shiboken6 import isValid
@@ -125,8 +128,11 @@ class RxBlockEditor(QWidget):
                 index=1
             self.device.setCurrentIndex(index)
             missing = prior is not None and not index and devices
+            self.notice.setObjectName('workflowFieldIssue' if error or missing or not devices else '')
             self.notice.setText(error or ('El equipo anterior ya no está disponible. Seleccioná otro.' if missing
-                                          else '' if devices else 'No se detectaron equipos.'))
+                                          else '' if devices else 'No se detectaron equipos. Revisá la conexión USB y volvé a buscar.'))
+            self.notice.style().unpolish(self.notice)
+            self.notice.style().polish(self.notice)
         self.window._run_view_operation('Detectando los equipos SDR…',lookup,accepted)
 
 

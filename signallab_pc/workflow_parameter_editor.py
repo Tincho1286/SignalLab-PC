@@ -113,6 +113,8 @@ class _SequenceEditor(QWidget):
         self.box.addLayout(row)
         self.editor = None
         self.issue = QLabel()
+        self.issue.setObjectName('workflowFieldIssue')
+        self.issue.hide()
         self.issue.setWordWrap(True)
         self.issue.setTextFormat(Qt.TextFormat.PlainText)
         self.box.addWidget(self.issue)
@@ -127,9 +129,10 @@ class _SequenceEditor(QWidget):
         try:
             self.sync()
         except ValueError as exc:
-            self.issue.setText(str(exc))
+            self.issue.setText('Revisá este elemento. ' + str(exc))
+            self.issue.show()
             return False
-        self.issue.clear()
+        self.issue.hide()
         return True
 
     def rebuild(self, index):
@@ -168,7 +171,7 @@ class _SequenceEditor(QWidget):
     def remove(self):
         if self.index >= 0:
             self.values.pop(self.index)
-            self.issue.clear()
+            self.issue.hide()
             self.rebuild(min(self.index, len(self.values) - 1))
 
     def move(self, direction):
