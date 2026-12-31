@@ -95,8 +95,10 @@ class ReleasePolicyTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'main'):
             validate('preview','refs/heads/develop',CANDIDATE,CANDIDATE,version,'preview')
         self.assertEqual(publication_version('3.0.0', 'stable'), (3, 0, 0))
-        for name, channel in ((version,'stable'),('3.0.0','preview'),('3.0.1','stable'),
-                              ('3.0.0-rc.0','preview'),('3.0.1-rc.1','preview')):
+        self.assertEqual(publication_version('3.0.1', 'stable'), (3, 0, 1))
+        self.assertEqual(publication_version('4.0.0-rc.1', 'preview'), (4, 0, 0))
+        for name, channel in ((version,'stable'),('3.0.0','preview'),('3.0.1','preview'),
+                              ('3.0.0-rc.0','preview'),('3.0.1-rc.1','stable')):
             with self.subTest(version=name,channel=channel), self.assertRaises(ValueError):
                 publication_version(name,channel)
         remote = 'ef'*20

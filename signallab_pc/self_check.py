@@ -148,7 +148,7 @@ def check_update_transport(destination, *, rc2_transition=False, rc3_transition=
     from . import __version__
     from .installations import platform_tag
     from .update_download import fetch_release, _signed_manifest
-    from .update_manifest import UpdateError, FEED_URL
+    from .update_manifest import UpdateError, FEED_URL, FINAL_3_0, version_tuple
 
     target = platform_tag()
     report = {'version': __version__, 'target': target, 'frozen': bool(getattr(sys, 'frozen', False))}
@@ -182,7 +182,13 @@ def check_update_transport(destination, *, rc2_transition=False, rc3_transition=
                     raise UpdateError('La Preview pública no corresponde a RC2.')
                 if final_transition and channel == 'preview' and release.version != '3.0.0-rc.3':
                     raise UpdateError('La Preview pública no corresponde a RC3.')
-                if not release.verified or release.channel != channel or target not in release.assets:
+                # Including previews selects the newest signed release across both channels.
+                stable_wins = (channel == 'preview' and release.channel == 'stable'
+                               and not (rc2_transition or rc3_transition or final_transition)
+                               and version_tuple(__version__) > FINAL_3_0
+                               and release.version == report.get('stable') and not notices)
+                if not release.verified or target not in release.assets or (
+                        release.channel != channel and not stable_wins):
                     raise UpdateError(f'El canal {channel} no ofreció un instalador firmado para {target}.')
             except UpdateError as error:
                 attempts.append(dict(channel=channel, attempt=attempt, error=str(error), notices=notices))
@@ -190,6 +196,8 @@ def check_update_transport(destination, *, rc2_transition=False, rc3_transition=
                     sleep(attempt)
             else:
                 report[channel] = release.version
+                if channel == 'preview':
+                    report['preview_result_channel'] = release.channel
                 break
         else:
             report['error'] = attempts[-1]['error']

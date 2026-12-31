@@ -97,7 +97,7 @@ def evaluate(folder,candidate,version,*,from_previous=None,rf_supplement=None):
         resources=read(directories,'fixed-dsp-performance.json') or {}
         package=(read(directories,'packaged-smoke.json') or {}).get('executable_check',{}).get('checks',{})
         update=read(directories,'update.json') or {}
-        preview=update.get('upgrade_from_preview') or {}
+        preview=update.get('upgrade_from_previous') or update.get('upgrade_from_preview') or {}
         checks={'cumulative_phase_06':all(prior['checks'].values()),
                 'phase_07_global_coverage':all(cell['state']=='pass' for cell in totals.values()),
                 'phase_07_critical_coverage':all(cell['state']=='pass' for row in critical.values() for cell in row.values()),

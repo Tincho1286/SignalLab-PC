@@ -28,7 +28,7 @@ def validate_publication_files(tag, target, channel, paths, gate):
     if not isinstance(gate, dict) or gate.get('commit') != target or gate.get('automated_passed') is not True:
         raise ValueError('La evidencia del Quality Gate debe aprobar el SHA de la publicación.')
     phase_by_family = {(2, 3): '05', (2, 4): '06', (2, 5): '07', (2, 6): '08', (2, 7): '09', (2, 8): '10', (2, 9): '11'}
-    required_phase = '12' if version_numbers == FINAL_3_0 else phase_by_family.get(version_numbers[:2])
+    required_phase = '12' if version_numbers >= FINAL_3_0 else phase_by_family.get(version_numbers[:2])
     if required_phase is not None and (gate.get('phase') != required_phase or gate.get('version') != version):
         raise ValueError(f'La versión {version} requiere su Quality Gate de Fase {required_phase}.')
     if required_phase is None and gate.get('phase') in {*phase_by_family.values(),'12'}:
@@ -98,7 +98,8 @@ def validate_publication_files(tag, target, channel, paths, gate):
 
 
 def require_publication_checkout(root, target, channel, lts_base, *, version=None):
-    from signallab_pc.release_policy import FINAL_RELEASE, TRANSITION_PREVIEW
+    from signallab_pc.release_policy import FINAL_RELEASE, TRANSITION_PREVIEW, publication_version
+    from signallab_pc.update_manifest import FINAL_3_0, version_order
 
     def git(*arguments):
         return subprocess.check_output(['git', *arguments], cwd=root, text=True).strip()
@@ -106,17 +107,24 @@ def require_publication_checkout(root, target, channel, lts_base, *, version=Non
     if git('status', '--porcelain') or git('rev-parse', 'HEAD') != target:
         raise ValueError('La publicación requiere un checkout limpio en el SHA aprobado.')
     arguments = ['git', 'merge-base', '--is-ancestor']
-    if channel == 'stable' and version == FINAL_RELEASE:
+    if channel == 'stable' and version and publication_version(version, channel) >= FINAL_3_0:
         remote = git('ls-remote', 'origin', 'refs/heads/main').split()
         if not remote or remote[0] != target:
             raise ValueError('La versión final debe coincidir con el SHA aprobado de main.')
-        preview = 'refs/tags/v' + TRANSITION_PREVIEW
-        upstream = git('ls-remote', '--tags', 'origin', preview, preview+'^{}').splitlines()
+        if version == FINAL_RELEASE:
+            base_tag = 'v' + TRANSITION_PREVIEW
+        else:
+            if (not lts_base or not lts_base.startswith('v') or publication_version(lts_base[1:], 'stable') < FINAL_3_0
+                    or version_order(lts_base[1:]) >= version_order(version)):
+                raise ValueError('Indicá la versión estable anterior de la serie 3 o posterior.')
+            base_tag = lts_base
+        previous = 'refs/tags/' + base_tag
+        upstream = git('ls-remote', '--tags', 'origin', previous, previous+'^{}').splitlines()
         if not upstream:
-            raise ValueError('Se requiere la Preview de transición publicada antes de la versión final.')
+            raise ValueError('No se encontró la etiqueta anterior en GitHub.')
         base_commit = next((row.split()[0] for row in upstream if row.endswith('^{}')), upstream[0].split()[0])
         if base_commit == target or subprocess.run([*arguments, base_commit, target], cwd=root).returncode:
-            raise ValueError('La versión final debe descender de la Preview de transición.')
+            raise ValueError('La versión estable debe descender de la entrega anterior.')
     elif channel == 'preview':
         from signallab_pc.release_policy import preview_branch
 
@@ -269,14 +277,14 @@ class GitHub:
                 if len(matches)!=1 or matches[0].stat().st_size!=asset.size or sha256(matches[0])!=asset.sha256:
                     raise ValueError('Falta un instalador o no coincide con el manifiesto firmado: '+asset.name)
         validate_publication_files(tag,target,channel,paths,gate)
-        from signallab_pc.release_policy import FINAL_RELEASE, TRANSITION_PREVIEW
-        final = tag[1:] == FINAL_RELEASE
-        checkout_options = {'version':tag[1:]} if tag.startswith('v3.0.0') else {}
+        from signallab_pc.release_policy import FINAL_RELEASE, TRANSITION_PREVIEW, publication_version
+        from signallab_pc.update_manifest import FINAL_3_0
+        modern = publication_version(tag[1:], channel) >= FINAL_3_0
+        checkout_options = {'version':tag[1:]} if modern else {}
         require_publication_checkout(ROOT,target,channel,lts_base,**checkout_options)
         self.require_repository(allow_public);base='/repos/'+self.repository
         if not prerelease:
-            from signallab_pc.release_policy import publication_version
-            if final:
+            if tag[1:] == FINAL_RELEASE:
                 bridge = self.api('GET', base+'/releases/tags/v'+TRANSITION_PREVIEW)
                 if bridge.get('draft') is not False or bridge.get('prerelease') is not True:
                     raise ValueError('La Preview de transición debe estar publicada.')
@@ -292,7 +300,7 @@ class GitHub:
             release=None
         if release is not None and (release.get('draft') is not True or release.get('prerelease') is not prerelease):
             raise ValueError('La entrega ya publicada o asignada a otro canal se conserva.')
-        self.ensure_release_tag(tag,target,title,detached_lts=not prerelease and not final)
+        self.ensure_release_tag(tag,target,title,detached_lts=not prerelease and not modern)
         if release is None:
             release=self.api('POST',base+'/releases',{'tag_name':tag,'target_commitish':target,'name':title,'body':notes,'draft':True,'prerelease':prerelease,'make_latest':'false'})
         assets=[self.upload(release,path) for path in paths]

@@ -111,11 +111,24 @@ class PreviewContracts(unittest.TestCase):
         with patch('signallab_pc.__version__', '3.0.0-rc.2'), self.assertRaises(UpdateError):
             fetch_release(opener=lambda url: Wire(self.manifests[url], url), key=self.public, now=self.now)
 
+    def test_newer_signed_versions_are_selected_without_a_version_allowlist(self):
+        with patch('signallab_pc.__version__', '3.0.1'):
+            for version in ('3.0.2', '3.1.0', '4.0.0', '12.4.10'):
+                with self.subTest(version=version):
+                    self.manifests[FEED_URL] = self.envelope(version, 'stable')
+                    release = fetch_release(opener=lambda url: Wire(self.manifests[url], url),
+                                            key=self.public, now=self.now)
+                    self.assertTrue(release.newer_than('3.0.1'))
+                    self.assertEqual(release.version, version)
+            rows = [self.preview('12.4.11-rc.2'), self.preview('12.4.11-rc.10')]
+            self.assertEqual(self.query({page_url(1): rows}).version, '12.4.11-rc.10')
+            self.assertFalse(release.newer_than('12.4.11'))
+
     def test_transition_preview_ignores_old_channels_and_rejects_wrong_final_signatures(self):
         old = self.preview('2.9.11')
         bridge = self.preview('3.0.0-rc.3')
         with patch('signallab_pc.__version__', '3.0.0-rc.3'):
-            for version, channel in (('2.0.0', 'stable'), ('3.0.1', 'stable'), ('3.0.0', 'preview')):
+            for version, channel in (('2.0.0', 'stable'), ('3.0.1-rc.1', 'stable'), ('3.0.0', 'preview')):
                 self.manifests[FEED_URL] = self.envelope(version, channel)
                 with self.subTest(version=version, channel=channel), self.assertRaises(UpdateError):
                     self.query({page_url(1): [old]})
@@ -307,6 +320,25 @@ class PreviewContracts(unittest.TestCase):
         self.assertEqual(attempts[page_url(1)], 2)
         self.assertEqual(attempts[f'https://github.com/{REPOSITORY}/releases/download/v2.8.7/SignalLab-updates.json'], 2)
 
+    def test_packaged_probe_accepts_a_newer_stable_only_after_a_complete_preview_query(self):
+        from signallab_pc.self_check import check_update_transport
+
+        self.manifests[FEED_URL] = self.envelope('3.0.0', 'stable')
+        with (patch('signallab_pc.__version__', '3.0.1'), tempfile.TemporaryDirectory() as folder,
+              patch('signallab_pc.installations.platform_tag', return_value='linux-x86_64'),
+              patch('time.sleep')):
+            stable = self.query({page_url(1): [self.preview('3.0.0-rc.3')]})
+            destination = Path(folder) / 'fedora-updates.json'
+            with patch('signallab_pc.update_download.fetch_release', return_value=stable):
+                self.assertEqual(check_update_transport(destination), 0)
+            report = json.loads(destination.read_text(encoding='utf-8'))
+            self.assertEqual(report['preview_result_channel'], 'stable')
+            self.assertEqual(report['preview'], '3.0.0')
+            incomplete = self.query({page_url(1): {'message': 'API unavailable'}})
+            self.assertTrue(incomplete.notices)
+            with patch('signallab_pc.update_download.fetch_release', return_value=incomplete):
+                self.assertEqual(check_update_transport(destination), 1)
+
     def test_packaged_probe_retries_fallback_and_requires_both_signed_channels(self):
         from signallab_pc.self_check import check_update_transport
 
@@ -373,7 +405,7 @@ class PracticalUi(unittest.TestCase):
     def test_transition_dialog_names_the_new_stable_channel(self):
         with tempfile.TemporaryDirectory() as folder, patch('signallab_pc.update_ui.__version__', '3.0.0-rc.3'):
             controller = self.controller(folder)
-            self.assertEqual(controller.dialog.channel.currentText(), 'Estable 3.0.0')
+            self.assertEqual(controller.dialog.channel.currentText(), 'Versiones estables')
             self.assertEqual(controller.dialog.channel.currentData(), 'stable')
 
     def test_channel_and_install_controls_respect_inflight_operations_and_decline(self):

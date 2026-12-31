@@ -173,7 +173,7 @@ on:
         type: boolean
         default: false
       phase_12:
-        description: Qualify a 3.0.0 Preview or Stable build on main without publishing
+        description: Qualify a Preview or Stable build from 3.0.0 onward on main without publishing
         type: boolean
         default: false
       desktop_regressions:
@@ -380,7 +380,8 @@ jobs:
           selected = [test for name, test in checks.items() if os.getenv(name) == 'true']
           if len(selected) != 1:
               raise SystemExit('Choose a single Preview qualification.')
-          channel = 'stable' if __version__ == '3.0.0' and os.getenv('FINAL_PHASE') == 'true' else 'preview'
+          from signallab_pc.update_manifest import FINAL_RANK, version_order
+          channel = 'stable' if os.getenv('FINAL_PHASE') == 'true' and version_order(__version__)[3] == FINAL_RANK else 'preview'
           if __release_channel__ != channel or not selected[0](__version__):
               raise SystemExit('The selected phase requires its corresponding version and channel.')
           from signallab_pc.library_catalog import sections
@@ -561,7 +562,7 @@ jobs:
           if ($env:PHASE_10 -eq 'true') {
             $previous = & $python -B -c "import sys; sys.path.insert(0, 'tools'); from check_quality_gate_11 import cumulative_upgrade_fixture as upgrade_fixture; from signallab_pc import __version__; print(upgrade_fixture(__version__))"
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-            $upgradeOptions += @('--from-preview', $previous)
+            $upgradeOptions += @('--from-previous', $previous)
           } elseif ($env:PHASE_09 -eq 'true') {
             $previous = & $python -B -c "import sys; sys.path.insert(0, 'tools'); from check_quality_gate_09 import upgrade_fixture; from signallab_pc import __version__; print(upgrade_fixture(__version__))"
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -603,7 +604,7 @@ jobs:
           upgrade=(--from-stable)
           if [[ "$PHASE_10" == true ]]; then
             previous=$(.venv/bin/python -B -c "import sys; sys.path.insert(0, 'tools'); from check_quality_gate_11 import cumulative_upgrade_fixture as upgrade_fixture; from signallab_pc import __version__; print(upgrade_fixture(__version__))")
-            upgrade+=(--from-preview "$previous")
+            upgrade+=(--from-previous "$previous")
           elif [[ "$PHASE_09" == true ]]; then
             previous=$(.venv/bin/python -B -c "import sys; sys.path.insert(0, 'tools'); from check_quality_gate_09 import upgrade_fixture; from signallab_pc import __version__; print(upgrade_fixture(__version__))")
             upgrade+=(--from-preview "$previous")

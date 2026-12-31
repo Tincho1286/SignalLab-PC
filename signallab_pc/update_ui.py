@@ -39,7 +39,7 @@ class UpdateDialog(QDialog):
         self.setWindowTitle('Actualizaciones de SignalLab PC'); self.resize(540, 380)
         layout = QVBoxLayout(self)
         self.heading = QLabel('Versión instalada: ' + __version__ + (' · Preliminar' if __release_channel__=='preview' else '')); layout.addWidget(self.heading)
-        stable_label = 'Estable 3.0.0' if supports_final_release(__version__) else 'Stable/LTS 2.0.x'
+        stable_label = 'Versiones estables' if supports_final_release(__version__) else 'Stable/LTS 2.0.x'
         self.channel = QComboBox()
         self.channel.addItem(stable_label, 'stable')
         self.channel.addItem('Incluir preliminares de Engineering', 'preview')

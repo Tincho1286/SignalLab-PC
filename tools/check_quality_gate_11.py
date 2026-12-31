@@ -29,7 +29,7 @@ def phase_twelve_version(version):
         order = version_order(version)
     except UpdateError:
         return False
-    return order[:3] == FINAL_3_0
+    return order[:3] >= FINAL_3_0
 
 
 def cumulative_upgrade_fixture(version):
@@ -40,6 +40,8 @@ def cumulative_upgrade_fixture(version):
     if phase_twelve_version(version):
         from signallab_pc.update_manifest import version_order
 
+        if version_order(version) > version_order(FINAL_RELEASE):
+            return FINAL_RELEASE
         number = version_order(version)[3]
         return '2.9.10' if number == 1 else f'3.0.0-rc.{number-1}'
     return upgrade_fixture(version) if phase_eleven_version(version) else phase_ten_upgrade(version)

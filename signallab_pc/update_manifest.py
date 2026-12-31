@@ -26,7 +26,7 @@ def version_order(value):
     """Order release candidates before their final version and by numeric RC number."""
     match = VERSION_PATTERN.fullmatch(value) if isinstance(value, str) else None
     if match is None:
-        raise UpdateError('La versión debe usar mayor.menor.corrección o 3.0.0-rc.N.')
+        raise UpdateError('La versión debe usar mayor.menor.corrección o mayor.menor.corrección-rc.N.')
     numbers = tuple(int(part) for part in match.groups()[:3])
     suffix = match[4]
     if any(part > FINAL_RANK for part in numbers):
@@ -34,8 +34,8 @@ def version_order(value):
     if suffix is None:
         return (*numbers, FINAL_RANK)
     candidate = int(suffix)
-    if numbers != FINAL_3_0 or candidate >= FINAL_RANK:
-        raise UpdateError('El candidato 3.0.0 debe usar un número entre 1 y 65534.')
+    if numbers < FINAL_3_0 or candidate >= FINAL_RANK:
+        raise UpdateError('Los candidatos desde 3.0.0 deben usar un número entre 1 y 65534.')
     return (*numbers, candidate)
 
 
@@ -46,7 +46,7 @@ def version_tuple(value):
 def native_file_version(value):
     """Fit the release order into a Windows four-word resource."""
     numbers = version_order(value)
-    return numbers if numbers[:3] == FINAL_3_0 else (*numbers[:3],0)
+    return numbers if numbers[:3] >= FINAL_3_0 else (*numbers[:3],0)
 
 
 def strict_json(data):
@@ -146,8 +146,8 @@ def verify_manifest(data, *, key=None, now=None, expected_channel='stable', expe
         raise UpdateError('El canal de actualización no es compatible.')
     version = value['version']
     order = version_order(version)
-    if order[:3] == FINAL_3_0 and (order[3] < FINAL_RANK) != (expected_channel == 'preview'):
-        raise UpdateError('Los candidatos 3.0.0 pertenecen a Preview y la versión final a Stable.')
+    if order[:3] >= FINAL_3_0 and (order[3] < FINAL_RANK) != (expected_channel == 'preview'):
+        raise UpdateError('Los candidatos pertenecen a Preview y las versiones finales a Stable.')
     if expected_version is not None and version!=expected_version:raise UpdateError('La versión firmada no coincide con la publicación consultada.')
     published, expires = timestamp(value['published_at']), timestamp(value['expires_at'])
     now = now or datetime.now(timezone.utc)

@@ -4,7 +4,7 @@ import http.client
 import time
 import urllib.error
 import urllib.request
-from .update_manifest import REPOSITORY,FEED_URL,UpdateError,version_order,strict_json
+from .update_manifest import REPOSITORY,FEED_URL,FINAL_3_0,UpdateError,version_order,strict_json
 from .update_download import _fetch_manifest,checkpoint,Cancelled
 from .update_tls import certificate_error, https_handler
 from .release_policy import supports_final_release
@@ -98,7 +98,7 @@ def fetch_including_previews(*,cancel,opener,key,now,target=None,metadata_opener
                 version=tag[1:]
                 try:order = version_order(version)
                 except UpdateError:continue
-                if transition and order[:3] != (3, 0, 0):
+                if transition and order[:3] < FINAL_3_0:
                     continue
                 if version in seen or best is not None and order <= version_order(best.version):continue
                 assets=row.get('assets',[])

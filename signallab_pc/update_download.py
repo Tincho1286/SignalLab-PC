@@ -10,7 +10,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from .release_policy import LTS_FAMILY, supports_final_release
-from .update_manifest import FEED_URL, MAX_MANIFEST, UpdateError, verify_manifest, version_tuple
+from .update_manifest import FEED_URL, FINAL_3_0, MAX_MANIFEST, UpdateError, verify_manifest, version_tuple
 from .update_tls import certificate_error, https_handler
 
 HOSTS = {'github.com', 'release-assets.githubusercontent.com', 'objects.githubusercontent.com'}
@@ -64,8 +64,8 @@ def _fetch_manifest(url, *, cancel=None, opener=open_url, key=None, now=None, ex
     if expected_channel == 'stable':
         from . import __version__
         if supports_final_release(__version__):
-            if release.version != '3.0.0':
-                raise UpdateError('Esta instalación requiere el manifiesto estable de SignalLab 3.0.0.')
+            if version_tuple(release.version) < FINAL_3_0:
+                raise UpdateError('Esta instalación requiere una versión estable de SignalLab desde 3.0.0.')
         elif version_tuple(release.version)[:2] != LTS_FAMILY:
             raise UpdateError('El canal estable requiere una actualización de la familia LTS 2.0.x.')
     return release

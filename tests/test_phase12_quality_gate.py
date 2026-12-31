@@ -95,7 +95,7 @@ class Phase12QualityGate(unittest.TestCase):
         report = rc_coverage()
         for row in report['platforms'].values():
             row['global']['lines']['covered'] = 95000
-        for version in ('3.0.0-rc.3', '3.0.0'):
+        for version in ('3.0.0-rc.3', '3.0.0', '3.0.1', '4.1.2-rc.3', '4.1.2'):
             self.assertTrue(coverage_eligible(report, CANDIDATE, version))
             for row in report['platforms'].values():
                 row['global']['lines']['covered'] = 94999
@@ -105,6 +105,7 @@ class Phase12QualityGate(unittest.TestCase):
 
     def test_incomplete_candidate_keeps_no_go_and_checks_the_upgrade_path(self):
         self.assertEqual(cumulative_upgrade_fixture('3.0.0'), '3.0.0-rc.3')
+        self.assertEqual(cumulative_upgrade_fixture('3.0.1'), '3.0.0')
         self.assertEqual(cumulative_upgrade_fixture(RC),'2.9.10')
         self.assertEqual(cumulative_upgrade_fixture('3.0.0-rc.10'),'3.0.0-rc.9')
         with TemporaryDirectory() as folder:

@@ -10,7 +10,7 @@ from check_documentation_links import audit as audit_links
 from check_engineering_baseline import clean_revision
 from check_phase12_coverage import evaluate as evaluate_coverage
 from phase12_milestone import FIRST_RC, SECOND_RC, THRESHOLD, coverage_eligible
-from signallab_pc.release_policy import FINAL_RELEASE
+from signallab_pc.update_manifest import FINAL_RANK, version_order
 from check_python_runtime import require_pinned_python
 from check_quality_gate_02c import PLATFORMS
 from check_quality_gate_11 import evaluate as evaluate_cumulative, phase_twelve_version
@@ -76,7 +76,7 @@ def coverage_evidence(folder, candidate):
 
 def evaluate(folder, candidate, version, *, review=None,rf_supplement=None):
     if not phase_twelve_version(version) or not re.fullmatch(r'[a-f0-9]{40}',candidate):
-        raise ValueError('Se requiere 3.0.0-rc.N o 3.0.0 y su SHA completo.')
+        raise ValueError('Se requiere una versión desde 3.0.0 y su SHA completo.')
     if rf_supplement is None:
         inherited = evaluate_cumulative(folder,candidate,version)
     else:
@@ -156,7 +156,7 @@ def main():
         parser.error('Ejecutá el Quality Gate desde el checkout limpio del candidato.')
     from signallab_pc import __release_channel__, __version__
 
-    channel = 'stable' if args.version == FINAL_RELEASE else 'preview'
+    channel = 'stable' if version_order(args.version)[3] == FINAL_RANK else 'preview'
     if __release_channel__ != channel or __version__ != args.version:
         parser.error('La versión y el canal deben corresponder a las fuentes del candidato.')
     report = evaluate(args.input,args.candidate,args.version,review=args.review,rf_supplement=args.rf_supplement)
