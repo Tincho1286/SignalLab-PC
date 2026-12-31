@@ -145,8 +145,8 @@ class WorkflowDraft:
         if not self.steps:
             raise ValueError('Agregá al menos una etapa.')
         if not self.outputs:
-            raise WorkflowParameterError('outputs', 'Falta elegir qué resultados guardar. En «Salidas», marcá al menos '
-                                         'un bloque. Por ejemplo, el último de la cadena.')
+            raise WorkflowParameterError('outputs', 'Falta elegir una salida principal. En «Salidas», marcá al menos '
+                                         'un bloque para guardar su resultado. Por ejemplo, el último de la cadena.')
         for step in self.steps:
             if not all(step['inputs']):
                 raise ValueError(f'Etapa {step["id"]}. Elegí una fuente para cada entrada.')

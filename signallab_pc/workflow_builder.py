@@ -1341,7 +1341,7 @@ class WorkflowBuilder(QDialog):
         if kind == 'sigmf' and not self.live_settings['sigmf_path']:
             return 'Falta la grabación SigMF. Pulsá «Elegir grabación SigMF…» y seleccioná el archivo .sigmf-meta o .sigmf.'
         if kind == 'hardware' and self.live_settings['device'] not in self.live_devices:
-            return 'Falta el receptor USB. Pulsá «Buscar dispositivos…» y elegí el receptor en «Equipo USB».'
+            return 'Falta seleccionar el equipo SDR. Pulsá «Buscar dispositivos…» y elegí el receptor en «Equipo USB».'
         if kind == 'network':
             field = 'pluto_host' if self.live_settings['network_device']=='pluto' else 'remote_host'
             if not self.live_settings[field].strip():
