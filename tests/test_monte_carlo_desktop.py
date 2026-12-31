@@ -69,7 +69,8 @@ class MonteCarloWorkbenchTests(DesktopSessionFixture):
             panel.calculate_file()
             self.wait_for_calculation(window)
         self.assertEqual(panel.campaign.replicas, ((0,),) * 8)
-        self.assertEqual(panel.campaign.folder, self.path / 'fresh')
+        # Windows may expose the temporary directory through its short 8.3 alias.
+        self.assertTrue(panel.campaign.folder.samefile(self.path / 'fresh'))
         self.warning.assert_not_called()
 
     def test_default_campaign_opens_its_convergence_plot_from_results(self):
