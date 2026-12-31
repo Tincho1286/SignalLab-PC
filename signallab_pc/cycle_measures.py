@@ -9,6 +9,55 @@ from .periodic_signals import continuous_periodic_components, cycle_weight, disc
 from .periodic_support import split_periodic_support
 
 
+def _growing_cycle_power(value, time):
+    """Check a polynomial in time whose coefficients repeat on bounded cycles."""
+    if not value.has(sp.Mod) or value.free_symbols - {time}:
+        return None
+    # Separate the time outside the wrapped coordinates from the phase inside
+    # them. This also handles pulse trains with different polynomials per phase.
+    trend = sp.Dummy('trend', real=True)
+    phases = {phase: phase for phase in value.atoms(sp.Mod)}
+    expression = sp.piecewise_fold(value.xreplace({time: trend, **phases}))
+    pieces = expression.args if isinstance(expression, sp.Piecewise) else [(expression, sp.true)]
+    polynomials = []
+    degrees = set()
+    for branch, condition in pieces:
+        if condition.has(trend) or not branch.is_polynomial(trend):
+            return None
+        poly = branch.as_poly(trend)
+        polynomials.append((poly, condition))
+        degrees.update(monomial[0] for monomial in poly.monoms())
+    if not degrees or max(degrees) == 0:
+        return None
+
+    # Every lower coefficient must be bounded. A positive mean square of
+    # the leading coefficient then forces the window average to grow as R^(2d).
+    leading_degree = 0
+    for degree in sorted(degrees, reverse=True):
+        checkpoint()
+        coefficient = sp.Piecewise(*[(poly.nth(degree), condition) for poly, condition in polynomials])
+        if not coefficient.has(time):
+            if coefficient.is_finite is not True:
+                return None
+            nonzero = coefficient.is_zero is False
+        else:
+            cycle = _bounded_cycle(coefficient, time)
+            if cycle is None:
+                return None
+            if leading_degree:
+                continue
+            area = sp.Add(*(sp.integrate(branch * sp.conjugate(branch), (time, lo, hi))
+                            for lo, hi, branch in cycle[2]))
+            if area.is_zero is True:
+                continue
+            if area.is_positive is not True or area.is_finite is not True:
+                return None
+            nonzero = True
+        if nonzero and not leading_degree:
+            leading_degree = degree
+    return sp.oo if leading_degree else None
+
+
 def cycle_mean_square(value, time, *, tail=0):
     """Average coherent terms together and omit transients certified to have zero power."""
     if tail:
@@ -19,6 +68,8 @@ def cycle_mean_square(value, time, *, tail=0):
                          if term.has(sp.Mod) or harmonic_power(term, time, tail=tail) != 0))
     components = continuous_periodic_components(value, time)
     if components is None:
+        if _growing_cycle_power(value, time) is sp.oo:
+            return sp.oo
         return _mixed_wrapped_mean_square(value, time)
 
     groups = []

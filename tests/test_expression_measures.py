@@ -317,6 +317,23 @@ class ExpressionMeasureTests(unittest.TestCase):
                 result = self.measure(expression, mode='global', domain='discrete')
                 self.assertEqual((result['energy']['exact'],result['mean_square']['exact']), ('oo',power))
 
+    def test_continuous_polynomial_trends_on_periodic_cycles(self):
+        for expression in ('t*Mod(t,3)', '(2*t+1)*Mod(t-1,3)', 't^2*PulseTrain(t,4,1)',
+                           'Step(t)*t*Mod(t,3)', 't*Mod(t,2)+Mod(t,3)'):
+            with self.subTest(expression=expression):
+                result = self.measure(expression, domain='continuous', mode='global')
+                for key in ('energy', 'mean_square', 'rms'):
+                    self.assertEqual(result[key], {'exact': 'oo', 'status': 'divergent'})
+                self.assertEqual(result['classification'], 'Ni señal de energía ni de potencia finita')
+        for expression, power in (('Mod(t,3)', '3'), ('(t+1)*Mod(t,3)-t*Mod(t,3)', '3'),
+                                  ('t*Mod(t,3)-t*Mod(t,3)', '0')):
+            with self.subTest(expression=expression):
+                result = self.measure(expression, domain='continuous', mode='global')
+                self.assertEqual(result['mean_square']['exact'], power)
+        result = self.measure('t*Mod(t,3)', mode='interval', lower='0', upper='3')
+        self.assertEqual(result['energy']['exact'], '243/5')
+        self.assertEqual(result['mean_square']['exact'], '81/5')
+
     def test_modulated_cycles_average_each_residue_and_preserve_alias_cancellation(self):
         for expression, power in (
                 ('Mod(n,3)*cos(n)', '5/6'), ('Mod(n,3)*sin(n)', '5/6'),

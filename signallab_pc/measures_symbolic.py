@@ -246,7 +246,11 @@ def measure_expression(request):
                    if power==sp.oo else 'Los términos crecientes se cancelan al combinar frecuencias equivalentes. Se promedia la parte armónica restante.')
         elif (power:=cycle_power(source_value,variable)) is not None:
             energy=energy_from_mean(power)
-            scope=('Se promedian los productos de las componentes que comparten frecuencias en su ciclo común. '
+            if power == sp.oo:
+                scope = ('La amplitud crece y su componente periódica conserva energía en cada ciclo. '
+                         'Al ampliar la ventana, divergen la energía, la potencia media y el valor eficaz.')
+            else:
+                scope=('Se promedian los productos de las componentes que comparten frecuencias en su ciclo común. '
                    'Entre dos grupos de períodos inconmensurables, los productos se promedian usando sus valores medios.'
                    if domain=='continuous' else 'Los tonos se comparan con los armónicos del ciclo. '
                    'Sólo las frecuencias que coinciden salvo múltiplos de 2π aportan términos cruzados.')
