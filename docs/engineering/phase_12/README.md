@@ -25,7 +25,7 @@ La estimación cruza la matriz de RC1 con las pruebas dirigidas de Windows. Para
 3. Para priorizar los casos, leé `pending_by_source` en el inventario. Cada par indica línea de origen y destino. Un destino negativo representa una salida de función. Contrastá los casos con la versión actual antes de agregar pruebas. Entre las áreas pendientes están Fourier periódico, escalas verticales, SDR y navegación. El inventario es suficiente para retomar la selección sin los archivos locales de cobertura.
 4. Para reproducir un lote de Windows, usá las variables de entorno del [registro de pruebas](BRANCH_TRACING.md). Los cálculos en hilos de Qt requieren el trazador de `tools/check_engineering_baseline.py`. Al preparar el candidato, ejecutá la matriz completa una vez y aplicá los [criterios de calificación](#criterios-de-calificación) y el [protocolo del candidato](#evaluar-el-candidato).
 
-La última candidata publicada es [3.0.0-rc.2](../../releases/v3.0.0-rc.2.md). La aceptación del propietario y la autorización expresa de publicación de 3.0.0 Stable son hitos posteriores. La distribución LTS pertenece a la familia 2.0.x.
+La [RC3](../../releases/v3.0.0-rc.3.md) permite la actualización de la edición instalada de RC2 a [3.0.0 Stable](../../releases/v3.0.0.md).
 
 La calificación de RC2 incluye las pruebas acumulativas, las cinco revisiones y la verificación de los paquetes.
 

@@ -10,7 +10,7 @@
 
 ## Fase activa
 
-**Fase 12 · Final Engineering Consolidation & Qualification.** En ejecución en `main` con objetivo 3.0.0 Stable. La [RC1](../releases/v3.0.0-rc.1.md) se calificó con el umbral de líneas del 90 % por plataforma. Desde RC3 se exige al menos 95 % de líneas globales por plataforma sobre el mismo SHA en Windows y Linux. [Plan de Fase 12](phase_12/README.md) · [Línea base](phase_12/BASELINE.md)
+**Fase 12 · Final Engineering Consolidation & Qualification.** La entrega [3.0.0 Stable](../releases/v3.0.0.md) cierra el mantenimiento de 2.0.x. La [RC3](../releases/v3.0.0-rc.3.md) es la transición desde RC2. Desde RC3 se exige al menos 95 % de líneas globales por plataforma sobre el mismo SHA en Windows y Linux. [Plan de Fase 12](phase_12/README.md) · [Línea base](phase_12/BASELINE.md)
 
 ## Expedientes anteriores
 

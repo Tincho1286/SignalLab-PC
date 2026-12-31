@@ -10,18 +10,17 @@ Podés estudiar una señal desde su fórmula, importar una grabación o trabajar
 
 ## Descargas
 
-Elegí **Engineering Preview** para usar Flujos, SDR, comunicaciones digitales y RF. Si buscás la edición estable de señales, sistemas y filtros, descargá **SignalLab PC 2.0 LTS**.
+**SignalLab PC 3.0.0** reúne todas las herramientas de señales, sistemas, Flujos, SDR, comunicaciones digitales y RF.
 
 | Edición | Windows x64 | Linux x86_64 | Integridad |
 | --- | --- | --- | --- |
-| **[Preview 3.0.0-rc.2](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v3.0.0-rc.2)** | [Instalar](https://github.com/Tincho1286/SignalLab-PC/releases/download/v3.0.0-rc.2/SignalLab-PC-3.0.0-rc.2-setup.exe) · [Portable](https://github.com/Tincho1286/SignalLab-PC/releases/download/v3.0.0-rc.2/SignalLab-PC-3.0.0-rc.2.exe) | [Instalar](https://github.com/Tincho1286/SignalLab-PC/releases/download/v3.0.0-rc.2/SignalLab-PC-3.0.0-rc.2-linux-x86_64.run) · [Portable](https://github.com/Tincho1286/SignalLab-PC/releases/download/v3.0.0-rc.2/SignalLab-PC-3.0.0-rc.2-linux-x86_64.tar.gz) | [SHA-256](https://github.com/Tincho1286/SignalLab-PC/releases/download/v3.0.0-rc.2/SHA256SUMS-3.0.0-rc.2.txt) |
-| **[Stable/LTS 2.0.0](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.0.0)** | [Instalar](https://github.com/Tincho1286/SignalLab-PC/releases/download/v2.0.0/SignalLab-PC-2.0.0-setup.exe) · [Portable](https://github.com/Tincho1286/SignalLab-PC/releases/download/v2.0.0/SignalLab-PC-2.0.0.exe) | [Instalar](https://github.com/Tincho1286/SignalLab-PC/releases/download/v2.0.0/SignalLab-PC-2.0.0-linux-x86_64.run) · [Portable](https://github.com/Tincho1286/SignalLab-PC/releases/download/v2.0.0/SignalLab-PC-2.0.0-linux-x86_64.tar.gz) | [SHA-256](https://github.com/Tincho1286/SignalLab-PC/releases/download/v2.0.0/SHA256SUMS-2.0.0.txt) |
+| **[Stable 3.0.0](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v3.0.0)** | [Instalar](https://github.com/Tincho1286/SignalLab-PC/releases/download/v3.0.0/SignalLab-PC-3.0.0-setup.exe) · [Portable](https://github.com/Tincho1286/SignalLab-PC/releases/download/v3.0.0/SignalLab-PC-3.0.0.exe) | [Instalar](https://github.com/Tincho1286/SignalLab-PC/releases/download/v3.0.0/SignalLab-PC-3.0.0-linux-x86_64.run) · [Portable](https://github.com/Tincho1286/SignalLab-PC/releases/download/v3.0.0/SignalLab-PC-3.0.0-linux-x86_64.tar.gz) | [SHA-256](https://github.com/Tincho1286/SignalLab-PC/releases/download/v3.0.0/SHA256SUMS-3.0.0.txt) |
 
 Consultá el [historial de versiones](docs/releases/README.md) para ver las entregas anteriores.
 
-**Transición a RC2.** Quienes tengan RC1 o una versión anterior deben [instalarla manualmente una vez](docs/development/signing.md#transición-manual-a-rc2). Cambia la clave de firma del canal Preview.
+**Actualización.** Desde RC3 elegí el canal estable. Desde RC2 instalá primero RC3 mediante Preview. Para RC1 y versiones anteriores descargá el instalador de 3.0.0 y verificá su SHA-256.
 
-Ambas ediciones incluyen Python. En Windows abrí el instalador o ejecutá el portable. En Linux ejecutá el instalador con `sh` o extraé el portable y abrí `SignalLab-PC`. La edición instalada se actualiza desde **Ayuda → Buscar actualizaciones**.
+Los dos formatos incluyen Python. En Windows abrí el instalador o ejecutá el portable. En Linux ejecutá el instalador con `sh` o extraé el portable y abrí `SignalLab-PC`. La edición instalada se actualiza desde **Ayuda → Buscar actualizaciones**.
 
 [Requisitos, instalación y verificación de la descarga](docs/installation.md) · [Actualizaciones](docs/installed-updates.md) · [Novedades](docs/releases/README.md)
 
@@ -86,7 +85,7 @@ Ambas ediciones incluyen Python. En Windows abrí el instalador o ejecutá el po
 
 ## Prácticas guiadas
 
-Elegí una pregunta y seguí la guía con los datos del ejemplo. Las cuatro prácticas se pueden hacer en Engineering Preview sin conectar instrumentos.
+Elegí una pregunta y seguí la guía con los datos del ejemplo. Las cuatro prácticas se pueden hacer en SignalLab PC 3.0.0 sin conectar instrumentos.
 
 | Pregunta | Experimento |
 | --- | --- |
@@ -119,7 +118,7 @@ flowchart LR
     P --> A["Sesiones guardadas"]
 ```
 
-RC2 superó 3.557 pruebas en cada plataforma. Las [notas de la versión](docs/releases/v3.0.0-rc.2.md) incluyen la cobertura y la guía de aceptación.
+[Notas de 3.0.0](docs/releases/v3.0.0.md) · [Calificación en Windows y Linux](https://github.com/Tincho1286/SignalLab-PC/releases/download/v3.0.0/quality-gate-12.json)
 
 El rendimiento de un receptor físico depende del equipo, el controlador y la conexión. Consultá la [compatibilidad de dispositivos](docs/engineering/phase_10/DEVICE_QUALIFICATION.md) antes de elegir una configuración.
 

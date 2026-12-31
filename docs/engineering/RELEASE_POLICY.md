@@ -45,11 +45,11 @@ La versión final 3.0.0 requiere aceptación funcional y autorización explícit
 
 | Canal | Versiones | Fuente | Actualizador |
 | --- | --- | --- | --- |
-| Stable/LTS | Familia `2.0.x` | Última etiqueta LTS y mantenimiento en checkout desacoplado | Predeterminado, con manifiesto firmado `stable`. |
+| Stable | `3.0.0` | SHA aprobado de `main` y Quality Gate 12 con 95 % de líneas por plataforma | Manifiesto firmado `stable`. |
 | Preview de fases 03–11 | Serie 2 desde `2.1.0` | SHA limpio alcanzable desde `develop` con calificación aprobada | Activación explícita y manifiesto firmado `preview`. |
 | Preview de Fase 12 | Candidatos `3.0.0-rc.N` | SHA limpio alcanzable desde `main` con Quality Gate 12. Desde RC3 se exige un mínimo del 95 % de líneas globales por plataforma. | Activación explícita y manifiesto firmado `preview`. |
 
-`v2.0.0` es la base LTS y la entrega estable vigente. Mantener inmutables sus etiquetas, código fuente y artefactos, y los de cada actualización. La integración en `main` cambia el código aprobado de esa rama. El canal LTS se rige por sus propias etiquetas, publicaciones y manifiesto.
+La publicación de `v3.0.0` cierra el mantenimiento de 2.0.x. Mantener inmutables sus etiquetas, código fuente y artefactos, y los de cada actualización. La integración en `main` cambia el código aprobado de esa rama. El canal LTS se rige por sus propias etiquetas, publicaciones y manifiesto.
 
 Cada corrección LTS se prepara sobre la última etiqueta de mantenimiento en un checkout desacoplado y usa una versión nueva. Requiere autorización específica del propietario para etiqueta, firma y publicación. Propagar a `main` y `develop` las correcciones aplicables con su origen identificado, pruebas de regresión y las aprobaciones de integración correspondientes. La familia planificada 2.9.x de Fase 11 seguirá el ciclo de Preview una vez autorizada la fase. La publicación de 3.0.0 Stable cierra el mantenimiento de 2.0.x y requiere la comprobación del paso desde RC3. [Roadmap](ROADMAP.md)
 

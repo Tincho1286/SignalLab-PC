@@ -1,6 +1,6 @@
 # Documentación de SignalLab Engineering
 
-[← Proyecto](../README.md) · [Descargar la última estable](https://github.com/Tincho1286/SignalLab-PC/releases/latest) · [Novedades de la 2.0.0](releases/v2.0.0.md)
+[← Proyecto](../README.md) · [Descargar la última estable](https://github.com/Tincho1286/SignalLab-PC/releases/latest) · [Novedades de la 3.0.0](releases/v3.0.0.md)
 
 ## Empezar
 
@@ -32,7 +32,7 @@ Dentro de la aplicación, **F1** abre la ayuda de la herramienta activa. La bibl
 
 ## Prácticas de laboratorio
 
-Buscá el nombre de cada herramienta con **Ctrl+K**. Las prácticas usan datos sintéticos y se pueden repetir sin instrumentos externos. Las capturas corresponden a la edición de Engineering en desarrollo. Algunas funciones requieren la [Preview](../README.md#descargas).
+Buscá el nombre de cada herramienta con **Ctrl+K**. Las prácticas usan datos sintéticos y se pueden repetir sin instrumentos externos. Las capturas corresponden a la edición de Engineering en desarrollo.
 
 | Disciplina | Práctica |
 | --- | --- |

@@ -2,12 +2,14 @@
 
 [← Documentación](../README.md)
 
-La **2.0.0** es la versión LTS. La **3.0.0-rc.2 Preview** incorpora mejoras en Fourier, las figuras y SDR. Desde RC1, instalá RC2 manualmente una vez. [LTS](v2.0.0.md) · [RC2](v3.0.0-rc.2.md) · [RC1](v3.0.0-rc.1.md)
+La versión estable es [3.0.0](v3.0.0.md). La familia 2.0.x queda como historial de mantenimiento. [RC3](v3.0.0-rc.3.md) · [RC2](v3.0.0-rc.2.md)
 
 Este índice conserva el canal y las notas de cada publicación.
 
 | Versión | Cambios principales | Canal |
 | --- | --- | --- |
+| [3.0.0](v3.0.0.md) | Consolidación de la serie 3.0 | Stable |
+| [3.0.0-rc.3](v3.0.0-rc.3.md) | Avisos, ayuda y transición a estable | Preview |
 | [3.0.0-rc.2](v3.0.0-rc.2.md) | Fourier, visualización y SDR | Preview |
 | [3.0.0-rc.1](v3.0.0-rc.1.md) | Canales, espectrogramas y cálculo científico | Preview |
 | [2.9.11](v2.9.11.md) | Actualización a candidatos de la serie 3.0 | Preview |

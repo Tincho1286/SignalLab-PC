@@ -12,21 +12,15 @@ En Linux, la ubicación predeterminada es `~/.local/share/SignalLab-PC/`, con un
 
 ## Buscar una versión nueva
 
-Abrí **Ayuda → Buscar actualizaciones**. En **Versiones que querés recibir** elegí **Sólo versiones estables** o **Estables y preliminares (Pre-releases)**. La elección se guarda para las consultas siguientes. El canal predeterminado es **Sólo versiones estables**.
+Abrí **Ayuda → Buscar actualizaciones**. En **Versiones que querés recibir** elegí **Estable 3.0.0** o **Incluir preliminares de Engineering**. La elección se guarda para las consultas siguientes. El canal predeterminado es **Estable 3.0.0**.
 
 Con **Comprobar actualizaciones al iniciar** activado en la edición instalada, el diálogo se abre cuando encuentra una versión posterior compatible. Podés leer las novedades, cerrar el aviso o iniciar la descarga. La descarga y la instalación requieren acciones separadas en el diálogo.
 
 La edición portable permite consultar las versiones y abrir las descargas oficiales. Su archivo no se reemplaza mediante la instalación automática; si elegís otro portable, seguís utilizando el formato independiente.
 
-Stable/LTS entrega las actualizaciones de mantenimiento de la familia 2.0.x. Preview permite probar los avances de Engineering mediante la opción explícita del diálogo. Una preliminar se ofrece si es posterior a la versión instalada, tiene un instalador compatible y presenta un manifiesto firmado válido de su canal. El diálogo identifica Preview y conserva las estables compatibles como candidatas. Las preliminares históricas sin manifiesto están disponibles para descarga manual en GitHub. [Política de los canales](engineering/RELEASE_POLICY.md)
+El canal estable ofrece **3.0.0**. La edición instalada de **RC3** puede verificar el manifiesto de 3.0.0 y actualizar en la misma carpeta. Desde **RC2**, activá **Incluir preliminares de Engineering**, instalá **RC3** y volvé a buscar actualizaciones en el canal estable.
 
-Volver a Stable/LTS cambia las próximas consultas. Una instalación Preview 2.1.0 o posterior conserva su versión instalada, ya que el actualizador exige una versión más nueva. Podés ejecutar el portable 2.0.x por separado para seguir usando esa familia. Al cambiar el canal, el diálogo descarta la descarga antes seleccionada y vuelve a consultar. Si falla la consulta de preliminares, el diálogo lo informa y conserva las versiones que logró verificar.
-
-Para pasar de **2.9.10 a 3.0.0-rc.1** desde el escritorio instalado, activá las preliminares e instalá **2.9.11**. Al volver a abrir SignalLab, repetí la búsqueda y elegí **3.0.0-rc.1**. La primera actualización incorpora el reconocimiento del sufijo de los candidatos. Ambas actúan sobre la instalación existente. [Actualización de transición](releases/v2.9.11.md) · [RC1](releases/v3.0.0-rc.1.md)
-
-Para pasar a **3.0.0-rc.2** desde RC1 o una versión anterior, [instalá RC2 manualmente](development/signing.md#transición-manual-a-rc2) una vez. La nueva identidad de firma se incorpora con el instalador.
-
-Desde **RC2**, activá **Incluir preliminares de Engineering** y elegí **RC3**. Una vez instalada RC3, el canal estable puede ofrecer **3.0.0** cuando se publique. La edición portable se actualiza descargando la nueva copia.
+Desde **RC1, 2.0.x o una versión anterior**, descargá el instalador de 3.0.0 y verificá su SHA-256. La instalación manual incorpora la nueva identidad de firma. Para la edición portable, descargá una copia nueva. [Notas de la versión](releases/v3.0.0.md)
 
 ## Descargar, instalar y reiniciar
 

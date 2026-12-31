@@ -5,7 +5,7 @@ SignalLab PC ofrece un laboratorio para estudiar señales y sistemas, comprobar 
 | Fase | Familia | Objetivo |
 | --- | --- | --- |
 | 10 · SDR e ingeniería experimental | 2.8.x | Cerrada con 2.8.8 Preview. Reúne procesamiento experimental, SDR, SigMF, instrumentación y Flujos. |
-| 11 · Usabilidad científica y desempeño | 2.9.x | 2.9.1 Preview publicada y calificada; pendiente de aceptación funcional. Mejora la organización, el rendimiento, la legibilidad matemática y el CAS. |
+| 11 · Usabilidad científica y desempeño | 2.9.x | Cerrada con 2.9.10 Preview. Mejora la organización, el rendimiento, la legibilidad matemática y el CAS. |
 | 12 · Consolidación y calificación definitiva | Por definir | Planificada. Verificar el producto completo, con la calidad y cobertura finales necesarias para su mantenimiento. |
 
 ## Carga de datos y unidades
@@ -32,4 +32,4 @@ Consolidar las herramientas de Sistemas y Señales I/II y Señales Aleatorias, r
 
 El [historial de cambios](../CHANGELOG.md) y las [notas de versiones](releases/README.md) describen las mejoras ya publicadas. Los [alcances de Sistemas y Señales I/II](scope/sys-i-ii.md) y [Señales Aleatorias](scope/random-signals.md) permiten contrastar estas líneas de trabajo con los contenidos de cada área.
 
-La Fase 11 de usabilidad científica cerró con 2.9.10 Preview y quedó integrada en `main`. La Fase 12 está en curso. La [primera candidata a 3.0](releases/v3.0.0-rc.1.md) permite probar el análisis multicanal y el espectrograma con reloj físico. La familia Stable/LTS 2.0.x sigue su propio ciclo de mantenimiento. [Roadmap de Engineering](engineering/ROADMAP.md) · [Plan de Fase 11](engineering/phase_11/README.md) · [Plan de Fase 12](engineering/phase_12/README.md) · [Política de entregas](engineering/RELEASE_POLICY.md)
+La Fase 11 de usabilidad científica cerró con 2.9.10 Preview y quedó integrada en `main`. El cierre de la Fase 12 corresponde a [3.0.0 Stable](releases/v3.0.0.md) y termina el mantenimiento de la familia 2.0.x. [Roadmap de Engineering](engineering/ROADMAP.md) · [Plan de Fase 11](engineering/phase_11/README.md) · [Plan de Fase 12](engineering/phase_12/README.md) · [Política de entregas](engineering/RELEASE_POLICY.md)

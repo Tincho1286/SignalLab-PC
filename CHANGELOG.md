@@ -1,6 +1,8 @@
 # Historial de cambios
 
-La versión LTS es la [2.0.0](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.0.0). Los objetivos pendientes se consultan en la [hoja de ruta](docs/roadmap.md).
+## 3.0.0 · Stable
+
+La primera estable de la serie 3.0 integra las herramientas científicas de Engineering y cierra el mantenimiento de 2.0.x. [Notas y actualización](docs/releases/v3.0.0.md)
 
 ## 3.0.0-rc.3 · Preview
 
