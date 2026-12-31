@@ -19,22 +19,32 @@ class _ParameterRow(QObject):
     def __init__(self, label, field):
         super().__init__(label)
         self.field = field
+        self.minimum_height = label.minimumHeight()
+        self.measured_width = None
         field.destroyed.connect(self.deleteLater)
         label.installEventFilter(self)
         field.installEventFilter(self)
 
     def eventFilter(self, watched, event):
-        if event.type() in (QEvent.Type.Move, QEvent.Type.Resize, QEvent.Type.Show):
+        if watched is self.parent() and event.type() in (QEvent.Type.StyleChange, QEvent.Type.FontChange):
+            self.measured_width = None
+        elif event.type() in (QEvent.Type.Move, QEvent.Type.Resize, QEvent.Type.Show):
             self.align()
         return False
 
     def align(self):
         label = self.parent()
         field = self.field
-        if (label.x() == field.x() and label.geometry().bottom() < field.y()
-                and label.width() != field.width()):
-            # Only extend a stacked label. A minimum width would prevent the
-            # whole panel from shrinking when the user resizes the window.
+        stacked = label.x() == field.x() and label.y() < field.y() and field.width() > 0
+        width = field.width() if stacked else 0
+        if width != self.measured_width:
+            self.measured_width = width
+            # QLabel includes its minimum height in heightForWidth. Release
+            # the previous measurement so a wider row can shrink again.
+            label.setMinimumHeight(self.minimum_height)
+            if stacked:
+                label.setMinimumHeight(max(self.minimum_height, label.heightForWidth(width)))
+        if stacked and label.width() != field.width():
             label.resize(field.width(), label.height())
 
 

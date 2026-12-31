@@ -477,6 +477,20 @@ class Frontend(unittest.TestCase):
             self.assertFalse(label.property('inputError'))
             self.assertEqual(label.width(), field.width())
 
+        # A larger desktop font can require a third line at the narrow width.
+        panel.setStyleSheet(desktop_style() + 'QLabel {font-size: 16px;}')
+        field.setText('a')
+        mark_field(field, 'Ingresá una frecuencia positiva.')
+        heights = []
+        for width in (420, 220, 420):
+            panel.resize(width, 300)
+            self.settle()
+            heights.append(label.height())
+            self.assertLess(label.geometry().bottom(), field.y())
+            self.assertEqual(label.width(), field.width())
+        self.assertGreater(heights[1], heights[0])
+        self.assertEqual(heights[0], heights[2])
+
     def test_wrapping_document_header_does_not_force_the_preferred_workspace_height(self):
         from PySide6.QtWidgets import QLabel
         from signallab_pc.problem_document import ProblemDocument
