@@ -31,6 +31,29 @@ class LibraryValidation(unittest.TestCase):
         self.assertEqual(block('dft([1,2,3,4]) y bibo'), 'dft([1,2,3,4]) y bibo')
         self.assertIn('library:article/workflow-block:dft', block('DFT'))
 
+    def test_titles_in_prose_do_not_link_unrelated_tools(self):
+        from signallab_pc.library_links import LibraryLinks
+
+        links = LibraryLinks(catalog.sections())
+        render = links.renderer(links.articles['tool:basic:sum'])
+        sentence = 'Combiná entradas para estudiar interferencia o reconstruir una señal.'
+        self.assertEqual(render(sentence), sentence)
+        self.assertIn('library:article/tool:communications:interference', render('Abrí Interferencia.'))
+        self.assertIn('library:article/tool:sampling:3', render('Elegí Reconstruir una señal.'))
+
+        render = links.renderer(links.articles['tool:signal_product:0'])
+        self.assertEqual(render('Podés aplicar una ventana.'), 'Podés aplicar una ventana.')
+        self.assertIn('library:article/workflow-block:signal_taper', render('Elegí Aplicar una ventana.'))
+        self.assertEqual(render('Depende de la precisión numérica.'), 'Depende de la precisión numérica.')
+        self.assertIn('library:article/tool:sampling:5', render('Abrí Precisión numérica.'))
+        self.assertIn('library:article/tool:transform_lab:z', render('Calculá la transformada Z.'))
+
+        example = links.articles['example:modelo-fir-noise-psd']
+        statement = dict(example['blocks'])['Enunciado']
+        for section in (example, links.articles['tool:random:generate']):
+            self.assertEqual(links.renderer(section)(statement),
+                             '<a href="library:term/PSD">Densidad de potencia bilateral</a>.')
+
     def setUp(self):
         directory = TemporaryDirectory()
         self.addCleanup(directory.cleanup)
