@@ -9,6 +9,28 @@ from signallab_pc import library_catalog as catalog, library_content as content
 
 
 class LibraryValidation(unittest.TestCase):
+    def test_acronyms_preserve_case_without_consuming_the_first_real_link(self):
+        from signallab_pc.learning_content import GLOSSARY
+        from signallab_pc.library_links import LibraryLinks
+
+        links = LibraryLinks(catalog.sections())
+        example = links.articles['example:referencia-com-carrier-portadora']
+        render = links.renderer(example)
+        procedure = dict(example['blocks'])['Procedimiento']
+        self.assertIn('debe ser exp(jπ/4)', render(procedure))
+        self.assertEqual(render('Ser, ser y Ser. SER'), 'Ser, ser y Ser. <a href="library:term/SER">SER</a>')
+        for term in GLOSSARY:
+            if term.isupper():
+                for variant in (term.lower(), term.title()):
+                    if variant != term:
+                        with self.subTest(term=term, variant=variant):
+                            self.assertEqual(render(variant), variant)
+        self.assertIn('library:term/varianza', render('Varianza'))
+
+        block = links.renderer(links.articles['workflow-block:communications_signal'])
+        self.assertEqual(block('dft([1,2,3,4]) y bibo'), 'dft([1,2,3,4]) y bibo')
+        self.assertIn('library:article/workflow-block:dft', block('DFT'))
+
     def setUp(self):
         directory = TemporaryDirectory()
         self.addCleanup(directory.cleanup)

@@ -8,6 +8,11 @@ from .learning_content import GLOSSARY, GLOSSARY_ID
 from .workflow_operation_catalog import CATALOG
 
 
+# Acronyms are case-sensitive even when a guide overrides their destination.
+# For example, "ser" is a verb and "dft" is a calculator command.
+_ACRONYMS = {word.casefold(): word for word in GLOSSARY if word.isupper()}
+
+
 def _pattern(terms):
     phrases = sorted(terms, key=len, reverse=True)
     return re.compile(r'(?<!\w)(?:' + '|'.join(map(re.escape, phrases)) + r')(?!\w)', re.IGNORECASE)
@@ -67,7 +72,8 @@ class LibraryLinks:
                 destination = local.get(key) or self.terms[key]
                 pieces.append(html.escape(text[position:match.start()]))
                 position = match.end()
-                if ((key in seen and key not in local) or destination == 'article/'+current or
+                if ((_ACRONYMS.get(key, word) != word) or
+                        (key in seen and key not in local) or destination == 'article/'+current or
                         destination.startswith('term/') and current == GLOSSARY_ID):
                     pieces.append(html.escape(word))
                     continue
