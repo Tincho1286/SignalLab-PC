@@ -18,7 +18,7 @@ La expansión científica de SignalLab culminó en la Fase 10. El roadmap pasa a
 | 09 | Integrated Engineering Platform | 2.7.x |
 | 10 | SDR & Experimental Engineering | 2.8.x |
 | 11 | Scientific Usability & Performance | 2.9.x |
-| 12 | Final Engineering Consolidation & Qualification | Por definir |
+| 12 | Final Engineering Consolidation & Qualification | 3.0.0 Stable |
 
 La Fase 02A corresponde al piloto DFT que el expediente histórico identifica como Fase 02. Las fases 03 a 08 están cerradas e integradas. El mantenimiento de 2.0.x terminó con la publicación de 3.0.0. [Piloto DFT](PHASE_02_DFT_PILOT.md) · [Cierre de Fase 02C](phase_02c/validation/QUALITY_GATE_REPORT.md) · [Cierre de Fase 03](phase_03/PHASE_03_CLOSEOUT.md) · [Cierre de Fase 04](phase_04/PHASE_04_CLOSEOUT.md) · [Cierre de Fase 05](phase_05/PHASE_05_INTEGRATION.md) · [Cierre de Fase 06](phase_06/PHASE_06_INTEGRATION.md) · [Cierre de Fase 07](phase_07/PHASE_07_INTEGRATION.md) · [Cierre de Fase 08](phase_08/PHASE_08_INTEGRATION.md)
 

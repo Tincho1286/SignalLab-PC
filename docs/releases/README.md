@@ -8,7 +8,7 @@ Este índice conserva el canal y las notas de cada publicación.
 
 | Versión | Cambios principales | Canal |
 | --- | --- | --- |
-| [3.0.0](v3.0.0.md) | Consolidación de la serie 3.0 | Stable |
+| [3.0.0](v3.0.0.md) | Cierre de las 12 fases de SignalLab Engineering | Stable |
 | [3.0.0-rc.3](v3.0.0-rc.3.md) | Avisos, ayuda y transición a estable | Preview |
 | [3.0.0-rc.2](v3.0.0-rc.2.md) | Fourier, visualización y SDR | Preview |
 | [3.0.0-rc.1](v3.0.0-rc.1.md) | Canales, espectrogramas y cálculo científico | Preview |

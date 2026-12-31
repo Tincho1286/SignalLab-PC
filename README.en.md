@@ -12,6 +12,8 @@ SignalLab PC is built for students, instructors and practicing engineers. **The 
 
 ## Downloads
 
+**Version 3.0.0 brings all 12 phases of the SignalLab Engineering development plan together** in a single stable release. [What's included](docs/releases/v3.0.0.md)
+
 **[SignalLab PC 3.0.0 · Stable release](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v3.0.0)** · [SHA-256 checksums](https://github.com/Tincho1286/SignalLab-PC/releases/download/v3.0.0/SHA256SUMS-3.0.0.txt) · [Release notes](docs/releases/v3.0.0.md)
 
 | Platform | Installer | Portable |

@@ -2,7 +2,7 @@
 
 ## 3.0.0 · Stable
 
-La primera estable de la serie 3.0 integra las herramientas científicas de Engineering y cierra el mantenimiento de 2.0.x. [Notas y actualización](docs/releases/v3.0.0.md)
+La primera estable de la serie 3.0 reúne las 12 fases del plan de SignalLab Engineering. Integra simulación, análisis, medición y flujos reproducibles en un mismo proyecto. Con esta entrega termina el mantenimiento de 2.0.x. [Notas y actualización](docs/releases/v3.0.0.md)
 
 ## 3.0.0-rc.3 · Preview
 
