@@ -30,10 +30,6 @@ class StftExplorer(QWidget):
         self.setProperty('keepLocalAction', True)
         from .toolbox import ResultView
         layout=QVBoxLayout(self);layout.setContentsMargins(0,0,0,0)
-        self.frame_controls=QWidget();form=QFormLayout(self.frame_controls);form.setContentsMargins(0,0,0,0);form.setProperty('stackFields',True);layout.addWidget(self.frame_controls)
-        self.frame=QSpinBox();self.frame.setRange(1,1);self.frame.setAlignment(Qt.AlignmentFlag.AlignCenter);self.frame.setAccessibleName('Ventana temporal seleccionada')
-        form.addRow('Ventana temporal',self.frame)
-        self.part=QComboBox();self.part.addItems(['Espectro de la ventana','Tramo de entrada','Ventana aplicada','Tramo enventanado','Densidad bilateral de la ventana']);form.addRow('Mostrar de la ventana',self.part)
         self.tabs=QTabWidget();layout.addWidget(self.tabs,1)
         page=QWidget();plot=QVBoxLayout(page);self.tabs.addTab(page,'Espectrograma')
         controls=QWidget();form=QFormLayout(controls);form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapLongRows)
@@ -49,6 +45,20 @@ class StftExplorer(QWidget):
         self.canvas._signallab_explicit_plot=True
         self.canvas.mpl_connect('button_press_event',self.pick_frame)
         self.frame_view=ResultView();self.tabs.addTab(self.frame_view,'Ventana seleccionada')
+        self.frame_controls = QWidget()
+        self.frame_view.layout().insertWidget(0, self.frame_controls)
+        form = QFormLayout(self.frame_controls)
+        form.setContentsMargins(0, 0, 0, 0)
+        form.setProperty('stackFields', True)
+        self.frame = QSpinBox()
+        self.frame.setRange(1, 1)
+        self.frame.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.frame.setAccessibleName('Ventana temporal seleccionada')
+        form.addRow('Ventana temporal', self.frame)
+        self.part = QComboBox()
+        self.part.addItems(['Espectro de la ventana', 'Tramo de entrada', 'Ventana aplicada',
+                            'Tramo enventanado', 'Densidad bilateral de la ventana'])
+        form.addRow('Mostrar de la ventana', self.part)
         from .figure_representation import register_choices
         register_choices(self.canvas, ('Escala del mapa',self.scale), ('Frecuencias del mapa',self.sides),
                          ('Ejes',self.clock),
@@ -63,7 +73,6 @@ class StftExplorer(QWidget):
         self.band_power=StftBandPowerView(owner);self.tabs.addTab(self.band_power,'Potencia por banda')
         self.report=ReportView()
         self.report_index=self.tabs.addTab(report_panel(self.report),'Informe')
-        self.tabs.currentChanged.connect(lambda index:self.frame_controls.setVisible(index in (0,1)))
         self.export=QPushButton('Exportar STFT completa (CSV)…');self.export.clicked.connect(self.export_matrix);layout.addWidget(self.export)
         self.export.setProperty('resultExport',True)
         for combo in (self.scale,self.clock,self.sides):combo.currentIndexChanged.connect(self.redraw)

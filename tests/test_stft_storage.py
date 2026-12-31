@@ -159,6 +159,14 @@ class DesktopSTFT(DesktopSessionFixture):
         window.calculate_active()
         self.wait_for_calculation(window)
         view = panel.explorer
+        for index in range(view.tabs.count()):
+            with self.subTest(tab=view.tabs.tabText(index)):
+                view.tabs.setCurrentIndex(index)
+                self.app.processEvents()
+                selected = view.tabs.currentWidget() is view.frame_view
+                self.assertEqual(view.frame_controls.isVisible(), selected)
+                self.assertEqual(view.frame.isVisible(), selected)
+                self.assertEqual(view.part.isVisible(), selected)
         for title in ('Reconstrucción', 'Potencia por banda', 'Ventana seleccionada'):
             with self.subTest(tab=title):
                 index = next(i for i in range(view.tabs.count()) if view.tabs.tabText(i) == title)
