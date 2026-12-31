@@ -98,7 +98,7 @@ CATALOG = {
     'communications_compare': Operation(COMMS, 'Comparar BER, SER y EVM', ('Primer experimento', 'Segundo experimento'),
                                          'Informe de error digital', 'Usá dos experimentos verificados que hayan completado las mediciones.'),
     'communications_signal': Operation(COMMS, 'Recuperar señal I/Q del enlace', ('Experimento digital',),
-                                        'Secuencia I/Q', 'La señal elegida debe haberse guardado en ese experimento. La opción Ruido aditivo depende del canal.'),
+                                        'Secuencia I/Q', 'Usá el informe de Simular enlace digital. Elegí una señal guardada, por ejemplo Transmitida u Observada por el receptor.'),
     'design_rc': Operation(FILTERS, 'Diseñar filtro RC', (), 'Sistema analógico H(s)',
                            'Cargá R en Ω y C en F. Las etapas multiplican el orden del filtro.'),
     'discretize_bilinear': Operation(FILTERS, 'Discretizar por bilineal', ('Sistema analógico H(s)',),

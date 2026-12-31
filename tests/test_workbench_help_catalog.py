@@ -714,6 +714,34 @@ class HelpCatalogContracts(DesktopSessionFixture):
                 self.assertTrue(article['references'])
                 self.assertTrue(all(key in articles for key, _ in article['related']))
 
+    def test_following_a_term_returns_to_the_same_block_and_preserves_the_diagram(self):
+        from signallab_pc.learning_content import GLOSSARY_ID
+        from signallab_pc.workflow_desktop import open_workflow_builder
+
+        window = self.window()
+        builder = open_workflow_builder(window)
+        builder.insert_operation('communications_signal')
+        builder.show_stage_help()
+        library = window.pages['menu', 'Biblioteca']
+        self.assertEqual(library.selected_article_id, 'workflow-block:communications_signal')
+        body = library.text.toHtml()
+        self.assertIn('library:article/workflow-block:communications_link', body)
+        self.assertIn('library:article/workflow-block:dft', body)
+        self.assertIn('library:term/I/Q', body)
+        library.text.anchorClicked.emit(QUrl('library:article/workflow-block:communications_link'))
+        self.assertEqual(library.selected_article_id, 'workflow-block:communications_link')
+        library.text.anchorClicked.emit(QUrl('library:term/BER'))
+        self.assertEqual(library.selected_article_id, GLOSSARY_ID)
+        self.assertIn('term:BER', library.guide_anchors)
+        library.back_button.click()
+        self.assertEqual(library.selected_article_id, 'workflow-block:communications_link')
+        library.back_button.click()
+        self.assertEqual(library.selected_article_id, 'workflow-block:communications_signal')
+        self.assertTrue(library.back_button.isHidden())
+        library.return_button.click()
+        self.assertEqual(builder.selection_name(), 'communications_signal_1')
+        builder.discard()
+
     def test_workflow_help_opens_the_selected_block_guide_and_returns_to_the_same_diagram(self):
         from PySide6.QtWidgets import QLineEdit
         from signallab_pc.theory_panel import TheoryPanel

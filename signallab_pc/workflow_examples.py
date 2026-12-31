@@ -29,7 +29,7 @@ def sections():
         'link-fourier': (
             'Espectro de un enlace I/Q', 'Series y transformadas de Fourier', True, (('basic','dft'),),
             ('Qué se calcula', 'Selecciona la forma de onda I/Q con ruido del experimento y verifica si la DFT y su inversa reconstruyen el registro con sus coordenadas y su reloj.'),
-            ('Cómo usar el flujo', 'Ejecutá primero De una red RF a BPSK. Acá elegí el informe del experimento, que tiene la forma de onda guardada por separado. En Resultados, abrí la comparación y el espectro desde Recorrido.'),
+            ('Cómo usar el flujo', 'Ejecutá primero De una red RF a BPSK. Al abrir este ejemplo, elegí el informe del enlace BPSK en Entradas. Ese informe es el experimento digital y contiene las referencias a las señales guardadas. En Resultados, abrí la comparación y el espectro desde Recorrido.'),
             ('Referencia matemática', 'La fase se refiere a n. X[k] = Σ x[n] exp(−j·2πkn/N). El eje centrado es ω = 2πk/N en rad/muestra.'),
             ('Qué debería aparecer', 'Para el caso de RF hay 1097 muestras a 16 000 muestras/s. La reconstrucción conserva el índice inicial y el reloj. El máximo de la diferencia debe quedar cerca del error de redondeo.'),
             ('Cómo interpretarlo', 'El resultado usa todos los bins de la observación finita. La diferencia mide reconstrucción numérica. Conservá el experimento y su presupuesto al guardar para reproducir el estudio.'),

@@ -6,6 +6,8 @@ from PySide6.QtGui import QCursor,QDesktopServices,QTextDocument
 from .visual_help import diagrams_for
 from PySide6.QtWidgets import QApplication,QComboBox,QLabel,QLineEdit,QMenu,QPushButton,QSplitter,QToolButton,QToolTip,QTreeWidget,QTreeWidgetItem,QVBoxLayout,QWidget
 from .library_catalog import sections as library_sections
+from .library_links import LibraryLinks
+from .learning_content import GLOSSARY, GLOSSARY_ID
 from .library_titles import TOPICS
 from .responsive_help import ResponsiveHelpView
 from .theme_tokens import COLORS as C
@@ -36,6 +38,8 @@ class TheoryPanel(QWidget):
         self.diagram_descriptions = []
         self.guide_anchors = {}
         self.search_index = [self.search_entry(section) for section in self.sections]
+        self.links = LibraryLinks(self.sections)
+        self.article_history = []
         self.last_query = ''
         self.compact = None
         self.split_sizes = [310, 740]
@@ -48,6 +52,10 @@ class TheoryPanel(QWidget):
         self.return_button.hide()
         self.return_button.clicked.connect(self.return_to_tool)
         action_row.flow.addWidget(self.return_button)
+        self.back_button = QPushButton('Volver a la guía anterior')
+        self.back_button.hide()
+        self.back_button.clicked.connect(self.previous_article)
+        action_row.flow.addWidget(self.back_button)
         self.topic_toggle = QPushButton('Catálogo')
         self.topic_toggle.setCheckable(True)
         self.topic_toggle.toggled.connect(self.toggle_catalog)
@@ -310,6 +318,8 @@ class TheoryPanel(QWidget):
                 return
 
     def set_return_route(self, route):
+        self.article_history.clear()
+        self.back_button.hide()
         had_context = self.guide_context is not None
         self.guide_context = None
         self.operation_selection = None
@@ -322,6 +332,8 @@ class TheoryPanel(QWidget):
         self.refresh_actions()
 
     def set_return_workflow(self, callback):
+        self.article_history.clear()
+        self.back_button.hide()
         self.return_workflow = callback
         self.return_button.setText('Volver al diagrama')
         self.refresh_actions()
@@ -353,6 +365,7 @@ class TheoryPanel(QWidget):
         self._theme_dirty = False
         section = self.filtered[row]
         self.selected_article_id = section['article_id']
+        linked_text = self.links.renderer(section)
         self.selected_example = section.get('example')
         self.selected_study = section.get('study')
         self.study_bindings = section.get('study_bindings',False)
@@ -440,7 +453,7 @@ class TheoryPanel(QWidget):
                 if keys:
                     self.guide_anchors['workflow-field:'+keys[index]] = anchor
                 body.append(f'<tr><td width="30%" valign="top"><a name="{anchor}"></a><b>{html.escape(name)}</b></td>'
-                            f'<td valign="top">{html.escape(meaning).replace(chr(10), "<br>")}</td></tr>')
+                            f'<td valign="top">{linked_text(meaning)}</td></tr>')
             body.append('</table>')
             form_blocks.append((title,'\n\n'.join(name+'\n'+meaning for name,meaning in fields)))
 
@@ -450,11 +463,13 @@ class TheoryPanel(QWidget):
                     if line.strip():body.append(self.text._render_formula(line) or '<p>'+html.escape(line)+'</p>')
             else:
                 for paragraph in re.split(r'\n\s*\n', content.strip()):
-                    if paragraph:body.append('<p>'+html.escape(paragraph).replace('\n','<br>')+'</p>')
+                    if paragraph:body.append('<p>'+linked_text(paragraph)+'</p>')
 
         def append_block(title,content):
             chapter = {'Cómo interpretar la salida': 'results', 'Resultados': 'results',
                        'Parámetros de entrada': 'fields'}.get(title) if is_guide else None
+            if self.selected_article_id == GLOSSARY_ID:
+                chapter = 'term:'+title
             add_heading(title, chapter)
             append_content(title,content)
         if is_guide:
@@ -559,6 +574,22 @@ class TheoryPanel(QWidget):
         self.text._raw='\n\n'.join(exported)
         self.text.setHtml('<html><head><style>'+_ARTICLE_CSS+'</style></head><body>'+''.join(body)+'</body></html>')
         self.refresh_actions()
+    def open_reference(self, identifier, chapter=None):
+        if identifier not in self.links.articles or identifier == self.selected_article_id:
+            return
+        self.article_history.append((self.selected_article_id, self.operation_selection, self.text.reading_anchor()))
+        self.back_button.show()
+        self.select_article(identifier)
+        if chapter:
+            self.open_chapter(chapter)
+
+    def previous_article(self):
+        if self.article_history:
+            identifier, self.operation_selection, anchor = self.article_history.pop()
+            self.select_article(identifier)
+            self.text.restore_reading_anchor(anchor)
+        self.back_button.setVisible(bool(self.article_history))
+
     def follow_reference(self,url):
         if url.scheme() == 'https' and url.toString() in getattr(self, 'external_references', ()):
             QDesktopServices.openUrl(url)
@@ -578,9 +609,14 @@ class TheoryPanel(QWidget):
                 QToolTip.showText(QCursor.pos(),'Fórmula copiada',self.text)
             return
         if url.path().startswith('article/'):
-            self.select_article(url.path().split('/',1)[1]);return
+            self.open_reference(url.path().split('/',1)[1]);return
+        if url.path().startswith('term/'):
+            term = url.path().split('/',1)[1]
+            if term in GLOSSARY:
+                self.open_reference(GLOSSARY_ID, 'term:'+term)
+            return
         if url.path().startswith('example/'):
-            self.select_article('example:'+url.path().split('/',1)[1]);return
+            self.open_reference('example:'+url.path().split('/',1)[1]);return
         if url.path().startswith('operation/'):
             self.operation_selection = (self.selected_article_id, url.path().split('/',1)[1])
             self.show_section(self.selected_index())

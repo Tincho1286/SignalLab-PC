@@ -1,5 +1,6 @@
 """Conceptos antes de procedimientos: lectura guiada según los programas de 2026."""
 from .library_content import read_data
+GLOSSARY_ID = 'reference:Glosario: siglas y palabras frecuentes'
 GLOSSARY=read_data('glossary.json','terms')
 if not isinstance(GLOSSARY,dict) or any(not isinstance(k,str) or not isinstance(v,str) or not k or not v for k,v in GLOSSARY.items()):raise ValueError('El glosario requiere términos y definiciones no vacíos.')
 
@@ -8,7 +9,7 @@ from .library_concepts import TOPICS
 
 def concept_sections():
     topics=[dict(title=t,category='Conceptos · '+course,route=None,purpose=intro,usage=example,blocks=[('Idea principal',intro),('Relación matemática',formula),('Cómo interpretarlo',example),('Condiciones y alcance',limit)]) for t,course,intro,formula,example,limit in TOPICS]
-    topics.insert(0,dict(title='Glosario: siglas y palabras frecuentes',category='Conceptos · Primeros pasos',route=None,purpose='Definiciones breves para leer fórmulas e informes.',usage=' '.join(GLOSSARY),blocks=[(term,meaning) for term,meaning in GLOSSARY.items()]))
+    topics.insert(0,dict(article_id=GLOSSARY_ID,title='Glosario: siglas y palabras frecuentes',category='Conceptos · Primeros pasos',route=None,purpose='Definiciones breves para leer fórmulas e informes.',usage=' '.join(GLOSSARY),blocks=[(term,meaning) for term,meaning in GLOSSARY.items()]))
     return topics
 
 def concept_for(section):

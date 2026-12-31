@@ -121,20 +121,20 @@
     "rf_match": "Indicá impedancias de fuente y carga y la frecuencia de trabajo. El bloque diseña una red de adaptación. Conectala a una cascada o al cálculo del enlace plano.",
     "rf_cascade": "Conectá primero la red que recibe la señal y después la que recibe su salida. Usá las mismas frecuencias y referencias en ambos puertos unidos. La salida representa las dos redes en serie.",
     "rf_flat_link": "Conectá una red RF pasiva que cubra la banda del enlace. Indicá la portadora y la carga. Usá el presupuesto resultante para simular el enlace digital con esa ganancia y fase.",
-    "communications_link": "Elegí PSK o QAM y configurá el canal. Podés cargar bits o generarlos con una semilla. Para recuperar una señal del experimento, conectá la salida a Recuperar señal I/Q del enlace.",
-    "communications_from_rf": "Conectá el presupuesto RF al primer puerto y, si querés, los bits al segundo. El experimento incorpora la ganancia y la fase del enlace. Extraé la señal observada para analizarla.",
-    "communications_compare": "Conectá dos experimentos con los mismos bits de referencia. Compará la tasa de errores de bits y símbolos y el error de la constelación en el informe.",
-    "communications_signal": "Conectá el experimento y elegí Transmitida para ver la señal antes del canal u Observada para incluir sus efectos. La salida I/Q se puede conectar a una DFT.",
+    "communications_link": "Simulá el envío de bits por un canal. La salida, llamada experimento digital, reúne el informe del enlace y las referencias a las señales guardadas. Para extraer una señal, usá Recuperar señal I/Q del enlace.",
+    "communications_from_rf": "Conectá el presupuesto de enlace plano al primer puerto. El segundo admite bits opcionales. La salida es un experimento digital con la ganancia, la fase y el ruido calculados a partir de la red RF.",
+    "communications_compare": "Conectá dos informes de Simular enlace digital con los mismos bits. El informe de comparación muestra cuánto cambian los errores de bits, de símbolos y de la constelación entre las dos pruebas.",
+    "communications_signal": "Un experimento digital es el informe de una simulación de enlace. Conectá la salida de Simular enlace digital o elegí Experimento de comunicaciones en Resultados. En Registro para recuperar, seleccioná qué señal I/Q querés analizar.",
     "design_rc": "Ingresá la resistencia y la capacidad. El bloque calcula el sistema analógico del circuito. Conectalo a Discretizar por bilineal para obtener un filtro digital.",
     "discretize_bilinear": "Conectá un sistema H(s) y elegí el período de muestreo T en segundos. La salida H(z) se puede usar como filtro de una señal con Fs = 1/T.",
     "fixed_realize": "Conectá la secuencia y el filtro digital. Elegí cuántos bits usar y cómo redondear. La realización guarda los códigos, la salida y las referencias para comparar el error.",
-    "fixed_signal": "Conectá la realización de punto fijo y elegí qué señal recuperar. Para medir el error, extraé la salida cuantizada y la referencia en dos ramas y comparalas.",
+    "fixed_signal": "Conectá la salida de Realizar filtro en punto fijo. Esa realización guarda la señal cuantizada y la referencia. Para medir el error, recuperá una señal en cada rama y conectá ambas a Comparar dos resultados.",
     "state_from_transfer": "Conectá una función de transferencia de una entrada y una salida. El bloque obtiene las matrices A, B, C y D. Usá el modelo para simular o diseñar la realimentación.",
     "state_feedback": "Conectá el modelo de la planta. Elegí los polos deseados o los pesos del regulador LQR. El diseño contiene la ganancia K y el modelo con realimentación.",
-    "state_feedback_model": "Conectá el diseño de realimentación. La salida es el modelo cerrado que recibe la señal de mando. Conectalo a Simular con entradas registradas para observar la respuesta.",
+    "state_feedback_model": "Conectá la salida de Diseñar realimentación de estados. Este bloque extrae el modelo con el controlador ya aplicado. Conectalo a Simular con entradas registradas para observar la respuesta a una señal de mando.",
     "state_simulate": "Conectá primero el modelo y luego una señal por cada columna de B, en orden. El bloque guarda todas las trayectorias. Para graficar una sola, usá el selector de trayectorias.",
     "state_trajectory": "Conectá el resultado de Simular con entradas registradas. Elegí una entrada, una salida o un estado y su componente. La salida es una señal temporal que podés medir o comparar.",
-    "state_actuator_sensitivity": "Conectá un diseño de realimentación con un solo actuador. El informe muestra cómo responde el lazo a distintas frecuencias en el punto de actuación.",
+    "state_actuator_sensitivity": "Conectá la salida de Diseñar realimentación de estados para una planta con un solo actuador. El informe muestra cómo responde el lazo a perturbaciones en la entrada del actuador según su frecuencia.",
     "random_iid": "Elegí una distribución, sus parámetros y la cantidad de muestras. Repetí la semilla para obtener el mismo registro. Podés conectarlo a un ajuste o a un filtro.",
     "stat_fit": "Conectá la señal y elegí la componente y la distribución. El ajuste devuelve parámetros como media y desvío para una normal. Para estudiar el efecto de un filtro, ajustá la señal de entrada.",
     "psd": "Conectá una secuencia y elegí el estimador. La salida muestra potencia por unidad de frecuencia. Con Fs en Hz y muestras en voltios, la densidad se expresa en V²/Hz.",
@@ -631,7 +631,7 @@
         ["Relación matemática", "Si la constelación tiene M símbolos, cada símbolo representa log₂M bits. La forma de onda es la suma de pulsos desplazados y ponderados por esos símbolos. El filtro adaptado prepara la señal para el muestreo y la decisión."],
         ["Parámetros de entrada", "Elegí constelación, normalización, tasa de símbolos, muestras por símbolo, pulso y sincronismo. Las frecuencias de canal se cargan en Hz y las fases en radianes. Definí bits y semilla o conectá un registro de bits."],
         ["Cómo usarlo", "Empezá con sincronismo ideal y un canal sencillo. Después activá las distorsiones o el ruido que quieras comparar. Usá Recuperar señal I/Q para consultar una etapa de la cadena."],
-        ["Cómo interpretar la salida", "El experimento conserva la configuración y las referencias a las señales. BER y SER cuentan errores sobre el tramo recibido que se pudo comparar. EVM mide la distancia relativa entre símbolos de referencia y recibidos."],
+        ["Cómo interpretar la salida", "En Resultados, abrí el informe del enlace. Ahí encontrás la configuración y las referencias a las señales de cada etapa. BER y SER indican la proporción de bits y símbolos erróneos. EVM mide la distancia relativa entre los símbolos originales y los recibidos."],
         ["Ejemplo reproducible", "En Medir errores en BPSK el enlace de referencia transmite 32 bits sin ruido y obtiene BER=SER=0. La segunda rama aplica una rotación de π rad."],
         ["Condiciones de validez", "El resultado depende del receptor, la alineación y los mecanismos del canal configurado. Una corrida corta mide errores observados en esa realización."]
       ]
@@ -666,7 +666,7 @@
       "blocks": [
         ["Qué calcula", "Compara dos experimentos sobre el mismo mensaje y entrega las diferencias de calidad observadas."],
         ["Relación matemática", "BER=bits erróneos/bits evaluados y SER=símbolos erróneos/símbolos evaluados. EVM RMS=100·√(Σ|r−s|²/Σ|s|²) en porcentaje. La diferencia del informe es B−A."],
-        ["Parámetros de entrada", "Conectá el experimento base al primer puerto y la variante al segundo. Las dos recepciones deben tener métricas medidas con el mismo tramo y la misma referencia de EVM."],
+        ["Parámetros de entrada", "Conectá el informe de la simulación original al primer puerto y el del enlace modificado al segundo. Ambos deben medir el mismo tramo del mensaje y usar la misma referencia de EVM."],
         ["Cómo usarlo", "Ramificá los mismos bits hacia dos enlaces y cambiá solo el aspecto que quieras estudiar. En Resultados abrí la comparación y seguí el recorrido para ver ambos experimentos."],
         ["Cómo interpretar la salida", "BER y SER son fracciones. Para EVM se comparan porcentajes y la diferencia se expresa en puntos porcentuales. La comparación conserva la cantidad de bits y símbolos evaluados."],
         ["Ejemplo reproducible", "En Medir errores en BPSK la rotación de π cambia el signo de todos los símbolos. BER y SER pasan de 0 a 1, y EVM pasa de 0 % a 200 %."],
@@ -676,19 +676,19 @@
     {
       "block": "communications_signal",
       "settings": {
-        "role": "Elegí una señal conservada en el experimento. Símbolos y Piloto muestran sus registros separados. Sobremuestreada y Transmitida separan la rejilla de símbolos de la salida conformada. Salida del canal, Observada y Tras el filtro adaptado corresponden a distintos puntos del receptor. Ruido aditivo requiere que el experimento lo haya guardado."
+        "role": "Elegí Transmitida para ver qué salió del transmisor u Observada por el receptor para ver qué llegó después del canal y el ruido. Símbolos y Piloto usan el reloj de símbolos. Sobremuestreada muestra los símbolos con ceros intercalados antes de aplicar el pulso. Salida del canal muestra la señal antes de sumar ruido aditivo. Tras el filtro adaptado muestra la salida del filtro del receptor. Piloto y Ruido aditivo solo están disponibles si la simulación guardó esos registros."
       },
       "title": "Recuperar una etapa del enlace I/Q",
       "study": "link-fourier",
       "reference_group": "communications",
       "blocks": [
-        ["Qué calcula", "Entrega una señal ya producida por un experimento digital y la pone en el puerto de salida para seguir trabajando con ella."],
-        ["Relación matemática", "Según la etapa, la entrada del receptor puede ser y[n]=x canal[n]+v[n], donde v[n] es el ruido aditivo. Tras el filtro adaptado se conserva un registro distinto, con sus propios índices."],
-        ["Parámetros de entrada", "Conectá el experimento y elegí símbolos, piloto, señal sobremuestreada, transmitida, salida del canal, ruido, observada o filtrada por el receptor."],
-        ["Cómo usarlo", "Elegí Transmitida para estudiar el pulso o Observada para incluir los efectos del canal. Conectá la salida a DFT o cargala como registro en otro flujo."],
-        ["Cómo interpretar la salida", "El reloj depende de la etapa. Los símbolos aparecen a Rₛ y la forma de onda sobremuestreada usa Rₛ multiplicada por las muestras por símbolo."],
-        ["Ejemplo reproducible", "En Espectro de un enlace I/Q la señal observada del ejemplo RF tiene 1097 muestras a 16 000 muestras/s. La DFT seguida de la inversa recupera sus valores e índices."],
-        ["Condiciones de validez", "La etapa debe existir en el experimento guardado. El ruido aditivo solo se puede recuperar cuando el modelo lo produjo y lo conservó."]
+        ["Qué calcula", "El bloque recupera una de las señales ya guardadas por el enlace. Podés usarla para ver su espectro o comparar la transmisión con la recepción."],
+        ["Relación matemática", "y[n] = x_canal[n] + v[n]\nEn un enlace con ruido aditivo, y[n] es la señal observada, x_canal[n] es la salida del canal y v[n] es el ruido agregado."],
+        ["Parámetros de entrada", "Necesitás un informe de enlace y el nombre de la etapa que querés recuperar. Si el enlace ya está calculado, elegí Cargar resultado del proyecto… en el puerto de entrada y seleccioná su informe."],
+        ["Cómo usarlo", "1. Agregá Simular enlace digital y dejá los valores iniciales. El bloque genera los bits a partir de la semilla.\n2. Arrastrá un cable desde su salida hasta Experimento digital.\n3. Elegí Observada por el receptor y conectá la salida a Transformada discreta de Fourier.\n4. Validá y ejecutá el flujo. Consultá el espectro en Resultados."],
+        ["Cómo interpretar la salida", "Recibís una secuencia de muestras complejas. I representa la parte real y Q la imaginaria. La señal conserva los índices y el reloj de la etapa elegida. Por ejemplo, a 2000 símbolos/s con 8 muestras por símbolo, la forma de onda usa 16 000 muestras/s."],
+        ["Ejemplo reproducible", "Abrí De una red RF a BPSK y ejecutalo con el atenuador de la guía. Después abrí Espectro de un enlace I/Q y elegí el informe de ese enlace. La señal observada tiene 1097 muestras a 16 000 muestras/s. La DFT inversa recupera los valores y los índices originales."],
+        ["Condiciones de validez", "Elegí una etapa que exista en el informe. Si el enlace no guardó ruido aditivo, seleccioná Observada por el receptor o repetí la simulación con ese ruido activado."]
       ]
     },
     {

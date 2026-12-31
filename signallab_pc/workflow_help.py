@@ -8,8 +8,86 @@ from .workflow_examples import HELP_ARTICLE, sections as example_sections
 from .workflow_operation_catalog import CATALOG, GUIDE_ROUTES, SEARCH_TERMS
 
 
+# Concrete examples of how to wire each port. A dash means the block takes
+# its data from the project or generates them from its own settings.
+_INPUTS = {
+    'scope_time': ('stream_generate',), 'scope_frequency': ('stream_generate',),
+    'scope_iq': ('stream_generate',), 'dft': ('exp_generate',), 'idft': ('dft',),
+    'compare': ('exp_generate', 'idft'), 'apply_fir': ('exp_generate', 'design_fir'),
+    'measure': ('exp_generate',), 'signal_gain': ('exp_generate',),
+    'signal_sum': ('exp_generate', 'signal_gain'), 'signal_product': ('exp_generate', 'signal_window'),
+    'signal_taper': ('exp_generate', 'signal_window'), 'spectral_filter': ('exp_generate', None),
+    'signal_convolution': ('exp_generate', 'signal_window'),
+    'signal_correlation': ('signal_gain', 'exp_generate'), 'exp_interval': ('exp_generate',),
+    'exp_convert': ('exp_generate',), 'exp_measure': ('exp_generate',), 'exp_normalize': ('exp_generate',),
+    'exp_wavelet': ('exp_generate', 'exp_generate'), 'exp_stft': ('exp_generate',),
+    'exp_filter': ('exp_generate', 'design_fir'), 'rf_cascade': ('rf_match', 'rf_match'),
+    'rf_flat_link': ('rf_match',), 'communications_link': (None,),
+    'communications_from_rf': ('rf_flat_link', None),
+    'communications_compare': ('communications_link', 'communications_link'),
+    'communications_signal': ('communications_link',), 'discretize_bilinear': ('design_rc',),
+    'fixed_realize': ('exp_generate', 'design_fir'), 'fixed_signal': ('fixed_realize',),
+    'state_from_transfer': ('design_rc',), 'state_feedback': ('state_from_transfer',),
+    'state_feedback_model': ('state_feedback',), 'state_simulate': ('state_from_transfer', 'exp_generate'),
+    'state_trajectory': ('state_simulate',), 'state_actuator_sensitivity': ('state_feedback',),
+    'stat_fit': ('random_iid',), 'psd': ('exp_generate',),
+    'monte_carlo_fir': ('stat_fit', 'design_fir', 'apply_fir', 'psd'),
+    'bootstrap_uncertainty': ('random_iid',),
+}
+
+_NEXT = {
+    'stream_generate': 'scope_time', 'dft': 'idft', 'idft': 'compare', 'design_fir': 'apply_fir',
+    'apply_fir': 'psd', 'signal_gain': 'signal_sum', 'signal_sum': 'dft', 'signal_product': 'dft',
+    'signal_window': 'signal_taper', 'signal_taper': 'dft', 'spectral_filter': 'dft',
+    'signal_convolution': 'measure', 'signal_correlation': 'measure',
+    'exp_generate': 'dft', 'exp_interval': 'exp_measure', 'exp_convert': 'dft',
+    'exp_normalize': 'dft', 'exp_wavelet': 'compare', 'exp_filter': 'scope_time',
+    'rf_match': 'rf_cascade', 'rf_cascade': 'rf_flat_link', 'rf_flat_link': 'communications_from_rf',
+    'communications_link': 'communications_signal', 'communications_from_rf': 'communications_signal',
+    'communications_signal': 'dft', 'design_rc': 'discretize_bilinear', 'discretize_bilinear': 'fixed_realize',
+    'fixed_realize': 'fixed_signal', 'fixed_signal': 'compare', 'state_from_transfer': 'state_simulate',
+    'state_feedback': 'state_feedback_model', 'state_feedback_model': 'state_simulate',
+    'state_simulate': 'state_trajectory', 'state_trajectory': 'measure', 'random_iid': 'stat_fit',
+    'stat_fit': 'monte_carlo_fir', 'psd': 'monte_carlo_fir',
+}
+
+
 def article_id(block):
     return 'workflow-block:'+block
+
+
+def connection_help(block):
+    """Give the port names a destination and show a concrete, compatible route."""
+    op = CATALOG[block]
+    sources = _INPUTS.get(block, ())
+    if len(sources) != len(op.sources):
+        raise ValueError(f'Faltan ejemplos de entrada para {block}.')
+    links = {}
+    steps = []
+    for name, source in zip(op.sources, sources, strict=True):
+        if source:
+            links[name] = article_id(source)
+            steps.append(f'{name} · Usá la salida de {CATALOG[source].name}.')
+        elif block == 'spectral_filter':
+            links[name] = 'tool:frequency_filter:0'
+            steps.append(f'{name} · Elegí una respuesta en frecuencia guardada en el proyecto.')
+        else:
+            links[name] = 'tool:communications:link'
+            steps.append(f'{name} · Elegí un registro de bits del proyecto o dejá el puerto libre para generarlos.')
+    if block == 'communications_signal':
+        links.update({'experimento': article_id('communications_link'),
+                      'Experimento de comunicaciones': 'tool:communications:link'})
+        steps.append('También podés usar el informe de Simular enlace con presupuesto RF.')
+    if block == 'exp_stft':
+        steps.append('Con Reconstruir, podés enviar las muestras a una DFT. Con Densidad, consultá la potencia de la ventana elegida.')
+    elif target := _NEXT.get(block):
+        links[op.result] = article_id(target)
+        steps.append(f'Para continuar, conectá la salida a {CATALOG[target].name}.')
+    elif block.startswith('scope_'):
+        steps.append('El visor muestra el resultado en vivo. Para seguir procesando la señal, ramificá el cable de entrada.')
+    else:
+        steps.append('Abrí el informe en Resultados. En Recorrido podés consultar los datos que recibió cada bloque.')
+    return '\n'.join(steps), links
 
 
 @lru_cache(maxsize=1)
@@ -66,7 +144,8 @@ def guides():
             raise ValueError('La guía corresponde a un bloque desconocido o duplicado.')
         sections = block_pairs(row['blocks'])
         title, purpose = sections[0]
-        sections[0] = (title, quick_guide(key) + '\n\n' + purpose)
+        connections, links = connection_help(key)
+        sections[0] = (title, quick_guide(key) + '\n\n' + connections + '\n\n' + purpose)
         diagram = row.get('diagram', ())
         if diagram and (len(diagram) != 3 or any(not isinstance(entry,str) or not entry.strip() for entry in diagram)):
             raise ValueError('El esquema de Flujos requiere tres etapas con texto.')
@@ -80,7 +159,7 @@ def guides():
                            references=references[row.get('reference_group', 'dsp')],
                            workflow_diagram=diagram, tools=(route,) if route else (),
                            search_aliases=[CATALOG[key].name, SEARCH_TERMS.get(key,'')],
-                           workflow_settings=settings_help()[key])
+                           workflow_settings=settings_help()[key], inline_links=links)
     if result.keys() != CATALOG.keys():
         raise ValueError('Cada bloque del catálogo requiere una guía de Flujos.')
     return result
