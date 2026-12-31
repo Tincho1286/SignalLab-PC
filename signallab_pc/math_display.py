@@ -109,6 +109,18 @@ def latex(source):
                 return visit(chain, parent)
             priority=2 if isinstance(n.op,ast.And) else 1
             result=(r'\ \mathrm{y}\ ' if isinstance(n.op,ast.And) else r'\ \mathrm{o}\ ').join(visit(v,priority) for v in n.values)
+        elif isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id == 'Limit' and len(n.args) == 3:
+            direction = ''
+            if n.keywords:
+                keyword = n.keywords[0]
+                if (len(n.keywords) != 1 or keyword.arg != 'dir' or not isinstance(keyword.value, ast.Constant)
+                        or keyword.value.value not in ('+', '-', '+-')):
+                    raise ValueError('Dirección del límite no admitida')
+                direction = keyword.value.value
+            expression, variable, point = map(visit, n.args)
+            if direction in ('+', '-') and point not in (r'\infty', r'-\infty'):
+                point += '^{' + direction + '}'
+            result = r'\lim_{' + variable + r'\to ' + point + '}' + expression
         elif isinstance(n,ast.Call) and isinstance(n.func,ast.Name) and n.func.id in ('Integral','Sum') and len(n.args)==2 and isinstance(n.args[1],ast.Tuple) and len(n.args[1].elts)==3:
             variable,lower,upper=map(visit,n.args[1].elts)
             result=(r'\int_{'+lower+'}^{'+upper+'}'+visit(n.args[0],20)+r'\,d'+variable if n.func.id=='Integral' else r'\sum_{'+variable+'='+lower+'}^{'+upper+'}'+visit(n.args[0],20))

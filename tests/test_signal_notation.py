@@ -80,6 +80,18 @@ class SignalNotationTests(unittest.TestCase):
         self.assertIn(r'\mathrm{o}', rendered('tau <= -1 or tau > 1'))
         self.assertIn(r'\mathrm{y}', rendered('tau < 1 and t > 0'))
 
+    def test_limits_in_measure_reports_render_as_math(self):
+        from signallab_pc.math_display import formula_vector, latex as rendered
+
+        for source in ("Limit(Integral(t**2*Mod(t,3)**2,(t,-R,R))/(2*R),R,oo,dir='-')",
+                       "Limit(Sum(n**2,(n,-M,M))/(2*M+1),M,oo,dir='-')"):
+            with self.subTest(source=source):
+                self.assertIn(r'\to \infty', rendered(source))
+                self.assertTrue(formula_vector(source))
+                self.assertTrue(formula_vector('sqrt('+source+')'))
+        self.assertIn(r'\to 0^{+}', rendered("Limit(1/t,t,0,dir='+')"))
+        self.assertIn(r'\to 0^{-}', rendered("Limit(1/t,t,0,dir='-')"))
+
     def test_algebraic_roots_remain_fast_and_exact(self):
         start=time.perf_counter()
         answer=inverse(dict(expression='(z^(-2)+z^(-3)-2*z^(-1))/(z^(-2)+1-z^(-3))',roc='right',start=0,count=7))
