@@ -173,7 +173,7 @@ on:
         type: boolean
         default: false
       phase_12:
-        description: Qualify a 3.0.0-rc.N candidate on main without publishing
+        description: Qualify a 3.0.0 Preview or Stable build on main without publishing
         type: boolean
         default: false
       desktop_regressions:
@@ -380,8 +380,9 @@ jobs:
           selected = [test for name, test in checks.items() if os.getenv(name) == 'true']
           if len(selected) != 1:
               raise SystemExit('Choose a single Preview qualification.')
-          if __release_channel__ != 'preview' or not selected[0](__version__):
-              raise SystemExit('The selected phase requires its corresponding Preview version.')
+          channel = 'stable' if __version__ == '3.0.0' and os.getenv('FINAL_PHASE') == 'true' else 'preview'
+          if __release_channel__ != channel or not selected[0](__version__):
+              raise SystemExit('The selected phase requires its corresponding version and channel.')
           from signallab_pc.library_catalog import sections
           long_titles = [item['title'] for item in sections() if len(item['title']) > 38]
           if long_titles:
@@ -626,6 +627,7 @@ jobs:
           check=--self-check-updates
           if [[ "$version" == 3.0.0-rc.2 ]]; then check=--self-check-rc2-transition; fi
           if [[ "$version" == 3.0.0-rc.3 ]]; then check=--self-check-rc3-transition; fi
+          if [[ "$version" == 3.0.0 ]]; then check=--self-check-final-transition; fi
           docker run --rm --volume "$probe:/check" \
             'fedora:44@sha256:b189269dfee735c54ebcd3b4e43ff2dc0d4a4b07855468970217c9df57968eb0' \
             "/check/$portable/SignalLab-PC" "$check" /check/fedora-updates.json || status=$?

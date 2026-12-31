@@ -2,6 +2,12 @@
 
 La versión LTS es la [2.0.0](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v2.0.0). Los objetivos pendientes se consultan en la [hoja de ruta](docs/roadmap.md).
 
+## 3.0.0-rc.3 · Preview
+
+Los avisos de Flujos identifican el bloque, la conexión y el campo que necesita corrección. El borde ámbar también destaca las entradas inválidas en las herramientas independientes. Las guías de 48 bloques explican entradas, salidas y conexiones. Se corrigieron cálculos de Fourier, Laplace y Zoom FFT, la navegación por el escritorio y el menú de herramientas.
+
+[Guía de prueba y actualización](docs/releases/v3.0.0-rc.3.md)
+
 ## 3.0.0-rc.2 · Preview
 
 La segunda candidata de la serie 3.0 mejora la precisión de las transformadas, la visualización de señales y la continuidad del monitoreo SDR. La rotación de la clave de firma requiere una instalación manual desde RC1.

@@ -125,22 +125,23 @@ def _check_experimental_support(directory):
     _require(all((assets/name).is_file() for name in ('driver_host.py','driver_wire.py','native_soapy.py','native_visa.py')), 'archivos del controlador')
 
 
-def _rc2_transport_key(*, bridge=False):
+def _rc2_transport_key(*, bridge=False, final=False):
     """Verify the installed trust root before probing historical feeds."""
     from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
     from . import __version__, __release_channel__
     from .update_manifest import decode, public_key
 
     version = '3.0.0-rc.3' if bridge else '3.0.0-rc.2'
-    if (__version__, __release_channel__) != (version, 'preview'):
-        raise ValueError('La comprobación de transición requiere la Preview correspondiente.')
+    expected = ('3.0.0', 'stable') if final else (version, 'preview')
+    if (__version__, __release_channel__) != expected:
+        raise ValueError('La comprobación de transición requiere la versión y el canal correspondientes.')
     proof = decode('+A0NDdy3DB6O8nyRMgU2gUByu9sbssuLbZwU6juoUIk8zLZ+36cgRC3uDf0xKD+IhcRnjgdd1ebvxMYpa2NdBA==', 64)
     Ed25519PublicKey.from_public_bytes(public_key()).verify(
         proof, b'SignalLab PC 3.0.0-rc.2 packaged update key check')
     return decode('7mSP8c4ZqTstuj1joFyJFt/E5stnYy/mhegAAikBzCE=', 32)
 
 
-def check_update_transport(destination, *, rc2_transition=False, rc3_transition=False):
+def check_update_transport(destination, *, rc2_transition=False, rc3_transition=False, final_transition=False):
     """Exercise the packaged updater against the public signed channels."""
     from time import sleep
 
@@ -159,13 +160,16 @@ def check_update_transport(destination, *, rc2_transition=False, rc3_transition=
     if rc3_transition:
         historical_key = _rc2_transport_key(bridge=True)
         report.update(rc2_key_verified=True, transport_identity='stable-through-rc1-preview-rc2')
+    if final_transition:
+        historical_key = _rc2_transport_key(final=True)
+        report.update(rc2_key_verified=True, transport_identity='stable-through-rc1-preview-rc3')
     attempts = []
     report['failed_queries'] = attempts
     for channel in ('stable', 'preview'):
         for attempt in range(1, 4):
             notices = ()
             try:
-                if rc3_transition and channel == 'stable':
+                if (rc3_transition or final_transition) and channel == 'stable':
                     # The live LTS manifest predates the key change. It is
                     # audited independently and cannot select an installer.
                     release = _signed_manifest(FEED_URL, key=historical_key, expected_version='2.0.0')
@@ -176,6 +180,8 @@ def check_update_transport(destination, *, rc2_transition=False, rc3_transition=
                     raise UpdateError('La versión pública no corresponde al ensayo de transición.')
                 if rc3_transition and channel == 'preview' and release.version != '3.0.0-rc.2':
                     raise UpdateError('La Preview pública no corresponde a RC2.')
+                if final_transition and channel == 'preview' and release.version != '3.0.0-rc.3':
+                    raise UpdateError('La Preview pública no corresponde a RC3.')
                 if not release.verified or release.channel != channel or target not in release.assets:
                     raise UpdateError(f'El canal {channel} no ofreció un instalador firmado para {target}.')
             except UpdateError as error:

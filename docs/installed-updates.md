@@ -26,6 +26,8 @@ Para pasar de **2.9.10 a 3.0.0-rc.1** desde el escritorio instalado, activá las
 
 Para pasar a **3.0.0-rc.2** desde RC1 o una versión anterior, [instalá RC2 manualmente](development/signing.md#transición-manual-a-rc2) una vez. La nueva identidad de firma se incorpora con el instalador.
 
+Desde **RC2**, activá **Incluir preliminares de Engineering** y elegí **RC3**. Una vez instalada RC3, el canal estable puede ofrecer **3.0.0** cuando se publique. La edición portable se actualiza descargando la nueva copia.
+
 ## Descargar, instalar y reiniciar
 
 1. Elegí **Descargar actualización** cuando aparezca una versión posterior compatible del canal elegido.

@@ -105,7 +105,9 @@ def main():
                 raise RuntimeError('El salto aislado necesita un candidato posterior a la estable 2.0.0.')
             upgrade = verify_upgrade(path, source.assets[target], folder)
         if args.from_preview:
-            if channel != 'preview' or not source.newer_than(args.from_preview):
+            from signallab_pc.release_policy import FINAL_RELEASE, TRANSITION_PREVIEW
+            final_upgrade = (__version__, args.from_preview) == (FINAL_RELEASE, TRANSITION_PREVIEW)
+            if (channel != 'preview' and not final_upgrade) or not source.newer_than(args.from_preview):
                 raise ValueError('El candidato debe ser una Preview posterior a la versión inicial.')
             preview_folder = Path(folder)/'previous-preview'
             preview_folder.mkdir()

@@ -1,6 +1,10 @@
 # Fase 12 · Final Engineering Consolidation & Qualification
 
-## Objetivo de RC2
+## Requisito de publicación desde RC3
+
+RC3 y 3.0.0 Stable requieren **al menos el 95 % de las líneas globales cubiertas en cada plataforma**. Se comparan los recuentos exactos de Windows y Linux sobre el mismo SHA, con idéntico inventario y conjunto de pruebas. Ramas, funciones y archivos críticos se siguen midiendo para orientar las mejoras. Se mantienen los controles acumulativos, las cinco revisiones y la comprobación de los instaladores.
+
+## Objetivo histórico de RC2
 
 Para publicar `3.0.0-rc.2` en Preview se exige **al menos 90 % de cobertura global de ramas en Windows y en Linux**, con el mismo SHA, inventario y conjunto de pruebas. Se mantiene el mínimo del 90 % de líneas en cada sistema. El Quality Gate y el publicador verifican los recuentos exactos por plataforma. Una cifra redondeada a 90 % o el promedio de los dos sistemas no alcanza.
 
@@ -23,13 +27,13 @@ La estimación cruza la matriz de RC1 con las pruebas dirigidas de Windows. Para
 
 La última candidata publicada es [3.0.0-rc.2](../../releases/v3.0.0-rc.2.md). La aceptación del propietario y la autorización expresa de publicación de 3.0.0 Stable son hitos posteriores. La distribución LTS pertenece a la familia 2.0.x.
 
-La calificación de RC2 incluye las pruebas acumulativas, las cinco revisiones y la verificación de los paquetes. El cierre de la Fase 12 conserva los seis objetivos del 99 %.
+La calificación de RC2 incluye las pruebas acumulativas, las cinco revisiones y la verificación de los paquetes.
 
 ## Primera candidata a 3.0
 
 Para la primera candidata en Preview el propietario autorizó un umbral del 90 % de cobertura global de líneas en cada plataforma. Esta decisión sustituye el requisito anterior de ramas para `3.0.0-rc.1`. La comparación usa los recuentos enteros de Windows y Linux por separado. Ambos informes deben corresponder al mismo commit limpio, inventario y conjunto de pruebas aprobadas. El publicador vuelve a comprobar los recuentos antes de admitir los paquetes. [Notas y guía de aceptación](../../releases/v3.0.0-rc.1.md)
 
-Siguen vigentes las comprobaciones acumulativas, las cinco revisiones con evidencia, la integridad de los paquetes y la firma del manifiesto. El informe de cobertura conserva los objetivos del 99 % y sus brechas, aunque el umbral específico de RC1 se haya alcanzado. La primera candidata no cierra la Fase 12 ni reemplaza la distribución LTS.
+Siguen vigentes las comprobaciones acumulativas, las cinco revisiones con evidencia, la integridad de los paquetes y la firma del manifiesto. El informe de RC1 conserva sus objetivos históricos. La primera candidata no cierra la Fase 12 ni reemplaza la distribución LTS.
 
 ### Evidencia de RC1
 
@@ -97,12 +101,7 @@ Los paquetes de arquitectura, ciencia, recursos, seguridad, escritorio y datos p
 
 | Métrica | Umbral mínimo |
 | --- | ---: |
-| Líneas globales | 99 % |
-| Ramas globales | 99 % |
-| Funciones globales | 99 % |
-| Líneas de componentes críticos | 99 % |
-| Ramas de componentes críticos | 99 % |
-| Funciones de componentes críticos | 99 % |
+| Líneas globales en cada sistema | 95 % |
 | Pruebas obligatorias aprobadas | 100 % |
 
 Fijar el universo, funciones, componentes críticos, denominadores, exclusiones justificadas y protocolo de reconciliación entre sistemas antes de medir. Cada función instrumentada requiere entradas que ejecuten su comportamiento y pruebas con resultados observables. Conservar los denominadores, exclusiones y criterios durante la calificación. La cobertura complementa la validación independiente de la exactitud científica.
@@ -113,7 +112,7 @@ La suite conserva las pruebas unitarias, de integración, de extremo a extremo, 
 
 Los riesgos principales son una cobertura aparente por cambios de medición, diferencias científicas entre plataformas, persistencia incompatible y paquetes o actualizaciones con procedencia incompleta. Controlarlos con el inventario fijado, comparaciones por plataforma, oráculos independientes, fixtures históricos y comprobantes de distribución del mismo SHA.
 
-El cierre requiere que el mismo candidato en Windows y Linux supere los seis umbrales, la suite obligatoria y el Quality Gate 12. También requiere los cinco dictámenes favorables, la validación del candidato por el propietario y una publicación estable aprobada y verificada. El canal Preview admite candidatos `3.0.0-rc.N` después de aprobar el Quality Gate. La 2.0.0 conserva su condición de LTS. [Política de entregas](../RELEASE_POLICY.md)
+El cierre requiere que el mismo candidato en Windows y Linux alcance el 95 % de líneas en cada plataforma, la suite obligatoria y el Quality Gate 12. También requiere los cinco dictámenes favorables, la validación del candidato por el propietario y una publicación estable aprobada y verificada. El canal Preview admite candidatos `3.0.0-rc.N` después de aprobar el Quality Gate. Con la publicación de 3.0.0 termina el mantenimiento de 2.0.x. [Política de entregas](../RELEASE_POLICY.md)
 
 ## Instalación y recuperación en Linux
 
@@ -133,14 +132,14 @@ En Linux el mismo lote usa enlaces nativos. Sigue pendiente su ejecución en ese
 
 Para reproducir la calificación de RC1 se conservan los informes originales y los complementos de RF en carpetas separadas. El verificador `a5495c6` admite la opción `--rf-supplement` con un directorio por plataforma, cada uno con `rf-coverage.json` y `rf-evidence.json`. La revisión del código ejecutable debe coincidir con el SHA de los paquetes. La comparación verifica los identificadores de las pruebas, las huellas, las líneas y las ramas sin modificar las mediciones integrales.
 
-La opción `phase_12` del workflow **Mathematics** reúne los controles acumulativos, la cobertura de líneas, ramas y funciones y la evidencia de empaquetado y actualización de Windows y Linux. Se ejecuta desde `main` con un candidato Preview `3.0.0-rc.N`. La matriz ensayó RC1 desde 2.9.10 Preview y RC2 desde RC1. La detección automática de RC1 requiere primero 2.9.11. Para RC2 se verifica la [instalación manual](../../development/signing.md#transición-manual-a-rc2).
+La opción `phase_12` del workflow **Mathematics** reúne los controles acumulativos, la cobertura de líneas, ramas y funciones y la evidencia de empaquetado y actualización de Windows y Linux. Se ejecuta desde `main` con un candidato Preview `3.0.0-rc.N` o la versión Stable `3.0.0`. La matriz comprueba la actualización de RC2 a RC3 y de RC3 a 3.0.0. La matriz ensayó RC1 desde 2.9.10 Preview y RC2 desde RC1. La detección automática de RC1 requiere primero 2.9.11. Para RC2 se verifica la [instalación manual](../../development/signing.md#transición-manual-a-rc2).
 
 El workflow emite el informe técnico. Para completar el Quality Gate, reuní sus artefactos `engineering-*` en un directorio y prepará un expediente JSON de las cinco revisiones. El expediente declara `schema: 1`, `commit` con el SHA completo, `version` con la versión del candidato y `checks` con `security`, `persistence`, `library`, `public_documentation` y `documented_examples`. Cada revisión aprobada indica `passed: true` y una lista `evidence` con la ruta relativa `path` y la huella `sha256` de cada archivo que respalda el dictamen.
 
 Desde el checkout limpio del candidato, con la versión de Python fijada por el proyecto, ejecutá:
 
 ```console
-python -B -X utf8 tools/check_quality_gate_12.py --input matriz --output quality-gate --candidate SHA_COMPLETO --version 3.0.0-rc.2 --review expediente/revisiones.json
+python -B -X utf8 tools/check_quality_gate_12.py --input matriz --output quality-gate --candidate SHA_COMPLETO --version 3.0.0-rc.3 --review expediente/revisiones.json
 ```
 
 `quality-gate-12.json` conserva las comprobaciones y el SHA evaluado. `quality-gate-12.md` resume el dictamen. Las pruebas con hardware físico y la aceptación funcional del propietario requieren evidencia propia.

@@ -23,16 +23,20 @@ def upgrade_fixture(version):
 
 
 def phase_twelve_version(version):
-    from signallab_pc.update_manifest import FINAL_3_0, FINAL_RANK, UpdateError, version_order
+    from signallab_pc.update_manifest import FINAL_3_0, UpdateError, version_order
 
     try:
         order = version_order(version)
     except UpdateError:
         return False
-    return order[:3] == FINAL_3_0 and order[3] < FINAL_RANK
+    return order[:3] == FINAL_3_0
 
 
 def cumulative_upgrade_fixture(version):
+    from signallab_pc.release_policy import FINAL_RELEASE, TRANSITION_PREVIEW
+
+    if version == FINAL_RELEASE:
+        return TRANSITION_PREVIEW
     if phase_twelve_version(version):
         from signallab_pc.update_manifest import version_order
 

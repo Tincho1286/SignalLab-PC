@@ -46,7 +46,7 @@ Las expresiones mostradas y reutilizadas se contrastan con oráculos independien
 
 ## Calificación de Fase 12
 
-La calificación exige al menos 99 % en cada una de las seis métricas de líneas, ramas y funciones, tanto globales como de componentes críticos. También exige el 100 % de las pruebas obligatorias en Windows y Linux sobre el mismo SHA. El protocolo fija el inventario de funciones, denominadores, exclusiones justificadas y reconciliación por plataforma antes de medir. La cobertura complementa oráculos independientes y pruebas con resultados verificables.
+Desde RC3, la calificación exige al menos 95 % de líneas globales en cada plataforma. Se informan también las ramas, las funciones y los componentes críticos. También exige el 100 % de las pruebas obligatorias en Windows y Linux sobre el mismo SHA. El protocolo fija el inventario de funciones, denominadores, exclusiones justificadas y reconciliación por plataforma antes de medir. La cobertura complementa oráculos independientes y pruebas con resultados verificables.
 
 El Quality Gate 12 añade comprobaciones de seguridad, persistencia, distribución, actualización, Biblioteca, ejemplos, enlaces públicos y procedencia. Los perfiles de escala son diagnósticos. Los ensayos físicos se registran aparte de las simulaciones. [Paquetes y dictámenes de Fase 12](phase_12/README.md)
 

@@ -24,6 +24,7 @@ def _platform(folders, candidate, operating_system):
     portable = read(folders, 'packaged-smoke.json') or {}
     update = read(folders, 'update.json') or {}
     bundle = read(folders, 'candidate-bundle.json') or {}
+    channel = 'stable' if bundle.get('version') == '3.0.0' else 'preview'
     modules = {name.replace('\\', '/').rsplit('/', 1)[-1]: row['summary']
                for name, row in coverage.get('files', {}).items()}
     critical = {name: within_threshold(modules.get(name, {}), 90, 85) for name in CRITICAL}
@@ -53,9 +54,9 @@ def _platform(folders, candidate, operating_system):
         'fixed_native_runtime': runtime.get('qt') == '6.12.1' and runtime.get('pillow_jpeg2000') is False
         and native.get('runtime', {}).get('qt', {}).get('version') == '6.12.1'
         and not any('openjp' in row['path'].lower() for row in native.get('native_files', [])),
-        'isolated_preview': update.get('channel') == 'preview' and update.get('other_channel_rejected') is True
+        'isolated_preview': update.get('channel') == channel and update.get('other_channel_rejected') is True
         and update.get('production_key_rejected_test_signature') is True,
-        'candidate_bundle': bundle.get('commit') == candidate and bundle.get('channel') == 'preview'
+        'candidate_bundle': bundle.get('commit') == candidate and bundle.get('channel') == channel
         and bundle.get('version') == (update.get('upgrade_from_stable') or {}).get('to')
         and bundle.get('installer_sha256') == update.get('sha256')
         and bundle.get('portable_sha256') == native.get('artifact_sha256') and bool(bundle.get('files')),

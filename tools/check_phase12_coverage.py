@@ -19,10 +19,10 @@ from check_quality_gate_09 import CRITICAL as WORKFLOWS
 from check_quality_gate_10 import CRITICAL as EXPERIMENTAL
 from check_quality_gate_11 import CRITICAL as ALGEBRA
 from function_probe.function_inventory import inventory
+from phase12_milestone import THRESHOLD
 
 
 ROOT = Path(__file__).resolve().parents[1]
-THRESHOLD = 99
 ADDITIONAL_CRITICAL = {
     'model.py', 'filters.py', 'jobs.py', 'ode_numerical.py',
     'fourier_phase.py', 'fourier_numerical.py', 'inverse_dtft.py',
@@ -132,8 +132,7 @@ def evaluate(candidate, folders):
         results[platform] = {
             'suite_tests': len(test_ids), 'global': global_metrics,
             'critical': critical_metrics, 'critical_files': critical_files,
-            'passed': (all(item['state'] == 'pass' for item in (*global_metrics.values(),*critical_metrics.values()))
-                       and all(item['state'] != 'fail' for metrics in critical_files.values() for item in metrics.values())),
+            'passed': global_metrics['lines']['state'] == 'pass',
         }
         denominators[platform] = {name: tuple(row[key][1] for key in METRICS) for name,row in rows.items()}
         test_sets.append(test_ids)

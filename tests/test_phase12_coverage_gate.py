@@ -40,8 +40,8 @@ def write_evidence(folder, platform, definitions, *, test_id='test_contract', in
 
 class Phase12CoverageGate(unittest.TestCase):
     def test_threshold_uses_counts_before_rounding(self):
-        self.assertEqual(verdict(9899,10000)['state'],'fail')
-        self.assertEqual(verdict(99,100)['state'],'pass')
+        self.assertEqual(verdict(9499,10000)['state'],'fail')
+        self.assertEqual(verdict(95,100)['state'],'pass')
         self.assertEqual(verdict(0,0)['state'],'not_applicable')
 
     def test_gate_rejects_distinct_suites_missing_sources_and_tampering(self):

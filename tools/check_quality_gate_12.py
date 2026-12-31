@@ -9,7 +9,8 @@ import re
 from check_documentation_links import audit as audit_links
 from check_engineering_baseline import clean_revision
 from check_phase12_coverage import evaluate as evaluate_coverage
-from phase12_milestone import FIRST_RC, SECOND_RC, coverage_eligible
+from phase12_milestone import FIRST_RC, SECOND_RC, THRESHOLD, coverage_eligible
+from signallab_pc.release_policy import FINAL_RELEASE
 from check_python_runtime import require_pinned_python
 from check_quality_gate_02c import PLATFORMS
 from check_quality_gate_11 import evaluate as evaluate_cumulative, phase_twelve_version
@@ -75,7 +76,7 @@ def coverage_evidence(folder, candidate):
 
 def evaluate(folder, candidate, version, *, review=None,rf_supplement=None):
     if not phase_twelve_version(version) or not re.fullmatch(r'[a-f0-9]{40}',candidate):
-        raise ValueError('Se requiere un candidato 3.0.0-rc.N y su SHA completo.')
+        raise ValueError('Se requiere 3.0.0-rc.N o 3.0.0 y su SHA completo.')
     if rf_supplement is None:
         inherited = evaluate_cumulative(folder,candidate,version)
     else:
@@ -117,7 +118,9 @@ def write_report(folder, report):
         rc1 = report['version'] == FIRST_RC
         metrics = 'líneas globales' if rc1 else 'líneas y ramas globales'
         labels['coverage_and_suite'] = f'Suite integral y {metrics} ≥ 90 % por plataforma'
-        verdict += f' para {"RC1" if rc1 else "RC2"}. El cierre de Fase 12 conserva los objetivos del 99 %.'
+        verdict += f' para {"RC1" if rc1 else "RC2"}.'
+    else:
+        labels['coverage_and_suite'] = f'Suite integral y líneas globales ≥ {THRESHOLD} % por plataforma'
     lines = ['# Quality Gate · Fase 12','',f'{report["version"]} · `{report["commit"]}`','',verdict,'',
              '| Control | Resultado |','| --- | --- |']
     for name, passed in report['checks'].items():
@@ -153,7 +156,8 @@ def main():
         parser.error('Ejecutá el Quality Gate desde el checkout limpio del candidato.')
     from signallab_pc import __release_channel__, __version__
 
-    if __release_channel__ != 'preview' or __version__ != args.version:
+    channel = 'stable' if args.version == FINAL_RELEASE else 'preview'
+    if __release_channel__ != channel or __version__ != args.version:
         parser.error('La versión y el canal deben corresponder a las fuentes del candidato.')
     report = evaluate(args.input,args.candidate,args.version,review=args.review,rf_supplement=args.rf_supplement)
     write_report(args.output,report)

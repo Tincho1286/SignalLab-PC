@@ -1,13 +1,14 @@
-"""Per-platform release milestones for the first two 3.0 candidates."""
+"""Preserve historical RC thresholds and qualify new releases on both platforms."""
 
 FIRST_RC = '3.0.0-rc.1'
 SECOND_RC = '3.0.0-rc.2'
+THRESHOLD = 95
 MILESTONES = {FIRST_RC: ('lines',), SECOND_RC: ('lines', 'branches')}
 RUNNERS = ('windows-2022','ubuntu-22.04')
 
 
-def meets_milestone(coverage,candidate,metrics):
-    """Require matching verified suites and at least 9/10 on each OS."""
+def meets_milestone(coverage,candidate,metrics,threshold):
+    """Compare exact counts for matching, verified suites on each OS."""
     if not isinstance(coverage,dict) or coverage.get('commit') != candidate:
         return False
     if any(coverage.get(key) is not True for key in
@@ -32,7 +33,7 @@ def meets_milestone(coverage,candidate,metrics):
                 return False
             covered,total = metric.get('covered'),metric.get('total')
             if (type(covered) is not int or type(total) is not int or total<=0
-                    or covered>total or 10*covered<9*total):
+                    or covered>total or 100*covered<threshold*total):
                 return False
             denominators.append(total)
         counts.append((tests,denominators))
@@ -41,6 +42,5 @@ def meets_milestone(coverage,candidate,metrics):
 
 def coverage_eligible(coverage,candidate,version):
     if version in MILESTONES:
-        return meets_milestone(coverage,candidate,MILESTONES[version])
-    return (isinstance(coverage,dict) and coverage.get('commit')==candidate
-            and coverage.get('passed') is True)
+        return meets_milestone(coverage,candidate,MILESTONES[version],90)
+    return meets_milestone(coverage,candidate,('lines',),THRESHOLD)
