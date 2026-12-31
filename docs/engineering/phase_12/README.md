@@ -1,5 +1,16 @@
 # Fase 12 · Final Engineering Consolidation & Qualification
 
+## Cierre de la Fase 12
+
+La publicación de **3.0.0 Stable** el 31 de diciembre de 2026 cierra la fase y el mantenimiento de 2.0.x. Ambas versiones aprobaron el Quality Gate 12 y las cinco revisiones. Las pruebas de instalación conservaron la sesión y rechazaron descargas alteradas en Windows y Linux. Se comprobó el paso de RC2 a RC3 en Preview y de RC3 a 3.0.0 en Stable.
+
+| Versión | Commit | Pruebas por sistema | Líneas en Windows | Líneas en Linux |
+| --- | --- | ---: | ---: | ---: |
+| [RC3](../../releases/v3.0.0-rc.3.md) | `60ab600d` | 3.785 | 101.366 / 104.328 (97,16 %) | 101.344 / 104.328 (97,14 %) |
+| [3.0.0](../../releases/v3.0.0.md) | `d1e6fd2c` | 3.785 | 101.369 / 104.328 (97,16 %) | 101.343 / 104.328 (97,14 %) |
+
+[RC3 · Matriz](https://github.com/Tincho1286/SignalLab-PC/actions/runs/52878496737) · [RC3 · Informe](https://github.com/Tincho1286/SignalLab-PC/releases/download/v3.0.0-rc.3/quality-gate-12.json) · [3.0.0 · Matriz](https://github.com/Tincho1286/SignalLab-PC/actions/runs/52885749691) · [3.0.0 · Informe](https://github.com/Tincho1286/SignalLab-PC/releases/download/v3.0.0/quality-gate-12.json)
+
 ## Requisito de publicación desde RC3
 
 RC3 y 3.0.0 Stable requieren **al menos el 95 % de las líneas globales cubiertas en cada plataforma**. Se comparan los recuentos exactos de Windows y Linux sobre el mismo SHA, con idéntico inventario y conjunto de pruebas. Ramas, funciones y archivos críticos se siguen midiendo para orientar las mejoras. Se mantienen los controles acumulativos, las cinco revisiones y la comprobación de los instaladores.

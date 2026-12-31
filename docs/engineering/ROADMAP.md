@@ -20,9 +20,9 @@ La expansión científica de SignalLab culminó en la Fase 10. El roadmap pasa a
 | 11 | Scientific Usability & Performance | 2.9.x |
 | 12 | Final Engineering Consolidation & Qualification | Por definir |
 
-La Fase 02A corresponde al piloto DFT que el expediente histórico identifica como Fase 02. Las fases 03 a 08 están cerradas e integradas. Stable/LTS 2.0.x conserva su línea de mantenimiento desde `v2.0.0`. [Piloto DFT](PHASE_02_DFT_PILOT.md) · [Cierre de Fase 02C](phase_02c/validation/QUALITY_GATE_REPORT.md) · [Cierre de Fase 03](phase_03/PHASE_03_CLOSEOUT.md) · [Cierre de Fase 04](phase_04/PHASE_04_CLOSEOUT.md) · [Cierre de Fase 05](phase_05/PHASE_05_INTEGRATION.md) · [Cierre de Fase 06](phase_06/PHASE_06_INTEGRATION.md) · [Cierre de Fase 07](phase_07/PHASE_07_INTEGRATION.md) · [Cierre de Fase 08](phase_08/PHASE_08_INTEGRATION.md)
+La Fase 02A corresponde al piloto DFT que el expediente histórico identifica como Fase 02. Las fases 03 a 08 están cerradas e integradas. El mantenimiento de 2.0.x terminó con la publicación de 3.0.0. [Piloto DFT](PHASE_02_DFT_PILOT.md) · [Cierre de Fase 02C](phase_02c/validation/QUALITY_GATE_REPORT.md) · [Cierre de Fase 03](phase_03/PHASE_03_CLOSEOUT.md) · [Cierre de Fase 04](phase_04/PHASE_04_CLOSEOUT.md) · [Cierre de Fase 05](phase_05/PHASE_05_INTEGRATION.md) · [Cierre de Fase 06](phase_06/PHASE_06_INTEGRATION.md) · [Cierre de Fase 07](phase_07/PHASE_07_INTEGRATION.md) · [Cierre de Fase 08](phase_08/PHASE_08_INTEGRATION.md)
 
-Las fases 09 y 10 también están cerradas e integradas en `main`. Los expedientes de las fases 00 a 10 conservan sus objetivos, entregas, decisiones y evidencias. La Fase 11 cerró con 2.9.10 Preview y quedó integrada en `main`. La consolidación definitiva, antes numerada como Fase 11, pasa a Fase 12 con el mismo mandato y umbrales. [Cierre de Fase 09](phase_09/PHASE_09_INTEGRATION.md) · [Cierre de Fase 10](phase_10/README.md)
+Las fases 09 y 10 también están cerradas e integradas en `main`. Los expedientes de las fases 00 a 10 conservan sus objetivos, entregas, decisiones y evidencias. La Fase 11 cerró con 2.9.10 Preview y quedó integrada en `main`. La consolidación definitiva, antes numerada como Fase 11, se completó en la Fase 12 con el umbral de líneas del 95 % por plataforma. [Cierre de Fase 09](phase_09/PHASE_09_INTEGRATION.md) · [Cierre de Fase 10](phase_10/README.md)
 
 ## Dependencias científicas entre fases
 
@@ -148,7 +148,7 @@ Los paquetes cubren auditoría y línea base, organización de menús, legibilid
 
 ## Fase 12 · Consolidación y calificación definitiva
 
-**Estado.** En ejecución en `main` con objetivo 3.0.0 Stable. La línea base es el producto integrado de 2.9.10 Preview tras el cierre de la Fase 11. [Plan de Fase 12](phase_12/README.md)
+**Estado.** Cerrada en `main` con [3.0.0 Stable](../releases/v3.0.0.md). La línea base es el producto integrado de 2.9.10 Preview tras el cierre de la Fase 11. [Plan de Fase 12](phase_12/README.md)
 
 Aplica el enfoque de Fase 02C a toda la plataforma. Su alcance se limita a consolidar, optimizar y calificar las capacidades ya desarrolladas para mantenimiento a largo plazo. Cada fase anterior sigue siendo responsable de resolver la deuda que le corresponda o elevar una excepción explícita.
 
@@ -156,12 +156,10 @@ Los paquetes WP00–WP23 conectan el inventario y la calificación de la platafo
 
 | Métrica | Umbral mínimo |
 | --- | ---: |
-| Líneas globales | 99 % |
-| Ramas globales | 99 % |
-| Funciones globales | 99 % |
-| Líneas de componentes críticos | 99 % |
-| Ramas de componentes críticos | 99 % |
-| Funciones de componentes críticos | 99 % |
+| Líneas globales en Windows y Linux | 95 % en cada plataforma |
+| Pruebas obligatorias | 100 % |
+
+Las ramas, las funciones y los componentes críticos se informan como métricas de seguimiento.
 
 Antes de medir, fijar el universo de código, inventario de funciones, denominadores, exclusiones justificadas y reconciliación entre plataformas. Medir entradas que ejecuten cada función instrumentada. Conservar pruebas con resultados observables, oráculos y casos de error. [Protocolo de calificación](VALIDATION_MATRIX.md#calificación-de-fase-12)
 
