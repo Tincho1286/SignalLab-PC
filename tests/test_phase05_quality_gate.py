@@ -2,6 +2,7 @@
 
 from hashlib import sha256
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -21,7 +22,10 @@ class PhaseFiveGateTests(unittest.TestCase):
              '--input', str(folder), '--output', str(folder / 'out'),
              '--candidate', SHA, '--version', version],
             capture_output=True, encoding='utf-8', timeout=20,
+            env={**os.environ, 'PYTHONPATH': 'tests'},
         )
+        if version == '2.3.0':
+            self.assertTrue((folder / 'out' / 'quality-gate-05.json').is_file(), proc.stderr)
         return proc
 
     def test_incomplete_candidate_fails_with_specific_platform_findings(self):
