@@ -171,7 +171,7 @@ python -m signallab_pc dft --signal muestras.npy --output estudio.slproj
 
 El comando devuelve un `result_id` que permite recuperar el espectro. Consultá los [ejemplos de Python y CLI](docs/engineering/phase_02b/ENGINEERING_CORE_EXAMPLES.md) y la [guía de desarrollo](docs/development/README.md).
 
-**Validación de 3.0.0.** La misma revisión superó 3.785 pruebas por sistema. La cobertura de líneas fue del 97,16 % en Windows y del 97,14 % en Linux. [Matriz de pruebas](https://github.com/Tincho1286/SignalLab-PC/actions/runs/52885749691) · [Informe de cobertura](https://github.com/Tincho1286/SignalLab-PC/releases/download/v3.0.0/quality-gate-12.json)
+**Validación de 3.0.1.** La misma revisión superó 3.789 pruebas por sistema. La cobertura de líneas fue del 97,16 % en Windows y del 97,14 % en Linux. [Matriz de pruebas](https://github.com/Tincho1286/SignalLab-PC/actions/runs/52966279408) · [Informe de cobertura](https://github.com/Tincho1286/SignalLab-PC/releases/download/v3.0.1/quality-gate-12.json)
 
 <details>
 <summary>Arquitectura y compatibilidad de equipos</summary>
