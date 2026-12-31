@@ -1,5 +1,5 @@
 """Shared density for the desktop; scientific controls retain their own semantics."""
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QEvent, QObject, Qt
 from PySide6.QtWidgets import QAbstractItemView, QFormLayout, QLabel, QPlainTextEdit, QSizePolicy, QTextEdit
 
 
@@ -11,6 +11,39 @@ SPLITTER_WIDTH = 7
 INPUT_WIDTH = 372
 FORM_ROW_GAP = 5
 FORM_COLUMN_GAP = 10
+
+
+class _ParameterRow(QObject):
+    """QFormLayout sizes wrapped labels to their text even above a full-width editor."""
+
+    def __init__(self, label, field):
+        super().__init__(label)
+        self.field = field
+        field.destroyed.connect(self.deleteLater)
+        label.installEventFilter(self)
+        field.installEventFilter(self)
+
+    def eventFilter(self, watched, event):
+        if event.type() in (QEvent.Type.Move, QEvent.Type.Resize, QEvent.Type.Show):
+            self.align()
+        return False
+
+    def align(self):
+        label = self.parent()
+        field = self.field
+        if (label.x() == field.x() and label.geometry().bottom() < field.y()
+                and label.width() != field.width()):
+            # Only extend a stacked label. A minimum width would prevent the
+            # whole panel from shrinking when the user resizes the window.
+            label.resize(field.width(), label.height())
+
+
+def align_parameter_row(label, field):
+    if isinstance(label, QLabel) and label.parentWidget() is field.parentWidget():
+        row = getattr(label, '_parameter_row', None)
+        if row is None:
+            row = label._parameter_row = _ParameterRow(label, field)
+        row.align()
 
 
 def configure_parameter_form(form):
@@ -39,6 +72,8 @@ def configure_parameter_form(form):
             label.setWordWrap(not single_line)
             policy = QSizePolicy.Policy.Fixed if single_line else QSizePolicy.Policy.Preferred
             label.setSizePolicy(policy, policy)
+            if field is not None and not single_line:
+                align_parameter_row(label, field)
             # A composite editor contains controls, not a single scalar. In
             # a narrow input surface a label column takes space from every
             # child, even if Qt thinks the outer widget can be compressed.

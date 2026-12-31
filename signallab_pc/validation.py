@@ -25,6 +25,7 @@ class FieldError(ValueError):
 
 def _set_error_state(widget, active):
     from PySide6.QtCore import QCoreApplication, QEvent
+    from .desktop_metrics import align_parameter_row
     from .numeric_input import field_label
 
     # Forms may associate a label with the editor so both halves of the row
@@ -40,6 +41,8 @@ def _set_error_state(widget, active):
             # and padding before the form lays out the text.
             QCoreApplication.sendEvent(control, QEvent(QEvent.Type.StyleChange))
             control.update()
+    if label is not None:
+        align_parameter_row(label, widget)
 
 
 def clear_field(widget):

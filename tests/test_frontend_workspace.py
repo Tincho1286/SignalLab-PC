@@ -440,6 +440,43 @@ class Frontend(unittest.TestCase):
         self.assertFalse(label.property('inputError'))
         self.assertFalse(field.property('inputError'))
 
+    def test_stacked_parameter_rows_span_the_editor_in_every_theme(self):
+        from PySide6.QtWidgets import QFormLayout, QLineEdit
+        from signallab_pc import theme_presets
+        from signallab_pc.desktop_metrics import configure_parameter_form
+        from signallab_pc.desktop_theme import desktop_style
+        from signallab_pc.validation import mark_field
+
+        previous = theme_presets.CURRENT
+        self.addCleanup(theme_presets.select, previous)
+        panel = QWidget()
+        self.widgets.append(panel)
+        form = QFormLayout(panel)
+        form.setProperty('stackFields', True)
+        field = QLineEdit('a')
+        form.addRow('Frecuencia de muestreo Fs (muestras/s)', field)
+        form.addRow('Tiempo de la primera muestra (s)', QLineEdit('0'))
+        configure_parameter_form(form)
+        label = form.labelForField(field)
+        panel.show()
+        for theme in theme_presets.PRESETS:
+            theme_presets.select(theme)
+            panel.setStyleSheet(desktop_style())
+            field.setText('a')
+            mark_field(field, 'Ingresá una frecuencia positiva.')
+            for width in (350, 220, 420):
+                with self.subTest(theme=theme, width=width):
+                    panel.resize(width, 260)
+                    self.settle()
+                    self.assertEqual((label.x(), label.width()), (field.x(), field.width()))
+                    self.assertGreaterEqual(label.height(), label.heightForWidth(label.width()))
+                    self.assertLess(label.geometry().bottom(), field.y())
+                    self.assertTrue(label.property('inputError'))
+            field.setText('48000')
+            self.settle()
+            self.assertFalse(label.property('inputError'))
+            self.assertEqual(label.width(), field.width())
+
     def test_wrapping_document_header_does_not_force_the_preferred_workspace_height(self):
         from PySide6.QtWidgets import QLabel
         from signallab_pc.problem_document import ProblemDocument
