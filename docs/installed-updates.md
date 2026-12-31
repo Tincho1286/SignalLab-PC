@@ -12,15 +12,15 @@ En Linux, la ubicación predeterminada es `~/.local/share/SignalLab-PC/`, con un
 
 ## Buscar una versión nueva
 
-Abrí **Ayuda → Buscar actualizaciones**. En **Versiones que querés recibir** elegí **Estable 3.0.0** o **Incluir preliminares de Engineering**. La elección se guarda para las consultas siguientes. El canal predeterminado es **Estable 3.0.0**.
+Abrí **Ayuda → Buscar actualizaciones**. En **Versiones que querés recibir** elegí **Versiones estables** o **Incluir preliminares de Engineering**. La elección se guarda para las consultas siguientes. El canal predeterminado es **Versiones estables**.
 
 Con **Comprobar actualizaciones al iniciar** activado en la edición instalada, el diálogo se abre cuando encuentra una versión posterior compatible. Podés leer las novedades, cerrar el aviso o iniciar la descarga. La descarga y la instalación requieren acciones separadas en el diálogo.
 
 La edición portable permite consultar las versiones y abrir las descargas oficiales. Su archivo no se reemplaza mediante la instalación automática; si elegís otro portable, seguís utilizando el formato independiente.
 
-El canal estable ofrece **3.0.0**. La edición instalada de **RC3** puede verificar el manifiesto de 3.0.0 y actualizar en la misma carpeta. Desde **RC2**, activá **Incluir preliminares de Engineering**, instalá **RC3** y volvé a buscar actualizaciones en el canal estable.
+Si usás **3.0.0 o una versión anterior**, descargá el instalador de 3.0.1, verificá su SHA-256 y ejecutalo sobre la instalación existente. La versión 3.0.0 solo reconoce esa misma versión en el canal estable. La instalación de 3.0.1 incorpora el actualizador que acepta versiones posteriores. [Notas de la versión](releases/v3.0.1.md)
 
-Desde **RC1, 2.0.x o una versión anterior**, descargá el instalador de 3.0.0 y verificá su SHA-256. La instalación manual incorpora la nueva identidad de firma. Para la edición portable, descargá una copia nueva. [Notas de la versión](releases/v3.0.0.md)
+Desde **3.0.1** podés pasar directamente a la última estable compatible. Si incluís preliminares, SignalLab elige la versión más reciente entre las estables y candidatas firmadas. Por ejemplo, 3.1.0 supera a 3.1.0-rc.2 y 3.1.0-rc.10 supera a 3.1.0-rc.2.
 
 ## Descargar, instalar y reiniciar
 

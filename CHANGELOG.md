@@ -1,5 +1,9 @@
 # Historial de cambios
 
+## 3.0.1 · Stable
+
+La biblioteca enlaza guías y definiciones. Los 48 bloques de Flujos incluyen ejemplos de conexión. Las etiquetas con errores ocupan el ancho del editor en los formularios apilados. El actualizador admite versiones posteriores firmadas sin exigir pasos intermedios. [Notas e instalación](docs/releases/v3.0.1.md)
+
 ## 3.0.0 · Stable
 
 La primera estable de la serie 3.0 reúne las 12 fases del plan de SignalLab Engineering. Integra simulación, análisis, medición y flujos reproducibles en un mismo proyecto. Con esta entrega termina el mantenimiento de 2.0.x. [Notas y actualización](docs/releases/v3.0.0.md)

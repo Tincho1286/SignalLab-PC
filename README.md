@@ -14,40 +14,36 @@ SignalLab PC está pensado para estudiantes, docentes y profesionales de ingenie
 
 **3.0.0 reúne las 12 fases del plan de desarrollo de SignalLab Engineering** en una sola versión estable. [Qué incluye esta entrega](docs/releases/v3.0.0.md)
 
-**[SignalLab PC 3.0.0 · Versión estable](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v3.0.0)** · [Sumas SHA-256](https://github.com/Tincho1286/SignalLab-PC/releases/download/v3.0.0/SHA256SUMS-3.0.0.txt) · [Novedades](docs/releases/v3.0.0.md)
+**[SignalLab PC 3.0.1 · Versión estable](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v3.0.1)** · [Sumas SHA-256](https://github.com/Tincho1286/SignalLab-PC/releases/download/v3.0.1/SHA256SUMS-3.0.1.txt) · [Novedades](docs/releases/v3.0.1.md)
 
 | Sistema | Instalador | Portable |
 | --- | --- | --- |
-| Windows x64 | [Descargar instalador (.exe)](https://github.com/Tincho1286/SignalLab-PC/releases/download/v3.0.0/SignalLab-PC-3.0.0-setup.exe) | [Descargar ejecutable (.exe)](https://github.com/Tincho1286/SignalLab-PC/releases/download/v3.0.0/SignalLab-PC-3.0.0.exe) |
-| Linux x86_64 | [Descargar instalador (.run)](https://github.com/Tincho1286/SignalLab-PC/releases/download/v3.0.0/SignalLab-PC-3.0.0-linux-x86_64.run) | [Descargar archivo (.tar.gz)](https://github.com/Tincho1286/SignalLab-PC/releases/download/v3.0.0/SignalLab-PC-3.0.0-linux-x86_64.tar.gz) |
+| Windows x64 | [Descargar instalador (.exe)](https://github.com/Tincho1286/SignalLab-PC/releases/download/v3.0.1/SignalLab-PC-3.0.1-setup.exe) | [Descargar ejecutable (.exe)](https://github.com/Tincho1286/SignalLab-PC/releases/download/v3.0.1/SignalLab-PC-3.0.1.exe) |
+| Linux x86_64 | [Descargar instalador (.run)](https://github.com/Tincho1286/SignalLab-PC/releases/download/v3.0.1/SignalLab-PC-3.0.1-linux-x86_64.run) | [Descargar archivo (.tar.gz)](https://github.com/Tincho1286/SignalLab-PC/releases/download/v3.0.1/SignalLab-PC-3.0.1-linux-x86_64.tar.gz) |
 
 Los dos formatos incluyen Python y las dependencias del laboratorio. Elegí el **instalador** para tener un acceso en el menú de aplicaciones y recibir actualizaciones desde SignalLab. Elegí el **portable** para abrir el programa desde una carpeta y actualizarlo descargando una nueva copia.
 
 - **Windows** · Abrí el archivo que termina en `-setup.exe` para instalarlo en tu cuenta. El ejecutable portable se abre directamente. [Avisos de Windows](docs/windows-downloads.md)
-- **Linux** · Necesitás un escritorio gráfico y glibc 2.35 o posterior. Ejecutá `sh ./SignalLab-PC-3.0.0-linux-x86_64.run` desde la carpeta de descarga. Para usar el portable, extraé el archivo y ejecutá `./SignalLab-PC` desde la carpeta resultante. [Requisitos gráficos y compatibilidad](docs/linux.md#compatibilidad-y-escritorio)
+- **Linux** · Necesitás un escritorio gráfico y glibc 2.35 o posterior. Ejecutá `sh ./SignalLab-PC-3.0.1-linux-x86_64.run` desde la carpeta de descarga. Para usar el portable, extraé el archivo y ejecutá `./SignalLab-PC` desde la carpeta resultante. [Requisitos gráficos y compatibilidad](docs/linux.md#compatibilidad-y-escritorio)
 
 <details>
 <summary>Verificar la descarga y actualizar desde una versión anterior</summary>
 
-Compará la huella del archivo descargado con la línea del mismo nombre en [SHA256SUMS-3.0.0.txt](https://github.com/Tincho1286/SignalLab-PC/releases/download/v3.0.0/SHA256SUMS-3.0.0.txt). Para el instalador de Windows, usá PowerShell.
+Compará la huella del archivo descargado con la línea del mismo nombre en [SHA256SUMS-3.0.1.txt](https://github.com/Tincho1286/SignalLab-PC/releases/download/v3.0.1/SHA256SUMS-3.0.1.txt). Para el instalador de Windows, usá PowerShell.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\SignalLab-PC-3.0.0-setup.exe
+Get-FileHash -Algorithm SHA256 .\SignalLab-PC-3.0.1-setup.exe
 ```
 
 Para el instalador de Linux, usá la terminal.
 
 ```sh
-sha256sum SignalLab-PC-3.0.0-linux-x86_64.run
+sha256sum SignalLab-PC-3.0.1-linux-x86_64.run
 ```
 
 Si la huella difiere, descartá la descarga. Antes de actualizar, guardá la sesión completa.
 
-| Versión instalada | Cómo pasar a 3.0.0 |
-| --- | --- |
-| RC3 | Abrí **Ayuda → Buscar actualizaciones** y elegí **Estable 3.0.0**. |
-| RC2 | Elegí **Incluir preliminares de Engineering** e instalá RC3. Tras reiniciar, buscá la estable. |
-| RC1, 2.0.x y anteriores | Descargá y verificá el instalador de 3.0.0. La instalación manual incorpora la nueva clave de verificación. |
+Si tenés 3.0.0 o una versión anterior, verificá el instalador de 3.0.1 y ejecutalo sobre la misma carpeta. A partir de 3.0.1, **Ayuda → Buscar actualizaciones** permite saltar directamente a una versión posterior firmada. Para probar candidatas, elegí **Incluir preliminares de Engineering**.
 
 [Instalación](docs/installation.md) · [Actualizaciones](docs/installed-updates.md) · [Historial de versiones](docs/releases/README.md)
 

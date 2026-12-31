@@ -1,6 +1,6 @@
 # Documentación de SignalLab Engineering
 
-[← Proyecto](../README.md) · [Descargar la última estable](https://github.com/Tincho1286/SignalLab-PC/releases/latest) · [Novedades de la 3.0.0](releases/v3.0.0.md)
+[← Proyecto](../README.md) · [Descargar la última estable](https://github.com/Tincho1286/SignalLab-PC/releases/latest) · [Novedades de la 3.0.1](releases/v3.0.1.md)
 
 ## Empezar
 

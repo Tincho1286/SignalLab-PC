@@ -2,12 +2,13 @@
 
 [← Documentación](../README.md)
 
-La versión estable es [3.0.0](v3.0.0.md). La familia 2.0.x queda como historial de mantenimiento. [RC3](v3.0.0-rc.3.md) · [RC2](v3.0.0-rc.2.md)
+La versión estable es [3.0.1](v3.0.1.md). La familia 2.0.x queda como historial de mantenimiento. [RC3](v3.0.0-rc.3.md) · [RC2](v3.0.0-rc.2.md)
 
 Este índice conserva el canal y las notas de cada publicación.
 
 | Versión | Cambios principales | Canal |
 | --- | --- | --- |
+| [3.0.1](v3.0.1.md) | Guías conectadas, resaltado de campos y actualizaciones directas | Stable |
 | [3.0.0](v3.0.0.md) | Cierre de las 12 fases de SignalLab Engineering | Stable |
 | [3.0.0-rc.3](v3.0.0-rc.3.md) | Avisos, ayuda y transición a estable | Preview |
 | [3.0.0-rc.2](v3.0.0-rc.2.md) | Fourier, visualización y SDR | Preview |

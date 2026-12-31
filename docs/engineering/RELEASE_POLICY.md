@@ -45,9 +45,11 @@ La versión final 3.0.0 requiere aceptación funcional y autorización explícit
 
 | Canal | Versiones | Fuente | Actualizador |
 | --- | --- | --- | --- |
-| Stable | `3.0.0` | SHA aprobado de `main` y Quality Gate 12 con 95 % de líneas por plataforma | Manifiesto firmado `stable`. |
+| Stable | Versiones finales desde `3.0.0` | SHA aprobado de `main` y Quality Gate 12 con 95 % de líneas por plataforma | Manifiesto firmado `stable`. |
 | Preview de fases 03–11 | Serie 2 desde `2.1.0` | SHA limpio alcanzable desde `develop` con calificación aprobada | Activación explícita y manifiesto firmado `preview`. |
-| Preview de Fase 12 | Candidatos `3.0.0-rc.N` | SHA limpio alcanzable desde `main` con Quality Gate 12. Desde RC3 se exige un mínimo del 95 % de líneas globales por plataforma. | Activación explícita y manifiesto firmado `preview`. |
+| Preview desde Fase 12 | Candidatos `X.Y.Z-rc.N` desde `3.0.0-rc.1` | SHA limpio alcanzable desde `main` con Quality Gate 12. Desde RC3 se exige un mínimo del 95 % de líneas globales por plataforma. | Activación explícita y manifiesto firmado `preview`. |
+
+Desde 3.0.1, la matriz comprueba la instalación sobre 3.0.0 y el actualizador admite saltos directos a versiones posteriores firmadas. El orden es numérico. Cada final supera a sus candidatas. Los componentes de la versión admiten valores de 0 a 65535 y el número de candidata va de 1 a 65534.
 
 La publicación de `v3.0.0` cierra el mantenimiento de 2.0.x. Mantener inmutables sus etiquetas, código fuente y artefactos, y los de cada actualización. La integración en `main` cambia el código aprobado de esa rama. El canal LTS se rige por sus propias etiquetas, publicaciones y manifiesto.
 

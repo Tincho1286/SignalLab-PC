@@ -14,40 +14,36 @@ SignalLab PC is built for students, instructors and practicing engineers. **The 
 
 **Version 3.0.0 brings all 12 phases of the SignalLab Engineering development plan together** in a single stable release. [What's included](docs/releases/v3.0.0.md)
 
-**[SignalLab PC 3.0.0 · Stable release](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v3.0.0)** · [SHA-256 checksums](https://github.com/Tincho1286/SignalLab-PC/releases/download/v3.0.0/SHA256SUMS-3.0.0.txt) · [Release notes](docs/releases/v3.0.0.md)
+**[SignalLab PC 3.0.1 · Stable release](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v3.0.1)** · [SHA-256 checksums](https://github.com/Tincho1286/SignalLab-PC/releases/download/v3.0.1/SHA256SUMS-3.0.1.txt) · [Release notes](docs/releases/v3.0.1.md)
 
 | Platform | Installer | Portable |
 | --- | --- | --- |
-| Windows x64 | [Download installer (.exe)](https://github.com/Tincho1286/SignalLab-PC/releases/download/v3.0.0/SignalLab-PC-3.0.0-setup.exe) | [Download executable (.exe)](https://github.com/Tincho1286/SignalLab-PC/releases/download/v3.0.0/SignalLab-PC-3.0.0.exe) |
-| Linux x86_64 | [Download installer (.run)](https://github.com/Tincho1286/SignalLab-PC/releases/download/v3.0.0/SignalLab-PC-3.0.0-linux-x86_64.run) | [Download archive (.tar.gz)](https://github.com/Tincho1286/SignalLab-PC/releases/download/v3.0.0/SignalLab-PC-3.0.0-linux-x86_64.tar.gz) |
+| Windows x64 | [Download installer (.exe)](https://github.com/Tincho1286/SignalLab-PC/releases/download/v3.0.1/SignalLab-PC-3.0.1-setup.exe) | [Download executable (.exe)](https://github.com/Tincho1286/SignalLab-PC/releases/download/v3.0.1/SignalLab-PC-3.0.1.exe) |
+| Linux x86_64 | [Download installer (.run)](https://github.com/Tincho1286/SignalLab-PC/releases/download/v3.0.1/SignalLab-PC-3.0.1-linux-x86_64.run) | [Download archive (.tar.gz)](https://github.com/Tincho1286/SignalLab-PC/releases/download/v3.0.1/SignalLab-PC-3.0.1-linux-x86_64.tar.gz) |
 
 Both formats include Python and the lab's dependencies. Choose the **installer** for an application menu shortcut and in-app updates. Choose the **portable** build to run SignalLab from a folder and update it by downloading a fresh copy.
 
 - **Windows** · Open the file ending in `-setup.exe` to install SignalLab for your user account. Run the portable executable directly. [Windows download alerts](docs/windows-downloads.md)
-- **Linux** · You'll need a graphical desktop and glibc 2.35 or later. Run `sh ./SignalLab-PC-3.0.0-linux-x86_64.run` from your download folder. For the portable build, extract the archive and run `./SignalLab-PC` from the extracted folder. [Graphics requirements and compatibility](docs/linux.md#compatibilidad-y-escritorio)
+- **Linux** · You'll need a graphical desktop and glibc 2.35 or later. Run `sh ./SignalLab-PC-3.0.1-linux-x86_64.run` from your download folder. For the portable build, extract the archive and run `./SignalLab-PC` from the extracted folder. [Graphics requirements and compatibility](docs/linux.md#compatibilidad-y-escritorio)
 
 <details>
 <summary>Verify the download and upgrade from a previous version</summary>
 
-Compare the hash of your download with the entry for the same filename in [SHA256SUMS-3.0.0.txt](https://github.com/Tincho1286/SignalLab-PC/releases/download/v3.0.0/SHA256SUMS-3.0.0.txt). For the Windows installer, use PowerShell.
+Compare the hash of your download with the entry for the same filename in [SHA256SUMS-3.0.1.txt](https://github.com/Tincho1286/SignalLab-PC/releases/download/v3.0.1/SHA256SUMS-3.0.1.txt). For the Windows installer, use PowerShell.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\SignalLab-PC-3.0.0-setup.exe
+Get-FileHash -Algorithm SHA256 .\SignalLab-PC-3.0.1-setup.exe
 ```
 
 For the Linux installer, use a terminal.
 
 ```sh
-sha256sum SignalLab-PC-3.0.0-linux-x86_64.run
+sha256sum SignalLab-PC-3.0.1-linux-x86_64.run
 ```
 
 Discard the download if the hashes differ. Save your full session before upgrading.
 
-| Installed version | How to upgrade to 3.0.0 |
-| --- | --- |
-| RC3 | Open **Ayuda → Buscar actualizaciones** and select **Estable 3.0.0**. |
-| RC2 | Select **Incluir preliminares de Engineering** and install RC3. Restart and check the stable channel. |
-| RC1, 2.0.x and earlier | Download and verify the 3.0.0 installer. Manual installation brings in the new verification key. |
+If you have 3.0.0 or an older version, verify the 3.0.1 installer and run it in the same installation folder. Starting with 3.0.1, **Ayuda → Buscar actualizaciones** lets you upgrade directly to a newer signed release. Choose **Incluir preliminares de Engineering** to include release candidates.
 
 [Installation](docs/installation.md) · [Updates](docs/installed-updates.md) · [Release history](docs/releases/README.md)
 
