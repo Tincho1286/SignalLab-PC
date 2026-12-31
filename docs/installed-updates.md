@@ -12,7 +12,7 @@ En Linux, la ubicación predeterminada es `~/.local/share/SignalLab-PC/`, con un
 
 ## Buscar una versión nueva
 
-Abrí **Ayuda → Buscar actualizaciones**. En **Versiones que querés recibir** elegí **Versiones estables** o **Incluir preliminares de Engineering**. La elección se guarda para las consultas siguientes. El canal predeterminado es **Versiones estables**.
+Abrí **Ayuda → Buscar actualizaciones**. En **Versiones que querés recibir** elegí **Versiones estables** o **Incluir preliminares**. La elección se guarda para las consultas siguientes. El canal predeterminado es **Versiones estables**.
 
 Con **Comprobar actualizaciones al iniciar** activado en la edición instalada, el diálogo se abre cuando encuentra una versión posterior compatible. Podés leer las novedades, cerrar el aviso o iniciar la descarga. La descarga y la instalación requieren acciones separadas en el diálogo.
 

@@ -42,7 +42,7 @@ class UpdateDialog(QDialog):
         stable_label = 'Versiones estables' if supports_final_release(__version__) else 'Stable/LTS 2.0.x'
         self.channel = QComboBox()
         self.channel.addItem(stable_label, 'stable')
-        self.channel.addItem('Incluir preliminares de Engineering', 'preview')
+        self.channel.addItem('Incluir preliminares', 'preview')
         self.channel.setCurrentIndex(self.channel.findData(controller.channel));self.channel.setAccessibleName('Canal de actualización')
         layout.addWidget(QLabel('Versiones que querés recibir'));layout.addWidget(self.channel);self.channel.currentIndexChanged.connect(controller.channel_changed)
         self.status = QLabel('Comprobá si hay una versión nueva en el canal elegido.'); self.status.setWordWrap(True)

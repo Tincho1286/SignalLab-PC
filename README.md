@@ -43,7 +43,7 @@ sha256sum SignalLab-PC-3.0.1-linux-x86_64.run
 
 Si la huella difiere, descartá la descarga. Antes de actualizar, guardá la sesión completa.
 
-Si tenés 3.0.0 o una versión anterior, verificá el instalador de 3.0.1 y ejecutalo sobre la misma carpeta. A partir de 3.0.1, **Ayuda → Buscar actualizaciones** permite saltar directamente a una versión posterior firmada. Para probar candidatas, elegí **Incluir preliminares de Engineering**.
+Si tenés 3.0.0 o una versión anterior, verificá el instalador de 3.0.1 y ejecutalo sobre la misma carpeta. A partir de 3.0.1, **Ayuda → Buscar actualizaciones** permite saltar directamente a una versión posterior firmada. Para probar candidatas, elegí **Incluir preliminares**.
 
 [Instalación](docs/installation.md) · [Actualizaciones](docs/installed-updates.md) · [Historial de versiones](docs/releases/README.md)
 

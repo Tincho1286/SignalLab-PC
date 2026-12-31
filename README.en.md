@@ -43,7 +43,7 @@ sha256sum SignalLab-PC-3.0.1-linux-x86_64.run
 
 Discard the download if the hashes differ. Save your full session before upgrading.
 
-If you have 3.0.0 or an older version, verify the 3.0.1 installer and run it in the same installation folder. Starting with 3.0.1, **Ayuda → Buscar actualizaciones** lets you upgrade directly to a newer signed release. Choose **Incluir preliminares de Engineering** to include release candidates.
+If you have 3.0.0 or an older version, verify the 3.0.1 installer and run it in the same installation folder. Starting with 3.0.1, **Ayuda → Buscar actualizaciones** lets you upgrade directly to a newer signed release. Choose **Incluir preliminares** to include release candidates.
 
 [Installation](docs/installation.md) · [Updates](docs/installed-updates.md) · [Release history](docs/releases/README.md)
 
