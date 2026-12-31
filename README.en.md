@@ -1,65 +1,92 @@
-# SignalLab Engineering
+# SignalLab PC
 
-[Español](README.md) · [Downloads](#downloads) · [Labs](#capabilities) · [Guided experiments](#guided-experiments) · [Manuals](docs/README.md)
+[Español](README.md) · [Downloads](#downloads) · [First calculation](#first-calculation) · [Workflows](#workflows) · [Labs](#labs) · [Gallery](#gallery) · [Manuals in Spanish](docs/README.md)
 
-<p align="center"><img src="docs/assets/signallab-banner.svg" alt="SignalLab · A continuous signal and its discrete samples on the same axis" width="1200"></p>
+<p align="center"><img src="docs/assets/signallab-banner-en.svg" alt="SignalLab PC · A continuous waveform and its discrete samples on a shared axis" width="1200"></p>
 
-**A desktop lab for signals, systems and communications on Windows and Linux.** SignalLab brings mathematics, design, simulation and measurement together for engineering students, educators and practitioners.
+**A desktop lab for signals, systems and communications on Windows and Linux.** Enter a formula, paste measured samples or connect a receiver. Follow a signal from the time domain to its spectrum, design a filter and see how the output changes.
 
-Start with a formula, import a recording or work with live samples. Reuse results across tools to compare a model with a measurement, test a design or repeat an experiment with different parameters. The interface and most guides are in Spanish.
+SignalLab PC is built for students, instructors and practicing engineers. **The interface and manuals are in Spanish.** This guide gives the Spanish names of the controls so you can follow along. All the experiments below use synthetic data and run without external hardware.
+
+[![SignalLab PC desktop showing the tool catalog and open documents](docs/assets/engineering-workbench.png)](docs/assets/engineering-workbench.png)
 
 ## Downloads
 
-**SignalLab PC 3.0.0** includes the complete set of signal, system, workflow, SDR, digital communications and RF tools.
+**[SignalLab PC 3.0.0 · Stable release](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v3.0.0)** · [SHA-256 checksums](https://github.com/Tincho1286/SignalLab-PC/releases/download/v3.0.0/SHA256SUMS-3.0.0.txt) · [Release notes](docs/releases/v3.0.0.md)
 
-| Edition | Windows x64 | Linux x86_64 | Integrity |
-| --- | --- | --- | --- |
-| **[Stable 3.0.0](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v3.0.0)** | [Install](https://github.com/Tincho1286/SignalLab-PC/releases/download/v3.0.0/SignalLab-PC-3.0.0-setup.exe) · [Portable](https://github.com/Tincho1286/SignalLab-PC/releases/download/v3.0.0/SignalLab-PC-3.0.0.exe) | [Install](https://github.com/Tincho1286/SignalLab-PC/releases/download/v3.0.0/SignalLab-PC-3.0.0-linux-x86_64.run) · [Portable](https://github.com/Tincho1286/SignalLab-PC/releases/download/v3.0.0/SignalLab-PC-3.0.0-linux-x86_64.tar.gz) | [SHA-256](https://github.com/Tincho1286/SignalLab-PC/releases/download/v3.0.0/SHA256SUMS-3.0.0.txt) |
+| Platform | Installer | Portable |
+| --- | --- | --- |
+| Windows x64 | [Download installer (.exe)](https://github.com/Tincho1286/SignalLab-PC/releases/download/v3.0.0/SignalLab-PC-3.0.0-setup.exe) | [Download executable (.exe)](https://github.com/Tincho1286/SignalLab-PC/releases/download/v3.0.0/SignalLab-PC-3.0.0.exe) |
+| Linux x86_64 | [Download installer (.run)](https://github.com/Tincho1286/SignalLab-PC/releases/download/v3.0.0/SignalLab-PC-3.0.0-linux-x86_64.run) | [Download archive (.tar.gz)](https://github.com/Tincho1286/SignalLab-PC/releases/download/v3.0.0/SignalLab-PC-3.0.0-linux-x86_64.tar.gz) |
 
-For earlier Preview releases, see the [release history](docs/releases/README.md).
+Both formats include Python and the lab's dependencies. Choose the **installer** for an application menu shortcut and in-app updates. Choose the **portable** build to run SignalLab from a folder and update it by downloading a fresh copy.
 
-**Upgrading.** From RC3, select the stable channel. From RC2, install RC3 via Preview first. For RC1 and earlier versions, download the 3.0.0 installer and verify its SHA-256 checksum.
-
-Both formats include Python. On Windows, run the installer or open the portable executable. On Linux, run the installer with `sh` or extract the portable archive and launch `SignalLab-PC`. Installed builds can check for updates under **Ayuda → Buscar actualizaciones**.
-
-[Requirements, installation and verification](docs/installation.md) · [Updates](docs/installed-updates.md) · [Release notes](docs/releases/README.md)
-
-## Gallery
-
-| Workspace | Plots and cursors |
-| :---: | :---: |
-| [![Workspace](docs/assets/engineering-workbench.png)](docs/assets/engineering-workbench.png) | [![Plots and cursors](docs/assets/engineering-figure.png)](docs/assets/engineering-figure.png) |
-| **Algebra and equations** | **Live workflows** |
-| [![Algebra and equations](docs/assets/engineering-cas.png)](docs/assets/engineering-cas.png) | [![Live workflows](docs/assets/engineering-workflow.png)](docs/assets/engineering-workflow.png) |
+- **Windows** · Open the file ending in `-setup.exe` to install SignalLab for your user account. Run the portable executable directly. [Windows download alerts](docs/windows-downloads.md)
+- **Linux** · You'll need a graphical desktop and glibc 2.35 or later. Run `sh ./SignalLab-PC-3.0.0-linux-x86_64.run` from your download folder. For the portable build, extract the archive and run `./SignalLab-PC` from the extracted folder. [Graphics requirements and compatibility](docs/linux.md#compatibilidad-y-escritorio)
 
 <details>
-<summary>More lab screenshots</summary>
+<summary>Verify the download and upgrade from a previous version</summary>
 
-| DFT | FIR filter |
-| :---: | :---: |
-| [![DFT](docs/assets/lab-fourier-figure.png)](docs/assets/lab-fourier-figure.png) | [![FIR filter](docs/assets/lab-filters-figure.png)](docs/assets/lab-filters-figure.png) |
+Compare the hash of your download with the entry for the same filename in [SHA256SUMS-3.0.0.txt](https://github.com/Tincho1286/SignalLab-PC/releases/download/v3.0.0/SHA256SUMS-3.0.0.txt). For the Windows installer, use PowerShell.
 
-| Gaussian noise | Monte Carlo |
-| :---: | :---: |
-| [![Gaussian noise](docs/assets/lab-random-figure.png)](docs/assets/lab-random-figure.png) | [![Monte Carlo](docs/assets/lab-statistics-figure.png)](docs/assets/lab-statistics-figure.png) |
+```powershell
+Get-FileHash -Algorithm SHA256 .\SignalLab-PC-3.0.0-setup.exe
+```
 
-| Digital link | Multipath channel |
-| :---: | :---: |
-| [![Digital link](docs/assets/lab-communications-figure.png)](docs/assets/lab-communications-figure.png) | [![Multipath channel](docs/assets/lab-channels.png)](docs/assets/lab-channels.png) |
+For the Linux installer, use a terminal.
 
-| Interpolation | Fixed point |
-| :---: | :---: |
-| [![Interpolation](docs/assets/lab-numerical.png)](docs/assets/lab-numerical.png) | [![Fixed point](docs/assets/lab-fixed.png)](docs/assets/lab-fixed.png) |
+```sh
+sha256sum SignalLab-PC-3.0.0-linux-x86_64.run
+```
 
-| Transmission lines | Virtual SDR |
-| :---: | :---: |
-| [![Transmission lines](docs/assets/lab-rf.png)](docs/assets/lab-rf.png) | [![Virtual SDR](docs/assets/lab-sdr.png)](docs/assets/lab-sdr.png) |
+Discard the download if the hashes differ. Save your full session before upgrading.
+
+| Installed version | How to upgrade to 3.0.0 |
+| --- | --- |
+| RC3 | Open **Ayuda → Buscar actualizaciones** and select **Estable 3.0.0**. |
+| RC2 | Select **Incluir preliminares de Engineering** and install RC3. Restart and check the stable channel. |
+| RC1, 2.0.x and earlier | Download and verify the 3.0.0 installer. Manual installation brings in the new verification key. |
+
+[Installation](docs/installation.md) · [Updates](docs/installed-updates.md) · [Release history](docs/releases/README.md)
 
 </details>
 
-<sub>Select a screenshot to enlarge it. Images show the development build.</sub>
+## First calculation
 
-## Capabilities
+### Where do the spectral peaks appear?
+
+Try a cosine with a period of eight samples. The discrete Fourier transform (DFT) lets you check its frequency and see how the amplitude is distributed across the spectrum.
+
+1. Press **Ctrl+K**, search for **DFT** and select the forward transform.
+2. Select **Expresión** and enter `cos(pi*n/4)`. Start at index **0** and use **64 samples**.
+3. Under **Observación y resolución**, set **L = 64**, **N = 64** and select the **Rectangular** window. Click **Calcular** or press **Ctrl+Enter**.
+4. Open the plot and select **Índice k centrado**. Use the cursors to read the magnitude and phase at both peaks.
+
+**Expected result.** The record spans eight complete periods. The peaks at **k = −8 and k = 8** have magnitude **32** and phase **0**. They correspond to angular frequencies of ±π/4 rad per sample. All other bins have zero magnitude up to rounding error.
+
+[![Centered DFT with magnitude 32 at bins −8 and 8](docs/assets/lab-fourier-figure.png)](docs/assets/lab-fourier-figure.png)
+
+Keep the 64 observed samples and change only **N to 256**. Zero padding gives you a denser frequency grid. The peaks move to k = ±32 while the tone's frequency stays the same. To distinguish two closely spaced tones, try observing more samples of the signal.
+
+[Getting started](docs/getting-started.md) · [Fourier and spectral analysis](docs/fourier.md) · [Plot measurements](docs/cursors.md)
+
+## Workflows
+
+### What does a filter do to a 6 kHz tone?
+
+Open **Flujos → Ejemplos** and choose **Tono filtrado en vivo**. The generator produces complex I/Q data at 48,000 samples per second. One branch displays the input spectrum. The other applies a 63-tap FIR filter and displays the output in the time and frequency domains.
+
+[![Live tone workflow showing the generator, FIR design, monitors and block properties](docs/assets/engineering-workflow.png)](docs/assets/engineering-workflow.png)
+
+Click **Validar**, then **Iniciar flujo en vivo**. Compare the 6 kHz peak in the two spectra. Stop the monitor, select the FIR design and change the first cutoff from **0.4 to 1 rad/sample**. Run the experiment again. The output tone should be stronger. Its angular frequency of π/4 rad/sample, about 0.785, now falls inside the passband.
+
+To build your own workflow, connect compatible ports and select the outputs you want to keep. Press **F1** for help with the selected block. The guides for all **48 blocks** describe the inputs, parameters and outputs. A missing connection or invalid parameter highlights the affected block and row in amber.
+
+[Workflow guide](docs/flujos.md) · [Experimental examples](docs/engineering/phase_10/DEMONSTRATORS.md)
+
+## Labs
+
+Choose a lab based on the question you want to answer. Each link opens a tool guide or an experiment with sample data.
 
 | Lab | What you can do |
 | --- | --- |
@@ -85,23 +112,71 @@ Both formats include Python. On Windows, run the installer or open the portable 
 
 ## Guided experiments
 
-Pick a question and follow the guide using the example data. All four experiments run in SignalLab PC 3.0.0 without external hardware.
-
-| Question | Experiment |
+| Question | What to try and what to expect |
 | --- | --- |
-| [What frequency is this signal?](docs/fourier.md) | Generate 64 samples of `cos(pi*n/4)` and locate the two peaks at k = ±8 in the centered DFT. |
-| [What was the voltage between readings?](docs/numerical.md) | Interpolate three readings and use the piecewise equation to estimate the voltage at 2 seconds. |
-| [When does a receiver confuse two symbols?](docs/communications.md) | Simulate a 4-PSK link, increase the noise and compare constellation spread with the error rate. |
-| [How much signal returns to the source?](docs/rf.md) | Change the load on a 50 Ω line and track the input reflection coefficient on the Smith chart. |
+| [What was the voltage between readings?](docs/numerical.md) | In **Interpolación y ajuste**, choose **Lineal por tramos**. Enter (0 s, 0 V), (1 s, 2 V) and (3 s, 1 V). Linear interpolation gives **1.5 V** at 2 s. |
+| [How does noise affect a constellation?](docs/communications.md) | In **Enlace digital**, simulate 4,096 bits with seed 2026, 4-PSK and Gray mapping. Keep the same RRC pulse and compare $E_b/N_0$ at 6 and 12 dB. Watch how the clusters and bit error rate (BER) change. |
+| [How much of the signal returns to the source?](docs/rf.md) | In **Líneas y adaptación**, use the ideal 50 Ω line from the guide. With a 100 Ω load, the reflection magnitude is **1/3** and the voltage standing wave ratio (VSWR) is **2**. |
+| [How do I capture a band without a receiver?](docs/sdr.md#primera-captura-sin-receptor) | In **Recepción SDR y grabación**, select **SDR virtual · ruido I/Q**. Request 65,536 samples at 48,000 samples/s and save them to **Proyecto**. The report should show a record of about **1.365 s**. |
 
-Use **Ctrl+K** to find a tool and **F1** to open its guide. Save your experiment under **Archivo → Sesiones** to resume it later. [Getting started](docs/getting-started.md)
+## Data and projects
 
-## Project
+Tools with compatible inputs let you combine an imported record with a generated signal. For example, add a CSV measurement to a generated sequence and send the result to Fourier analysis with **Usar señal en…**. To reuse a system, select **Usar filtro en…**.
 
-[Plot cursors](docs/cursors.md) · [Appearance](docs/appearance.md) · [Windows help](docs/windows-downloads.md) · [Linux help](docs/linux.md)
+| Task | Formats and options |
+| --- | --- |
+| Import samples | Paste a table or open a CSV, TSV, JSON, NumPy `.npy` or SignalLab `.slbin` file. Check the origin, spacing and units before calculating. |
+| Exchange laboratory data | Select compatible numeric variables from MATLAB `.mat` files or import a Touchstone `.sNp` or `.ts` network in the RF lab. |
+| Share a result | Export data from the tool or save selected items from **Resultados** as JSON with their dependencies. |
+| Resume a study | Open **Archivo → Sesiones → Guardar sesión completa**. Choose `.slproj` or JSON to preserve results, links, open tools and compatible drafts. |
+
+**Ctrl+K** searches tools and results. **F1** opens contextual help. **Vista → Tema** changes the desktop and plot colors. If an input prevents a calculation, **Ir al campo** takes you to the field that needs attention.
+
+Calculations run locally. SignalLab requires no user account, and you can turn off update checks. [Privacy](docs/privacy.md) · [File formats](docs/file-formats.md) · [Sample editing](docs/basic-usability.md) · [Appearance](docs/appearance.md)
+
+## Gallery
+
+Select a screenshot to enlarge it. These images show the Spanish interface and experiments from the development of the 3.0 series. [Screenshot details](docs/assets/README.md)
+
+| Plots and cursors | Algebra and equations |
+| :---: | :---: |
+| [![Plots and cursors](docs/assets/engineering-figure.png)](docs/assets/engineering-figure.png) | [![Algebra and equations](docs/assets/engineering-cas.png)](docs/assets/engineering-cas.png) |
 
 <details>
-<summary>Architecture, testing and compatibility</summary>
+<summary>More lab screenshots</summary>
+
+| Gaussian noise | Monte Carlo |
+| :---: | :---: |
+| [![Gaussian noise](docs/assets/lab-random-figure.png)](docs/assets/lab-random-figure.png) | [![Monte Carlo](docs/assets/lab-statistics-figure.png)](docs/assets/lab-statistics-figure.png) |
+
+| Digital link | Multipath channel |
+| :---: | :---: |
+| [![Digital link](docs/assets/lab-communications-figure.png)](docs/assets/lab-communications-figure.png) | [![Multipath channel](docs/assets/lab-channels.png)](docs/assets/lab-channels.png) |
+
+| Interpolation | Fixed point |
+| :---: | :---: |
+| [![Interpolation](docs/assets/lab-numerical.png)](docs/assets/lab-numerical.png) | [![Fixed point](docs/assets/lab-fixed.png)](docs/assets/lab-fixed.png) |
+
+| Transmission lines | Virtual SDR |
+| :---: | :---: |
+| [![Transmission lines](docs/assets/lab-rf.png)](docs/assets/lab-rf.png) | [![Virtual SDR](docs/assets/lab-sdr.png)](docs/assets/lab-sdr.png) |
+
+</details>
+
+## Project and source code
+
+SignalLab PC is free software under GPL-3.0-or-later. With a Python environment set up in the repository, you can compute the DFT of a NumPy vector and save the study for use in the desktop app.
+
+```sh
+python -m signallab_pc dft --signal muestras.npy --output estudio.slproj
+```
+
+The command returns a `result_id` you can use to retrieve the spectrum. See the [Python and CLI examples](docs/engineering/phase_02b/ENGINEERING_CORE_EXAMPLES.md) and the [developer guide](docs/development/README.md).
+
+**3.0.0 validation.** The same revision passed 3,785 tests on each platform. Line coverage reached 97.16% on Windows and 97.14% on Linux. [Test matrix](https://github.com/Tincho1286/SignalLab-PC/actions/runs/52885749691) · [Coverage report](https://github.com/Tincho1286/SignalLab-PC/releases/download/v3.0.0/quality-gate-12.json)
+
+<details>
+<summary>Architecture and device compatibility</summary>
 
 ```mermaid
 flowchart LR
@@ -117,8 +192,6 @@ flowchart LR
     P --> F
     P --> A["Saved sessions"]
 ```
-
-[3.0.0 release notes](docs/releases/v3.0.0.md) · [Windows and Linux qualification](https://github.com/Tincho1286/SignalLab-PC/releases/download/v3.0.0/quality-gate-12.json)
 
 Physical receiver performance depends on the hardware, driver and connection. Check [device compatibility](docs/engineering/phase_10/DEVICE_QUALIFICATION.md) before choosing a configuration.
 
