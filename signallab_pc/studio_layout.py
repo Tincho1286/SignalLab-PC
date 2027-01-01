@@ -17,7 +17,7 @@ class WorkspaceLayout:
     def snapshot(self):
         window = self.window
         return {'version': VERSION, 'panels': window.saveState(VERSION),
-                'navigation': window.navigation_action.isChecked()}
+                'navigation': window.navigation_action.isChecked(), 'split': window.split.snapshot()}
 
     def restore(self, state):
         window = self.window
@@ -27,6 +27,7 @@ class WorkspaceLayout:
         if not isinstance(panels, QByteArray) or not window.restoreState(panels, VERSION):
             return False
         window.navigation_action.setChecked(state.get('navigation') is not False)
+        window.split.restore(state.get('split'))
         screens = [screen.availableGeometry() for screen in QApplication.screens()]
         for dock, side in ((window.inspector, Qt.DockWidgetArea.RightDockWidgetArea),
                            (window.workspace_dock, Qt.DockWidgetArea.BottomDockWidgetArea)):

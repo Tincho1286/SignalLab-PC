@@ -3,7 +3,7 @@ import os
 
 from PySide6.QtGui import QActionGroup
 from PySide6.QtCore import QSettings
-from PySide6.QtWidgets import QMessageBox
+from PySide6.QtWidgets import QApplication, QMessageBox
 
 
 _SCALE_KEY = 'interface/scalePercent'
@@ -26,6 +26,24 @@ def apply_interface_scale():
     percent = interface_scale(desktop_settings())
     if percent != 100:
         os.environ['QT_SCALE_FACTOR'] = f'{percent / 100:g}'
+
+
+def install_density_action(window, menu):
+    from .desktop_theme import desktop_style
+
+    app = QApplication.instance()
+    action = menu.addAction('Controles compactos')
+    action.setCheckable(True)
+    action.setChecked(app.property('compactControls'))
+
+    def set_compact(enabled):
+        window.settings.setValue('studio/compact', enabled)
+        app.setProperty('compactControls', enabled)
+        app.setStyleSheet(desktop_style())
+        window.navigation.adapt(window.width(), window.height())
+
+    action.toggled.connect(set_compact)
+    window.compact_controls = action
 
 
 def install_scale_menu(window, menu):

@@ -1,5 +1,6 @@
 """Responsive catalog with direct access to tools and recent work."""
 from PySide6.QtCore import QSize, Qt
+from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
     QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QPushButton, QScrollArea,
     QSizePolicy, QVBoxLayout, QWidget,
@@ -37,11 +38,11 @@ class CatalogCard(QPushButton):
         self.setSizePolicy(size_policy)
         self.setMinimumWidth(0)
         row = QHBoxLayout(self)
-        row.setContentsMargins(10, 6, 9, 6)
-        row.setSpacing(8)
+        row.setContentsMargins(12, 9, 12, 9)
+        row.setSpacing(12)
         self.mark = QLabel()
         self.mark.setObjectName('catalogMark')
-        self.mark.setFixedSize(24, 24)
+        self.mark.setFixedSize(36, 36)
         self.mark.setAlignment(Qt.AlignmentFlag.AlignCenter)
         row.addWidget(self.mark, 0, Qt.AlignmentFlag.AlignVCenter)
         column = QVBoxLayout()
@@ -79,7 +80,11 @@ class CatalogCard(QPushButton):
 
     def refresh_theme(self):
         color = AREA_COLORS.get(self.area, COLORS['accent'])
-        self.mark.setPixmap(icon(self.symbol, color).pixmap(19, 19))
+        tint = QColor(color)
+        self.mark.setStyleSheet(
+            f'background:rgba({tint.red()},{tint.green()},{tint.blue()},30);border-radius:10px;'
+        )
+        self.mark.setPixmap(icon(self.symbol, color).pixmap(22, 22))
 
 
 class CardGrid(QWidget):
@@ -139,10 +144,10 @@ class ToolBrowser(QScrollArea):
         self.hero = QFrame()
         self.hero.setObjectName('welcomeCard')
         header = QVBoxLayout(self.hero)
-        header.setContentsMargins(0, 0, 0, 8)
-        header.setSpacing(5)
+        header.setContentsMargins(16, 12, 16, 14)
+        header.setSpacing(10)
         introduction = QVBoxLayout()
-        introduction.setSpacing(3)
+        introduction.setSpacing(8)
         self.title = label('Herramientas de ingeniería', 'welcomeTitle')
         self.description = label(f'{len(DETAILS_BY_KEY)} operaciones de cálculo en {len(AREAS)} disciplinas.', 'catalogIntro')
         introduction.addWidget(self.title)

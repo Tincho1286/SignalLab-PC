@@ -12,13 +12,16 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 PROFILES = ((640,420,1), (800,600,1), (1366,768,1), (1366,768,1.25),
-            (1366,768,1.5), (1920,1080,1), (960,540,2), (1920,1080,2))
+            (1366,768,1.5), (1920,1080,1), (960,540,2), (1920,1080,2),
+            (2560,1440,1), (3440,1440,1))
 
 
 def capture(output, width, height, hold):
     from PySide6.QtCore import QSettings, QStandardPaths
     from PySide6.QtWidgets import QApplication
     from desktop_measurement import close_profile
+    from visual_measurement_environment import visual_environment
+    from contextlib import nullcontext
     from signallab_pc.cas_reference import CAS_ROUTE
     from signallab_pc.sampling import sample_expression
     from signallab_pc.workbench import WorkbenchWindow
@@ -31,7 +34,8 @@ def capture(output, width, height, hold):
         profile = Path(folder)
         QSettings.setDefaultFormat(QSettings.Format.IniFormat)
         QSettings.setPath(QSettings.Format.IniFormat, QSettings.Scope.UserScope, folder)
-        with patch.object(QStandardPaths,'writableLocation', side_effect=lambda loc: str(profile/loc.name)):
+        environment = visual_environment(app, width, height) if app.platformName() == 'offscreen' else nullcontext()
+        with environment, patch.object(QStandardPaths,'writableLocation', side_effect=lambda loc: str(profile/loc.name)):
             window = WorkbenchWindow(recovery_directory=profile)
             window.resize(width,height)
             window.show()
@@ -81,7 +85,7 @@ def main():
     for width, height, scale in PROFILES:
         target = args.output / f'{width}x{height}-{scale}'
         env = os.environ | {'QT_SCALE_FACTOR':str(scale)}
-        if sys.platform=='linux':
+        if sys.platform=='linux' and 'QT_QPA_PLATFORM' not in env:
             env['QT_QPA_PLATFORM'] = 'xcb'
         subprocess.run([sys.executable,'-B',__file__,'--output',str(target),'--size',
                         str(width),str(height)],env=env,check=True,timeout=75)

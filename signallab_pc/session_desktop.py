@@ -126,6 +126,8 @@ def prepare(window, project, state):
 
 def restore(window, project, state, pages, worksheet):
     # Keep the navigation widget and make all previous result panes unreachable.
+    if window.split is not None:
+        window.split.clear()
     window.show_home()
     window.documents.blockSignals(True)
     while window.documents.count():

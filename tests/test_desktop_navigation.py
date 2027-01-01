@@ -61,9 +61,10 @@ class DesktopNavigation(DesktopSessionFixture):
         page.first.count.setText('64')
         page.dft_study.observed.setText('64')
         page.dft_study.length.setText('64')
-        window.command_actions['inspector'].trigger()
         page.dft_study.length.setFocus()
         self.app.processEvents()
+        window.context_help()
+        self.assertTrue(window.inspector.isVisible())
         self.assertIn('DFT N', window.inspector.field)
         window.calculate_active()
         self.wait_for_calculation(window)
@@ -91,6 +92,74 @@ class DesktopNavigation(DesktopSessionFixture):
         self.assertEqual(page.dft_study.analysis.transform.spectrum.values.size, 256)
         self.assertIn('192', page.dft_study.spacing.text())
         self.warning.assert_not_called()
+
+    def test_densities_and_navigation_preserve_the_active_document(self):
+        from PySide6.QtCore import QRect
+        from PySide6.QtGui import QScreen
+        from unittest.mock import patch
+
+        self.enterContext(patch.object(QScreen, 'availableGeometry', return_value=QRect(0, 0, 1440, 900)))
+        window = self.window()
+        window.show()
+        window.resize(1366, 768)
+        route = ROUTES['basic', 'dft']
+        window.open_tool(route)
+        field = window.pages[route].first.expression
+        field.setText('cos(pi*n/4)')
+        length = window.pages[route].dft_study.length
+        self.app.processEvents()
+        original_height = length.sizeHint().height()
+        original_width = window.navigation.width()
+        window.compact_controls.trigger()
+        window.navigation.compact_action.trigger()
+        self.app.processEvents()
+        self.assertLess(length.sizeHint().height(), original_height)
+        self.assertLess(window.navigation.width(), original_width)
+        self.assertTrue(window.settings.value('studio/compact', type=bool))
+        self.assertEqual(field.text(), 'cos(pi*n/4)')
+        window.compact_controls.trigger()
+        window.navigation.compact_action.trigger()
+        self.app.processEvents()
+        self.assertEqual(length.sizeHint().height(), original_height)
+        self.assertEqual(window.navigation.width(), original_width)
+        self.assertIs(window.pages[route].first.expression, field)
+
+    def test_split_reuses_documents_and_restores_layout_without_losing_drafts(self):
+        from signallab_pc.session_desktop import capture
+
+        window = self.window()
+        window.show()
+        dft = ROUTES['basic', 'dft']
+        window.open_tool(dft)
+        first = window.active_route
+        window.pages[dft].first.expression.setText('cos(pi*n/4)')
+        window.open_cas()
+        window.pages[CAS_ROUTE].input.setPlainText('sin(x)')
+        original = capture(window)
+        window.split.menu.aboutToShow.emit()
+        window.split.menu.actions()[0].trigger()
+        self.assertEqual(window.split.pinned, first)
+        self.assertTrue(window.views[first].isVisible())
+        self.assertTrue(window.views[CAS_ROUTE].isVisible())
+        self.assertEqual(capture(window), original)
+        window.layout_controller.save_custom()
+        window.split.activate_button.click()
+        self.assertEqual(window.active_route, first)
+        self.assertEqual(window.split.pinned, CAS_ROUTE)
+        window.split.clear()
+        self.assertIs(window.views[first], window.stack.currentWidget())
+        window.open_cas()
+        window.layout_controller.restore_custom()
+        self.assertEqual(window.split.pinned, first)
+        self.assertEqual(capture(window), original)
+        window.close_document(window._document_index(first))
+        self.assertIsNone(window.split.pinned)
+        self.assertEqual(window.pages[dft].first.expression.text(), 'cos(pi*n/4)')
+        window.open_tool(dft)
+        window.split.pin(CAS_ROUTE)
+        self.assertTrue(window.sessions.new_session())
+        self.assertIsNone(window.split.pinned)
+        self.assertNotIn(CAS_ROUTE, window.views)
 
     def test_studio_tray_reveals_the_problem_and_restores_the_saved_layout(self):
         window = self.window()

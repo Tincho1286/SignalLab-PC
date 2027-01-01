@@ -49,6 +49,8 @@ class WorkbenchWindow(ToolboxWindow):
         # Apply the palette and style before constructing any child. Detached
         # widgets also inherit the theme while their real parent is assigned.
         app = QApplication.instance()
+        self.settings = desktop_settings()
+        app.setProperty('compactControls', self.studio_enabled and self.settings.value('studio/compact', False, type=bool))
         style = desktop_style()
         if app.styleSheet() != style:
             app.setStyleSheet(style)
@@ -102,11 +104,17 @@ class WorkbenchWindow(ToolboxWindow):
         self.variant_strip=WorkflowSelector(self)
         body.addWidget(self.variant_strip)
         from .active_stack import ActiveStack
-        self.stack=ActiveStack();self.stack.setObjectName('documentStack');body.addWidget(self.stack,1);self.setCentralWidget(root)
+        self.stack = ActiveStack()
+        self.stack.setObjectName('documentStack')
+        self.split = None
+        if self.studio_enabled:
+            from .studio_split import DocumentSplit
+            self.split = DocumentSplit(self)
+        body.addWidget(self.split or self.stack, 1)
+        self.setCentralWidget(root)
         self.current_entry = self.navigation_area = None
         self.build_workspace()
         from .studio_shell import install_toolbar, register_commands
-        self.settings=desktop_settings()
         if self.studio_enabled:
             from .studio_inspector import Inspector
             self.inspector = Inspector(self)
@@ -245,6 +253,9 @@ class WorkbenchWindow(ToolboxWindow):
             from .studio_layout import WorkspaceLayout
             self.layout_controller = WorkspaceLayout(self)
             self.layout_controller.install_menu(view.addMenu('Distribuciones'))
+            from .desktop_settings import install_density_action
+            install_density_action(self, view)
+            self.navigation.install_compact_action(view)
         view.addSeparator()
         view.addAction('Concentrarse en el documento', self.focus_document, 'F11')
         view.addAction('Restablecer distribución', self.reset_layout)
@@ -252,7 +263,7 @@ class WorkbenchWindow(ToolboxWindow):
         install_menu(self,view.addMenu('Tema'))
         from .desktop_settings import install_scale_menu
         install_scale_menu(self,view.addMenu('Escala de la interfaz'))
-        help_menu=self.menuBar().addMenu('Ayuda');help_menu.addAction('Ayuda de la herramienta',self.open_help,'F1');help_menu.addAction(self.command_actions['library']);help_menu.addAction('Funciones de las fórmulas…',self.show_function_help)
+        help_menu=self.menuBar().addMenu('Ayuda');help_menu.addAction('Ayuda contextual',self.context_help,'F1');help_menu.addAction(self.command_actions['library']);help_menu.addAction('Funciones de las fórmulas…',self.show_function_help)
         help_menu.addAction('Interfaz de trabajo',self.show_interface_help);help_menu.addAction('Atajos de teclado…',lambda:self.desktop_keys.show_help())
         help_menu.addSeparator();help_menu.addAction(self.command_actions['updates']);help_menu.addAction('Acerca de SignalLab…',self.about)
 
@@ -467,7 +478,13 @@ class WorkbenchWindow(ToolboxWindow):
         index = self._document_index(key)
         if index < 0:
             index = self._add_document_tab(key, title)
-        self.documents.setCurrentIndex(index);self.documents.blockSignals(False);self.title.setText(title);self.stack.setCurrentWidget(page)
+        self.documents.setCurrentIndex(index)
+        self.documents.blockSignals(False)
+        self.title.setText(title)
+        if self.split is not None:
+            self.split.activate(key, page)
+        else:
+            self.stack.setCurrentWidget(page)
         self.title.setToolTip('')
         self.heading.setVisible(not browser)
         self.area_path.hide()
@@ -512,6 +529,8 @@ class WorkbenchWindow(ToolboxWindow):
     def close_document(self,index):
         if not 0 <= index < self.documents.count():
             return
+        if self.split is not None and self.documents.tabData(index) == self.split.pinned:
+            self.split.clear()
         self.documents.blockSignals(True);self.documents.removeTab(index);self.documents.blockSignals(False)
         if self.documents.count():self.activate_document(self.documents.currentIndex())
         else:self.show_home()
@@ -577,7 +596,7 @@ class WorkbenchWindow(ToolboxWindow):
             install_contextual_tooltips(route,page)
             page._desktop_configured = True
         document.add_page(page)
-        if self.stack.indexOf(view) < 0:
+        if self.stack.indexOf(view) < 0 and (self.split is None or self.split.pinned != doc_route):
             self.stack.addWidget(view)
         return doc_route, document, view
     def ensure_cas(self):
@@ -677,6 +696,19 @@ class WorkbenchWindow(ToolboxWindow):
         if from_builder:
             from .workflow_desktop import open_workflow_builder
             library.set_return_workflow(lambda:open_workflow_builder(self))
+    def context_help(self):
+        if self.split is not None:
+            self.split.activate_focused()
+        focus = QApplication.focusWidget()
+        page = self.pages.get(self.current_operation)
+        if self.studio_enabled and self.current_entry and page and focus and page.isAncestorOf(focus):
+            self.inspector.show()
+            self.inspector.raise_()
+            self.inspector.refresh()
+            if self.inspector.field:
+                return
+        self.open_help()
+
     def open_help(self):
         if self.category == 'Proyecto':self.show_workflow_help()
         elif self.current_operation and self.category not in ('Inicio','Biblioteca'):self.show_tool_help(self.current_operation)

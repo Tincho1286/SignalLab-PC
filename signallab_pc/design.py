@@ -63,6 +63,7 @@ def icon(kind, color=None):
         'inspector':'M3 4h18v16H3z M14 4v16 M17 8h1 M17 12h1 M17 16h1',
         'update':'M4 12a8 8 0 0 1 14-5l2 2 M20 4v5h-5 M20 12a8 8 0 0 1-14 5l-2-2 M4 20v-5h5',
         'new':'M4 12h16 M12 4v16',
+        'split':'M3 4h18v16H3z M12 4v16 M6 8h3 M15 8h3',
         'menu':'M4 6h16 M4 12h16 M4 18h16',
         'export':'M12 3v12m-4-4 4 4 4-4M4 16v5h16v-5',
         'back':'M20 12H4m6-6-6 6 6 6',

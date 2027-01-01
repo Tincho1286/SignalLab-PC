@@ -1,6 +1,6 @@
 """Navigation available beside every document."""
 from PySide6.QtCore import QSize, Qt
-from PySide6.QtWidgets import QFrame, QLabel, QScrollArea, QSizePolicy, QStyle, QToolButton, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QApplication, QFrame, QLabel, QScrollArea, QSizePolicy, QStyle, QToolButton, QVBoxLayout, QWidget
 
 from .design import icon
 from .theme_tokens import AREA_COLORS, COLORS
@@ -28,6 +28,7 @@ class DesktopNavigation(QScrollArea):
         layout.setContentsMargins(5, 7, 5, 6)
         layout.setSpacing(2)
         self.buttons = {}
+        self.icons_only = False
         self.section_labels = []
         routes = [(None, 'Inicio', 'Ver todas las áreas de trabajo', 'home', 'Inicio')]
         routes.append(('workflows', 'Constructor de flujos', 'Encadenar cálculos y repetirlos con otras entradas', 'workflow', 'Flujos'))
@@ -71,11 +72,26 @@ class DesktopNavigation(QScrollArea):
         self.refresh_theme()
         self.adapt(1200, 800)
 
+    def install_compact_action(self, menu):
+        window = self.window()
+        self.icons_only = window.settings.value('studio/icons-only', False, type=bool)
+        action = menu.addAction('Mostrar solo iconos en la navegación')
+        action.setCheckable(True)
+        action.setChecked(self.icons_only)
+
+        def toggle(enabled):
+            self.icons_only = enabled
+            window.settings.setValue('studio/icons-only', enabled)
+            self.adapt(window.width(), window.height())
+
+        action.toggled.connect(toggle)
+        self.compact_action = action
+
     def adapt(self, width, height):
         # The desktop rail uses horizontal rows. Narrow windows keep direct
         # icon access without spending a column on truncated text.
-        compact = width < 1070
-        button_height = 27 if height < 570 else 31
+        compact = width < 1070 or self.icons_only
+        button_height = 27 if height < 570 or QApplication.instance().property('compactControls') else 33
         shape = compact, button_height
         if getattr(self, '_shape', None) != shape:
             self._shape = shape

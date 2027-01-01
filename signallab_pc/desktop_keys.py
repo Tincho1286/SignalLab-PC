@@ -26,7 +26,12 @@ class DesktopKeys(QObject):
         QApplication.instance().focusChanged.connect(self.remember_focus)
 
     def dispatch(self,callback):
-        if QApplication.activeWindow() is self.owner:callback()
+        if QApplication.activeWindow() is not self.owner:
+            return
+        split = getattr(self.owner, 'split', None)
+        if split is not None:
+            split.activate_focused()
+        callback()
 
     def active_page(self):
         if not isValid(self.owner) or not isValid(self.owner.stack):return None
