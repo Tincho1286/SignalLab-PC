@@ -177,6 +177,9 @@ class WorkflowBuilder(QDialog):
         self.remove.setToolTip('Quita la entrada o etapa seleccionada en el diagrama.')
         self.canvas = WorkflowCanvas()
         self.canvas.selected.connect(self.select_canvas_block)
+        from .workflow_history import WorkflowHistory
+        self.history = WorkflowHistory(self)
+        self.canvas.moved.connect(self.history.redo.clear)
         self.canvas.operationDropped.connect(self.insert_operation)
         self.canvas.connectPorts.connect(self.connect_blocks)
         self.canvas.choosePortRecord.connect(self.choose_inlet_record)
@@ -196,8 +199,8 @@ class WorkflowBuilder(QDialog):
         overview.setCheckable(True)
         overview.toggled.connect(self.canvas.toggle_overview)
         self.diagram_menu.addSeparator()
-        self.undo_layout = self.diagram_menu.addAction('Deshacer movimiento', self.canvas.undo_layout)
-        self.redo_layout = self.diagram_menu.addAction('Rehacer movimiento', self.canvas.redo_layout)
+        self.undo_layout = self.diagram_menu.addAction('Deshacer · Ctrl+Z', self.undo_diagram)
+        self.redo_layout = self.diagram_menu.addAction('Rehacer · Ctrl+Y', self.redo_diagram)
         self.align_left = self.diagram_menu.addAction('Alinear a la izquierda', lambda: self.canvas.arrange_selection('left'))
         self.align_top = self.diagram_menu.addAction('Alinear arriba', lambda: self.canvas.arrange_selection('top'))
         self.distribute = self.diagram_menu.addAction('Distribuir verticalmente', lambda: self.canvas.arrange_selection('space'))
@@ -205,7 +208,7 @@ class WorkflowBuilder(QDialog):
         self.diagram_menu.aboutToShow.connect(self.refresh_diagram_menu)
         _button(stage_bar, 'Disposición', None).setMenu(self.diagram_menu)
         for key, command in (('Ctrl+C', self.copy_steps), ('Ctrl+V', self.paste_steps),
-                             ('Ctrl+Z', self.canvas.undo_layout), ('Ctrl+Y', self.canvas.redo_layout)):
+                             ('Ctrl+Z', self.undo_diagram), ('Ctrl+Y', self.redo_diagram)):
             shortcut = QShortcut(QKeySequence(key), self.canvas)
             shortcut.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
             shortcut.activated.connect(command)
@@ -419,6 +422,9 @@ class WorkflowBuilder(QDialog):
         self.window.activateWindow()
 
     def _load(self, definition, *, bindings=None, reference=None):
+        self.history.undo.clear()
+        self.history.redo.clear()
+        self.history.current = None
         self.draft = WorkflowDraft(definition, bindings)
         self.saved_document = deepcopy(self.draft.document)
         self.saved_bindings = dict(self.draft.bindings)
@@ -536,13 +542,27 @@ class WorkflowBuilder(QDialog):
             self.canvas.nodes[name].setSelected(True)
         self.status.setText(f'Bloques pegados · {len(names)}. Revisá las entradas que quedaron sin conectar.')
 
+    def undo_diagram(self):
+        if self._active_job is None:
+            if self.canvas._undo:
+                self.canvas.undo_layout()
+            else:
+                self.history.restore(self.history.undo, self.history.redo)
+
+    def redo_diagram(self):
+        if self._active_job is None:
+            if self.canvas._redo:
+                self.canvas.redo_layout()
+            else:
+                self.history.restore(self.history.redo, self.history.undo)
+
     def refresh_diagram_menu(self):
         selected = len(self.canvas.scene().selectedItems())
         self.copy_steps_action.setEnabled(any(self.stage_index_for(node.key) >= 0
                                              for node in self.canvas.scene().selectedItems()))
         self.paste_steps_action.setEnabled(bool(self.copied_steps))
-        self.undo_layout.setEnabled(bool(self.canvas._undo))
-        self.redo_layout.setEnabled(bool(self.canvas._redo))
+        self.undo_layout.setEnabled(self._active_job is None and bool(self.canvas._undo or self.history.undo))
+        self.redo_layout.setEnabled(self._active_job is None and bool(self.canvas._redo or self.history.redo))
         self.align_left.setEnabled(selected >= 2)
         self.align_top.setEnabled(selected >= 2)
         self.distribute.setEnabled(selected >= 3)
@@ -595,6 +615,7 @@ class WorkflowBuilder(QDialog):
         return 'Fuente sin asignar'
 
     def refresh_canvas(self, *, positions=None):
+        self.history.record()
         self.canvas.rebuild(self.draft,self.source_description,selection=self.selection_name(),positions=positions)
         self.validation_timer.start()
 

@@ -77,15 +77,17 @@ class Block(QGraphicsRectItem):
                       QGraphicsItem.GraphicsItemFlag.ItemSendsGeometryChanges)
         self.setBrush(QBrush(QColor(COLORS['panel'])))
         self.apply_border()
-        header = QGraphicsRectItem(self)
+        header = QGraphicsPathItem(self)
         header.setAcceptedMouseButtons(Qt.MouseButton.NoButton)
         header.setPen(QPen(Qt.PenStyle.NoPen))
         header.setBrush(QBrush(QColor(COLORS['chrome'])))
         self.title = title
         self.heading = self.text(title, 13, 6, 'text', bold=True)
         header_height = self.heading.boundingRect().height() + 12
-        header.setRect(1, 1, NODE_WIDTH-2, header_height)
-        stripe = QGraphicsRectItem(1, 1, 3, header_height, self)
+        path = QPainterPath()
+        path.addRoundedRect(QRectF(1, 1, NODE_WIDTH-2, header_height), 10, 10)
+        header.setPath(path)
+        stripe = QGraphicsRectItem(3, 9, 3, header_height - 18, self)
         stripe.setAcceptedMouseButtons(Qt.MouseButton.NoButton)
         stripe.setPen(QPen(Qt.PenStyle.NoPen))
         stripe.setBrush(QBrush(QColor(self.accent)))
@@ -114,6 +116,11 @@ class Block(QGraphicsRectItem):
         self.output = None if terminal else Port(self, None, result, QPointF(NODE_WIDTH, y / 2), self.accent)
         self.description = f'{key}\n{title}\n{result}'
         self.setToolTip(self.description)
+
+    def paint(self, painter, option, widget=None):
+        painter.setPen(self.pen())
+        painter.setBrush(self.brush())
+        painter.drawRoundedRect(self.rect(), 11, 11)
 
     def text(self, text, x, y, token, *, bold=False):
         item = QGraphicsTextItem(self)
@@ -161,6 +168,7 @@ class Edge(QGraphicsPathItem):
 
 
 class WorkflowCanvas(DiagramView):
+    moved = Signal()
     selected = Signal(str)
     operationDropped = Signal(str,QPointF)
     connectPorts = Signal(str,str,int)
@@ -279,10 +287,11 @@ class WorkflowCanvas(DiagramView):
         self.scene().addItem(node)
 
     def record_move(self, before):
-        if before is not None and before != self.positions():
+        if not self._building and before is not None and before != self.positions():
             self._undo.append(before)
             del self._undo[:-40]
             self._redo.clear()
+            self.moved.emit()
 
     def restore_positions(self, source, destination):
         if not source:
