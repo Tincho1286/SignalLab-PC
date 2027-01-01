@@ -11,6 +11,30 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class WorkbenchResultContracts(DesktopSessionFixture):
+    def test_project_selection_opens_a_pair_and_filters_unlinked_records(self):
+        window = self.window()
+        window.show()
+        a = window.publish(Signal([1, 2, 3], name='Entrada'))
+        b = window.publish(Signal([2, 4, 6], name='Salida'), parents=[a])
+        other = window.publish(Signal([1, 0, 1], name='Independiente'))
+        window.show_menu('Proyecto')
+        browser = window.result_browser
+        listing = window.project_list
+        for index, record in enumerate(window.visible_records):
+            listing.item(index).setSelected(record['id'] in (a, b))
+        browser.compare_selection()
+        dialog = window._result_comparison
+        self.assertEqual({dialog.a.currentData(), dialog.b.currentData()}, {a, b})
+        self.assertTrue(dialog.calculate_button.isEnabled())
+        dialog.close()
+        window.result_kind.setCurrentIndex(window.result_kind.findData('unlinked'))
+        self.assertEqual([record['id'] for record in window.visible_records], [other])
+        window.workspace_dock.show()
+        self.app.processEvents()
+        group = window.workspace_tree.topLevelItem(0)
+        self.assertEqual(group.childCount(), 3)
+        self.assertEqual(window.project.active_count(), 3)
+
     def test_catalog_reuse_respects_clock_and_sigmf_reference_validity(self):
         from signallab_pc.state_space import StateModel
 

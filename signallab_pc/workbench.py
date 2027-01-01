@@ -761,8 +761,30 @@ class WorkbenchWindow(ToolboxWindow):
         if not visible or not self._workspace_tree_dirty:
             return
         self.workspace_tree.clear()
+        groups = {}
         for record in reversed(self.project.headers(include_archived=False)):
-            node=QTreeWidgetItem([record['title'],{'signal':'Señal','system':'Sistema','state_space':'Estados','calculation':'Cálculo'}.get(record['kind'],record['kind']),operation_label(record['operation'])]);node.setData(0,Qt.ItemDataRole.UserRole,record['id']);self.workspace_tree.addTopLevelItem(node)
+            kind = record['kind']
+            label = {'signal': 'Señal', 'system': 'Sistema', 'state_space': 'Estados',
+                     'calculation': 'Cálculo'}.get(kind, kind)
+            node = QTreeWidgetItem([record['title'], label, operation_label(record['operation'])])
+            node.setData(0, Qt.ItemDataRole.UserRole, record['id'])
+            if not self.studio_enabled:
+                self.workspace_tree.addTopLevelItem(node)
+                continue
+            group = {'signal': 'Señales y registros', 'system': 'Sistemas',
+                     'state_space': 'Sistemas'}.get(kind, 'Resultados')
+            if record['operation'].startswith(('Entrada:', 'Modelo de entrada:')):
+                group = 'Datos de entrada'
+            elif kind == 'calculation' and 'flujo' in record['operation'].casefold():
+                group = 'Flujos'
+            elif kind == 'calculation' and 'experimento' in record['title'].casefold():
+                group = 'Experimentos'
+            if group not in groups:
+                groups[group] = QTreeWidgetItem([group])
+                self.workspace_tree.addTopLevelItem(groups[group])
+                groups[group].setExpanded(True)
+            groups[group].addChild(node)
+        self.workspace_tree.setRootIsDecorated(self.studio_enabled)
         self.workspace_tree.resizeColumnToContents(0)
         self.channel_button.setVisible(len(self.project.channel_headers())>1)
         self._workspace_tree_dirty = False
@@ -800,7 +822,9 @@ class WorkbenchWindow(ToolboxWindow):
             self.inspector.refresh_result(page)
 
     def open_workspace_record(self,node,column=0):
-        self.focus_result(node.data(0,Qt.ItemDataRole.UserRole))
+        key = node.data(0,Qt.ItemDataRole.UserRole)
+        if key:
+            self.focus_result(key)
     def focus_result(self,key):
         self.show_menu('Proyecto')
         if not self.pages['menu','Proyecto'].focus_record(key):

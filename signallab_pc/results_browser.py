@@ -7,7 +7,7 @@ import html
 from PySide6.QtCore import QSignalBlocker, Qt
 from PySide6.QtGui import QAction, QKeySequence
 from PySide6.QtWidgets import (
-    QCheckBox, QComboBox, QInputDialog, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMessageBox,
+    QAbstractItemView, QCheckBox, QComboBox, QInputDialog, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMessageBox,
     QMenu, QPushButton, QSizePolicy, QToolButton, QVBoxLayout, QWidget,
 )
 from .active_stack import ActiveTabs
@@ -168,7 +168,7 @@ class ResultsBrowser(QWidget):
         window.result_kind.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
         for label, kind in [('Todos los tipos', None), ('Señales', 'signal'), ('Espectros y respuestas', 'spectral'), ('Sistemas', 'system'),
                             ('Modelos de estados', 'state_space'), ('Expresiones', 'expression'),
-                            ('Cálculos e informes', 'calculation')]:
+                            ('Cálculos e informes', 'calculation'), ('Sin vínculos', 'unlinked')]:
             window.result_kind.addItem(label, kind)
         left.addWidget(window.result_kind)
         self.group_filter=QComboBox()
@@ -184,10 +184,10 @@ class ResultsBrowser(QWidget):
         left.addWidget(self.include_archived)
 
         commands = WrappingRow()
-        from .result_comparison import open_comparison
         compare = QPushButton(icon('chart'), 'Comparar…')
         compare.setAccessibleName('Comparar resultados')
-        compare.clicked.connect(lambda: open_comparison(window))
+        compare.setToolTip('Seleccioná dos registros con Ctrl para compararlos o elegilos en el diálogo.')
+        compare.clicked.connect(self.compare_selection)
         commands.flow.addWidget(compare)
         sessions = QToolButton()
         sessions.setObjectName('resultHistoryMenu')
@@ -223,6 +223,7 @@ class ResultsBrowser(QWidget):
         window.result_count.setObjectName('muted')
         left.addWidget(window.result_count)
         window.project_list = ResultList()
+        window.project_list.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
         self.rename_action = QAction('Renombrar resultado…',window.project_list)
         self.rename_action.setShortcut(QKeySequence('F2'))
         self.rename_action.setShortcutContext(Qt.ShortcutContext.WidgetShortcut)
@@ -311,6 +312,16 @@ class ResultsBrowser(QWidget):
         window.project_list.currentRowChanged.connect(window.show_record)
         window.project_list.itemActivated.connect(lambda *_:self.show_current_detail())
         window.refresh_project()
+
+    def compare_selection(self):
+        from .result_comparison import open_comparison
+
+        window = self.window_owner
+        selected = [item.data(TARGET) for item in window.project_list.selectedItems()]
+        if len(selected) > 2:
+            window.statusBar().showMessage('Seleccioná dos resultados para comparar.')
+            return
+        open_comparison(window, selected if len(selected) == 2 else None)
 
     def refresh(self):
         window = self.window_owner
@@ -439,6 +450,8 @@ class ResultsBrowser(QWidget):
                 status_label=STATUS_LABELS[status] if status!='unknown' else ''
                 text = search_text(' '.join((record['title'], operation, tool, label, axis,status_label,metadata_text(record))))
                 compatible = kind is None or kind == actual or kind == 'spectral' and info.get('data_kind') in SPECTRAL_KINDS
+                if kind == 'unlinked':
+                    compatible = not self.parents.get(key) and not self.dependents.get(key)
                 input_record = record['operation'].startswith(('Entrada:', 'Modelo de entrada:', 'Entrada de simulación'))
                 archived=meta.get('archived',False)
                 matches_filters = (compatible and (include_inputs or not input_record) and (include_archived or not archived)

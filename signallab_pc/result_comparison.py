@@ -7,10 +7,25 @@ from .experimental_comparison import ExperimentAlignment, compatible_records
 from .form_options import AdvancedOptions
 from .phase_display import display_phase
 
-def open_comparison(window):
+def open_comparison(window, selected=None):
     dialog=getattr(window,'_result_comparison',None)
     if dialog is None:dialog=ComparisonDialog(window);window._result_comparison=dialog
-    dialog.refresh();dialog.show();dialog.raise_();dialog.activateWindow()
+    dialog.refresh()
+    if selected:
+        first, second = selected
+        index = dialog.a.findData(first)
+        if index < 0 or dialog.a.findData(second) < 0:
+            window.statusBar().showMessage('Elegí dos señales o dos sistemas para comparar.')
+            return
+        dialog.a.setCurrentIndex(index)
+        match = dialog.b.findData(second)
+        dialog.b.setCurrentIndex(match)
+        if match < 0:
+            dialog.state.setText('La pareja seleccionada no es compatible. Revisá el dominio, las unidades y la alineación.')
+            dialog.calculate_button.setEnabled(False)
+        else:
+            dialog.calculate_button.setEnabled(True)
+    dialog.show();dialog.raise_();dialog.activateWindow()
 
 
 from PySide6.QtWidgets import QDialog,QVBoxLayout,QHBoxLayout,QComboBox,QPushButton,QFormLayout,QLineEdit,QTabWidget,QWidget,QLabel,QMessageBox,QFileDialog
@@ -69,6 +84,7 @@ class ComparisonDialog(QDialog):
         from .plot_view import install_enlarge
         install_enlarge(self.toolbar)
         self.a.currentIndexChanged.connect(self.choose_b);self.mode.currentIndexChanged.connect(self.draw);self.calculate_button.clicked.connect(self.calculate)
+        self.b.currentIndexChanged.connect(lambda index: self.calculate_button.setEnabled(index >= 0))
         self.alignment.currentIndexChanged.connect(self.choose_b)
         self.amplitude_reference.currentIndexChanged.connect(self.choose_b)
         self.report.setPlainText('Elegí dos resultados compatibles. Las señales conservan sus índices y los sistemas usan las mismas frecuencias.')
