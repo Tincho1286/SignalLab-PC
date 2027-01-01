@@ -1029,10 +1029,14 @@ class SdrPanel(QWidget):
         if len(self.pair_pending) < 2:
             return
         first, second = self.pair_pending.values()
-        if (first.context.clock == second.context.clock and first.block_index != second.block_index
-                and not self.pair_waiting):
-            self.pair_waiting = True
-            return
+        if first.context.clock == second.context.clock and first.block_index != second.block_index:
+            # The worker may still be publishing the second view. Never mix
+            # two batches, even when the UI polls repeatedly during the FFT.
+            if first.frame_time != second.frame_time:
+                return
+            if not self.pair_waiting:
+                self.pair_waiting = True
+                return
         self.pair_waiting = False
         for original, frame in self.pair_pending.items():
             self.pair_views[original].update_frame(frame)

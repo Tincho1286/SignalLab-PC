@@ -635,6 +635,25 @@ class AcquisitionTests(unittest.TestCase):
                 self.assertEqual((frame.block_index,frame.receiver_context),(100,new))
                 np.testing.assert_allclose(frame.values,np.arange(64),atol=1e-12)
 
+    def test_monitor_branches_share_one_display_deadline_per_block(self):
+        from signallab_pc.live_workflow import LiveMonitor, LiveWorkflow
+        from signallab_pc.sdr_acquisition import _MonitorGroup
+
+        monitors = (LiveMonitor('left', 'input', 'time'), LiveMonitor('right', 'input', 'time'))
+        flow = LiveWorkflow((), 'input', 'input', 512, monitors=monitors)
+        options = DisplayOptions(StreamingSpectrumPlan(64, 0, 64), processor=flow, frames_per_second=10)
+        mailboxes = {monitor.name: DisplayMailbox() for monitor in monitors}
+        group = _MonitorGroup(options, mailboxes, ExecutionContext())
+        context = ExperimentalContext(ExperimentalClock(8192.))
+        with patch('signallab_pc.sdr_acquisition.monotonic', side_effect=[0., .09, .11, .2, .3, .4]):
+            for start in (0, 64, 128):
+                group.analyze(SampleBlock(np.ones(64), start, context))
+                frames = [box.take() for box in mailboxes.values()]
+                if start == 64:
+                    self.assertEqual(frames, [None, None])
+                else:
+                    self.assertEqual([frame.block_index for frame in frames], [start, start])
+
     def test_delayed_fft_keeps_one_gap_and_does_not_starve_slow_displays(self):
         from signallab_pc.live_workflow import LiveAnalysis, LiveWorkflow, StreamingDftRoundTrip
         from signallab_pc.sdr_acquisition import _LiveAnalyzer

@@ -177,6 +177,7 @@ class DisplayFrame:
     _waterfall_rows: tuple[np.ndarray, ...] = ()
     trace_average: np.ndarray | None = None
     trace_peak: np.ndarray | None = None
+    frame_time: float | None = None
 
 
 class DisplayMailbox:
@@ -302,7 +303,7 @@ class _LiveAnalyzer:
             self.pending_history = None
             self.last_published = -math.inf
 
-    def analyze(self, block, *, receiver_context=None):
+    def analyze(self, block, *, receiver_context=None, frame_time=None):
         receiver_context = receiver_context or block.context
         if block.discontinuity != 'continuous':
             self.start_segment(block.discontinuity)
@@ -331,13 +332,13 @@ class _LiveAnalyzer:
                                        np.concatenate((self.measurement_tail[-(width-len(block.values)):],block.values)))
         self.block, self.receiver_context = block, receiver_context
         if self.temporal_only:
-            self.publish()
+            self.publish(frame_time=frame_time)
             return
         if self.sampled_spectrum:
             self.analyze_snapshot(block)
         else:
             self.analyze_contiguous(block)
-        self.publish()
+        self.publish(frame_time=frame_time)
 
     def analyze_snapshot(self, block):
         plan = self.options.spectrum
@@ -424,10 +425,10 @@ class _LiveAnalyzer:
                 values.setflags(write=False)
                 self.dft_frame=LiveDftFrame(start,analysis.centered,analysis.phase_reference,values)
 
-    def publish(self, *, final=False):
+    def publish(self, *, final=False, frame_time=None):
         if self.block is None:
             return
-        now = monotonic()
+        now = monotonic() if frame_time is None else frame_time
         if not final and now-self.last_published < 1/self.options.frames_per_second:
             return
         block = self.block
@@ -517,7 +518,8 @@ class _LiveAnalyzer:
                                           waterfall, tuple(row[0] for row in waterfall_rows), measurement,
                                           self.receiver_context, self.dft_frame,
                                           _waterfall_rows=tuple(row[1] for row in waterfall_rows) if self.fft.size else (),
-                                          trace_average=trace_average, trace_peak=trace_peak))
+                                          trace_average=trace_average, trace_peak=trace_peak,
+                                          frame_time=frame_time))
         self.last_published = now
 
 
@@ -551,12 +553,15 @@ class _MonitorGroup:
 
     def analyze(self, block):
         values, self.state = self.flow.process_outputs(block, self.state, execution=self.context)
+        # All branches of this block must use the same display deadline, even
+        # when computing a spectrum takes longer than a frame interval.
+        frame_time = monotonic()
         for source, analyzer in self.displays:
             if block.discontinuity != 'continuous' and (
                     values[source] is None or values[source].discontinuity != block.discontinuity):
                 analyzer.start_segment(block.discontinuity)
             if values[source] is not None:
-                analyzer.analyze(values[source], receiver_context=block.context)
+                analyzer.analyze(values[source], receiver_context=block.context, frame_time=frame_time)
 
     def publish(self, *, final=False):
         for _, analyzer in self.displays:

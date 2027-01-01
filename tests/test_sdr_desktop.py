@@ -434,11 +434,14 @@ class SdrDesktopTests(DesktopSessionFixture):
             panel.show_monitor_pair()
             panel.pair_pending.clear()
             panel.pair_waiting = False
-            panel._monitor_views[left][1].publish(frames[0])
-            panel._monitor_views[right][1].publish(replace(frames[1], block_index=frames[0].block_index + 1))
-            panel.update_monitor_pair()
+            panel._monitor_views[left][1].publish(replace(frames[0], frame_time=1.))
+            panel._monitor_views[right][1].publish(replace(frames[1], block_index=frames[0].block_index + 1,
+                                                          frame_time=2.))
+            for _ in range(3):
+                panel.update_monitor_pair()
             self.assertEqual(len(panel.pair_pending), 2)
-            panel._monitor_views[left][1].publish(replace(frames[0], block_index=frames[0].block_index + 1))
+            panel._monitor_views[left][1].publish(replace(frames[0], block_index=frames[0].block_index + 1,
+                                                         frame_time=2.))
             panel.update_monitor_pair()
             self.assertFalse(panel.pair_pending)
             self.assertEqual(panel.pair_views[left].frame.block_index, panel.pair_views[right].frame.block_index)
