@@ -59,7 +59,9 @@ class ComparisonDialog(QDialog):
                                 self.amplitude_reference,*self.corrections.values()],self.calculate_button);root.addWidget(self.state)
         bar=QHBoxLayout();bar.addStretch();self.export_button=QPushButton('Exportar comparación CSV…');self.export_button.setEnabled(False);self.export_button.clicked.connect(self.export_comparison);bar.addWidget(self.export_button);root.addLayout(bar)
         self.tabs=QTabWidget();root.addWidget(self.tabs,1);self.report=ReportView();self.tabs.addTab(report_panel(self.report),'Informe');plot=QWidget();layout=QVBoxLayout(plot);self.figure=Figure();self.canvas=FigureCanvasQTAgg(self.figure);self.toolbar=NavigationToolbar2QT(self.canvas,plot);layout.addWidget(self.toolbar);layout.addWidget(self.canvas,1);self.tabs.addTab(plot,'Gráfico')
-        self.trace_mode=QComboBox();self.trace_mode.addItems(['Superponer A y B','Diferencia B−A']);self.trace_mode.currentIndexChanged.connect(self.draw)
+        self.trace_mode = QComboBox()
+        self.trace_mode.addItems(['Superponer A y B', 'Diferencia B−A', 'Lado a lado · eje común'])
+        self.trace_mode.currentIndexChanged.connect(self.draw)
         self.part=QComboBox();self.part.addItems(['Parte ordinaria','Pesos de Dirac']);self.part.setEnabled(False);self.part.currentIndexChanged.connect(self.draw)
         from .figure_representation import register_choices
         register_choices(self.canvas, ('Trazas',self.trace_mode), ('Componentes',self.mode),
@@ -167,47 +169,62 @@ class ComparisonDialog(QDialog):
         if self.data is None:return
         from .signal_plot import plot_samples,configure_signal_axis,configure_axis,is_discrete_plot
         from .ui import SignalLabWindow
-        self.figure.clear();axes=self.figure.subplots(2,1,sharex=True);polar=self.mode.currentIndex()==1
+        self.figure.clear()
+        polar = self.mode.currentIndex() == 1
+        separate = self.trace_mode.currentIndex() == 2
+        columns = self.figure.subplots(2, 2 if separate else 1, sharex=True, squeeze=False).T
+        axes = columns[0]
+        # The comparison service has already validated the domains and units.
+        # Only the explicitly selected side-by-side view links both columns.
+        panels = columns if separate else (axes, axes)
         impulse_view=self.part.currentIndex()==1 and self.data.get('impulse_trace') is not None
         if impulse_view:
             trace=self.data['impulse_trace'];coordinates=trace['coordinates']
             curves=[('B−A',trace['error'])] if self.trace_mode.currentIndex()==1 else [('A',trace['a']),('B',trace['b'])]
-            for name,values in curves:
-                for axis,curve in zip(axes,(abs(values),np.where(abs(values)>0,np.angle(values),np.nan)) if polar else (values.real,values.imag)):
-                    plot_samples(axis,coordinates,curve,discrete=True,label=name+' · peso',phase=polar and axis is axes[1])
+            for panel, (name, values) in zip(panels, curves):
+                for axis,curve in zip(panel,(abs(values),np.where(abs(values)>0,np.angle(values),np.nan)) if polar else (values.real,values.imag)):
+                    plot_samples(axis,coordinates,curve,discrete=True,label=name+' · peso',phase=polar and axis is panel[1])
                     configure_axis(axis,units=trace['units'],label=trace['label'])
             axes[0].set_title('Pesos de Dirac · no son alturas de muestras',fontsize=9)
         elif self.trace_mode.currentIndex()==1 or 'experimental_basis' in self.data:
             trace=self.data['trace'];coordinates=trace['coordinates']
             difference=self.trace_mode.currentIndex()==1
             curves=[('B−A',trace['error'])] if difference else [('A',trace['a']),('B alineada',trace['b'])]
-            for label,values in curves:
-                for axis,curve in zip(axes,(abs(values),np.where(abs(values)>0,np.angle(values),np.nan)) if polar else (values.real,values.imag)):
-                    plot_samples(axis,coordinates,curve,discrete=trace['discrete'],label=label,phase=polar and axis is axes[1])
-            for axis in axes:
+            for panel, (label, values) in zip(panels, curves):
+                for axis,curve in zip(panel,(abs(values),np.where(abs(values)>0,np.angle(values),np.nan)) if polar else (values.real,values.imag)):
+                    plot_samples(axis,coordinates,curve,discrete=trace['discrete'],label=label,phase=polar and axis is panel[1])
+            for axis in self.figure.axes:
                 configure_axis(axis,discrete_index=trace['index'],units=trace['units'],label=trace['label'],index_symbol='k' if trace['units'] in ('k','bin k') else 'n')
             if not len(coordinates):axes[0].text(.5,.5,'Sin coordenadas almacenadas comunes',ha='center',transform=axes[0].transAxes)
             elif difference and trace['overflow_count']:axes[0].set_title('Sólo diferencias finitas · consultá el informe para los puntos omitidos',fontsize=9)
         elif 'signals' in self.data:
             physical=self.data.get('alignment')=='physical'
-            for letter,source in zip(('A','B'),self.data['signals']):
+            for panel, letter, source in zip(panels, ('A','B'), self.data['signals']):
                 ids=SignalLabWindow._plot_indices(source.values);v=source.values[ids];phase=display_phase(source,v) if polar else None
-                for axis,values,component in zip(axes,(abs(v),phase) if polar else (v.real,v.imag),('magnitude','phase') if polar else ('real','imag')):
+                for axis,values,component in zip(panel,(abs(v),phase) if polar else (v.real,v.imag),('magnitude','phase') if polar else ('real','imag')):
                     coordinates=physical_axis(source) if physical else source.axis
                     plot_samples(axis,coordinates[ids],values,discrete=is_discrete_plot(source),label=letter+' · '+source.name,
                                  phase=component=='phase',source=None if physical else source,component=component)
-            if physical:configure_axis(axes[-1],units='s',label='Tiempo físico (s)')
-            else:configure_signal_axis(axes[-1],self.data['signals'][0])
+            for panel in columns:
+                if physical:configure_axis(panel[-1],units='s',label='Tiempo físico (s)')
+                else:configure_signal_axis(panel[-1],self.data['signals'][0])
         else:
-            for letter,values,system in zip(('A','B'),self.data['responses'],self.data['systems']):
+            for panel, letter, values, system in zip(panels, ('A','B'), self.data['responses'], self.data['systems']):
                 phase=np.where(np.isfinite(values)&(abs(values)>0),np.angle(values),np.nan)
-                for axis,curve in zip(axes,(abs(values),phase) if polar else (values.real,values.imag)):plot_samples(axis,self.data['omega'],curve,label=letter+' · '+system.name,phase=polar and axis is axes[1])
-            configure_axis(axes[-1],units=self.data['units'],label='Frecuencia angular ('+self.data['units']+')')
+                for axis,curve in zip(panel,(abs(values),phase) if polar else (values.real,values.imag)):plot_samples(axis,self.data['omega'],curve,label=letter+' · '+system.name,phase=polar and axis is panel[1])
+            for panel in columns:
+                configure_axis(panel[-1],units=self.data['units'],label='Frecuencia angular ('+self.data['units']+')')
         if self.data.get('impulse_trace') is not None and not impulse_view:
             axes[0].set_title('Parte ordinaria · elegí Pesos de Dirac para consultar los impulsos',fontsize=9)
         labels=(('Módulo del peso','Ángulo del peso (rad)') if polar else ('Peso real','Peso imaginario')) if impulse_view else ('Módulo','Fase (rad)') if polar else ('Parte real','Parte imaginaria')
         if basis:=self.data.get('experimental_basis'):
             units=basis['amplitude_units']
             labels=(f'{labels[0]} ({units})',labels[1] if polar else f'{labels[1]} ({units})')
-        for axis,label in zip(axes,labels):axis.set_ylabel(label);axis.grid(alpha=.25);axis.legend()
+        for panel in columns:
+            for axis, label in zip(panel, labels):
+                axis.set_ylabel(label)
+                axis.grid(alpha=.25)
+                axis.legend()
+        from .vertical_ranges import restore_ranges
+        restore_ranges(self.figure)
         self.canvas.draw_idle()

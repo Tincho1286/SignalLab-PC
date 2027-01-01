@@ -392,6 +392,16 @@ class MeasurementUi(unittest.TestCase):
         publish(Signal([1,2,3],-1));publish(Signal([1,4,6],-1))
         dialog=ComparisonDialog(window);self.widgets.append(dialog);dialog.refresh();dialog.calculate_button.click()
         self.assertIsNotNone(dialog.data);self.assertEqual(len(window.project.headers('signal')),2);self.assertTrue(dialog.frequency_label.isHidden())
+        data = dialog.data
+        dialog.trace_mode.setCurrentIndex(2)
+        self.assertEqual(len(dialog.figure.axes), 4)
+        left, right = dialog.figure.axes[:2]
+        self.assertTrue(left.get_shared_x_axes().joined(left, right))
+        self.assertTrue(left.get_legend_handles_labels()[1][0].startswith('A ·'))
+        self.assertTrue(right.get_legend_handles_labels()[1][0].startswith('B ·'))
+        self.assertIs(dialog.data, data)
+        self.assertEqual(len(window.project.headers('calculation')), 1)
+        dialog.trace_mode.setCurrentIndex(0)
         selector = dialog.canvas._signallab_window.representation
         selector.rebuild()
         sections = {item.text():item.menu() for item in selector.menu().actions()}
