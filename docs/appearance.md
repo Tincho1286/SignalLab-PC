@@ -4,6 +4,8 @@ Elegí los colores desde **Vista → Tema**. La elección se conserva al reinici
 
 | Tema | Apariencia |
 | --- | --- |
+| Estudio · Oscuro | Superficies neutras con acento cian y paneles de trabajo separados |
+| Estudio · Claro | Fondo gris claro, paneles blancos y acento azul |
 | Azul marino | Azul oscuro original, con acentos suaves |
 | Grafito | Grises oscuros |
 | Bosque | Verdes oscuros |
@@ -13,6 +15,14 @@ Elegí los colores desde **Vista → Tema**. La elección se conserva al reinici
 | Claro | Superficies claras con grises azulados |
 | Blanco | Fondo blanco y controles de contraste oscuro |
 | Personalizado | Base, acento y foto de fondo elegidos por vos |
+
+## Espacio de trabajo
+
+En 3.1, **Vista → Controles compactos** reduce el alto de los campos y botones. **Mostrar solo iconos en la navegación** libera ancho para los documentos. Al pasar el puntero por un icono aparece el nombre de su función. El escritorio conserva ambas preferencias.
+
+Abrí dos herramientas y elegí la segunda en **Dividir documentos**, junto al botón **+** de las pestañas. Arrastrá el separador para ajustar el ancho. Para trabajar con el documento de la derecha, seleccioná su pestaña o pulsá **Activar**. **Cerrar división** vuelve a mostrar una herramienta por vez y conserva los borradores.
+
+Usá **Vista → Distribuciones** para guardar o recuperar una disposición personal. El escritorio recupera la división cuando ambos documentos están abiertos. Para consultar un parámetro, enfocá el campo y pulsá **F1**. El inspector muestra su explicación y ofrece acceso a la guía completa.
 
 ## Personalizar
 

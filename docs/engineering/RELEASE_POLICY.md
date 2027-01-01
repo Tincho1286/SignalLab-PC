@@ -1,6 +1,6 @@
 # Ramas, entregas y mantenimiento LTS
 
-Las ramas oficiales son `main` y `develop`. `main` contiene el último estado integrado y aprobado por el propietario. `develop` reúne el trabajo de ingeniería de las fases autorizadas. Para revisar una versión histórica o preparar el mantenimiento LTS, usar su etiqueta, SHA o un worktree con HEAD desacoplado. La política se aplica también a correcciones y publicaciones. [Estado del proyecto](PROJECT_STATE.md)
+La rama de trabajo y publicación es `main` para Preview y Stable. El rediseño 3.1 se integra desde `studio/3.1-preview` al terminar sus verificaciones. Después de comprobar la integración, se elimina la rama temporal. Para revisar una versión histórica o preparar el mantenimiento LTS, usar su etiqueta, SHA o un worktree con HEAD desacoplado. La política se aplica también a correcciones y publicaciones. [Estado del proyecto](PROJECT_STATE.md)
 
 ## De una fase autorizada a su cierre
 
@@ -8,7 +8,7 @@ Las ramas oficiales son `main` y `develop`. `main` contiene el último estado in
 | --- | --- | --- |
 | A · Calificación técnica | Codex | Auditar y planificar el alcance autorizado, modernizar herramientas relacionadas e implementar. Validar con oráculos independientes, probar lo nuevo y las regresiones, corregir defectos y aprobar el Quality Gate. Ejecutar la matriz Windows/Linux sobre el mismo SHA limpio. Verificar los paquetes y publicar la Preview. |
 | B · Aceptación funcional | Propietario | Probar la Preview en sus equipos y decidir si satisface el uso esperado. Los hallazgos se corrigen en nuevas Preview, con sus pruebas aplicables, Quality Gate y SHA propio. |
-| C · Integración y cierre | Propietario y Codex | El propietario autoriza expresamente la integración. Codex integra `develop` en `main`, verifica el resultado y registra el cierre. El inicio de la fase siguiente requiere autorización independiente. |
+| C · Integración y cierre | Propietario y Codex | El propietario autoriza expresamente la integración. Codex verifica en `main` el resultado y registra el cierre. El inicio de la fase siguiente requiere autorización independiente. |
 
 La autorización de inicio habilita el trabajo de esa fase. Si el alcance cambia sustancialmente, el propietario decide antes de implementar. La aceptación funcional de una Preview se registra por separado del permiso para integrarla en `main`. [Quality Gate permanente](VALIDATION_MATRIX.md#criterios-vigentes) · [Roadmap](ROADMAP.md)
 
@@ -16,12 +16,12 @@ La autorización de inicio habilita el trabajo de esa fase. Si el alcance cambia
 
 1. Registrar la autorización de inicio y auditar capacidades, motores y rutas existentes.
 2. Fijar requisitos científicos, oráculos, tolerancias, recursos y componentes críticos.
-3. Implementar en `develop`, probar la matemática y la interfaz aplicable y mantener las regresiones acumuladas.
+3. Implementar en `main`, probar la matemática y la interfaz aplicable y mantener las regresiones acumuladas.
 4. Calificar un candidato limpio. Ejecutar la matriz de Windows y Linux para ese SHA y conservar los resultados.
 5. Empaquetar, cotejar procedencia e integridad, verificar el manifiesto y publicar la Preview calificada.
 6. Recibir la revisión funcional del propietario y tramitar cada corrección autorizada con causa, prueba de regresión, nuevo SHA y nueva Preview.
-7. Registrar la aceptación funcional y la autorización expresa de merge como decisiones independientes.
-8. Integrar en `main`, verificar el árbol y los controles posteriores, y registrar el cierre. La siguiente fase comienza con su propia autorización.
+7. Registrar la aceptación funcional y, si se autorizó una rama temporal, la decisión de integración.
+8. Verificar el árbol y los controles en `main` y registrar el cierre. La siguiente fase comienza con su propia autorización.
 
 ## Publicar Preview
 
@@ -46,13 +46,13 @@ La versión final 3.0.0 requiere aceptación funcional y autorización explícit
 | Canal | Versiones | Fuente | Actualizador |
 | --- | --- | --- | --- |
 | Stable | Versiones finales desde `3.0.0` | SHA aprobado de `main` y Quality Gate 12 con 95 % de líneas por plataforma | Manifiesto firmado `stable`. |
-| Preview de fases 03–11 | Serie 2 desde `2.1.0` | SHA limpio alcanzable desde `develop` con calificación aprobada | Activación explícita y manifiesto firmado `preview`. |
+| Preview de fases 03–11 | Serie 2 desde `2.1.0` | SHA limpio alcanzable desde `main` con calificación aprobada | Activación explícita y manifiesto firmado `preview`. |
 | Preview desde Fase 12 | Candidatos `X.Y.Z-rc.N` desde `3.0.0-rc.1` | SHA limpio alcanzable desde `main` con Quality Gate 12. Desde RC3 se exige un mínimo del 95 % de líneas globales por plataforma. | Activación explícita y manifiesto firmado `preview`. |
 
 Desde 3.0.1, la matriz comprueba la instalación sobre 3.0.0 y el actualizador admite saltos directos a versiones posteriores firmadas. El orden es numérico. Cada final supera a sus candidatas. Los componentes de la versión admiten valores de 0 a 65535 y el número de candidata va de 1 a 65534.
 
 La publicación de `v3.0.0` cierra el mantenimiento de 2.0.x. Mantener inmutables sus etiquetas, código fuente y artefactos, y los de cada actualización. La integración en `main` cambia el código aprobado de esa rama. El canal LTS se rige por sus propias etiquetas, publicaciones y manifiesto.
 
-Cada corrección LTS se prepara sobre la última etiqueta de mantenimiento en un checkout desacoplado y usa una versión nueva. Requiere autorización específica del propietario para etiqueta, firma y publicación. Propagar a `main` y `develop` las correcciones aplicables con su origen identificado, pruebas de regresión y las aprobaciones de integración correspondientes. La familia planificada 2.9.x de Fase 11 seguirá el ciclo de Preview una vez autorizada la fase. La publicación de 3.0.0 Stable cierra el mantenimiento de 2.0.x y requiere la comprobación del paso desde RC3. [Roadmap](ROADMAP.md)
+Cada corrección LTS se prepara sobre la última etiqueta de mantenimiento en un checkout desacoplado y usa una versión nueva. Requiere autorización específica del propietario para etiqueta, firma y publicación. Propagar a `main` las correcciones aplicables con su origen identificado, pruebas de regresión y las aprobaciones de integración correspondientes. La familia planificada 2.9.x de Fase 11 seguirá el ciclo de Preview una vez autorizada la fase. La publicación de 3.0.0 Stable cierra el mantenimiento de 2.0.x y requiere la comprobación del paso desde RC3. [Roadmap](ROADMAP.md)
 
 Los manifiestos conservan el esquema que entiende 2.0.0. Ed25519 autentica canal, versión e instaladores. Authenticode continúa en el seguimiento E-04, separado del mecanismo firmado del actualizador y de la autorización de distribución. [Auditoría de distribución](DISTRIBUTION_INFRASTRUCTURE_AUDIT.md) · [Guía de firma](../development/signing.md)

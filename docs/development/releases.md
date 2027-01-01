@@ -14,7 +14,7 @@ Para mantenimiento LTS, trabajá desde la última etiqueta estable en un checkou
 
 ## Construir portables e instaladores
 
-El [flujo de distribuciones](../../.github/workflows/portable.yml) recibe el canal, el SHA completo y las plataformas. Para un RC de la serie 3.0, usá `phase_12` en la matriz de Mathematics y recuperá los paquetes de la misma ejecución. El SHA debe pertenecer a `main`. La serie 2.x Preview usa `develop`. Así podés identificar el candidato aunque haya commits posteriores de documentación. Stable/LTS admite el SHA exacto de `main` cuando contiene código de esa familia o de una etiqueta LTS coincidente con el código. Un candidato LTS desacoplado que todavía no tiene etiqueta se compila y valida desde ese mismo commit en cada sistema. Usá `request_signing=false` mientras no haya un servicio Authenticode aprobado.
+El [flujo de distribuciones](../../.github/workflows/portable.yml) recibe el canal, el SHA completo y las plataformas. Para un RC desde 3.0.0, usá `phase_12` en la matriz de Mathematics y recuperá los paquetes de la misma ejecución. El SHA debe pertenecer a `main`. Todos los candidatos Preview se validan en `main`. Así podés identificar el candidato aunque haya commits posteriores de documentación. Stable/LTS admite el SHA exacto de `main` cuando contiene código de esa familia o de una etiqueta LTS coincidente con el código. Un candidato LTS desacoplado que todavía no tiene etiqueta se compila y valida desde ese mismo commit en cada sistema. Usá `request_signing=false` mientras no haya un servicio Authenticode aprobado.
 
 La matriz de Engineering produce los adjuntos del candidato para ambos sistemas. Guardá `candidate-windows.json` y `candidate-linux.json` con sus paquetes y el informe de la misma ejecución. Esto vincula la entrega a lo evaluado. Los artefactos de Actions tienen retención temporal. [Calificar una Preview](#calificar-una-preview)
 
@@ -57,7 +57,7 @@ Las entregas nuevas requieren un único SHA validado en las dos plataformas. La 
 
 ## Publicar en GitHub
 
-Para una Preview técnicamente calificada de una fase autorizada, usá `tools/github_release.py` con `--candidate SHA_COMPLETO`, `--quality-gate INFORME.json`, el archivo de notas y un `--file` por adjunto. `--allow-public` habilita el repositorio público configurado. Preview comprueba que el SHA pertenezca a `develop`. Para Stable/LTS se requiere autorización específica y se usan `--stable --lts-base v2.0.X` desde el checkout desacoplado que contiene el candidato. Si la firma o la publicación necesita intervención del propietario, solicitá esa acción mediante el flujo vigente. [Política de autorización](../engineering/RELEASE_POLICY.md#publicar-preview)
+Para una Preview técnicamente calificada de una fase autorizada, usá `tools/github_release.py` con `--candidate SHA_COMPLETO`, `--quality-gate INFORME.json`, el archivo de notas y un `--file` por adjunto. `--allow-public` habilita el repositorio público configurado. Preview comprueba que el SHA pertenezca al historial de `main`. Para Stable/LTS se requiere autorización específica y se usan `--stable --lts-base v2.0.X` desde el checkout desacoplado que contiene el candidato. Si la firma o la publicación necesita intervención del propietario, solicitá esa acción mediante el flujo vigente. [Política de autorización](../engineering/RELEASE_POLICY.md#publicar-preview)
 
 El informe acredita los controles de la entrega y lleva `commit`, `automated_passed` y `platforms`. Los nodos `windows-2022` y `ubuntu-22.04` deben incluir cada uno su objeto `candidate_bundle` emitido en la construcción correspondiente. El publicador coteja esos objetos con los dos comprobantes adjuntos. Para una corrección LTS, usá la evidencia del mantenimiento y de sus regresiones sobre el SHA desacoplado. Los controles científicos de una fase de Engineering corresponden a su propio candidato.
 
@@ -71,7 +71,7 @@ Para Preview, comprobá la nueva etiqueta, los hashes de los adjuntos, el manifi
 
 ## Calificar una Preview
 
-En la matriz de Actions, elegí el selector de la familia que vas a validar. Para 2.7.x el selector es `phase_09` y se ejecuta en `develop`. La matriz acumula los controles anteriores y comprueba la misma revisión en Windows 2022 y Ubuntu 22.04. Registrá el SHA al lanzar la revisión. [Matriz](../../.github/workflows/mathematics.yml) · [Criterios de Fase 09](../engineering/phase_09/PLAN_AND_VALIDATION.md)
+En la matriz de Actions, elegí el selector de la familia que vas a validar. El selector histórico de 2.7.x es `phase_09`. Las ejecuciones actuales usan `main`. La matriz acumula los controles anteriores y comprueba la misma revisión en Windows 2022 y Ubuntu 22.04. Registrá el SHA al lanzar la revisión. [Matriz](../../.github/workflows/mathematics.yml) · [Criterios de Fase 09](../engineering/phase_09/PLAN_AND_VALIDATION.md)
 
 La calificación 2.7.x agrega los recorridos de plataforma integrada, compara el rendimiento de escritorio con 2.6.3 y verifica la procedencia de Qt dentro de cada portable. Para el primer candidato de la familia, comprueba los saltos desde 2.0.0 LTS y 2.6.3 Preview. Las revisiones 2.7.x usan como origen de ensayo la Preview inmediatamente anterior y conservan la comparación con 2.7.0. Conservá los paquetes verificados de esa corrida junto al Quality Gate y los inventarios. [Verificador 2.7.x](../../tools/check_quality_gate_09.py)
 

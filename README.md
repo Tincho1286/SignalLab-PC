@@ -14,6 +14,8 @@ SignalLab PC está pensado para estudiantes, docentes y profesionales de ingenie
 
 **3.0.0 reúne las 12 fases del plan de desarrollo de SignalLab Engineering** en una sola versión estable. [Qué incluye esta entrega](docs/releases/v3.0.0.md)
 
+**3.1 en desarrollo** · Ya podés explorar el escritorio con dos documentos a la vez, consultar los parámetros junto al resultado y deshacer cambios de un diagrama de Flujos. La candidata Preview está en evaluación. [Capturas y seguimiento](docs/engineering/studio/README.md)
+
 **[SignalLab PC 3.0.1 · Versión estable](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v3.0.1)** · [Sumas SHA-256](https://github.com/Tincho1286/SignalLab-PC/releases/download/v3.0.1/SHA256SUMS-3.0.1.txt) · [Novedades](docs/releases/v3.0.1.md)
 
 | Sistema | Instalador | Portable |

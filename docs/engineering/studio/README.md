@@ -2,6 +2,14 @@
 
 Rama de desarrollo `studio/3.1-preview`. Base científica `3042fc37`, que incluye las correcciones posteriores a 3.0.1 en la biblioteca, el actualizador, STFT y las medidas simbólicas. Candidata prevista `3.1.0-rc.1` en Preview. La serie estable continúa en 3.0.1.
 
+## Escritorio en uso
+
+[Inicio de 3.0.1](screens/inicio-3.0.1.png) · [Inicio de 3.1](screens/inicio.png) · [Tema claro](screens/inicio-claro.png)
+
+[DFT con ayuda de N](screens/dft-inspector.png) · [CAS junto al informe](screens/dft-cas.png) · [Flujo con tres etapas y minimapa](screens/flujos.png)
+
+Las capturas se tomaron con Qt en Windows, en un área virtual de 1366 × 768 al 100 %. El buscador, las sesiones y los accesos directos están en Inicio. La barra de actividad permite pasar de una disciplina a Proyecto, Flujos, Equipos o Biblioteca. El menú de documentos conserva los títulos completos y las pestañas se desplazan cuando falta ancho.
+
 ## Contrato de paridad
 
 La [matriz](parity.json) conserva las rutas, familias, operaciones documentadas, puertos, acciones, atajos y referencias de la base. Ejecutá `python -B -X utf8 tools/studio_inventory.py` para detectar pérdidas o cambios de identidad. Cada variante sigue usando su servicio y su documento. La matriz comprueba identidades, mientras que los casos de escritorio y la matriz científica prueban el comportamiento.
@@ -24,6 +32,8 @@ Usá el mismo equipo, escala, fuentes y entorno de Python en las dos revisiones.
 python -B -X utf8 tools/audit_workbench_ux.py --output inventory.json --operations operations.json
 python -B -X utf8 tools/measure_workbench_navigation.py --trials 3 --width 1366 --output navigation.json
 python -B -X utf8 tools/studio_inventory.py
+python -B -X utf8 tools/capture_candidate_ui.py --output capturas --size 1366 768 --examples
+python -B -X utf8 tools/measure_experimental_stream.py --profile live-paint
 ```
 
 La comparación de inicio y apertura usa medianas de procesos independientes. Se registra cada diferencia de más del 10 % y se mide por separado la interacción normal. La DFT de referencia usa `cos(pi*n/4)` con 64 muestras desde cero. Debe conservar los dos picos de magnitud 32 en los bins −8 y 8 y distinguir el relleno con ceros al aumentar N.
@@ -32,22 +42,40 @@ La comparación de inicio y apertura usa medianas de procesos independientes. Se
 
 Se conserva Qt Widgets y el ciclo de vida de `WorkbenchWindow`. Los documentos, los formularios y las figuras existentes son la fuente de datos de la interfaz. Los nuevos controles invocan las acciones originales. Matplotlib conserva los cálculos visuales, las exportaciones y el acceso a las muestras. La evaluación de un visor en vivo alternativo requiere evidencia de fidelidad, memoria, licencia y empaquetado. La disposición se guarda aparte de los archivos científicos.
 
+## Resultados de la comparación
+
+En la revisión `c8410a71`, la auditoría de los 125 formularios reprodujo los mismos valores predeterminados, selectores, opciones, pestañas de resultados, ejemplos y guías de la referencia. Solo variaron los tiempos de apertura. El pico de memoria fue de 1448 MiB frente a 1452 MiB en 3.0.1. La matriz conserva 26 rutas históricas, 48 bloques y 871 artículos. El buscador pasó de 6 a 13 acciones.
+
+Las medianas de tres procesos por tarea y versión se midieron en Windows, con Qt fuera de pantalla a 1366 × 768. Cada celda indica 3.0.1 → escritorio 3.1 en milisegundos.
+
+| Tarea | Inicio | Primera apertura | Reapertura | Cálculo | Figura |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Señal temporal | 3048 → 2745 | 766 → 789 | 8,8 → 9,7 | 857 → 891 | 124 → 124 |
+| Enlace digital | 2879 → 2782 | 283 → 309 | 4,6 → 6,0 | 60 → 65 | 106 → 111 |
+| Generación | 2949 → 2831 | 335 → 333 | 5,9 → 7,4 | 50 → 49 | 194 → 195 |
+
+La mayor diferencia en primera apertura fue del 9 % en el enlace digital. Las reaperturas tardaron hasta 1,5 ms más. El ensayo de renderizado en vivo con datos virtuales y 12 actualizaciones por vista dio un percentil 95 de 54 ms para FFT y 58 ms para tiempo. Falta comprobar la cadencia sostenida y el objetivo de 30 cuadros por segundo con adquisición continua.
+
 ## Seguimiento
 
 | Fase | Evidencia y trabajo pendiente |
 | --- | --- |
-| 0 · Referencia | Inventario y medidas locales disponibles. Falta réplica Linux y comparación física. |
-| 1 · Identidad | Capturas de referencia disponibles. Revisar prototipo y contraste. |
-| 2 · Componentes | Unificar las acciones, los estados y la densidad. |
-| 3 · Escritorio | Probar navegación, documentos, inspector, paneles y restauración. |
-| 4 · Herramientas | Completar recorridos de DFT, señales, convolución, CAS, Laplace, Z e importación. |
-| 5 · Figuras | Comparar vistas, trazas, mediciones y exportaciones. Medir el visor en vivo. |
-| 6 · Proyecto | Verificar procedencia, sesiones históricas, recuperación y monitor ausente. |
-| 7 · Flujos | Validar edición, puertos, problemas, ramas y ejecución finita y en vivo. |
-| 8 · Equipos | Ensayar RX virtual, reproducción, desconexión y cierre. Registrar hardware disponible. |
-| 9 · Laboratorios | Revisar cada variante con la matriz de paridad. |
-| 10 · Ayuda | Verificar guías, teclado, contraste, escala y documentación en español e inglés. |
-| 11 · Rendimiento | Comparar inicio, interacción, memoria y transmisión continua. |
-| 12 · Preview | Completar casos A–F, controles Windows y Linux, cobertura de líneas ≥ 95 % por plataforma, firmas y actualización desde 3.0.1. |
+| 0 · Referencia | Inventario y medidas en Windows. Pendientes la réplica Linux de la auditoría y el contraste con pantallas físicas. |
+| 1 · Identidad | Temas claro y oscuro, tarjetas, paneles, botones y diagramas renovados. Contraste mínimo observado de 5,69 y 4,93 para texto en superficies principales. Falta la revisión presencial de las tareas. |
+| 2 · Componentes | Acciones compartidas por menú y buscador, controles compactos, estados de foco y temas. Pendiente la revisión de diálogos especializados. |
+| 3 · Escritorio | Inspector, problemas, tareas, registro, vista dividida y disposiciones personalizadas. Probados el cambio de documento y la restauración de borradores. Falta probar varios monitores. |
+| 4 · Herramientas | DFT de 64 muestras con picos −8 y 8 de magnitud 32. Se conservó L al aumentar N a 256. Pendiente el recorrido completo de exportación y reutilización por herramienta. |
+| 5 · Figuras | Comparación con eje común y aviso de reducción visual. Falta completar las medidas entre figuras y comprobar exportaciones de cada visor. |
+| 6 · Proyecto | Sesiones recientes, protección de borradores, selección múltiple y filtro de resultados sin vínculos. Probada la recuperación de sesiones históricas. Falta verificar la reapertura tras desconectar un monitor. |
+| 7 · Flujos | Minimapa, alineación, copias de ramas, deshacer y rehacer conexiones, bloques y posiciones. Pendiente un ensayo prolongado de edición y captura con fuente virtual. |
+| 8 · Equipos | Pausa del visor independiente de la recepción, con pruebas de fuente virtual. Pendientes la validación con equipos físicos disponibles y la comparación de las vistas RF. |
+| 9 · Laboratorios | Paridad de rutas y formularios comprobada. Falta verificar acciones, salidas y exportaciones por variante. |
+| 10 · Ayuda | F1 junto al campo, pruebas de guías y diez perfiles virtuales entre 100 y 200 %. Pendientes la lectura con tecnología de asistencia y la revisión de textos largos en pantallas físicas. |
+| 11 · Rendimiento | Mediciones iniciales disponibles. Falta repetirlas sobre la revisión final, medir la interacción normal p95 y comprobar el flujo prolongado. |
+| 12 · Preview | Candidata de desarrollo `3.1.0-rc.1`. Pendientes los recorridos A–F completos, la matriz de calificación, cobertura de líneas ≥ 95 % por plataforma, cinco revisiones, artefactos firmados, instalación desde 3.0.1 y retorno a estable. |
 
-Cada fase requiere evidencia de la revisión correspondiente. Una captura o una apertura correcta por sí sola no acredita paridad funcional.
+## Integración y publicación
+
+La rama `develop` se integró en `43c57598`. Los dos commits exclusivos quedaron en el historial de desarrollo y en el tag histórico `v2.9.11`. La [matriz de integración](https://github.com/Tincho1286/SignalLab-PC/actions/runs/53108619042) pasó en ambos sistemas antes de eliminar la rama.
+
+Una vez completada la revisión de 3.1, integrá `studio/3.1-preview` en `main`, comprobá el árbol y los controles y eliminá la rama temporal cuando todos sus commits sean alcanzables desde `main`. La publicación de Preview requiere la calificación del SHA exacto en `main` con el selector `phase_12`. El canal estable requiere una autorización posterior. [Procedimiento de distribución](../../development/releases.md)

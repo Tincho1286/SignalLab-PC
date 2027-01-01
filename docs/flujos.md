@@ -8,6 +8,10 @@ Usá **Flujos** para repetir un conjunto de operaciones y conservar la relación
 
 ## Construir y revisar el diagrama
 
+En 3.1, **Organizar** coloca las etapas según sus dependencias y encuadra el diagrama. En **Disposición** podés mostrar el minimapa, ocultar la grilla y alinear una selección. Seleccioná varios bloques y usá **Ctrl+C** y **Ctrl+V** sobre el diagrama para copiar la rama con sus conexiones internas. Revisá las entradas externas de la copia.
+
+Si quitaste un cable o un bloque por error, enfocá el diagrama y pulsá **Ctrl+Z**. **Ctrl+Y** rehace la edición. Al abrir otra definición empieza un historial nuevo. Para comprobar los cambios en las señales, volvé a validar y ejecutar el flujo.
+
 1. Abrí **Flujos** en la barra lateral o **Constructor de flujos…** en Inicio. Elegí un nombre y añadí un bloque desde el catálogo. **Abrir JSON…** permite cargar una definición existente.
 2. Seleccioná cada bloque y completá **Propiedades**. Usá **Ayuda de la etapa (F1)** para consultar parámetros y unidades. Si el flujo toma una señal, un sistema o una medición de tu proyecto, asignala en **Entradas** y conectá esa entrada al bloque.
 3. Arrastrá desde un puerto de salida hacia uno de entrada compatible. Una fuente puede alimentar más de una rama. Por ejemplo, podés conectar la señal original y la filtrada a dos visores para compararlas.
