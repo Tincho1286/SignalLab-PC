@@ -695,7 +695,7 @@ class SignalLabWindow(QMainWindow):
         worker.on_success = on_success
         worker.label = message
         worker.progress_label = progress_label
-        worker.origin=getattr(self,'current_operation',None)
+        worker.origin=getattr(self,'_figure_route',None) or getattr(self,'current_operation',None)
         worker.origin_project=getattr(self,'project',None)
         worker.input_context = input_context
         worker.last_progress = -1

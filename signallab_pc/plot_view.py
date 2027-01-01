@@ -1,7 +1,7 @@
 """The shared detached workspace for scientific figures."""
 from PySide6.QtCore import QSize, Qt
 from PySide6.QtGui import QAction, QKeySequence
-from PySide6.QtWidgets import QDialog, QFrame, QHBoxLayout, QLabel, QLayout, QMenu, QScrollArea, QSizePolicy, QSplitter, QToolButton, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QAbstractButton, QDialog, QFrame, QHBoxLayout, QLabel, QLayout, QMenu, QScrollArea, QSizePolicy, QSplitter, QToolButton, QVBoxLayout, QWidget
 from .design import icon
 from .theme_tokens import COLORS as C
 from .window_fit import WatchWorkArea, fit_window
@@ -266,6 +266,8 @@ def enlarge_plot(canvas,owner):
         from .plot_actions import PlotLauncher
         if isinstance(launcher, PlotLauncher):
             launcher.sync_window(canvas)
+        elif isinstance(launcher, QAbstractButton):
+            launcher._signallab_window = window
         window._fit_to_screen()
         window.show()
         window._fit_to_screen()

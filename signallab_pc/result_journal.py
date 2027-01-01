@@ -73,7 +73,7 @@ def result_description(value):
 
 class ResultJournal:
     def __init__(self,window,message):
-        self.window=window;route=getattr(window,'current_operation',None)
+        self.window=window;route=getattr(window,'_figure_route',None) or getattr(window,'current_operation',None)
         self.origin={'title':route[0] if route else message,'route':list(route) if route else []}
         self.title=self.origin['title'];self.records=[];self.values=[];self.references=set();self.result=None;self.whole_result_stored=False;self.outputs_registered=False
         page=window.pages.get(route);panel=getattr(page,'panel',None)

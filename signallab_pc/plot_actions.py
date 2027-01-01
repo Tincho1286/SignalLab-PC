@@ -1,5 +1,6 @@
 """A single figure launcher in the header of each results/report area."""
 import weakref
+from dataclasses import dataclass
 from shiboken6 import isValid
 from PySide6.QtCore import Qt,QEvent,QSize,QRect
 from PySide6.QtWidgets import (QToolButton,QMenu,QTabWidget,QAbstractButton,QDialog,QDialogButtonBox,
@@ -85,6 +86,47 @@ class FormulaPlotButton(SplitPlotButton):
         self.settings.hide()
 
 
+@dataclass(frozen=True)
+class PlotChoice:
+    caption: str
+    reference: weakref.ReferenceType
+    launcher: object = None
+    entry: tuple | None = None
+    route: tuple | None = None
+
+    def window(self):
+        window = getattr(_alive(self.reference), '_signallab_window', None)
+        return window if window is not None and isValid(window) else None
+
+    def position(self, geometry):
+        window = self.window()
+        if geometry is not None and window is not None and not window.isMaximized() and not window.isFullScreen():
+            window.setGeometry(geometry)
+
+    def open(self, geometry):
+        source = _alive(self.reference)
+        if source is None:
+            return
+        if isinstance(source, QAbstractButton):
+            # Formula tools and diagrams own their validation and sampling.
+            if source.isEnabled():
+                source.click()
+            return
+        if not isValid(self.launcher) or self.entry not in self.launcher.available():
+            return
+
+        def present():
+            from .plot_view import enlarge_plot, ensure_figure_window
+            canvas = _alive(self.reference)
+            if canvas is None or not isValid(self.launcher) or self.entry not in self.launcher.available():
+                return
+            ensure_figure_window(canvas)
+            self.position(geometry)
+            enlarge_plot(canvas, self.launcher)
+
+        self.launcher.open_entry(self.entry, present)
+
+
 def choose_document_plots(window):
     choices = []
     seen = set()
@@ -92,14 +134,18 @@ def choose_document_plots(window):
         page = window.views.get(window.documents.tabData(index))
         if page is None:
             continue
+        title = window.documents.tabText(index)
         for launcher in page.findChildren(PlotLauncher):
-            for entry, label in launcher.labeled_entries(launcher.available()):
-                canvas = _alive(entry[0])
-                if canvas is not None and canvas not in seen:
-                    seen.add(canvas)
-                    title = launcher.tool_title() or window.documents.tabText(index)
-                    caption = title if label in ('Resultado', 'Gráfico') else f'{title} · {label}'
-                    choices.append((launcher, entry, caption))
+            for choice in launcher.choices(launcher.tool_title() or title):
+                source = _alive(choice.reference)
+                if source is not None and source not in seen:
+                    seen.add(source)
+                    choices.append(choice)
+        for tabs in page.findChildren(QTabWidget):
+            button = getattr(tabs, '_signallab_custom_plot_action', None)
+            if button is not None and isValid(button) and button.isEnabled() and button not in seen:
+                seen.add(button)
+                choices.append(PlotChoice(title, weakref.ref(button), route=_tool_route(tabs)))
     choose_plots(window, choices)
 
 
@@ -115,11 +161,11 @@ def choose_plots(parent, choices):
     listing.setAccessibleName('Gráficos disponibles')
     listing.setWordWrap(True)
     listing.setAlternatingRowColors(True)
-    windows = [getattr(_alive(entry[0]), '_signallab_window', None) for _, entry, _ in choices]
+    windows = [choice.window() for choice in choices]
     already_open = any(window is not None and window.isVisible() for window in windows)
-    for index, (_, entry, label) in enumerate(choices):
-        item = QListWidgetItem(label)
-        item.setToolTip(label)
+    for index, choice in enumerate(choices):
+        item = QListWidgetItem(choice.caption)
+        item.setToolTip(choice.caption)
         window = windows[index]
         selected = window is not None and window.isVisible()
         checked = selected or index < 2 and not already_open
@@ -154,29 +200,53 @@ def choose_plots(parent, choices):
 
 def open_plots(parent, choices):
     """Open the original canvases, retaining their independent controls and cursors."""
-    from .plot_view import enlarge_plot, ensure_figure_window
-
     area = parent.screen().availableGeometry()
     columns = min(2, len(choices)) if area.width() >= 780 else 1
     rows = min((len(choices) + columns - 1) // columns, max(1, area.height() // 340))
     width, height = area.width() // columns, area.height() // rows
-    count = len(choices)
-    for index, (launcher, entry, _) in enumerate(choices):
-        if not isValid(launcher) or entry not in launcher.available():
-            continue
-        row, column = divmod(index % (rows * columns), columns)
-        target = QRect(area.x() + column * width, area.y() + row * height, width - 18, height - 40)
+    desktop = parent.window()
+    pending = iter(enumerate(choices))
 
-        def present(item=entry, owner=launcher, geometry=target):
-            canvas = _alive(item[0])
-            if canvas is None or not isValid(owner) or item not in owner.available():
+    def advance():
+        if not isValid(desktop):
+            return
+        for index, choice in pending:
+            row, column = divmod(index % (rows * columns), columns)
+            target = None
+            if len(choices) > 1:
+                target = QRect(area.x() + column * width, area.y() + row * height, width - 18, height - 40)
+            previous = getattr(desktop, '_figure_route', None)
+            workers = getattr(desktop, '_workers', ())
+            busy = bool(workers)
+            try:
+                desktop._figure_route = choice.route
+                choice.open(target)
+            finally:
+                desktop._figure_route = previous
+            if not busy and workers:
+                # The desktop runs one scientific task at a time. Only continue
+                # once its result has been delivered to the originating document.
+                def resume(worker, _result, item=choice, geometry=target):
+                    if not worker.cancel_event.is_set() and not worker.delivery_error:
+                        if isinstance(_alive(item.reference), QAbstractButton):
+                            item.position(geometry)
+                        advance()
+
+                workers[0].signals.finished.connect(resume, Qt.ConnectionType.QueuedConnection)
                 return
-            window = ensure_figure_window(canvas)
-            if window is not None and not window.isMaximized() and not window.isFullScreen() and count > 1:
-                window.setGeometry(geometry)
-            enlarge_plot(canvas, owner)
+            if isinstance(_alive(choice.reference), QAbstractButton):
+                choice.position(target)
 
-        launcher.open_entry(entry, present)
+    advance()
+
+
+def _tool_route(widget):
+    while widget is not None:
+        route = getattr(widget, 'tool_item', None)
+        if route:
+            return route
+        widget = widget.parentWidget()
+    return None
 
 
 class PlotLauncher(SplitPlotButton):
@@ -197,13 +267,8 @@ class PlotLauncher(SplitPlotButton):
         canvas._signallab_plot_action_refresh=self.refresh;self.refresh()
 
     def tool_title(self):
-        parent = self.parentWidget()
-        while parent is not None:
-            route = getattr(parent, 'tool_item', None)
-            if route:
-                return route[0]
-            parent = parent.parentWidget()
-        return ''
+        route = _tool_route(self)
+        return route[0] if route else ''
     def available(self):
         result=[]
         for entry in self.entries:
@@ -322,8 +387,16 @@ class PlotLauncher(SplitPlotButton):
             self.menu.addSeparator()
             self.menu.addAction('Abrir varios gráficos…', self.choose_multiple)
 
+    def choices(self, title=''):
+        route = _tool_route(self)
+        for entry, label in self.labeled_entries(self.available()):
+            caption = label
+            if title:
+                caption = title if label in ('Resultado', 'Gráfico') else f'{title} · {label}'
+            yield PlotChoice(caption, entry[0], self, entry, route)
+
     def choose_multiple(self):
-        choose_plots(self, [(self, entry, label) for entry, label in self.labeled_entries(self.available())])
+        choose_plots(self, list(self.choices()))
 
 
 def install_context_actions(surface,dock):

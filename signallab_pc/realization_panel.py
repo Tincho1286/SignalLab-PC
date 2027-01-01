@@ -37,7 +37,9 @@ class RealizationPanel(QWidget):
         if self.value is None:return
         try:
             from .realization_diagram import RealizationWindow
-            if self.diagram is None:self.diagram=RealizationWindow(self)
+            if self.diagram is None:
+                self.diagram=RealizationWindow(self)
+                self.open_button._signallab_window = self.diagram
             new_diagram=self._diagram_value is not self.value
             if new_diagram:self.diagram.set_realization(self.value);self._diagram_value=self.value
             self.diagram.show();self.diagram.raise_();self.diagram.activateWindow()

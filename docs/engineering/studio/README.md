@@ -75,6 +75,8 @@ La comparación de dos visores con una fuente virtual a 192 kS/s y actualizació
 
 La revisión `652782b4` añadió el acceso a varios canales en STFT y el selector compartido de figuras. Se verificaron dos tonos de 6 kHz y 3,5 kHz a 48 kS/s, y la apertura simultánea de DFT y DFT inversa con cierre independiente. El selector conserva los controles propios de cada figura.
 
+En una sola selección se abrieron también la DTFT de un impulso, con 9 puntos entre 0 y π/4, y las medidas de energía de una señal continua, con 11 muestras entre −2 y 2 s. Se comprobó el origen de ambos registros en el proyecto. Al editar la expresión de energía se retiró su gráfico del selector y la DTFT siguió abierta.
+
 Los ensayos locales se ejecutaron con datos sintéticos, Qt fuera de pantalla y el motor de la aplicación. Cada recorrido indica lo que falta comprobar antes de la publicación.
 
 | Caso | Evidencia | Pendiente |

@@ -136,6 +136,60 @@ class DesktopNavigation(DesktopSessionFixture):
         second.close()
         self.warning.assert_not_called()
 
+    def test_figure_picker_includes_formula_actions_and_excludes_stale_expressions(self):
+        from PySide6.QtCore import QTimer
+        from PySide6.QtWidgets import QListWidget
+
+        window = self.window()
+        window.show()
+        route = ROUTES['dtft_symbolic', 0]
+        window.open_tool(route)
+        fourier = window.pages[route].panel
+        fourier.expression.setText('Impulse(n)')
+        fourier.start.setText('0')
+        fourier.stop.setText('pi/4')
+        fourier.count.setText('9')
+        window.calculate_active()
+        self.wait_for_calculation(window)
+        route = ROUTES['expression_measures', 'global']
+        window.open_tool(route)
+        measures = window.pages[route].panel
+        measures.expression.setText('exp(-abs(t))')
+        measures.start.setText('-2')
+        measures.stop.setText('2')
+        measures.count.setText('11')
+        window.calculate_active()
+        self.wait_for_calculation(window)
+        counts = []
+
+        def select():
+            dialog = self.app.activeModalWidget()
+            listing = dialog.findChild(QListWidget)
+            counts.append(listing.count())
+            dialog.accept()
+
+        QTimer.singleShot(0, select)
+        window.command_actions['figures'].trigger()
+        self.wait_for_calculation(window)
+        self.assertEqual(counts, [2])
+        np.testing.assert_allclose(fourier.output.result.axis, np.linspace(0, np.pi / 4, 9))
+        np.testing.assert_allclose(measures.output.result.axis, np.linspace(-2, 2, 11))
+        self.assertTrue(fourier.output.canvas._signallab_window.isVisible())
+        self.assertTrue(measures.output.canvas._signallab_window.isVisible())
+        self.assertEqual(window.current_operation, route)
+        headers = {item['id']: item for item in window.project.headers()}
+        for panel, key in ((fourier, ('dtft_symbolic', 0)), (measures, ('expression_measures', 'global'))):
+            record = headers[panel.output.result_ids[0]]
+            self.assertEqual(record['tool']['route'], list(ROUTES[key]))
+        self.info.assert_not_called()
+        measures.expression.setText('0')
+        QTimer.singleShot(0, select)
+        window.command_actions['figures'].trigger()
+        self.assertEqual(counts, [2, 1])
+        self.assertTrue(fourier.output.canvas._signallab_window.isVisible())
+        self.assertFalse(measures.output.canvas._signallab_window.isVisible())
+        self.warning.assert_not_called()
+
     def test_densities_and_navigation_preserve_the_active_document(self):
         from PySide6.QtCore import QRect
         from PySide6.QtGui import QScreen

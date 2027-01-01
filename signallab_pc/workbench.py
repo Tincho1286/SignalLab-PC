@@ -852,7 +852,7 @@ class WorkbenchWindow(ToolboxWindow):
             page._last_calculation_elapsed = elapsed
         self.refresh_calculation_status()
         if self.studio_enabled and self.inspector.isVisible():
-            self.inspector.refresh_result(page)
+            self.inspector.refresh_result(self.desktop_keys.active_page())
 
     def open_workspace_record(self,node,column=0):
         key = node.data(0,Qt.ItemDataRole.UserRole)
@@ -924,7 +924,7 @@ class WorkbenchWindow(ToolboxWindow):
             journal.elapsed = perf_counter() - started
             journal.calculation_notes=list(records.values())
             return result
-        page=self.desktop_keys.active_page()
+        page=journal.page if getattr(self,'_figure_route',None) else self.desktop_keys.active_page()
         workspace=getattr(page,'workspace',None)
         if workspace is not None and not self._workers:
             workspace.clear_input_issue()
