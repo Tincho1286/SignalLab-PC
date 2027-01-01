@@ -645,10 +645,19 @@ class AcquisitionTests(unittest.TestCase):
         mailboxes = {monitor.name: DisplayMailbox() for monitor in monitors}
         group = _MonitorGroup(options, mailboxes, ExecutionContext())
         context = ExperimentalContext(ExperimentalClock(8192.))
-        with patch('signallab_pc.sdr_acquisition.monotonic', side_effect=[0., .09, .11, .2, .3, .4]):
+        boxes = list(mailboxes.values())
+        second = group.displays[1][1]
+        prepare = second.prepare_frame
+
+        def read_during_calculation(*args, **options):
+            self.assertEqual(DisplayMailbox.take_group(boxes), [None, None])
+            return prepare(*args, **options)
+
+        with (patch('signallab_pc.sdr_acquisition.monotonic', side_effect=[0., .09, .11]),
+              patch.object(second, 'prepare_frame', side_effect=read_during_calculation)):
             for start in (0, 64, 128):
                 group.analyze(SampleBlock(np.ones(64), start, context))
-                frames = [box.take() for box in mailboxes.values()]
+                frames = DisplayMailbox.take_group(boxes)
                 if start == 64:
                     self.assertEqual(frames, [None, None])
                 else:

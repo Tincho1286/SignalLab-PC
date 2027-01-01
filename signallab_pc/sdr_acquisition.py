@@ -177,7 +177,6 @@ class DisplayFrame:
     _waterfall_rows: tuple[np.ndarray, ...] = ()
     trace_average: np.ndarray | None = None
     trace_peak: np.ndarray | None = None
-    frame_time: float | None = None
 
 
 class DisplayMailbox:
@@ -203,12 +202,39 @@ class DisplayMailbox:
 
     def publish(self, frame):
         with self._lock:
-            self._replaced += int(self._pending is not None)
-            self._pending = frame
+            self._put(frame)
+
+    def _put(self, frame):
+        self._replaced += int(self._pending is not None)
+        self._pending = frame
+
+    @staticmethod
+    def publish_group(frames):
+        """Commit all ready frames together, after the last expensive calculation."""
+        with ExitStack() as locks:
+            for box in sorted(frames, key=id):
+                locks.enter_context(box._lock)
+            for box, frame in frames.items():
+                box._put(frame)
+
+    @staticmethod
+    def take_group(boxes):
+        """Read a consistent set without holding locks during raster assembly."""
+        with ExitStack() as locks:
+            for box in sorted(boxes, key=id):
+                locks.enter_context(box._lock)
+            frames = [box._pending for box in boxes]
+            for box in boxes:
+                box._pending = None
+        return [DisplayMailbox._raster(frame) for frame in frames]
 
     def take(self):
         with self._lock:
             frame, self._pending = self._pending, None
+        return self._raster(frame)
+
+    @staticmethod
+    def _raster(frame):
         # Retained rows are owned by the analyzer. Assemble the raster only
         # for the frame the display actually takes out of the mailbox.
         if frame is not None and frame._waterfall_rows:
@@ -303,7 +329,7 @@ class _LiveAnalyzer:
             self.pending_history = None
             self.last_published = -math.inf
 
-    def analyze(self, block, *, receiver_context=None, frame_time=None):
+    def analyze(self, block, *, receiver_context=None, defer_publish=False):
         receiver_context = receiver_context or block.context
         if block.discontinuity != 'continuous':
             self.start_segment(block.discontinuity)
@@ -331,14 +357,13 @@ class _LiveAnalyzer:
                 self.measurement_tail=(block.values[-width:].copy() if len(block.values)>=width else
                                        np.concatenate((self.measurement_tail[-(width-len(block.values)):],block.values)))
         self.block, self.receiver_context = block, receiver_context
-        if self.temporal_only:
-            self.publish(frame_time=frame_time)
-            return
-        if self.sampled_spectrum:
-            self.analyze_snapshot(block)
-        else:
-            self.analyze_contiguous(block)
-        self.publish(frame_time=frame_time)
+        if not self.temporal_only:
+            if self.sampled_spectrum:
+                self.analyze_snapshot(block)
+            else:
+                self.analyze_contiguous(block)
+        if not defer_publish:
+            self.publish()
 
     def analyze_snapshot(self, block):
         plan = self.options.spectrum
@@ -425,10 +450,14 @@ class _LiveAnalyzer:
                 values.setflags(write=False)
                 self.dft_frame=LiveDftFrame(start,analysis.centered,analysis.phase_reference,values)
 
-    def publish(self, *, final=False, frame_time=None):
+    def publish(self, *, final=False):
+        frame = self.prepare_frame(monotonic(), final=final)
+        if frame is not None:
+            self.mailbox.publish(frame)
+
+    def prepare_frame(self, now, *, final=False):
         if self.block is None:
             return
-        now = monotonic() if frame_time is None else frame_time
         if not final and now-self.last_published < 1/self.options.frames_per_second:
             return
         block = self.block
@@ -513,14 +542,16 @@ class _LiveAnalyzer:
             measurement['samples']=stats['samples']
             measurement.update({key:stats[key]['text'] for key in ('energy','power','rms')})
         waterfall = np.empty((0, len(self.frequency)))
-        self.mailbox.publish(DisplayFrame(block.next_index-length, block.values[-length:].copy(), block.context,
-                                          self.frequency.copy(), self.fft.copy(), mean,
-                                          waterfall, tuple(row[0] for row in waterfall_rows), measurement,
-                                          self.receiver_context, self.dft_frame,
-                                          _waterfall_rows=tuple(row[1] for row in waterfall_rows) if self.fft.size else (),
-                                          trace_average=trace_average, trace_peak=trace_peak,
-                                          frame_time=frame_time))
+        frame = DisplayFrame(
+            block.next_index - length, block.values[-length:].copy(), block.context,
+            self.frequency.copy(), self.fft.copy(), mean,
+            waterfall, tuple(row[0] for row in waterfall_rows), measurement,
+            self.receiver_context, self.dft_frame,
+            _waterfall_rows=tuple(row[1] for row in waterfall_rows) if self.fft.size else (),
+            trace_average=trace_average, trace_peak=trace_peak,
+        )
         self.last_published = now
+        return frame
 
 
 class _MonitorGroup:
@@ -553,19 +584,28 @@ class _MonitorGroup:
 
     def analyze(self, block):
         values, self.state = self.flow.process_outputs(block, self.state, execution=self.context)
-        # All branches of this block must use the same display deadline, even
-        # when computing a spectrum takes longer than a frame interval.
-        frame_time = monotonic()
+        updated = []
         for source, analyzer in self.displays:
             if block.discontinuity != 'continuous' and (
                     values[source] is None or values[source].discontinuity != block.discontinuity):
                 analyzer.start_segment(block.discontinuity)
             if values[source] is not None:
-                analyzer.analyze(values[source], receiver_context=block.context, frame_time=frame_time)
+                analyzer.analyze(values[source], receiver_context=block.context, defer_publish=True)
+                updated.append(analyzer)
+        self._publish_frames(updated, final=False)
 
     def publish(self, *, final=False):
-        for _, analyzer in self.displays:
-            analyzer.publish(final=final)
+        self._publish_frames((analyzer for _, analyzer in self.displays), final=final)
+
+    @staticmethod
+    def _publish_frames(analyzers, *, final):
+        now = monotonic()
+        frames = {}
+        for analyzer in analyzers:
+            frame = analyzer.prepare_frame(now, final=final)
+            if frame is not None:
+                frames[analyzer.mailbox] = frame
+        DisplayMailbox.publish_group(frames)
 
     def replacements(self):
         return tuple((name, box.replaced) for name, box in self.mailboxes.items())

@@ -1020,20 +1020,14 @@ class SdrPanel(QWidget):
                 current.update_frame(frame)
 
     def update_monitor_pair(self):
-        # Two independent mailboxes may be read halfway through a publication.
-        # Keep one candidate per view and match only on a common sample clock.
-        for original in self.pair_views:
-            frame = self._monitor_views[original][1].take()
+        boxes = [self._monitor_views[original][1] for original in self.pair_views]
+        for original, frame in zip(self.pair_views, DisplayMailbox.take_group(boxes)):
             if frame is not None:
                 self.pair_pending[original] = frame
         if len(self.pair_pending) < 2:
             return
         first, second = self.pair_pending.values()
         if first.context.clock == second.context.clock and first.block_index != second.block_index:
-            # The worker may still be publishing the second view. Never mix
-            # two batches, even when the UI polls repeatedly during the FFT.
-            if first.frame_time != second.frame_time:
-                return
             if not self.pair_waiting:
                 self.pair_waiting = True
                 return

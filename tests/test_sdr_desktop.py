@@ -396,6 +396,7 @@ class SdrDesktopTests(DesktopSessionFixture):
 
     def test_live_comparison_shows_both_branches_without_starting_another_receiver(self):
         from dataclasses import replace
+        from PySide6.QtCore import QDeadlineTimer
         from PySide6.QtTest import QTest
         from signallab_pc.sdr_panel import SdrPanel
         from signallab_pc.workflow_builder import WorkflowBuilder
@@ -407,6 +408,8 @@ class SdrDesktopTests(DesktopSessionFixture):
         panel = SdrPanel(self.host, live_workflow=plan, live_record=plan.generator)
         apply_rx_settings(panel, 'generator', builder.live_settings)
         try:
+            panel.resize(1000, 680)
+            panel.show()
             panel.show_monitor_pair()
             self.assertEqual(len(panel.pair_views), 2)
             self.assertIs(panel.tabs.currentWidget(), panel.monitor_pair)
@@ -416,11 +419,14 @@ class SdrDesktopTests(DesktopSessionFixture):
             panel.calculate()
             try:
                 panel.show_monitor_pair()
-                for _ in range(60):
+                deadline = QDeadlineTimer(10_000)
+                while not deadline.hasExpired() and self.host._workers:
                     if all(view.frame is not None for view in panel.pair_views.values()):
                         break
-                    QTest.qWait(50)
-                self.assertTrue(all(view.frame is not None for view in panel.pair_views.values()))
+                    QTest.qWait(15)
+                self.assertTrue(all(view.frame is not None for view in panel.pair_views.values()),
+                                (panel.status.text(), self.errors))
+                self.assertEqual(len({view.frame.block_index for view in panel.pair_views.values()}), 1)
                 self.assertEqual(len(self.host._workers), 1)
                 panel.pause_view.click()
                 frames = [view.frame for view in panel.pair_views.values()]
@@ -434,14 +440,12 @@ class SdrDesktopTests(DesktopSessionFixture):
             panel.show_monitor_pair()
             panel.pair_pending.clear()
             panel.pair_waiting = False
-            panel._monitor_views[left][1].publish(replace(frames[0], frame_time=1.))
-            panel._monitor_views[right][1].publish(replace(frames[1], block_index=frames[0].block_index + 1,
-                                                          frame_time=2.))
-            for _ in range(3):
-                panel.update_monitor_pair()
+            first, second = [panel._monitor_views[view][1] for view in (left, right)]
+            first.publish(frames[0])
+            second.publish(replace(frames[1], block_index=frames[0].block_index + 1))
+            panel.update_monitor_pair()
             self.assertEqual(len(panel.pair_pending), 2)
-            panel._monitor_views[left][1].publish(replace(frames[0], block_index=frames[0].block_index + 1,
-                                                         frame_time=2.))
+            first.publish(replace(frames[0], block_index=frames[0].block_index + 1))
             panel.update_monitor_pair()
             self.assertFalse(panel.pair_pending)
             self.assertEqual(panel.pair_views[left].frame.block_index, panel.pair_views[right].frame.block_index)

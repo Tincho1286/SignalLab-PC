@@ -73,7 +73,7 @@ En la revisión `1c133da7`, el percentil 95 de las cuatro acciones de escritorio
 
 En `6764476c`, cinco pares de ejecuciones alternadas de 3.0.1 y 3.1 dieron medianas de 2940 y 2860 ms para el inicio, 794 y 789 ms para la primera apertura de señal temporal, 909 y 914 ms para el cálculo y 128 y 129 ms para la figura. Se midieron 125 formularios y 2610 configuraciones. Solo difirieron los tiempos de apertura. El recorrido de 3.1 tuvo un pico de 1456 MiB.
 
-Una fuente virtual a 192 kS/s y actualización a 60 Hz entregó 46,36 cuadros distintos por segundo por visor durante 20 s en una prueba anterior. Otra prueba a 48 kS/s detectó diferencias de un bloque durante el cálculo del segundo espectro. Ambos visores ahora usan el mismo instante de publicación para cada bloque. La comparación espera la pareja correspondiente si una rama todavía está calculando.
+Una fuente virtual a 192 kS/s y actualización a 60 Hz entregó 46,36 cuadros distintos por segundo por visor durante 20 s en una prueba anterior. Otra prueba a 48 kS/s detectó diferencias de un bloque durante el cálculo del segundo espectro. Los visores ahora preparan las imágenes con un único plazo de actualización y entregan la pareja completa en una sola operación. La interfaz puede seguir leyendo el cuadro anterior mientras se prepara el siguiente.
 
 La revisión `652782b4` añadió el acceso a varios canales en STFT y el selector compartido de figuras. Se verificaron dos tonos de 6 kHz y 3,5 kHz a 48 kS/s, y la apertura simultánea de DFT y DFT inversa con cierre independiente. El selector conserva los controles propios de cada figura.
 
