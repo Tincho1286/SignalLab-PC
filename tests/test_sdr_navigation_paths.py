@@ -15,6 +15,25 @@ from signallab_pc.sdr_view import SdrView, spectrum_amplitude
 
 
 class Navigation(unittest.TestCase):
+    def test_short_live_axes_keep_the_full_scientific_label(self):
+        from signallab_pc.plot_view import fit_axis_labels
+        from signallab_pc.signal_plot import vertical_axis_name
+
+        figure = Figure(figsize=(4.7, 2.1), layout='constrained')
+        canvas = FigureCanvasAgg(figure)
+        axis, _ = figure.subplots(2, 1, height_ratios=(5, 1.25))
+        label = 'Amplitud relativa al pico (dB)'
+        axis.set_ylabel(label)
+        canvas.draw()
+        fit_axis_labels(canvas, use_axis_height=True)
+        canvas.draw()
+        self.assertEqual(vertical_axis_name(axis), label)
+        self.assertLessEqual(axis.yaxis.label.get_window_extent(canvas.get_renderer()).height, axis.bbox.height)
+        figure.set_size_inches(8, 7)
+        canvas.draw()
+        fit_axis_labels(canvas, use_axis_height=True)
+        self.assertEqual(axis.get_ylabel(), label)
+
     def setUp(self):
         fig=Figure()
         canvas=FigureCanvasAgg(fig)

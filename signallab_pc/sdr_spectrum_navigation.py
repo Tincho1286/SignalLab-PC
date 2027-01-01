@@ -121,7 +121,7 @@ class SpectrumNavigator:
         overview.set_navigate(False)
         overview._signallab_custom_cursor = True
         overview.set_yticks([])
-        overview.set_title('Banda completa · arrastrá para seleccionar; doble clic para restablecer',
+        overview.set_title('Banda · arrastrá para ampliar · doble clic para volver',
                            loc='left', fontsize=8, pad=3, color=COLORS['muted'])
         overview.tick_params(axis='x', labelsize=8)
         overview.set_xlim(*self.full)

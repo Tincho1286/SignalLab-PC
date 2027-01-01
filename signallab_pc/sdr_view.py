@@ -76,6 +76,7 @@ class SdrView(QWidget):
         self._last_layout = None
         self._background = None
         self._render_key = None
+        self._label_size = None
         self._radio_image = None
         self._line_range = LiveRange()
         self._visible_band = None
@@ -389,6 +390,15 @@ class SdrView(QWidget):
     def _capture_background(self, event):
         if event.canvas.is_saving() or not self._paintable():
             return
+        from .signal_plot import vertical_axis_name
+        size = (tuple(self.figure.bbox.size), tuple(vertical_axis_name(axis) for axis in self.figure.axes))
+        if size != self._label_size:
+            self._label_size = size
+            from .plot_view import fit_axis_labels
+            before = [(axis.get_ylabel(), axis.yaxis.label.get_fontsize()) for axis in self.figure.axes]
+            fit_axis_labels(self.canvas, use_axis_height=True)
+            if before != [(axis.get_ylabel(), axis.yaxis.label.get_fontsize()) for axis in self.figure.axes]:
+                self.canvas.draw_idle()
         self._render_key = self._scene_key()
         self._background = tuple((axis,self.canvas.copy_from_bbox(axis.bbox)) for axis in self.figure.axes)
         self._refresh_spectrum_curves()
@@ -619,7 +629,8 @@ class SdrView(QWidget):
             for line, y in zip(self._artists, ys):
                 if self.overview is None:
                     line.set_data(x, y)
-            if axis.get_ylabel() != ylabel:
+            from .signal_plot import vertical_axis_name
+            if vertical_axis_name(axis) != ylabel:
                 axis.set_ylabel(ylabel)
                 for line, name in zip(self._artists,names):
                     line.set_label(name)
