@@ -10,7 +10,7 @@ Rama de desarrollo `studio/3.1-preview`. Base científica `3042fc37`, que incluy
 
 [DFT con ayuda de N](screens/dft-inspector.png) · [CAS junto al informe](screens/dft-cas.png) · [Flujo con tres etapas y minimapa](screens/flujos.png) · [Comparación FIR](screens/fir-compare.png)
 
-[Dos espectrogramas](screens/channels.png) · [Selector de figuras](screens/picker.png) · [Visores sincronizados](screens/pair.png)
+[Dos espectrogramas](screens/channels.png) · [Selector de figuras](screens/picker.png) · [Visores sincronizados](screens/pair.png) · [Módulo y fase de S₂₁](screens/rf.png)
 
 Las capturas se tomaron con Qt en Windows, en un área virtual de 1366 × 768 al 100 %. El buscador, las sesiones y los accesos directos están en Inicio. La barra de actividad permite pasar de una disciplina a Proyecto, Flujos, Equipos o Biblioteca. El menú de documentos conserva los títulos completos y las pestañas se desplazan cuando falta ancho.
 
@@ -69,9 +69,11 @@ En `c6574668` se midieron 24 acciones de cada tipo tras dos repeticiones de cale
 
 ## Recorridos de aceptación
 
-En la revisión `1c133da7`, el percentil 95 de las cuatro acciones de escritorio estuvo entre 4,4 y 15,7 ms. Frente a 3.0.1, las primeras aperturas variaron un +0,1 % para la señal temporal, un +2,9 % para el enlace digital y un −0,5 % para generación. En señal temporal, el cálculo pasó de 872 a 990 ms. Queda pendiente repetir esa medición en condiciones de carga equivalentes.
+En la revisión `1c133da7`, el percentil 95 de las cuatro acciones de escritorio estuvo entre 4,4 y 15,7 ms. Frente a 3.0.1, las primeras aperturas variaron un +0,1 % para la señal temporal, un +2,9 % para el enlace digital y un −0,5 % para generación. El cálculo temporal pasó de 872 a 990 ms en ese ensayo.
 
-La comparación de dos visores con una fuente virtual a 192 kS/s y actualización configurada a 60 Hz entregó 46,36 cuadros distintos por segundo por visor durante 20 s. Los índices coincidieron en las 1940 consultas y no se registraron pérdidas. Es una medición de llegada de cuadros al visor con Qt fuera de pantalla.
+En `6764476c`, cinco pares de ejecuciones alternadas de 3.0.1 y 3.1 dieron medianas de 2940 y 2860 ms para el inicio, 794 y 789 ms para la primera apertura de señal temporal, 909 y 914 ms para el cálculo y 128 y 129 ms para la figura. Se midieron 125 formularios y 2610 configuraciones. Solo difirieron los tiempos de apertura. El recorrido de 3.1 tuvo un pico de 1456 MiB.
+
+Una fuente virtual a 192 kS/s y actualización a 60 Hz entregó 46,36 cuadros distintos por segundo por visor durante 20 s en una prueba anterior. Otra prueba a 48 kS/s detectó diferencias de un bloque durante el cálculo del segundo espectro. Ambos visores ahora usan el mismo instante de publicación para cada bloque. La comparación espera la pareja correspondiente si una rama todavía está calculando.
 
 La revisión `652782b4` añadió el acceso a varios canales en STFT y el selector compartido de figuras. Se verificaron dos tonos de 6 kHz y 3,5 kHz a 48 kS/s, y la apertura simultánea de DFT y DFT inversa con cierre independiente. El selector conserva los controles propios de cada figura.
 
@@ -81,12 +83,12 @@ Los ensayos locales se ejecutaron con datos sintéticos, Qt fuera de pantalla y 
 
 | Caso | Evidencia | Pendiente |
 | --- | --- | --- |
-| A · DFT | En `b27f5007` se exportó el informe HTML del coseno, se reutilizó su espectro en IDFT y se recuperaron las 64 muestras con tolerancia de 10⁻¹². Al aumentar N a 256 se conservaron las 64 muestras observadas. | Comparar los pasos de la tarea y la medición con cursores en ambos sistemas. |
+| A · DFT | Se exportó el informe HTML del coseno y se reutilizó su espectro en IDFT. Se recuperaron las 64 muestras con tolerancia de 10⁻¹². Al aumentar N a 256 se conservaron las 64 muestras observadas. En el eje centrado, A y B leyeron −8 y 8 con magnitud 32. El CSV de extremos identifica los 17 puntos del intervalo y el nombre del eje. | Comparar los pasos de la tarea en ambos sistemas. |
 | B · FIR | Dos filtros de 63 coeficientes, dos pares de bordes y retardo de 31 muestras. La comparación conserva la referencia de ambos registros al cambiar el tema. | Probar la misma secuencia con la exportación de las mediciones. |
-| C · Flujos | Al quitar el cable del tono, el aviso identifica el puerto «Registro con Fs». Deshacer lo restaura. En el ensayo de 30 s con `efd62a9e`, ambos visores mostraron los mismos índices en las 2941 consultas. Se procesaron 1425408 muestras sin pérdidas y se cerró la recepción. Cada visor recibió 11,75 cuadros distintos por segundo con el ejemplo a 48 kS/s. | Comprobar 30 cuadros por segundo con otra carga y completar el ciclo de edición, guardado y reapertura. |
-| D · Comunicaciones | En `b27f5007` se compararon 160 bits de PSK con y sin ruido. La EVM pasó de 0,225 % a 33,663 %. En esa muestra se observaron cero errores de bit. La señal transmitida se reutilizó en DFT. | Repetir con distintas semillas, potencias y configuraciones de receptor. |
-| E · RF | Pruebas de importación y exportación Touchstone, conservación de impedancia de referencia y cursor de la carta de Smith. | Revisar las vistas simultáneas y el recorrido completo con datos medidos cuando haya equipo disponible. |
-| F · Recuperación | Reapertura de la división y de borradores. En `b27f5007`, el guardado en segundo plano de dos señales de 262144 muestras tuvo una mediana de 70 ms y un intervalo máximo de 17,7 ms entre eventos de Qt. | Verificar la recuperación tras un cierre abrupto y un cambio de monitor con varios documentos. |
+| C · Flujos | El aviso identifica el puerto «Registro con Fs» al quitar el cable del tono. Deshacer lo restaura. El ensayo a 48 kS/s mantuvo 6 kHz durante la edición, pausó la vista con la recepción activa y reabrió el JSON sin arrancar la fuente. Al reiniciar se aplicaron 3,5 kHz. Los índices coincidieron en las 1289 consultas de ambas ejecuciones, sin pérdidas. | Repetir el ensayo prolongado con la revisión final. |
+| D · Comunicaciones | Las muestras y las métricas de tres enlaces 4-PSK de 160 bits coincidieron con el servicio de cálculo. Se usaron semillas 15, 41 y 2026, Eb/N₀ de 0, 6 y 14 dB y sincronización ideal, asistida y estimada. Los errores fueron 10, 72 y 0 respectivamente. La señal transmitida se reutilizó en DFT. | Comprobar la reapertura de los tres experimentos en ambos sistemas. |
+| E · RF | La red sintética Touchstone de 50 Ω y 80 frecuencias entre 1 y 20 MHz muestra módulo y fase de S₂₁ con eje común. Se verificaron ambas curvas, los cursores, la exportación Touchstone y la carta de Smith. | Ensayar con datos medidos cuando haya equipo disponible. |
+| F · Recuperación | El guardado de dos señales de 262144 muestras tuvo una mediana de 70 ms en `b27f5007`. Tras interrumpir el proceso con DFT y CAS abiertos en 1920 × 1080, se recuperaron los dos borradores, las muestras y la división a 1366 × 768 en `6764476c`. | Verificar un cambio de monitor físico. |
 
 ## Seguimiento
 
@@ -96,17 +98,19 @@ Los ensayos locales se ejecutaron con datos sintéticos, Qt fuera de pantalla y 
 | 1 · Identidad | Temas claro y oscuro, tarjetas, paneles, botones y diagramas renovados. Contraste mínimo observado de 5,69 y 4,93 para texto en superficies principales. Falta la revisión presencial de las tareas. |
 | 2 · Componentes | Acciones compartidas por menú y buscador, controles compactos, estados de foco y temas. Pendiente la revisión de diálogos especializados. |
 | 3 · Escritorio | Inspector, problemas, tareas, registro, vista dividida y disposiciones personalizadas. Probados el cambio de documento y la restauración de borradores. Falta probar varios monitores. |
-| 4 · Herramientas | DFT de 64 muestras con picos −8 y 8 de magnitud 32. Se conservó L al aumentar N a 256. Comprobadas la exportación y la reutilización en IDFT. Pendiente repetir por herramienta. |
-| 5 · Figuras | Comparación con eje común y aviso de reducción visual. Falta completar las medidas entre figuras y comprobar exportaciones de cada visor. |
-| 6 · Proyecto | Sesiones recientes, protección de borradores, selección múltiple y filtro de resultados sin vínculos. Probada la recuperación de sesiones históricas y de la división al reabrir ambos documentos. Falta verificar la reapertura tras desconectar un monitor. |
+| 4 · Herramientas | DFT de 64 muestras con picos −8 y 8 de magnitud 32. Se conservó L al aumentar N a 256. Comprobadas la exportación y la reutilización en IDFT. |
+| 5 · Figuras | Comparación con eje común, medidas sobre curvas vinculadas y aviso de reducción visual. Se comprobaron exportaciones CSV y la conservación de unidades en ejes compartidos. |
+| 6 · Proyecto | Sesiones recientes, protección de borradores, selección múltiple y filtro de resultados sin vínculos. Probada la recuperación de sesiones históricas y de la división al reabrir ambos documentos en una pantalla virtual más chica. |
 | 7 · Flujos | Minimapa, alineación, copias de ramas, deshacer y rehacer conexiones, bloques y posiciones. Pendiente un ensayo prolongado de edición y captura con fuente virtual. |
-| 8 · Equipos | Pausa independiente de la recepción y comparación simultánea de las primeras dos salidas de un flujo. Probado con un generador virtual. Pendientes las pruebas con equipos disponibles y la comparación de vistas RF. |
-| 9 · Laboratorios | Paridad de rutas y formularios comprobada. Falta verificar acciones, salidas y exportaciones por variante. |
+| 8 · Equipos | Pausa independiente de la recepción, comparación de las primeras dos salidas de un flujo y vista RF con módulo y fase. Ensayos con generador virtual y red sintética. |
+| 9 · Laboratorios | Se prepararon las 583 guías de cálculo con datos de prueba. Se obtuvieron 581 resultados y dos rechazos previstos al pedir momentos no finitos de Cauchy. Las dos rutas de adquisición física se comprueban por separado con fuentes de prueba. |
 | 10 · Ayuda | F1 junto al campo, copia del ejemplo de la operación activa, pruebas de guías y diez perfiles virtuales entre 100 y 200 %. Pendientes la lectura con tecnología de asistencia y la revisión de textos largos en pantallas físicas. |
 | 11 · Rendimiento | Medidos inicio, apertura, memoria, interacción y recepción virtual. Pendientes la repetición sobre la revisión final y el ensayo prolongado con el visor activo. |
 | 12 · Preview | Candidata de desarrollo `3.1.0-rc.1`. Pendientes los recorridos A–F completos, la matriz de calificación, cobertura de líneas ≥ 95 % por plataforma, cinco revisiones, artefactos firmados, instalación desde 3.0.1 y retorno a estable. |
 
 ## Integración y publicación
+
+La [suite de `6764476c`](https://github.com/Tincho1286/SignalLab-PC/actions/runs/53155570120) aprobó 3808 pruebas y los dos portables. Windows cubrió 102753 de 105878 líneas (97,05 %) y Ubuntu cubrió 102733 (97,03 %). Las modificaciones posteriores de RF, cursores y sincronización requieren una nueva medición.
 
 En `3f391056`, la [matriz de escritorio](https://github.com/Tincho1286/SignalLab-PC/actions/runs/53114597874) pasó en Windows y Linux. La [suite integral](https://github.com/Tincho1286/SignalLab-PC/actions/runs/53114805453) registró 3804 pruebas aprobadas en Windows, con 102475 de 105589 líneas cubiertas (97,05 %) y 35200 de 38258 ramas (92,01 %). El límite de 45 minutos interrumpió la construcción del paquete en Windows y la suite de Linux. El siguiente ensayo usa 100 minutos en Windows y 85 en Linux. La calificación de la entrega requiere resultados de la revisión final en ambas plataformas.
 
