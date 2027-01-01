@@ -220,6 +220,9 @@ class WorkbenchNavigationContracts(DesktopSessionFixture):
         window.document_strip.populate()
         labels = [action.text() for action in window.document_strip.index.menu().actions()]
         self.assertEqual(labels, [window.documents.tabToolTip(i) for i in range(window.documents.count())])
+        self.assertTrue(window.documents.usesScrollButtons())
+        for index in range(window.documents.count()):
+            self.assertEqual(window.documents.minimumTabSizeHint(index), window.documents.tabSizeHint(index))
         action = next(action for action in window.document_strip.index.menu().actions()
                       if action.text().startswith('Crear una señal'))
         action.trigger()

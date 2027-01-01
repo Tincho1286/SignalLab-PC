@@ -16,7 +16,7 @@ PROFILES = ((640,420,1), (800,600,1), (1366,768,1), (1366,768,1.25),
             (2560,1440,1), (3440,1440,1))
 
 
-def capture(output, width, height, hold):
+def capture(output, width, height, hold, examples=False):
     from PySide6.QtCore import QSettings, QStandardPaths
     from PySide6.QtWidgets import QApplication
     from desktop_measurement import close_profile
@@ -49,6 +49,13 @@ def capture(output, width, height, hold):
                 ('psd', ('fourier', 7)), ('resultados', None), ('cas', None),
             ]
             captures = {}
+            def save(name, widget):
+                app.processEvents()
+                shot = widget.grab()
+                if not shot.save(str(output/f'{name}.png')):
+                    raise RuntimeError('No se pudo guardar la vista de auditoría.')
+                captures[name] = [shot.width(), shot.height()]
+
             for name, key in views:
                 if key is not None:
                     window.open_tool(ROUTES[key])
@@ -59,11 +66,9 @@ def capture(output, width, height, hold):
                 if name == 'muestreo':
                     panel = window.pages[tuple(ROUTES[key])].panel
                     panel._accept_signal(sample_expression('cos(2*pi*t)',0,32,65))
-                app.processEvents()
-                shot = window.grab()
-                if not shot.save(str(output/f'{name}.png')):
-                    raise RuntimeError('No se pudo guardar la vista de auditoría.')
-                captures[name] = [shot.width(), shot.height()]
+                save(name, window)
+            if examples:
+                capture_examples(window, save)
             screen = window.screen()
             (output/'profile.json').write_text(json.dumps(dict(
                 qt_platform=app.platformName(), window=[window.width(),window.height()],
@@ -74,21 +79,68 @@ def capture(output, width, height, hold):
     return 0
 
 
+def capture_examples(window, save):
+    from desktop_measurement import measure_calculation
+    from signallab_pc import appearance
+    from signallab_pc.workspaces import ROUTES
+    from signallab_pc.workflow_desktop import open_workflow_builder
+
+    route = ROUTES['basic', 'dft']
+    window.open_tool(route)
+    dft_key = window.active_route
+    page = window.pages[route]
+    page.first.expression.setText('cos(pi*n/4)')
+    page.first.origin.setText('0')
+    page.first.count.setText('64')
+    page.dft_study.observed.setText('64')
+    page.dft_study.length.setText('64')
+    page.dft_study.length.setFocus()
+    window.context_help()
+    measure_calculation(window)
+    if not page.basic_result.result_ids:
+        raise RuntimeError('La DFT de demostración no produjo un resultado.')
+    save('dft-inspector', window)
+    window.inspector.hide()
+    window.open_cas()
+    window.split.pin(dft_key)
+    save('dft-cas', window)
+    window.split.clear()
+    builder = open_workflow_builder(window)
+    try:
+        builder.title.setText('Análisis y reconstrucción')
+        builder.insert_operation('exp_generate')
+        builder.insert_operation('dft')
+        builder.connect_blocks('exp_generate_1', 'dft_1', 0)
+        builder.insert_operation('idft')
+        builder.connect_blocks('dft_1', 'idft_1', 0)
+        builder.canvas.toggle_overview(True)
+        builder.organize_diagram()
+        save('flujos', builder)
+    finally:
+        builder.discard()
+    appearance.apply(window, 'studio_light', persist=False)
+    window.show_home()
+    save('inicio-claro', window)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--size', type=int, nargs=2)
     parser.add_argument('--hold', action='store_true')
+    parser.add_argument('--examples', action='store_true')
     args = parser.parse_args()
     if args.size:
-        return capture(args.output, *args.size, args.hold)
+        return capture(args.output, *args.size, args.hold, args.examples)
     for width, height, scale in PROFILES:
         target = args.output / f'{width}x{height}-{scale}'
         env = os.environ | {'QT_SCALE_FACTOR':str(scale)}
         if sys.platform=='linux' and 'QT_QPA_PLATFORM' not in env:
             env['QT_QPA_PLATFORM'] = 'xcb'
-        subprocess.run([sys.executable,'-B',__file__,'--output',str(target),'--size',
-                        str(width),str(height)],env=env,check=True,timeout=75)
+        command = [sys.executable, '-B', __file__, '--output', str(target), '--size', str(width), str(height)]
+        if args.examples:
+            command.append('--examples')
+        subprocess.run(command, env=env, check=True, timeout=75)
     return 0
 
 

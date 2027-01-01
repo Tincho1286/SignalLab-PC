@@ -11,8 +11,8 @@ class DocumentTabs(QTabBar):
         return QSize(min(248, max(116, hint.width())), max(27, hint.height()))
 
     def minimumTabSizeHint(self, index):
-        hint = self.tabSizeHint(index)
-        return QSize(min(hint.width(), 116), hint.height())
+        # Keep the tab caption readable and let Qt scroll the strip when it fills.
+        return self.tabSizeHint(index)
 
 
 class DocumentStrip(QWidget):

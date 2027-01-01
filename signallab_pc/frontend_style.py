@@ -54,6 +54,8 @@ QGraphicsView#workflowCanvas {background:@report@;border:1px solid @border@;bord
 QDialog#workflowEditor {background:@window@;}
 QWidget#workflowCatalog,QWidget#workflowInspector {background:@chrome@;}
 QTabBar#documents::tab {color:@muted@;border:1px solid transparent;border-bottom:2px solid transparent;border-top-left-radius:@controlRadius@;border-top-right-radius:@controlRadius@;padding:5px 11px;min-width:65px;margin:3px 2px 0 0;}
+QTabBar#documents::scroller {width:46px;}
+QTabBar#documents QToolButton::left-arrow,QTabBar#documents QToolButton::right-arrow {width:12px;height:12px;}
 QTabBar#documents::tab:selected {color:@text@;background:@selected@;font-weight:700;border-bottom-color:@accent@;}
 QTabBar#documents QToolButton#documentClose {background:transparent;border:0;border-radius:@controlRadius@;padding:0;}
 QTabBar#documents QToolButton#documentClose:hover {background:@selected@;}
