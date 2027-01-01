@@ -10,6 +10,8 @@ Rama de desarrollo `studio/3.1-preview`. Base científica `3042fc37`, que incluy
 
 [DFT con ayuda de N](screens/dft-inspector.png) · [CAS junto al informe](screens/dft-cas.png) · [Flujo con tres etapas y minimapa](screens/flujos.png) · [Comparación FIR](screens/fir-compare.png)
 
+[Dos espectrogramas](screens/channels.png) · [Selector de figuras](screens/picker.png) · [Visores sincronizados](screens/pair.png)
+
 Las capturas se tomaron con Qt en Windows, en un área virtual de 1366 × 768 al 100 %. El buscador, las sesiones y los accesos directos están en Inicio. La barra de actividad permite pasar de una disciplina a Proyecto, Flujos, Equipos o Biblioteca. El menú de documentos conserva los títulos completos y las pestañas se desplazan cuando falta ancho.
 
 ## Contrato de paridad
@@ -66,6 +68,12 @@ La prueba de monitor virtual procesó 30 millones de muestras a una tasa nominal
 En `c6574668` se midieron 24 acciones de cada tipo tras dos repeticiones de calentamiento. El percentil 95 de cambio entre CAS y DFT fue de 6,9 ms, el del inspector de 4,3 ms, el del modo enfoque de 5,1 ms y el de la navegación por iconos de 14,8 ms. El ensayo incluye el procesamiento de eventos de Qt en un área virtual de 1366 × 768.
 
 ## Recorridos de aceptación
+
+En la revisión `1c133da7`, el percentil 95 de las cuatro acciones de escritorio estuvo entre 4,4 y 15,7 ms. Frente a 3.0.1, las primeras aperturas variaron un +0,1 % para la señal temporal, un +2,9 % para el enlace digital y un −0,5 % para generación. En señal temporal, el cálculo pasó de 872 a 990 ms. Queda pendiente repetir esa medición en condiciones de carga equivalentes.
+
+La comparación de dos visores con una fuente virtual a 192 kS/s y actualización configurada a 60 Hz entregó 46,36 cuadros distintos por segundo por visor durante 20 s. Los índices coincidieron en las 1940 consultas y no se registraron pérdidas. Es una medición de llegada de cuadros al visor con Qt fuera de pantalla.
+
+La revisión `652782b4` añadió el acceso a varios canales en STFT y el selector compartido de figuras. Se verificaron dos tonos de 6 kHz y 3,5 kHz a 48 kS/s, y la apertura simultánea de DFT y DFT inversa con cierre independiente. El selector conserva los controles propios de cada figura.
 
 Los ensayos locales se ejecutaron con datos sintéticos, Qt fuera de pantalla y el motor de la aplicación. Cada recorrido indica lo que falta comprobar antes de la publicación.
 
