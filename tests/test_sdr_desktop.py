@@ -395,6 +395,7 @@ class SdrDesktopTests(DesktopSessionFixture):
         self.assertEqual(self.host.project.headers(),original)
 
     def test_live_comparison_shows_both_branches_without_starting_another_receiver(self):
+        from dataclasses import replace
         from PySide6.QtTest import QTest
         from signallab_pc.sdr_panel import SdrPanel
         from signallab_pc.workflow_builder import WorkflowBuilder
@@ -426,10 +427,22 @@ class SdrDesktopTests(DesktopSessionFixture):
                 QTest.qWait(100)
                 for view, frame in zip(panel.pair_views.values(), frames):
                     self.assertIs(view.frame, frame)
-                panel.pause_view.click()
             finally:
                 panel.stop()
                 self.wait_for_completion()
+            left, right = panel.pair_views
+            panel.show_monitor_pair()
+            panel.pair_pending.clear()
+            panel.pair_waiting = False
+            panel._monitor_views[left][1].publish(frames[0])
+            panel._monitor_views[right][1].publish(replace(frames[1], block_index=frames[0].block_index + 1))
+            panel.update_monitor_pair()
+            self.assertEqual(len(panel.pair_pending), 2)
+            panel._monitor_views[left][1].publish(replace(frames[0], block_index=frames[0].block_index + 1))
+            panel.update_monitor_pair()
+            self.assertFalse(panel.pair_pending)
+            self.assertEqual(panel.pair_views[left].frame.block_index, panel.pair_views[right].frame.block_index)
+            self.assertIn('Fs = 48000 Hz', panel.pair_coordinates[right].text())
         finally:
             panel.deleteLater()
             builder.discard()

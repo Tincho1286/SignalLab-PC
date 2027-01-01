@@ -279,6 +279,9 @@ class SdrPanel(QWidget):
             self.monitor_pair = QSplitter(Qt.Orientation.Horizontal)
             self.monitor_pair.setChildrenCollapsible(False)
             self.pair_views = {}
+            self.pair_pending = {}
+            self.pair_waiting = False
+            self.pair_coordinates = {}
             for original, monitor in zip(self._monitor_views, self.live_workflow.monitors[:2]):
                 panel = QWidget()
                 layout = QVBoxLayout(panel)
@@ -287,13 +290,16 @@ class SdrPanel(QWidget):
                 title.setObjectName('surfaceTitle')
                 title.setWordWrap(True)
                 layout.addWidget(title)
+                coordinates = QLabel('Esperando muestras…')
+                coordinates.setObjectName('muted')
+                coordinates.setAccessibleName('Intervalo de la señal del visor')
+                layout.addWidget(coordinates)
+                self.pair_coordinates[original] = coordinates
                 view = SdrView(embedded=True)
                 view.configure_monitor(monitor.view)
                 layout.addWidget(view, 1)
                 self.monitor_pair.addWidget(panel)
                 self.pair_views[original] = view
-                if original.frame is not None:
-                    view.update_frame(original.frame)
             self.tabs.addTab(self.monitor_pair, 'Comparación')
         self.tabs.setCurrentWidget(self.monitor_pair)
 
@@ -697,6 +703,10 @@ class SdrPanel(QWidget):
             self._monitor_views[monitor_view] = (name,DisplayMailbox())
             monitor_view.clear_frame()
         if self.monitor_pair is not None:
+            self.pair_pending.clear()
+            self.pair_waiting = False
+            for coordinates in self.pair_coordinates.values():
+                coordinates.setText('Esperando muestras…')
             for pair_view in self.pair_views.values():
                 pair_view.clear_frame()
         monitor_mailboxes = {name: box for name, box in self._monitor_views.values()}
@@ -1003,15 +1013,34 @@ class SdrPanel(QWidget):
     def update_visible_monitors(self):
         current = self.tabs.currentWidget()
         if current is self.monitor_pair:
-            visible = self.pair_views
+            self.update_monitor_pair()
         elif current in self._monitor_views:
-            visible = {current: current}
-        else:
-            return
-        for original, target in visible.items():
+            frame = self._monitor_views[current][1].take()
+            if frame is not None:
+                current.update_frame(frame)
+
+    def update_monitor_pair(self):
+        # Two independent mailboxes may be read halfway through a publication.
+        # Keep one candidate per view and match only on a common sample clock.
+        for original in self.pair_views:
             frame = self._monitor_views[original][1].take()
             if frame is not None:
-                target.update_frame(frame)
+                self.pair_pending[original] = frame
+        if len(self.pair_pending) < 2:
+            return
+        first, second = self.pair_pending.values()
+        if (first.context.clock == second.context.clock and first.block_index != second.block_index
+                and not self.pair_waiting):
+            self.pair_waiting = True
+            return
+        self.pair_waiting = False
+        for original, frame in self.pair_pending.items():
+            self.pair_views[original].update_frame(frame)
+            start = frame.block_index
+            end = start + len(frame.values) - 1
+            rate = frame.context.clock.sample_rate_hz
+            self.pair_coordinates[original].setText(f'n = {start:,} a {end:,} · Fs = {rate:g} Hz')
+        self.pair_pending.clear()
 
     def store_capture(self, result, path):
         self._result = result
