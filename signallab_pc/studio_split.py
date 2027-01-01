@@ -112,12 +112,18 @@ class DocumentSplit(QSplitter):
 
     def restore(self, state):
         self.clear()
+        if state is None:
+            return True
         if not isinstance(state, dict):
-            return
+            return False
         key = state.get('key')
         sizes = state.get('sizes')
-        if isinstance(key, tuple) and key in self.owner.views:
-            self.pin(key)
+        if not isinstance(key, tuple) or not self.owner.views:
+            return False
+        if key not in self.owner.views:
+            return False
+        self.pin(key)
         if self.pinned and isinstance(sizes, list) and len(sizes) == 2:
             if all(isinstance(size, int) and 0 < size < 100000 for size in sizes):
                 self.setSizes(sizes)
+        return self.pinned is not None

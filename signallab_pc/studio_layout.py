@@ -13,13 +13,14 @@ class WorkspaceLayout:
         self.window = window
         self.previous = None
         self.warning = ''
+        self.pending_split = None
 
     def snapshot(self):
         window = self.window
         return {'version': VERSION, 'panels': window.saveState(VERSION),
                 'navigation': window.navigation_action.isChecked(), 'split': window.split.snapshot()}
 
-    def restore(self, state):
+    def restore(self, state, *, startup=False):
         window = self.window
         if not isinstance(state, dict) or state.get('version') != VERSION:
             return False
@@ -27,7 +28,9 @@ class WorkspaceLayout:
         if not isinstance(panels, QByteArray) or not window.restoreState(panels, VERSION):
             return False
         window.navigation_action.setChecked(state.get('navigation') is not False)
-        window.split.restore(state.get('split'))
+        self.pending_split = state.get('split') if startup else None
+        if not startup and not window.split.restore(state.get('split')):
+            self.warning = 'La vista dividida requiere dos documentos abiertos. Se recuperaron los demás paneles.'
         screens = [screen.availableGeometry() for screen in QApplication.screens()]
         for dock, side in ((window.inspector, Qt.DockWidgetArea.RightDockWidgetArea),
                            (window.workspace_dock, Qt.DockWidgetArea.BottomDockWidgetArea)):
@@ -40,7 +43,7 @@ class WorkspaceLayout:
     def load(self):
         settings = self.window.settings
         if settings.contains(LAYOUT_KEY):
-            if not self.restore(settings.value(LAYOUT_KEY)):
+            if not self.restore(settings.value(LAYOUT_KEY), startup=True):
                 self.window.reset_layout()
                 self.warning = 'Se recuperó la distribución predeterminada porque la guardada era incompatible.'
         elif settings.contains('studio/panels'):
@@ -50,6 +53,13 @@ class WorkspaceLayout:
 
     def save(self):
         self.window.settings.setValue(LAYOUT_KEY, self.snapshot())
+
+    def restore_session_split(self):
+        state = self.pending_split
+        self.pending_split = None
+        if state is not None and not self.window.split.restore(state):
+            return 'La distribución anterior incluye un documento que no está abierto en esta sesión.'
+        return ''
 
     def install_menu(self, menu):
         for title, name in (('Cálculo y teoría', 'calculation'), ('Análisis', 'analysis'),

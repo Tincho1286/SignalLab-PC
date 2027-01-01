@@ -329,6 +329,8 @@ class SessionController(QObject):
             self.remove_owned_checkpoint()
         self.checkpoint = None
         if path is None:
+            if self.window.studio_enabled:
+                self.window.layout_controller.pending_split = None
             self.window.statusBar().showMessage('Nueva sesión. Podés abrir una herramienta o importar una señal.')
             return True
         if recovery:
@@ -341,6 +343,10 @@ class SessionController(QObject):
         records = len(project.headers())
         tools = len(workspace['tools'])
         message = f'{verb} {records} objetos de la biblioteca y las entradas compatibles de {tools} herramientas. '+self.scope()
+        if self.window.studio_enabled:
+            warning = self.window.layout_controller.restore_session_split()
+            if warning:
+                message += ' ' + warning
         self.window.statusBar().showMessage(message)
         if recovery:
             QMessageBox.information(self.window, 'Sesión recuperada', message)

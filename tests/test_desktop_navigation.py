@@ -167,6 +167,29 @@ class DesktopNavigation(DesktopSessionFixture):
         self.assertIsNone(window.split.pinned)
         self.assertNotIn(CAS_ROUTE, window.views)
 
+    def test_session_reopens_the_saved_split_after_the_documents_are_available(self):
+        from signallab_pc import session
+        from signallab_pc.session_desktop import capture
+
+        window = self.window()
+        window.show()
+        window.open_tool(ROUTES['basic', 'dft'])
+        first = window.active_route
+        window.open_cas()
+        window.split.pin(first)
+        path = self.path / 'dos-documentos.slproj'
+        session.save(path, window.project, capture(window))
+        window.layout_controller.save()
+        window.close()
+        reopened = self.window()
+        reopened.show()
+        self.assertIsNone(reopened.split.pinned)
+        self.assertTrue(reopened.sessions.open_path(path))
+        self.assertEqual(reopened.split.pinned, first)
+        self.assertEqual(reopened.active_route, CAS_ROUTE)
+        self.assertTrue(reopened.views[first].isVisible())
+        self.assertFalse(reopened.session_has_changes())
+
     def test_studio_tray_reveals_the_problem_and_restores_the_saved_layout(self):
         window = self.window()
         window.show()
