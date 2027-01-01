@@ -57,6 +57,18 @@ def commands():
                'book', COLORS['green'], 'libro biblioteca ayuda manual teoría'),
         Choice(('command', 'home'), 'Inicio', 'Ver todas las áreas de trabajo',
                'home', COLORS['accent'], 'inicio catálogo herramientas'),
+        Choice(('command', 'open'), 'Abrir sesión completa', 'Retomar un proyecto y sus documentos',
+               'folder', COLORS['accent'], 'abrir archivo JSON slproj'),
+        Choice(('command', 'save'), 'Guardar sesión completa', 'Conservar resultados y borradores',
+               'save', COLORS['blue'], 'guardar proyecto slproj'),
+        Choice(('command', 'import'), 'Importar señal', 'Cargar muestras desde un archivo',
+               'import', COLORS['cyan'], 'csv mat numpy wav sigmf'),
+        Choice(('command', 'recover'), 'Recuperar sesión anterior', 'Revisar la copia de recuperación local',
+               'restore', COLORS['amber'], 'recuperar respaldo'),
+        Choice(('command', 'inspector'), 'Inspector', 'Consultar los parámetros y el resultado del documento',
+               'inspector', COLORS['accent'], 'panel propiedades contexto campo'),
+        Choice(('command', 'updates'), 'Buscar actualizaciones', 'Consultar versiones disponibles',
+               'update', COLORS['accent'], 'versiones estable preliminares'),
     ]
 
 
@@ -140,6 +152,8 @@ class TaskSearch(QDialog):
         owner = self.window_owner
         opened = list(self.documents(include_current=bool(query)))
         actions = commands()
+        if hasattr(owner, 'command_actions'):
+            actions = [choice for choice in actions if choice.target[1] in owner.command_actions]
         if not query:
             opened_keys = {key for key, _ in opened}
             favorites = owner.favorite_tools
@@ -255,17 +269,5 @@ def open_search(window, query=''):
         window.focus_result(target)
     elif kind == 'area':
         window.show_area(target)
-    elif target == 'cas':
-        window.open_cas()
-    elif target == 'results':
-        window.show_menu('Proyecto')
-    elif target == 'workflow-builder':
-        from .workflow_desktop import open_workflow_builder
-        open_workflow_builder(window)
-    elif target == 'library':
-        window.show_menu('Biblioteca')
-    elif target == 'home':
-        window.show_home()
-    elif target == 'compare':
-        from .result_comparison import open_comparison
-        open_comparison(window)
+    elif kind == 'command':
+        window.command_actions[target].trigger()

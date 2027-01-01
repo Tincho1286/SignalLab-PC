@@ -5,6 +5,38 @@ from PySide6.QtGui import QAction
 from .design import icon
 
 
+def register_commands(window):
+    """Share the same actions between menus, the launcher and the start page."""
+    from .command_palette import commands
+    from .result_comparison import open_comparison
+
+    callbacks = {
+        'home': window.show_home, 'cas': window.open_cas,
+        'results': lambda: window.show_menu('Proyecto'),
+        'compare': lambda: open_comparison(window),
+        'workflow-builder': window.open_flow_builder,
+        'library': lambda: window.show_menu('Biblioteca'),
+        'open': lambda: window.sessions.open_dialog(), 'save': window.save_project,
+        'import': window.import_signal_file, 'recover': lambda: window.sessions.offer_recovery(),
+        'updates': lambda: window.updates.show(),
+    }
+    window.command_actions = {}
+    for choice in commands():
+        key = choice.target[1]
+        if key == 'inspector':
+            if not window.studio_enabled:
+                continue
+            action = window.inspector.toggleViewAction()
+        else:
+            action = QAction(choice.title, window)
+            action.triggered.connect(callbacks[key])
+        action.setObjectName('command.' + key)
+        action.setIcon(icon(choice.symbol, choice.color))
+        action.setToolTip(choice.detail)
+        window.command_actions[key] = action
+    window.command_actions['cas'].setShortcut('Ctrl+Shift+C')
+
+
 def install_toolbar(window):
     bar = QToolBar('Navegación', window)
     bar.setObjectName('studioToolbar')
@@ -24,7 +56,7 @@ def install_toolbar(window):
     application.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
     application.setAccessibleName('Menú de la aplicación')
     application.setToolTip('Archivo, herramientas, vista y ayuda')
-    bar.addWidget(application)
+    window.studio_menu_action = bar.addWidget(application)
     brand = QWidget()
     brand_row = QHBoxLayout(brand)
     brand_row.setContentsMargins(4, 0, 5, 0)
@@ -53,21 +85,26 @@ def install_toolbar(window):
         bar.addWidget(spacer)
 
     stretch()
-    search, window.studio_search_action = action('Buscar   Ctrl+K', 'search', window.focus_tool_search, 'studioSearch')
+    caption = 'Buscar herramienta o resultado    Ctrl+K' if window.studio_enabled else 'Buscar   Ctrl+K'
+    search, window.studio_search_action = action(caption, 'search', window.focus_tool_search, 'studioSearch')
     search.setToolTip('Buscar herramientas, documentos y resultados · Ctrl+K')
     window.studio_search_button = search
     stretch()
-    window.studio_aux_buttons = [
-        search,
-        action('Resultados', 'table', lambda: window.show_menu('Proyecto'))[0],
-        action('Biblioteca', 'book', lambda: window.show_menu('Biblioteca'))[0],
-        action('CAS', 'calculator', window.open_cas)[0],
-    ]
+    window.studio_aux_buttons = [search]
+    for key in ('results', 'library', 'cas', 'inspector'):
+        if key in window.command_actions:
+            button = QToolButton()
+            button.setObjectName('chromeAction')
+            button.setDefaultAction(window.command_actions[key])
+            button.setAccessibleName(button.text())
+            button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
+            bar.addWidget(button)
+            window.studio_aux_buttons.append(button)
     shortcut = QAction(window)
     shortcut.setShortcut('Ctrl+K')
     shortcut.triggered.connect(window.focus_tool_search)
     window.addAction(shortcut)
-    window.menuBar().hide()
+    window.menuBar().setVisible(window.studio_enabled)
     adapt_shell(window)
 
 
@@ -75,6 +112,10 @@ def adapt_shell(window):
     """Preserve task controls and reading space on small desktop windows."""
     width, height = window.width(), window.height()
     window.navigation.adapt(width, height)
+    if window.studio_enabled:
+        show_menu = width >= 825 and height >= 580 and not getattr(window, '_focus_panels', None)
+        window.menuBar().setVisible(show_menu)
+        window.studio_menu_action.setVisible(not show_menu)
     short = height < 580 or width < 825
     if getattr(window, '_studio_short', None) != short:
         window._studio_short = short
@@ -89,7 +130,7 @@ def adapt_shell(window):
     window._studio_compact = compact
     window.studio_brand_name.setVisible(not compact)
     style = Qt.ToolButtonStyle.ToolButtonIconOnly if compact else Qt.ToolButtonStyle.ToolButtonTextBesideIcon
-    window.studio_search_button.setMinimumWidth(0 if compact else 172)
+    window.studio_search_button.setMinimumWidth(0 if compact else 280 if window.studio_enabled else 172)
     for button in window.studio_aux_buttons:
         button.setToolButtonStyle(style)
     window.result_layout.setToolButtonStyle(style)

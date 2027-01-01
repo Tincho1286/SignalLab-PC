@@ -1,6 +1,7 @@
 """Escritorio científico: navegación, documentos y espacio de trabajo."""
 from pathlib import Path
 import json
+import os
 from PySide6.QtCore import QCoreApplication,Qt,QThreadPool,QSize,QTimer
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (QApplication,QComboBox,QMainWindow,QWidget,QHBoxLayout,QVBoxLayout,QLabel,QLineEdit,
@@ -41,7 +42,9 @@ class WorkbenchWindow(ToolboxWindow):
         self._project_catalog_dirty = True
         self._workspace_tree_dirty = True
         from .theme_presets import restore
-        restore();configure_theme();configure_desktop()
+        self.studio_enabled = os.environ.get('SIGNALLAB_STUDIO', '1') == '1'
+        restore('studio' if self.studio_enabled else 'navy')
+        configure_theme();configure_desktop()
         self.setWindowIcon(QIcon(str(Path(__file__).parent/'assets'/'signallab.ico')))
         # Apply the palette and style before constructing any child. Detached
         # widgets also inherit the theme while their real parent is assigned.
@@ -65,6 +68,8 @@ class WorkbenchWindow(ToolboxWindow):
         body.setSpacing(0)
         from .document_strip import DocumentStrip
         self.document_strip=DocumentStrip(desktop);self.documents=self.document_strip.tabs;self.documents.setObjectName('documents');self.documents.setExpanding(False);self.documents.setMovable(True);self.documents.setUsesScrollButtons(True);self.documents.setElideMode(Qt.TextElideMode.ElideRight);self.documents.currentChanged.connect(self.activate_document);self.documents.tabCloseRequested.connect(self.close_document);body.addWidget(self.document_strip)
+        self.document_strip.new_document.setVisible(self.studio_enabled)
+        self.document_strip.new_document.clicked.connect(self.focus_tool_search)
         heading=QWidget();self.heading=heading;heading.setObjectName('documentHeading');row=QHBoxLayout(heading);row.setContentsMargins(12,6,12,6);row.setSpacing(6)
         titles=QVBoxLayout();titles.setSpacing(0);row.addLayout(titles,1)
         identity=QHBoxLayout();identity.setSpacing(5);titles.addLayout(identity)
@@ -100,8 +105,12 @@ class WorkbenchWindow(ToolboxWindow):
         self.stack=ActiveStack();self.stack.setObjectName('documentStack');body.addWidget(self.stack,1);self.setCentralWidget(root)
         self.current_entry = self.navigation_area = None
         self.build_workspace()
-        from .studio_shell import install_toolbar
+        from .studio_shell import install_toolbar, register_commands
         self.settings=desktop_settings()
+        if self.studio_enabled:
+            from .studio_inspector import Inspector
+            self.inspector = Inspector(self)
+        register_commands(self)
         self.build_menus();install_toolbar(self)
         from .desktop_keys import DesktopKeys
         self.desktop_keys=DesktopKeys(self)
@@ -117,9 +126,14 @@ class WorkbenchWindow(ToolboxWindow):
         self.recent_tools = self._load_tool_keys('studio/recent-tools')[:4]
         self.favorite_tools = self._load_tool_keys('studio/favorite-tools')
         if geometry:self.restoreGeometry(geometry)
-        if state:self.restoreState(state)
+        if self.studio_enabled:
+            self.layout_controller.load()
+        elif state:
+            self.restoreState(state)
         self._fit_to_screen()
         self.show_home()
+        if self.studio_enabled and self.layout_controller.warning:
+            self.statusBar().showMessage(self.layout_controller.warning)
         self.updates = self.sessions = None
         self._recovery_directory = recovery_directory
         if not defer_startup:
@@ -195,24 +209,28 @@ class WorkbenchWindow(ToolboxWindow):
         box.setContentsMargins(2,2,2,2)
         box.addWidget(self.channel_button,0,Qt.AlignmentFlag.AlignLeft)
         box.addWidget(self.workspace_tree)
-        self.workspace_dock.setWidget(workspace)
+        if self.studio_enabled:
+            from .studio_tray import StudioTray
+            self.tray = StudioTray(self, workspace)
+            self.workspace_dock.setWidget(self.tray)
+        else:
+            self.workspace_dock.setWidget(workspace)
         self.addDockWidget(Qt.DockWidgetArea.BottomDockWidgetArea,self.workspace_dock)
         self.workspace_dock.hide()
     def build_menus(self):
         from .tool_catalog import AREAS,ENTRIES
         file = self.menuBar().addMenu('Archivo')
-        file.addAction('Importar señal…', self.import_signal_file)
+        file.addAction(self.command_actions['import'])
         self.populate_session_menu(file.addMenu('Sesiones'))
-        from .result_comparison import open_comparison
-        results=self.menuBar().addMenu('Resultados');results.addAction('Comparar resultados…',lambda:open_comparison(self))
+        results=self.menuBar().addMenu('Resultados');results.addAction(self.command_actions['compare'])
         results.addAction('Administrador de canales…',self.open_channels)
         from .workflow_desktop import open_workflow
-        results.addAction('Constructor de flujos…',self.open_flow_builder)
+        results.addAction(self.command_actions['workflow-builder'])
         results.addAction('Ejecutar flujo…',lambda:open_workflow(self))
         results.addAction('Guía y ejemplos de flujos',self.show_workflow_help)
         from .campaign_desktop import open_campaign
         results.addAction('Incorporar campaña…',lambda:open_campaign(self))
-        tools=self.menuBar().addMenu('Herramientas');tools.addAction('Calculadora CAS',self.open_cas,'Ctrl+Shift+C');tools.addSeparator()
+        tools=self.menuBar().addMenu('Herramientas');tools.addAction(self.command_actions['cas']);tools.addSeparator()
         for area,title,_,_ in AREAS:
             menu=tools.addMenu(title);menu.addAction('Ver herramientas',lambda checked=False,value=area:self.show_area(value));menu.addSeparator()
             for entry in [e for e in ENTRIES if e['area']==area]:menu.addAction(entry['title'],lambda checked=False,value=entry:self.open_workflow(value))
@@ -222,6 +240,11 @@ class WorkbenchWindow(ToolboxWindow):
         self.navigation_action.setChecked(True)
         self.navigation_action.toggled.connect(self.navigation.setVisible)
         view.addAction(self.workspace_dock.toggleViewAction())
+        if self.studio_enabled:
+            view.addAction(self.command_actions['inspector'])
+            from .studio_layout import WorkspaceLayout
+            self.layout_controller = WorkspaceLayout(self)
+            self.layout_controller.install_menu(view.addMenu('Distribuciones'))
         view.addSeparator()
         view.addAction('Concentrarse en el documento', self.focus_document, 'F11')
         view.addAction('Restablecer distribución', self.reset_layout)
@@ -229,9 +252,9 @@ class WorkbenchWindow(ToolboxWindow):
         install_menu(self,view.addMenu('Tema'))
         from .desktop_settings import install_scale_menu
         install_scale_menu(self,view.addMenu('Escala de la interfaz'))
-        help_menu=self.menuBar().addMenu('Ayuda');help_menu.addAction('Ayuda de la herramienta',self.open_help,'F1');help_menu.addAction('Biblioteca',lambda:self.show_menu('Biblioteca'));help_menu.addAction('Funciones de las fórmulas…',self.show_function_help)
+        help_menu=self.menuBar().addMenu('Ayuda');help_menu.addAction('Ayuda de la herramienta',self.open_help,'F1');help_menu.addAction(self.command_actions['library']);help_menu.addAction('Funciones de las fórmulas…',self.show_function_help)
         help_menu.addAction('Interfaz de trabajo',self.show_interface_help);help_menu.addAction('Atajos de teclado…',lambda:self.desktop_keys.show_help())
-        help_menu.addSeparator();help_menu.addAction('Buscar actualizaciones…',lambda:self.updates.show());help_menu.addAction('Acerca de SignalLab…',self.about)
+        help_menu.addSeparator();help_menu.addAction(self.command_actions['updates']);help_menu.addAction('Acerca de SignalLab…',self.about)
 
     def about(self):
         from PySide6.QtWidgets import QMessageBox
@@ -376,6 +399,8 @@ class WorkbenchWindow(ToolboxWindow):
         self.area_path.setText(self.category+'  ›');self.area_path.setAccessibleName('Ver herramientas de '+self.category);self.refresh_context_path()
         self.operation_menu.hide()
         self._refresh_primary_action();self.statusBar().showMessage(self.category+' / '+entry['title'])
+        if self.studio_enabled:
+            self.inspector.refresh()
 
     def refresh_context_path(self):
         tool_active = self.current_entry is not None and self.category not in ('Proyecto', 'Biblioteca', 'CAS')
@@ -460,6 +485,8 @@ class WorkbenchWindow(ToolboxWindow):
         self.refresh_result_layout_action()
         self.statusBar().showMessage(title)
         self.refresh_calculation_status()
+        if self.studio_enabled:
+            self.inspector.refresh()
 
     def refresh_result_layout_action(self, *_):
         workspace = self._layout_workspace
@@ -598,7 +625,7 @@ class WorkbenchWindow(ToolboxWindow):
         if category=='Biblioteca' and browse is not None:self.pages[key].set_return_route(None)
         self.variant_strip.hide();self.current_calculate=None;self.operation_menu.hide();self.calculate_action.hide()
         self.category=category;self.activate_view(key,'Resultados' if category=='Proyecto' else 'Biblioteca',self.views[key]);self.help.hide();self.back.hide()
-        self.navigation.select(None)
+        self.navigation.select(None, activity='project' if category == 'Proyecto' else 'library')
         if category=='Biblioteca' and browse:
             library=self.pages[key];library.topic_toggle.setChecked(True);library.search.setFocus()
     def open_library_example(self,example):
@@ -654,12 +681,13 @@ class WorkbenchWindow(ToolboxWindow):
         if self.category == 'Proyecto':self.show_workflow_help()
         elif self.current_operation and self.category not in ('Inicio','Biblioteca'):self.show_tool_help(self.current_operation)
         else:self.show_menu('Biblioteca')
-    def show_tool_help(self,item):
+    def show_tool_help(self,item, *, field=None):
         from .guide_context import configured_guide, field_in_focus
         page=self.pages.get(tuple(item))
         focus=QApplication.focusWidget()
         context=configured_guide(item,page,focus)
-        field=field_in_focus(page,focus,context.operation if context is not None else None)
+        if field is None:
+            field=field_in_focus(page,focus,context.operation if context is not None else None)
         self.show_menu('Biblioteca', browse=False)
         self.pages['menu','Biblioteca'].select_tool(item,context=context,focused_field=field)
     def focus_tool_search(self,query=''):
@@ -669,19 +697,32 @@ class WorkbenchWindow(ToolboxWindow):
     def focus_document(self):
         previous = getattr(self, '_focus_panels', None)
         if previous is None:
-            self._focus_panels = self.navigation_action.isChecked(), self.workspace_dock.isVisible()
+            self._focus_panels = (self.navigation_action.isChecked(), self.workspace_dock.isVisible(),
+                                  self.studio_enabled and self.inspector.isVisible())
             self.navigation_action.setChecked(False)
             self.workspace_dock.hide()
+            if self.studio_enabled:
+                self.inspector.hide()
+                self.studio_toolbar.hide()
+                self.menuBar().hide()
         else:
             self._focus_panels = None
             self.navigation_action.setChecked(previous[0])
             self.workspace_dock.setVisible(previous[1])
+            if self.studio_enabled:
+                self.inspector.setVisible(previous[2])
+                self.studio_toolbar.show()
+                self.menuBar().setVisible(self.width() >= 825 and self.height() >= 580)
         self._refresh_document_tabs()
 
     def reset_layout(self):
         self._focus_panels = None
         self.navigation_action.setChecked(True)
         self.workspace_dock.hide()
+        if self.studio_enabled:
+            self.inspector.hide()
+            self.studio_toolbar.show()
+            self.menuBar().setVisible(self.width() >= 825 and self.height() >= 580)
         self._refresh_document_tabs()
 
     def _active_project_inputs(self):
@@ -755,6 +796,8 @@ class WorkbenchWindow(ToolboxWindow):
         if page is not None:
             page._last_calculation_elapsed = elapsed
         self.refresh_calculation_status()
+        if self.studio_enabled and self.inspector.isVisible():
+            self.inspector.refresh_result(page)
 
     def open_workspace_record(self,node,column=0):
         self.focus_result(node.data(0,Qt.ItemDataRole.UserRole))
@@ -934,10 +977,10 @@ class WorkbenchWindow(ToolboxWindow):
         return self.sessions.save_dialog()
 
     def populate_session_menu(self, menu):
-        menu.addAction('Guardar sesión completa…', self.save_project)
-        menu.addAction('Abrir sesión completa…', lambda: self.sessions.open_dialog())
+        menu.addAction(self.command_actions['save'])
+        menu.addAction(self.command_actions['open'])
         menu.addAction('Incorporar resultados…', self.import_project)
-        menu.addAction('Recuperar sesión anterior…', lambda: self.sessions.offer_recovery())
+        menu.addAction(self.command_actions['recover'])
 
     def session_has_changes(self):
         return self.sessions.changed()
@@ -964,7 +1007,12 @@ class WorkbenchWindow(ToolboxWindow):
                 builder.discard()
             self.sessions.finish(warn_on_error=not installing)
             self.settings.setValue('geometry',self.saveGeometry())
-            self.settings.setValue('studio/panels',self.saveState())
+            if self.studio_enabled:
+                if getattr(self, '_focus_panels', None) is not None:
+                    self.focus_document()
+                self.layout_controller.save()
+            else:
+                self.settings.setValue('studio/panels',self.saveState())
             if installing:
                 self.settings.sync()
                 # An auxiliary window must not keep the process alive while

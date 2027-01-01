@@ -4,16 +4,16 @@ from .theme_tokens import colorize
 STYLE='''
 QWidget {font-size:10pt;}
 QMainWindow,QWidget#desktop {background:@window@;}
-QWidget#documentHeading {background:@window@;border:0;}
-QLabel#pageTitle {font-size:16pt;font-weight:650;}
+QWidget#documentHeading {background:@window@;border-bottom:1px solid @rule@;}
+QLabel#pageTitle {font-size:15pt;font-weight:650;}
 QLabel#pageTitle[shortHeader="true"] {font-size:13pt;}
 QToolButton#documentArea {text-align:left;color:@accent@;font-size:9pt;font-weight:600;border:1px solid transparent;border-radius:4px;padding:1px 5px;}
 QToolButton#documentArea:hover {background:@hover@;}
 QLabel#brand {font-size:19pt;}
 QMenuBar {background:@window@;padding:2px 10px;}
-QToolButton {border-radius:3px;padding:4px 7px;}
-QPushButton {border-radius:3px;padding:4px 9px;min-height:17px;}
-QPushButton#primary,QPushButton[primaryAction="true"] {border-radius:3px;padding:4px 12px;}
+QToolButton {border-radius:5px;padding:4px 7px;}
+QPushButton {border-radius:5px;padding:4px 9px;min-height:17px;}
+QPushButton#primary,QPushButton[primaryAction="true"] {border-radius:5px;padding:4px 12px;}
 QToolButton#contextHelp {border:1px solid @rule@;border-radius:4px;background:@panel@;padding:4px 8px;}
 QToolButton#favoriteTool {border:1px solid @rule@;border-radius:4px;background:@panel@;padding:4px;}
 QToolButton#favoriteTool:hover,QToolButton#favoriteTool:focus {border-color:@amber@;}
@@ -42,8 +42,8 @@ QTextBrowser#casWorksheetReport {background:@report@;border:1px solid @rule@;bor
 QGraphicsView#workflowCanvas {background:@report@;border:1px solid @border@;border-radius:0;}
 QDialog#workflowEditor {background:@window@;}
 QWidget#workflowCatalog,QWidget#workflowInspector {background:@chrome@;}
-QTabBar#documents::tab {color:@muted@;border:1px solid transparent;border-top:2px solid transparent;border-radius:0;padding:3px 7px;min-width:65px;margin-bottom:0;}
-QTabBar#documents::tab:selected {color:@text@;background:@window@;border-top-color:@accent@;}
+QTabBar#documents::tab {color:@muted@;border:1px solid transparent;border-bottom:2px solid transparent;border-radius:0;padding:4px 9px;min-width:65px;margin-bottom:0;}
+QTabBar#documents::tab:selected {color:@text@;background:@panel@;border-bottom-color:@accent@;}
 QTabBar#documents QToolButton#documentClose {background:transparent;border:0;border-radius:4px;padding:0;}
 QTabBar#documents QToolButton#documentClose:hover {background:@selected@;}
 QTabWidget::pane {border:0;background:transparent;}
@@ -97,8 +97,8 @@ QScrollBar:vertical {width:10px;background:transparent;}
 QScrollBar::handle:vertical {border:2px solid transparent;border-radius:4px;background:@disabled@;}
 QDockWidget::title {padding:3px 9px;font-size:8pt;border:0;}
 QScrollArea#catalogScroll,QWidget#catalogCanvas {background:@window@;}
-QFrame#welcomeCard {background:transparent;border:0;border-bottom:1px solid @rule@;}
-QLabel#welcomeTitle {font-size:19pt;font-weight:650;}
+QFrame#welcomeCard {background:transparent;border:0;border-bottom:1px solid @rule@;border-radius:0;}
+QLabel#welcomeTitle {font-size:17pt;font-weight:650;}
 QLabel#catalogIntro {color:@muted@;font-size:10pt;}
 QLabel#catalogSectionTitle {color:@text@;font-size:10pt;font-weight:650;}
 QWidget#catalogRows {background:transparent;border:0;}
@@ -108,7 +108,7 @@ QLineEdit#homeSearch {
 }
 QLineEdit#homeSearch:focus {border-color:@accent@;}
 QPushButton#catalogArea,QPushButton#toolLink,QPushButton#catalogShortcut,QPushButton#favoriteShortcut {
-    text-align:left;background:@panel@;border:1px solid @rule@;border-radius:0;padding:0;
+    text-align:left;background:@panel@;border:1px solid @rule@;border-radius:5px;padding:0;
 }
 QPushButton#catalogShortcut {background:@chrome@;border-radius:4px;}
 QPushButton#favoriteShortcut {border-left:2px solid @amber@;}
@@ -144,15 +144,15 @@ QLabel#searchTitle {font-size:20pt;font-weight:700;}
 QLineEdit#commandSearch {font-family:'Segoe UI';font-size:11pt;padding:10px 12px;border-radius:4px;}
 QListWidget#commandResults {background:@window@;border:1px solid @rule@;border-radius:4px;padding:4px;}
 QLabel#commandHint {color:@muted@;font-size:9pt;padding:3px 2px;}
-QFrame#inputSurface {background:@chrome@;border:1px solid @rule@;border-radius:0;}
-QFrame#resultSurface {background:@panel@;border:1px solid @rule@;border-radius:0;}
+QFrame#inputSurface {background:@chrome@;border:1px solid @rule@;border-radius:5px;}
+QFrame#resultSurface {background:@panel@;border:1px solid @rule@;border-radius:5px;}
 QFrame#inputSurface QLabel#surfaceTitle,QFrame#resultSurface QLabel#surfaceTitle {padding-bottom:5px;border-bottom:1px solid @rule@;}
 QGroupBox {background:transparent;border:0;border-radius:0;padding:8px 0px;margin-top:16px;}
 QGroupBox::title {left:0;color:@text@;font-size:10pt;}
 QToolButton[segment="true"] {background:@input@;border:1px solid @rule@;border-radius:3px;padding:4px 8px;}
 QToolButton[segment="true"]:checked {background:@selected@;border:1px solid @accent@;font-weight:600;}
 QWidget#resultViews QToolButton[segment="true"] {padding:3px 9px;border-radius:0;}
-QLineEdit,QComboBox,QSpinBox,QDoubleSpinBox {background:@input@;border:1px solid @rule@;border-radius:3px;padding:3px 7px;}
+QLineEdit,QComboBox,QSpinBox,QDoubleSpinBox {background:@input@;border:1px solid @border@;border-radius:4px;padding:3px 7px;}
 QAbstractSpinBox QLineEdit {background:transparent;border:0;padding:0;}
 QLineEdit:hover,QComboBox:hover {border-color:@border@;}
 QWidget#resultActionDock {background:transparent;border:0;}

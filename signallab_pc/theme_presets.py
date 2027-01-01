@@ -4,6 +4,26 @@ from .theme_tokens import COLORS,AREA_COLORS
 
 DEFAULT=dict(COLORS)
 PRESETS={
+    'studio': ('Estudio · Oscuro', {
+        'window': '#101318', 'chrome': '#141922', 'panel': '#171C24',
+        'input': '#10151D', 'report': '#141A22', 'hover': '#202733',
+        'border': '#425164', 'rule': '#303947', 'grid': '#303C4B',
+        'text': '#E6EDF5', 'muted': '#A4B1C2', 'disabled': '#8393A6',
+        'accent': '#53B8E8', 'selected': '#1E3545', 'primary': '#53B8E8',
+        'primary_hover': '#80CEEE', 'on_primary': '#0B1A24',
+        'green': '#72D9AC', 'amber': '#F6C36D', 'red': '#F19A9D',
+        'blue': '#8BBFFA', 'purple': '#C6B3EE', 'cyan': '#72D7E8',
+    }),
+    'studio_light': ('Estudio · Claro', {
+        'window': '#F4F6F9', 'chrome': '#EBEFF4', 'panel': '#FFFFFF',
+        'input': '#FFFFFF', 'report': '#FFFFFF', 'hover': '#E3EDF6',
+        'border': '#8797AA', 'rule': '#C9D2DE', 'grid': '#CCD5E1',
+        'text': '#1A2633', 'muted': '#485D73', 'disabled': '#697B90',
+        'accent': '#12689B', 'selected': '#DCEAF6', 'primary': '#12689B',
+        'primary_hover': '#0D5785', 'on_primary': '#FFFFFF',
+        'green': '#106348', 'amber': '#805011', 'red': '#A13240',
+        'blue': '#265BA1', 'purple': '#66468D', 'cyan': '#106877',
+    }),
     'navy':('Oscuro · Azul noche',dict(DEFAULT)),
     'petrol':('Petróleo', {
         'window':'#0e1417', 'chrome':'#131c20', 'panel':'#182429',
@@ -55,12 +75,12 @@ def recolor(text,previous=None):
     return re.sub(r'#[0-9a-fA-F]{6}(?![0-9a-fA-F])',lambda m:color(m.group(),previous),str(text))
 
 
-def restore():
+def restore(default='navy'):
     from .desktop_settings import desktop_settings
     global HAS_CUSTOM
     from .custom_appearance import load
     config,HAS_CUSTOM=load();set_custom(config)
-    return select(desktop_settings().value('appearance/theme','navy'))
+    return select(desktop_settings().value('appearance/theme', default))
 
 
 def set_custom(config):

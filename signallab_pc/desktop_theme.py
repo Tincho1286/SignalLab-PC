@@ -27,7 +27,7 @@ def configure_desktop():
 
 
 _DESKTOP_TEMPLATE = """
-QWidget {font-family:'Segoe UI';font-size:9pt;color:@text@;}
+QWidget {font-size:9pt;color:@text@;}
 QMainWindow,QWidget#desktop {background:@window@;}
 QLabel {background:transparent;border:0;}
 QLabel#muted,QLabel#taskDescription {color:@muted@;}

@@ -11,6 +11,84 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class DesktopNavigation(DesktopSessionFixture):
+    def test_studio_dft_preserves_bins_draft_and_origin_across_layouts(self):
+        from signallab_pc.command_palette import TaskSearch, TARGET
+        from signallab_pc import appearance
+
+        window = self.window()
+        window.show()
+        search = TaskSearch(window, 'DFT')
+        self.addCleanup(search.deleteLater)
+        self.assertEqual(search.list.currentItem().data(TARGET)[:2], ('tool', ('basic', 'dft')))
+        window.open_tool_search(('basic', 'dft'))
+        page = window.pages[ROUTES['basic', 'dft']]
+        page.first.expression.setText('cos(pi*n/4)')
+        page.first.origin.setText('0')
+        page.first.count.setText('64')
+        page.dft_study.observed.setText('64')
+        page.dft_study.length.setText('64')
+        window.command_actions['inspector'].trigger()
+        page.dft_study.length.setFocus()
+        self.app.processEvents()
+        self.assertIn('DFT N', window.inspector.field)
+        window.calculate_active()
+        self.wait_for_calculation(window)
+        values = page.dft_study.analysis.transform.spectrum.values
+        expected = np.zeros(64)
+        expected[[24, 40]] = 32
+        np.testing.assert_allclose(values, expected, atol=1e-12)
+        record = window.inspector.result_id
+        self.assertIn(record, page.basic_result.result_ids)
+        count = window.project.active_count()
+        page.dft_study.length.setText('256')
+        self.assertIn('resultado anterior', window.inspector.result.text())
+        window.layout_controller.apply('analysis')
+        self.assertFalse(window.inspector.isVisible())
+        self.assertTrue(window.workspace_dock.isVisible())
+        window.layout_controller.undo()
+        self.assertTrue(window.inspector.isVisible())
+        appearance.apply(window, 'studio_light', persist=False)
+        self.assertEqual(window.project.active_count(), count)
+        self.assertEqual(page.dft_study.length.text(), '256')
+        self.assertIs(page.dft_study.analysis.transform.spectrum.values, values)
+        window.calculate_active()
+        self.wait_for_calculation(window)
+        self.assertEqual(page.dft_study.analysis.observed.values.size, 64)
+        self.assertEqual(page.dft_study.analysis.transform.spectrum.values.size, 256)
+        self.assertIn('192', page.dft_study.spacing.text())
+        self.warning.assert_not_called()
+
+    def test_studio_tray_reveals_the_problem_and_restores_the_saved_layout(self):
+        window = self.window()
+        window.show()
+        route = ROUTES['basic', 'dft']
+        window.open_tool(route)
+        page = window.pages[route]
+        page.first.expression.setText('cos(n)')
+        page.workspace.show_input_issue('Revisá el número de muestras.', page.first.count)
+        window.workspace_dock.show()
+        window.tray.setCurrentWidget(window.tray.problems)
+        window.open_cas()
+        self.app.processEvents()
+        problems = window.tray.problems
+        self.assertEqual(problems.count(), 1)
+        problems.itemActivated.emit(problems.item(0))
+        self.assertEqual(window.current_operation, route)
+        self.assertTrue(page.first.count.property('inputError'))
+        page.workspace.clear_input_issue()
+        window.inspector.show()
+        window.layout_controller.save_custom()
+        window.reset_layout()
+        self.assertTrue(window.inspector.isHidden())
+        window.layout_controller.restore_custom()
+        self.assertTrue(window.inspector.isVisible())
+        self.assertTrue(window.workspace_dock.isVisible())
+        window.focus_document()
+        self.assertTrue(window.inspector.isHidden())
+        window.focus_document()
+        self.assertTrue(window.inspector.isVisible())
+        self.assertEqual(page.first.expression.text(), 'cos(n)')
+
     def test_input_drafts_keep_provenance_across_an_inflight_edit(self):
         from signallab_pc.toolbox import LocalInput
         window = self.window()

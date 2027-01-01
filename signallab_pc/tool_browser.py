@@ -89,7 +89,7 @@ class CardGrid(QWidget):
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
         self.grid = QGridLayout(self)
         self.grid.setContentsMargins(0, 0, 0, 0)
-        self.grid.setSpacing(1)
+        self.grid.setSpacing(6)
         self.cards = []
         self.columns = 1
 
@@ -151,7 +151,19 @@ class ToolBrowser(QScrollArea):
         self.flow_builder.setIcon(icon('workflow', COLORS['accent']))
         self.flow_builder.setToolTip('Armá, guardá o repetí una secuencia de cálculos.')
         self.flow_builder.clicked.connect(window.open_flow_builder)
-        introduction.addWidget(self.flow_builder, 0, Qt.AlignmentFlag.AlignLeft)
+        if window.studio_enabled:
+            from .wrapping_row import WrappingRow
+            self.session_actions = WrappingRow()
+            for key in ('open', 'import', 'recover'):
+                action = window.command_actions[key]
+                button = QPushButton(action.icon(), action.text())
+                button.setToolTip(action.toolTip())
+                button.clicked.connect(action.trigger)
+                self.session_actions.flow.addWidget(button)
+            self.session_actions.flow.addWidget(self.flow_builder)
+            introduction.addWidget(self.session_actions)
+        else:
+            introduction.addWidget(self.flow_builder, 0, Qt.AlignmentFlag.AlignLeft)
         self.home_search = QLineEdit()
         self.home_search.setObjectName('homeSearch')
         self.home_search.setAccessibleName('Filtrar las herramientas de esta área')
@@ -241,9 +253,14 @@ class ToolBrowser(QScrollArea):
         self.mount_area(area)
         catalog = area is None
         self.flow_builder.setVisible(catalog)
-        self.home_search.setVisible(not catalog)
-        self.title.setText('Herramientas de ingeniería' if catalog else AREA_BY_ID[area][1])
-        self.description.setText(f'{len(DETAILS_BY_KEY)} operaciones de cálculo en {len(AREAS)} disciplinas.' if catalog else AREA_BY_ID[area][2])
+        self.home_search.setVisible(not catalog or self.window.studio_enabled)
+        if self.window.studio_enabled:
+            self.session_actions.setVisible(catalog)
+            self.home_search.setPlaceholderText('Buscar por nombre, sigla o expresión…' if catalog else 'Filtrar en esta área…')
+        self.title.setText(('Inicio' if self.window.studio_enabled else 'Herramientas de ingeniería') if catalog else AREA_BY_ID[area][1])
+        self.description.setText('' if catalog and self.window.studio_enabled else
+                                 f'{len(DETAILS_BY_KEY)} operaciones de cálculo en {len(AREAS)} disciplinas.' if catalog else AREA_BY_ID[area][2])
+        self.description.setVisible(bool(self.description.text()))
         self.refresh_shortcuts()
         if self.home_search.text():
             self.home_search.clear()

@@ -1,7 +1,10 @@
 """Estado de resultados respecto de los datos editados, sin recalcular."""
+from PySide6.QtCore import Signal
 from PySide6.QtWidgets import QLabel,QComboBox,QCheckBox,QPlainTextEdit
 
 class ResultState(QLabel):
+    status_changed = Signal(str)
+
     def __init__(self,widgets,button,sources=(),parent=None):
         super().__init__(parent)
         self.widgets=list(widgets);self.sources=list(sources);self.button=button
@@ -56,4 +59,8 @@ class ResultState(QLabel):
             self.setProperty('resultStale',changed);self.style().unpolish(self);self.style().polish(self)
         self.button.setText('Recalcular' if changed else self.default_button)
         self.setVisible(self.completed is not None)
-        self.setText('Datos modificados · resultado anterior. Recalculá para actualizarlo.' if changed else 'Resultado actualizado.' if self.completed is not None else 'Completá los datos para calcular.')
+        text = ('Datos modificados · resultado anterior. Recalculá para actualizarlo.' if changed
+                else 'Resultado actualizado.' if self.completed is not None else 'Completá los datos para calcular.')
+        if text != self.text():
+            self.setText(text)
+            self.status_changed.emit(text)
