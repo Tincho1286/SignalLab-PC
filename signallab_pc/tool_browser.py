@@ -153,13 +153,17 @@ class ToolBrowser(QScrollArea):
         self.flow_builder.clicked.connect(window.open_flow_builder)
         if window.studio_enabled:
             from .wrapping_row import WrappingRow
+            from .studio_shell import recent_sessions
             self.session_actions = WrappingRow()
-            for key in ('open', 'import', 'recover'):
+            for key in ('new-session', 'open', 'import', 'recover'):
                 action = window.command_actions[key]
                 button = QPushButton(action.icon(), action.text())
                 button.setToolTip(action.toolTip())
                 button.clicked.connect(action.trigger)
                 self.session_actions.flow.addWidget(button)
+            self.recent_sessions = QPushButton('Sesiones recientes')
+            self.recent_sessions.setMenu(recent_sessions(window, self.recent_sessions))
+            self.session_actions.flow.addWidget(self.recent_sessions)
             self.session_actions.flow.addWidget(self.flow_builder)
             introduction.addWidget(self.session_actions)
         else:

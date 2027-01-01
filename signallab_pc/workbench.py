@@ -1001,6 +1001,10 @@ class WorkbenchWindow(ToolboxWindow):
         return self.sessions.save_dialog()
 
     def populate_session_menu(self, menu):
+        if self.studio_enabled:
+            from .studio_shell import recent_sessions
+            menu.addAction(self.command_actions['new-session'])
+            menu.addMenu(recent_sessions(self, menu))
         menu.addAction(self.command_actions['save'])
         menu.addAction(self.command_actions['open'])
         menu.addAction('Incorporar resultados…', self.import_project)

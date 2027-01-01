@@ -12,6 +12,27 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class FigureRepresentationContracts(DesktopSessionFixture):
+    def test_figure_discloses_reduction_and_restores_full_resolution_on_zoom(self):
+        from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
+        from matplotlib.figure import Figure
+        from signallab_pc.signal_plot import plot_samples
+
+        parent = QWidget()
+        self.addCleanup(parent.deleteLater)
+        canvas = FigureCanvasQTAgg(Figure())
+        figure = FigureWindow(parent, canvas, 'Registro')
+        self.addCleanup(figure.close)
+        axis = canvas.figure.add_subplot()
+        source = np.arange(100000, dtype=float)
+        line, = plot_samples(axis, source, np.sin(source))
+        figure.show()
+        canvas.draw()
+        self.assertFalse(figure.render_notice.isHidden())
+        self.assertEqual(len(line._signallab_probe_curve[0]), len(source))
+        axis.set_xlim(0, 20)
+        canvas.draw()
+        self.assertTrue(figure.render_notice.isHidden())
+
     def test_late_registration_ignores_separators_duplicates_and_deleted_controls(self):
         from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg, NavigationToolbar2QT
         from matplotlib.figure import Figure

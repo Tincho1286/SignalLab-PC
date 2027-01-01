@@ -109,6 +109,12 @@ class AdaptiveSamples:
         self._extent=None
         self.artist=None
 
+    def is_reduced(self, line):
+        if self._extent is None:
+            return False
+        start, stop, _ = self._extent
+        return len(line.get_xdata()) < stop - start
+
     def select(self, bounds=None, *, skip_unchanged=False):
         budget=_display_budget(self.axis,self.discrete)
         if bounds is None:

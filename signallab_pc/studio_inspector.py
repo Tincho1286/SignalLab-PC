@@ -1,5 +1,6 @@
 """Inspect the active tool's guidance and provenance alongside the result."""
 from PySide6.QtCore import Qt
+from shiboken6 import isValid
 from PySide6.QtWidgets import (
     QApplication, QDockWidget, QLabel, QPushButton, QScrollArea, QVBoxLayout, QWidget,
 )
@@ -89,7 +90,7 @@ class Inspector(QDockWidget):
         panel = getattr(page, 'panel', page)
         state = getattr(page, 'result_state', None) or getattr(panel, 'result_state', None)
         if self.state is not state:
-            if self.state is not None:
+            if self.state is not None and isValid(self.state):
                 self.state.status_changed.disconnect(self.result.setText)
             self.state = state
             if state is not None:

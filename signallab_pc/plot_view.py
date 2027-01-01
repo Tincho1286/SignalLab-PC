@@ -111,6 +111,13 @@ class FigureWindow(QDialog):
         canvas_layout.addWidget(canvas)
         chart_layout.addWidget(canvas_frame, 1)
         self.readouts, self.readout_layout = self.section('figureReadouts')
+        self.render_notice = QLabel()
+        self.render_notice.setObjectName('muted')
+        self.render_notice.setWordWrap(True)
+        self.render_notice.setAccessibleName('Resolución de la representación')
+        self.render_notice.hide()
+        self.readout_layout.addWidget(self.render_notice)
+        canvas.mpl_connect('draw_event', self.refresh_render_notice)
         chart_layout.addWidget(self.readouts)
 
         shortcut = QAction(self)
@@ -130,6 +137,17 @@ class FigureWindow(QDialog):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(4)
         return panel, layout
+
+    def refresh_render_notice(self, event):
+        """Read the current envelope without scanning or sampling the source arrays."""
+        reduced = any(
+            line._signallab_adaptive.is_reduced(line)
+            for axis in event.canvas.figure.axes for line in axis.lines
+            if hasattr(line, '_signallab_adaptive')
+        )
+        if reduced != self.render_notice.isVisibleTo(self.readouts):
+            self.render_notice.setText('Vista reducida por extremos. Las mediciones y los datos conservan las muestras originales.')
+            self.render_notice.setVisible(reduced)
 
     def update_heading(self, *_):
         source = self.windowTitle().removesuffix(' · SignalLab')

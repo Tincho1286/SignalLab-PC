@@ -57,6 +57,8 @@ def commands():
                'book', COLORS['green'], 'libro biblioteca ayuda manual teoría'),
         Choice(('command', 'home'), 'Inicio', 'Ver todas las áreas de trabajo',
                'home', COLORS['accent'], 'inicio catálogo herramientas'),
+        Choice(('command', 'new-session'), 'Nueva sesión', 'Empezar con un proyecto vacío y revisar los cambios pendientes',
+               'new', COLORS['accent'], 'nueva sesión proyecto empezar'),
         Choice(('command', 'open'), 'Abrir sesión completa', 'Retomar un proyecto y sus documentos',
                'folder', COLORS['accent'], 'abrir archivo JSON slproj'),
         Choice(('command', 'save'), 'Guardar sesión completa', 'Conservar resultados y borradores',

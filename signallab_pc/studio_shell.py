@@ -16,6 +16,7 @@ def register_commands(window):
         'compare': lambda: open_comparison(window),
         'workflow-builder': window.open_flow_builder,
         'library': lambda: window.show_menu('Biblioteca'),
+        'new-session': lambda: window.sessions.new_session(),
         'open': lambda: window.sessions.open_dialog(), 'save': window.save_project,
         'import': window.import_signal_file, 'recover': lambda: window.sessions.offer_recovery(),
         'updates': lambda: window.updates.show(),
@@ -35,6 +36,29 @@ def register_commands(window):
         action.setToolTip(choice.detail)
         window.command_actions[key] = action
     window.command_actions['cas'].setShortcut('Ctrl+Shift+C')
+
+
+def recent_sessions(window, parent):
+    from pathlib import Path
+
+    menu = QMenu('Sesiones recientes', parent)
+    menu.setToolTipsVisible(True)
+
+    def populate():
+        menu.clear()
+        paths = window.sessions.recent_paths()
+        for path in paths:
+            action = menu.addAction(Path(path).name.replace('&', '&&'))
+            action.setToolTip(path)
+            action.triggered.connect(lambda checked=False, target=path: window.sessions.open_path(target))
+        if paths:
+            menu.addSeparator()
+            menu.addAction('Limpiar la lista', lambda: window.settings.remove('studio/recent-sessions'))
+        else:
+            menu.addAction('Todavía no hay sesiones recientes').setEnabled(False)
+
+    menu.aboutToShow.connect(populate)
+    return menu
 
 
 def install_toolbar(window):

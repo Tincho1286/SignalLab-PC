@@ -11,6 +11,7 @@ from .cas_reference import CAS_ROUTE
 from .execution import ExecutionContext
 from .jobs import OperationCancelled
 from .problem_document import document_route
+from .project import Project
 from .session_fields import restore_page, snapshot_page
 from .tool_catalog import AREA_BY_ID, locate, normalized_key
 from .toolbox import LocalInput, ToolPage
@@ -245,6 +246,7 @@ class SessionController(QObject):
             return False
         self.saved = workspace
         project.mark_saved(snapshot.revision)
+        self.remember_path(target)
         self.window.statusBar().showMessage('Sesión guardada con sus herramientas y resultados. '+self.scope())
         return True
 
@@ -268,14 +270,35 @@ class SessionController(QObject):
         if path:
             self.open_path(path)
 
+    def recent_paths(self):
+        paths = self.window.settings.value('studio/recent-sessions', [])
+        if not isinstance(paths, list):
+            return []
+        return [path for path in paths if isinstance(path, str) and path][:5]
+
+    def remember_path(self, path):
+        if self.window.studio_enabled:
+            current = str(Path(path).absolute())
+            paths = [item for item in self.recent_paths() if item != current]
+            self.window.settings.setValue('studio/recent-sessions', [current, *paths[:4]])
+
+    def new_session(self):
+        return self._replace(None, recovery=False)
+
     def open_path(self, path, *, recovery=False):
+        return self._replace(Path(path), recovery=recovery)
+
+    def _replace(self, path, *, recovery):
         if self.busy():
             return False
         worksheet = None
         pages = {}
         restored = False
         try:
-            project, workspace = session.load(path)
+            if path is None:
+                project, workspace = Project(), session.empty_workspace()
+            else:
+                project, workspace = session.load(path)
             pages = prepare(self.window, project, workspace)
             if 'cas' in workspace:
                 from .cas_panel import CasWorksheet
@@ -303,10 +326,15 @@ class SessionController(QObject):
         elif not recovery:
             self.remove_owned_checkpoint()
         self.checkpoint = None
+        if path is None:
+            self.window.statusBar().showMessage('Nueva sesión. Podés abrir una herramienta o importar una señal.')
+            return True
         if recovery:
             self.protected = False
             self.owns_checkpoint = True
             self.recovered_legacy = Path(path) == self.legacy_path
+        else:
+            self.remember_path(path)
         verb = 'Recuperaste' if recovery else 'Abriste'
         records = len(project.headers())
         tools = len(workspace['tools'])

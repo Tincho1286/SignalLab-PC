@@ -11,6 +11,40 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class DesktopNavigation(DesktopSessionFixture):
+    def test_new_session_respects_unsaved_changes_and_recents_reopen_drafts(self):
+        from PySide6.QtWidgets import QMessageBox
+        from signallab_pc import session
+        from signallab_pc.session_desktop import capture
+
+        window = self.window()
+        window.show()
+        route = ROUTES['basic', 'dft']
+        window.open_tool(route)
+        window.pages[route].first.expression.setText('cos(pi*n/4)')
+        window.command_actions['inspector'].trigger()
+        self.question.return_value = QMessageBox.StandardButton.Cancel
+        self.assertFalse(window.sessions.new_session())
+        self.assertEqual(window.pages[route].first.expression.text(), 'cos(pi*n/4)')
+        path = self.path / 'ensayo & análisis.slproj'
+        session.save(path, window.project, capture(window))
+        self.question.return_value = QMessageBox.StandardButton.Discard
+        self.assertTrue(window.sessions.open_path(path))
+        window.command_actions['new-session'].trigger()
+        self.assertEqual(window.documents.count(), 1)
+        self.assertEqual(window.documents.tabData(0), ('browser',))
+        self.assertNotIn(route, window.pages)
+        self.assertFalse(window.session_has_changes())
+        self.app.processEvents()
+        menu = window.pages[('browser',)].recent_sessions.menu()
+        menu.aboutToShow.emit()
+        menu.actions()[0].trigger()
+        self.assertEqual(window.pages[route].first.expression.text(), 'cos(pi*n/4)')
+        self.assertEqual(window.sessions.recent_paths(), [str(path)])
+        menu.actions()[-1].trigger()
+        self.assertEqual(window.sessions.recent_paths(), [])
+        self.assertTrue(path.exists())
+        self.warning.assert_not_called()
+
     def test_studio_dft_preserves_bins_draft_and_origin_across_layouts(self):
         from signallab_pc.command_palette import TaskSearch, TARGET
         from signallab_pc import appearance
