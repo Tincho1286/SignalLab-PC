@@ -106,6 +106,7 @@ class Phase12QualityGate(unittest.TestCase):
     def test_incomplete_candidate_keeps_no_go_and_checks_the_upgrade_path(self):
         self.assertEqual(cumulative_upgrade_fixture('3.0.0'), '3.0.0-rc.3')
         self.assertEqual(cumulative_upgrade_fixture('3.0.1'), '3.0.0')
+        self.assertEqual(cumulative_upgrade_fixture('3.1.0-rc.1'), '3.0.1')
         self.assertEqual(cumulative_upgrade_fixture(RC),'2.9.10')
         self.assertEqual(cumulative_upgrade_fixture('3.0.0-rc.10'),'3.0.0-rc.9')
         with TemporaryDirectory() as folder:

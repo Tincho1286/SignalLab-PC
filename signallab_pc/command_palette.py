@@ -69,7 +69,7 @@ def commands():
                'restore', COLORS['amber'], 'recuperar respaldo'),
         Choice(('command', 'inspector'), 'Inspector', 'Consultar los parámetros y el resultado del documento',
                'inspector', COLORS['accent'], 'panel propiedades contexto campo'),
-        Choice(('command', 'updates'), 'Buscar actualizaciones', 'Consultar versiones disponibles',
+        Choice(('command', 'updates'), 'Buscar actualizaciones…', 'Consultar versiones disponibles',
                'update', COLORS['accent'], 'versiones estable preliminares'),
     ]
 

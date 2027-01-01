@@ -124,6 +124,19 @@ class PreviewContracts(unittest.TestCase):
             self.assertEqual(self.query({page_url(1): rows}).version, '12.4.11-rc.10')
             self.assertFalse(release.newer_than('12.4.11'))
 
+    def test_301_offers_signed_studio_preview_only_with_opt_in(self):
+        with patch('signallab_pc.__version__', '3.0.1'):
+            pages = {page_url(1): [self.preview('3.1.0-rc.1')]}
+            for target in ('windows-x86_64', 'linux-x86_64'):
+                with self.subTest(target=target):
+                    preview = self.query(pages, target=target)
+                    self.assertEqual((preview.version, preview.channel), ('3.1.0-rc.1', 'preview'))
+                    self.assertTrue(preview.newer_than('3.0.1'))
+                    self.manifests[FEED_URL] = self.envelope('3.0.1', 'stable')
+                    stable = fetch_release(opener=lambda url: Wire(self.manifests[url], url),
+                                           key=self.public, now=self.now, target=target)
+                    self.assertEqual((stable.version, stable.channel), ('3.0.1', 'stable'))
+
     def test_transition_preview_ignores_old_channels_and_rejects_wrong_final_signatures(self):
         old = self.preview('2.9.11')
         bridge = self.preview('3.0.0-rc.3')
