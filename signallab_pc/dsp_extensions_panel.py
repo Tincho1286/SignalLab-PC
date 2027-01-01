@@ -17,6 +17,11 @@ class DspExtensionsPanel(QWidget):
         self.domain=QComboBox();self.domain.addItems(['Secuencia discreta x[n]','Registro continuo x(t)'])
         self.sources=[LocalInput('Entrada x[n]','discrete')]
         if action!='blocks':self.sources.append(LocalInput('Entrada x(t)','continuous'));form.addRow('Dominio',self.domain)
+        if action == 'stft' and hasattr(window, 'open_channels'):
+            self.multichannel = QPushButton('Varios canales…')
+            self.multichannel.setToolTip('Elegí señales del proyecto para comparar espectrogramas sincronizados.')
+            self.multichannel.clicked.connect(self.open_spectrograms)
+            form.addRow(self.multichannel)
         for source in self.sources:source.bind_project(window);form.addRow(source)
         if len(self.sources)>1:
             def domain_changed(*_):
@@ -74,6 +79,8 @@ class DspExtensionsPanel(QWidget):
         if action=='stft':
             from .stft_view import StftExplorer
             self.explorer=StftExplorer(window);out.addWidget(self.explorer,1);self.explorer.hide();self.empty_output=QLabel('El espectrograma aparecerá después de calcular.');out.addWidget(self.empty_output)
+            if hasattr(self, 'multichannel'):
+                self.explorer.toolbar.addAction('Varios canales…', self.open_spectrograms)
             self.view=self.explorer.frame_view;self.report=self.explorer.report;self.tabs=self.explorer.tabs;self.frame=self.explorer.frame;self.figure=self.explorer.figure;self.canvas=self.explorer.canvas
             from PySide6.QtCore import QTimer
             self._plan_timer=QTimer(self)
@@ -98,6 +105,15 @@ class DspExtensionsPanel(QWidget):
             if action=='blocks':
                 from .block_inspection_view import BlockInspector
                 self.inspector=BlockInspector(window);self.inspector_index=self.view.views.addTab(self.inspector,'Inspeccionar bloques');self.view.views.setTabVisible(self.inspector_index,False)
+
+    def open_spectrograms(self):
+        source = self.sources[self.domain.currentIndex()]
+        manager = self.window.open_channels()
+        settings = {key: self.fields[key].text() for key in manager.settings}
+        profile = self.profile.currentData()
+        if any(settings.values()) and profile != 'dtmf':
+            profile = 'custom'
+        manager.prepare_spectrograms(source.reference_id, profile, settings)
 
     def schedule_stft_plan(self,*_):
         self._plan_timer.start()

@@ -45,6 +45,7 @@ class ChannelManager(QDialog):
         _button(header,'Seleccionar todos',lambda:self.select('all'))
         _button(header,'Invertir selección',lambda:self.select('invert'))
         _button(header,'Actualizar',self.refresh)
+        _button(header,'Importar señales…',self.import_signals)
         demo=_button(header,'Ejemplo DTMF…',self.example)
         demo.setToolTip('Prepará un MAT temporal con dos canales a 48 kHz. Elegí Todos los canales para comparar el retardo.')
         self.table=QTreeWidget()
@@ -160,6 +161,28 @@ class ChannelManager(QDialog):
         self.notice.setWordWrap(True)
         layout.addWidget(self.notice)
 
+    def import_signals(self):
+        self.owner.import_signal_file()
+        self.refresh()
+
+    def prepare_spectrograms(self, source_id, profile, settings):
+        """Open the shared channel processor without running or committing a calculation."""
+        self.operation.setCurrentIndex(self.operation.findData('stft'))
+        self.profile.setCurrentIndex(self.profile.findData(profile))
+        for key, field in self.settings.items():
+            field.setText(settings.get(key, ''))
+        source = self.rows.get(source_id)
+        if source is not None and source['kind'] == 'temporal' and not self.keys(0):
+            group = source['metadata'].get('channel_group')
+            related = [key for key, row in self.rows.items()
+                       if row['kind'] == 'temporal' and (key == source_id or
+                           group and row['metadata'].get('channel_group') == group)]
+            self.project.set_channel_views({key: {'selected': True} for key in related})
+            self.refresh()
+        self.notice.setText('Marcá los canales en «Procesar». Usá señales con el mismo reloj, origen y cantidad de muestras. '
+                            'Los espectrogramas por canal usan ventana Hann y comparten los ejes.')
+        self.preview()
+
     def example(self):
         from tempfile import TemporaryDirectory
         from .data_import import load_signal
@@ -189,6 +212,7 @@ class ChannelManager(QDialog):
 
     def options(self):
         op=self.operation.currentData()
+        self.run_button.setText('Ver espectrogramas' if op == 'stft' else 'Procesar')
         self.first.setVisible(op=='crop')
         self.last.setVisible(op=='crop')
         self.system.setVisible(op=='filter')

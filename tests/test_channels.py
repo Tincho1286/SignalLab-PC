@@ -241,6 +241,33 @@ class ScientificChannels(TestCase):
 
 
 class DesktopChannels(DesktopSessionFixture):
+    def test_spectrogram_shortcut_selects_the_imported_group_and_opens_linked_maps(self):
+        from signallab_pc.workspaces import ROUTES
+
+        window = self.window()
+        window.show()
+        keys = populate(window.project)
+        window.project.add(Signal(np.arange(129), name='Otro registro'))
+        route = ROUTES['dsp_extensions', 'stft']
+        window.send_signal(window.project.get(keys[0]), keys[0], route)
+        panel = window.pages[route].panel
+        self.assertIn('Varios canales…', [action.text() for action in panel.explorer.toolbar.actions()])
+        panel.fields['length'].setText('32')
+        panel.fields['nfft'].setText('64')
+        panel.multichannel.click()
+        manager = window.channels_dialog
+        self.assertEqual(manager.operation.currentData(), 'stft')
+        self.assertEqual(manager.keys(0), keys)
+        self.assertEqual(manager.settings['nfft'].text(), '64')
+        self.assertEqual(window.project.active_count(), 3)
+        manager.run_button.click()
+        self.assertEqual(window.project.active_count(), 5)
+        figure = manager.plots[True].figure
+        maps = [axis for axis in figure.axes if axis.images]
+        self.assertEqual(len(maps), 2)
+        self.assertTrue(maps[0].get_shared_x_axes().joined(*maps))
+        manager.close()
+
     def test_dtmf_example_uses_real_picker_and_commits_only_after_selection(self):
         from signallab_pc.matlab_import_dialog import MatlabImportDialog
         window=self.window()
