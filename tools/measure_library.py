@@ -31,7 +31,6 @@ def trial(*, focus=False, source=ROOT):
     if Path(package_file).resolve().parent.parent != source:
         raise RuntimeError('El perfil importó un paquete distinto de la fuente elegida.')
     from signallab_pc.desktop_startup import build_desktop
-    from signallab_pc.theme_presets import select
     from signallab_pc.workbench import WorkbenchWindow
     from signallab_pc.tool_catalog import DETAIL_ENTRIES
     from signallab_pc.workspaces import ROUTES
@@ -40,10 +39,11 @@ def trial(*, focus=False, source=ROOT):
     app.setStyle('Fusion')
     with TemporaryDirectory(prefix='sl-library-profile-') as directory:
         settings = QSettings(str(Path(directory)/'settings.ini'), QSettings.Format.IniFormat)
+        settings.setValue('appearance/theme', 'navy')
         settings.setValue('studio/recent-tools', '[ ["basic", "dft"], ["system_analysis", 0] ]')
         with (patch('signallab_pc.workbench.desktop_settings', return_value=settings),
               patch('signallab_pc.update_ui.installed', return_value=None),
-              patch('signallab_pc.theme_presets.restore', side_effect=lambda: select('navy')),
+              patch('signallab_pc.desktop_settings.desktop_settings', return_value=settings),
               patch.object(WorkbenchWindow, '_fit_to_screen', lambda window: window.resize(1280, 850)),
               patch('signallab_pc.workbench.WorkbenchWindow',
                     side_effect=lambda **options: WorkbenchWindow(recovery_directory=directory, **options)),
@@ -142,7 +142,7 @@ def main():
     arguments = ['--trial','--focus'] if args.focus else ['--trial']
     for _ in range(args.trials):
         run = subprocess.run([sys.executable, '-B', '-X', 'utf8', __file__, *arguments], cwd=ROOT,
-                             check=True, capture_output=True, text=True, encoding='utf-8', timeout=240)
+                             check=True, stdout=subprocess.PIPE, text=True, encoding='utf-8', timeout=240)
         results.append(json.loads(run.stdout.splitlines()[-1]))
     if source != source_identity():
         raise RuntimeError('Cambió el código mientras se medía la Biblioteca.')
