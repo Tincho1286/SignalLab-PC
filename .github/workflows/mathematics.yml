@@ -412,8 +412,8 @@ jobs:
       matrix:
         os: [ubuntu-22.04, windows-2022]
     runs-on: ${{ matrix.os }}
-    # Phase 08 adds the numerical science and packaging checks after the full suite.
-    timeout-minutes: ${{ (inputs.phase_10 || inputs.phase_11 || inputs.phase_12) && (matrix.os == 'windows-2022' && 100 || 85) || (inputs.phase_08 || inputs.phase_09) && (matrix.os == 'windows-2022' && 80 || 65) || (inputs.phase_05 || inputs.phase_06 || inputs.phase_07) && matrix.os == 'windows-2022' && 65 || 45 }}
+    # The full baseline includes the desktop suite and a disposable package build.
+    timeout-minutes: ${{ (inputs.engineering_baseline || inputs.phase_10 || inputs.phase_11 || inputs.phase_12) && (matrix.os == 'windows-2022' && 100 || 85) || (inputs.phase_08 || inputs.phase_09) && (matrix.os == 'windows-2022' && 80 || 65) || (inputs.phase_05 || inputs.phase_06 || inputs.phase_07) && matrix.os == 'windows-2022' && 65 || 45 }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:

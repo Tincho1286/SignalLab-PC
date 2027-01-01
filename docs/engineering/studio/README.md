@@ -75,13 +75,15 @@ En `c6574668` se midieron 24 acciones de cada tipo tras dos repeticiones de cale
 | 5 · Figuras | Comparación con eje común y aviso de reducción visual. Falta completar las medidas entre figuras y comprobar exportaciones de cada visor. |
 | 6 · Proyecto | Sesiones recientes, protección de borradores, selección múltiple y filtro de resultados sin vínculos. Probada la recuperación de sesiones históricas y de la división al reabrir ambos documentos. Falta verificar la reapertura tras desconectar un monitor. |
 | 7 · Flujos | Minimapa, alineación, copias de ramas, deshacer y rehacer conexiones, bloques y posiciones. Pendiente un ensayo prolongado de edición y captura con fuente virtual. |
-| 8 · Equipos | Pausa del visor independiente de la recepción, con pruebas de fuente virtual. Pendientes la validación con equipos físicos disponibles y la comparación de las vistas RF. |
+| 8 · Equipos | Pausa independiente de la recepción y comparación simultánea de las primeras dos salidas de un flujo. Probado con un generador virtual. Pendientes las pruebas con equipos disponibles y la comparación de vistas RF. |
 | 9 · Laboratorios | Paridad de rutas y formularios comprobada. Falta verificar acciones, salidas y exportaciones por variante. |
 | 10 · Ayuda | F1 junto al campo, copia del ejemplo de la operación activa, pruebas de guías y diez perfiles virtuales entre 100 y 200 %. Pendientes la lectura con tecnología de asistencia y la revisión de textos largos en pantallas físicas. |
 | 11 · Rendimiento | Medidos inicio, apertura, memoria, interacción y recepción virtual. Pendientes la repetición sobre la revisión final y el ensayo prolongado con el visor activo. |
 | 12 · Preview | Candidata de desarrollo `3.1.0-rc.1`. Pendientes los recorridos A–F completos, la matriz de calificación, cobertura de líneas ≥ 95 % por plataforma, cinco revisiones, artefactos firmados, instalación desde 3.0.1 y retorno a estable. |
 
 ## Integración y publicación
+
+En `3f391056`, la [matriz de escritorio](https://github.com/Tincho1286/SignalLab-PC/actions/runs/53114597874) pasó en Windows y Linux. La [suite integral](https://github.com/Tincho1286/SignalLab-PC/actions/runs/53114805453) registró 3804 pruebas aprobadas en Windows, con 102475 de 105589 líneas cubiertas (97,05 %) y 35200 de 38258 ramas (92,01 %). El límite de 45 minutos interrumpió la construcción del paquete en Windows y la suite de Linux. El siguiente ensayo usa 100 minutos en Windows y 85 en Linux. La calificación de la entrega requiere resultados de la revisión final en ambas plataformas.
 
 La rama `develop` se integró en `43c57598`. Los dos commits exclusivos quedaron en el historial de desarrollo y en el tag histórico `v2.9.11`. La [matriz de integración](https://github.com/Tincho1286/SignalLab-PC/actions/runs/53108619042) pasó en ambos sistemas antes de eliminar la rama.
 
