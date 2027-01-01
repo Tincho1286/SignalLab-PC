@@ -1,11 +1,11 @@
-"""Profile opening, calculation, and first figure for three Workbench routes."""
+"""Profile Workbench navigation, interactive actions and scientific figures."""
 import argparse
 from contextlib import nullcontext
 import json
 import os
 from pathlib import Path
 import platform
-from statistics import median
+from statistics import median, quantiles
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
@@ -118,13 +118,70 @@ def trial(name, width):
             'actual_window': [window.width(),window.height()]}
 
 
+def interaction_profile(width):
+    """Time normal desktop actions after loading both documents and warming up Qt."""
+    from PySide6.QtCore import QSettings
+    from PySide6.QtWidgets import QApplication, QMessageBox
+    from desktop_measurement import close_profile
+    from visual_measurement_environment import visual_environment
+    from signallab_pc.workbench import WorkbenchWindow
+    from signallab_pc.workspaces import ROUTES as tools
+
+    app = QApplication([])
+    with TemporaryDirectory(prefix='sl-interaction-') as folder, visual_environment(app, width, 768):
+        settings = QSettings(str(Path(folder)/'settings.ini'), QSettings.Format.IniFormat)
+        with (patch('signallab_pc.workbench.desktop_settings', return_value=settings),
+              patch('signallab_pc.update_ui.installed', return_value=None),
+              patch.object(QMessageBox, 'question', return_value=QMessageBox.StandardButton.Discard)):
+            window = WorkbenchWindow(recovery_directory=folder)
+            window.resize(width, 768)
+            window.show()
+            app.processEvents()
+            try:
+                route = tools['basic', 'dft']
+                window.open_tool(route)
+                window.open_cas()
+                window.open_tool(route)
+                app.processEvents()
+                actions = {
+                    'switch_document': lambda: window.desktop_keys.document(1 if window.current_operation == route else -1),
+                    'inspector': window.command_actions['inspector'].trigger,
+                    'focus': window.focus_document,
+                    'navigation': window.navigation.compact_action.trigger,
+                }
+                result = {}
+                for name, action in actions.items():
+                    timings = []
+                    for _ in range(26):
+                        start = perf_counter()
+                        action()
+                        app.processEvents()
+                        timings.append((perf_counter() - start) * 1000)
+                    samples = timings[2:]
+                    result[name] = {'median_ms': median(samples),
+                                    'p95_ms': quantiles(samples, n=100, method='inclusive')[94],
+                                    'samples_ms': samples}
+                return result
+            finally:
+                close_profile(window)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--trial', choices=ROUTES)
+    parser.add_argument('--interactions', action='store_true')
     parser.add_argument('--width', type=int, default=1280)
     parser.add_argument('--trials', type=int, default=3)
     parser.add_argument('--output', type=Path)
     args = parser.parse_args()
+    if args.interactions:
+        if args.output is None:
+            parser.error('Indicá --output para guardar las mediciones.')
+        from audit_workbench_ux import source_identity
+        report = {'source': source_identity(), 'width': args.width, 'height': 768,
+                  'backend': os.environ['QT_QPA_PLATFORM'], 'actions': interaction_profile(args.width)}
+        args.output.write_text(json.dumps(report, indent=2), encoding='utf-8')
+        return
     if args.trial:
         print(json.dumps(trial(args.trial, args.width)))
         return

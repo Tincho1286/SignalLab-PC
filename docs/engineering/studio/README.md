@@ -6,7 +6,7 @@ Rama de desarrollo `studio/3.1-preview`. Base científica `3042fc37`, que incluy
 
 [Inicio de 3.0.1](screens/inicio-3.0.1.png) · [Inicio de 3.1](screens/inicio.png) · [Tema claro](screens/inicio-claro.png)
 
-[DFT con ayuda de N](screens/dft-inspector.png) · [CAS junto al informe](screens/dft-cas.png) · [Flujo con tres etapas y minimapa](screens/flujos.png)
+[DFT con ayuda de N](screens/dft-inspector.png) · [CAS junto al informe](screens/dft-cas.png) · [Flujo con tres etapas y minimapa](screens/flujos.png) · [Comparación FIR](screens/fir-compare.png)
 
 Las capturas se tomaron con Qt en Windows, en un área virtual de 1366 × 768 al 100 %. El buscador, las sesiones y los accesos directos están en Inicio. La barra de actividad permite pasar de una disciplina a Proyecto, Flujos, Equipos o Biblioteca. El menú de documentos conserva los títulos completos y las pestañas se desplazan cuando falta ancho.
 
@@ -31,6 +31,7 @@ Usá el mismo equipo, escala, fuentes y entorno de Python en las dos revisiones.
 ```sh
 python -B -X utf8 tools/audit_workbench_ux.py --output inventory.json --operations operations.json
 python -B -X utf8 tools/measure_workbench_navigation.py --trials 3 --width 1366 --output navigation.json
+python -B -X utf8 tools/measure_workbench_navigation.py --interactions --width 1366 --output interactions.json
 python -B -X utf8 tools/studio_inventory.py
 python -B -X utf8 tools/capture_candidate_ui.py --output capturas --size 1366 768 --examples
 python -B -X utf8 tools/measure_experimental_stream.py --profile live-paint
@@ -56,6 +57,12 @@ Las medianas de tres procesos por tarea y versión se midieron en Windows, con Q
 
 La mayor diferencia en primera apertura fue del 9 % en el enlace digital. Las reaperturas tardaron hasta 1,5 ms más. El ensayo de renderizado en vivo con datos virtuales y 12 actualizaciones por vista dio un percentil 95 de 54 ms para FFT y 58 ms para tiempo. Falta comprobar la cadencia sostenida y el objetivo de 30 cuadros por segundo con adquisición continua.
 
+En el ensayo FIR a 48 kS/s se aplicó un tono complejo de 6 kHz a dos diseños de 63 coeficientes. El retardo de grupo fue de 31 muestras en ambos. La magnitud en el tono pasó de 1,005 a 0,004 al cambiar los bordes de 0,3π–0,4π a 0,1π–0,2π. Las columnas A y B distinguen la entrada y la salida por rótulo y color. La comparación mantiene el eje común y las muestras originales.
+
+La prueba de monitor virtual procesó 30 millones de muestras a una tasa nominal de 1 MS/s sin rechazos. Simuló 30 segundos de señal con ejecución acelerada. El buzón del visor conservó el cuadro más reciente. Esta medición corresponde al transporte y al cálculo, con la calificación física y la cadencia de pantalla pendientes.
+
+En `c6574668` se midieron 24 acciones de cada tipo tras dos repeticiones de calentamiento. El percentil 95 de cambio entre CAS y DFT fue de 6,9 ms, el del inspector de 4,3 ms, el del modo enfoque de 5,1 ms y el de la navegación por iconos de 14,8 ms. El ensayo incluye el procesamiento de eventos de Qt en un área virtual de 1366 × 768.
+
 ## Seguimiento
 
 | Fase | Evidencia y trabajo pendiente |
@@ -66,12 +73,12 @@ La mayor diferencia en primera apertura fue del 9 % en el enlace digital. Las re
 | 3 · Escritorio | Inspector, problemas, tareas, registro, vista dividida y disposiciones personalizadas. Probados el cambio de documento y la restauración de borradores. Falta probar varios monitores. |
 | 4 · Herramientas | DFT de 64 muestras con picos −8 y 8 de magnitud 32. Se conservó L al aumentar N a 256. Pendiente el recorrido completo de exportación y reutilización por herramienta. |
 | 5 · Figuras | Comparación con eje común y aviso de reducción visual. Falta completar las medidas entre figuras y comprobar exportaciones de cada visor. |
-| 6 · Proyecto | Sesiones recientes, protección de borradores, selección múltiple y filtro de resultados sin vínculos. Probada la recuperación de sesiones históricas. Falta verificar la reapertura tras desconectar un monitor. |
+| 6 · Proyecto | Sesiones recientes, protección de borradores, selección múltiple y filtro de resultados sin vínculos. Probada la recuperación de sesiones históricas y de la división al reabrir ambos documentos. Falta verificar la reapertura tras desconectar un monitor. |
 | 7 · Flujos | Minimapa, alineación, copias de ramas, deshacer y rehacer conexiones, bloques y posiciones. Pendiente un ensayo prolongado de edición y captura con fuente virtual. |
 | 8 · Equipos | Pausa del visor independiente de la recepción, con pruebas de fuente virtual. Pendientes la validación con equipos físicos disponibles y la comparación de las vistas RF. |
 | 9 · Laboratorios | Paridad de rutas y formularios comprobada. Falta verificar acciones, salidas y exportaciones por variante. |
-| 10 · Ayuda | F1 junto al campo, pruebas de guías y diez perfiles virtuales entre 100 y 200 %. Pendientes la lectura con tecnología de asistencia y la revisión de textos largos en pantallas físicas. |
-| 11 · Rendimiento | Mediciones iniciales disponibles. Falta repetirlas sobre la revisión final, medir la interacción normal p95 y comprobar el flujo prolongado. |
+| 10 · Ayuda | F1 junto al campo, copia del ejemplo de la operación activa, pruebas de guías y diez perfiles virtuales entre 100 y 200 %. Pendientes la lectura con tecnología de asistencia y la revisión de textos largos en pantallas físicas. |
+| 11 · Rendimiento | Medidos inicio, apertura, memoria, interacción y recepción virtual. Pendientes la repetición sobre la revisión final y el ensayo prolongado con el visor activo. |
 | 12 · Preview | Candidata de desarrollo `3.1.0-rc.1`. Pendientes los recorridos A–F completos, la matriz de calificación, cobertura de líneas ≥ 95 % por plataforma, cinco revisiones, artefactos firmados, instalación desde 3.0.1 y retorno a estable. |
 
 ## Integración y publicación

@@ -22,7 +22,7 @@ En 3.1, **Vista → Controles compactos** reduce el alto de los campos y botones
 
 Abrí dos herramientas y elegí la segunda en **Dividir documentos**, junto al botón **+** de las pestañas. Arrastrá el separador para ajustar el ancho. Para trabajar con el documento de la derecha, seleccioná su pestaña o pulsá **Activar**. **Cerrar división** vuelve a mostrar una herramienta por vez y conserva los borradores.
 
-Usá **Vista → Distribuciones** para guardar o recuperar una disposición personal. El escritorio recupera la división cuando ambos documentos están abiertos. Para consultar un parámetro, enfocá el campo y pulsá **F1**. El inspector muestra su explicación y ofrece acceso a la guía completa.
+Usá **Vista → Distribuciones** para guardar o recuperar una disposición personal. El escritorio recupera la división cuando ambos documentos están abiertos. Para consultar un parámetro, enfocá el campo y pulsá **F1**. El inspector muestra su explicación y ofrece acceso a la guía completa. **Copiar ejemplo** lleva al portapapeles el ejemplo de la operación seleccionada.
 
 ## Personalizar
 
