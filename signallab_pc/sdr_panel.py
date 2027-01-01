@@ -202,6 +202,12 @@ class SdrPanel(QWidget):
         self.cancel_rx_button.setEnabled(False)
         self.cancel_rx_button.clicked.connect(self.cancel_reception)
         actions.flow.addWidget(self.cancel_rx_button)
+        self.pause_view = QPushButton('Pausar visor')
+        self.pause_view.setCheckable(True)
+        self.pause_view.setEnabled(False)
+        self.pause_view.setToolTip('Congela la imagen. La recepción, el análisis y la grabación continúan.')
+        self.pause_view.toggled.connect(self.toggle_view_pause)
+        actions.flow.addWidget(self.pause_view)
         results.addWidget(actions)
         self.tabs = QTabWidget()
         results.addWidget(self.tabs, 1)
@@ -666,6 +672,8 @@ class SdrPanel(QWidget):
         if self.sdr_view not in self._monitor_views:
             self.sdr_view.clear_frame()
         self.status.setText('Preparando RX…')
+        self.pause_view.setChecked(False)
+        self.pause_view.setEnabled(True)
         self.stop_button.setText('Detener flujo' if self.live_workflow is not None else
                                  'Detener recepción' if monitoring else 'Detener y guardar')
         self.stop_button.setEnabled(True)
@@ -805,16 +813,25 @@ class SdrPanel(QWidget):
         if worker is self._job:
             self.pull_frame()
 
+    def toggle_view_pause(self, paused):
+        self.pause_view.setText('Reanudar visor' if paused else 'Pausar visor')
+        self._rx_rate_anchor = None
+        if self._job is not None:
+            self.pull_frame()
+
     def pull_frame(self, *, success=False):
         tx=self._tx_device
         if tx is not None and tx.telemetry.state=='transmitting' and self._stop is not None and not self._stop.is_set():
             self.status.setText(('Loopback digital activo' if tx.descriptor.virtual else 'TX FÍSICO ACTIVO')+
                                 f' · {tx.telemetry.transmitted_samples:,} muestras aceptadas')
-        frame = self._mailbox.take() if self._mailbox is not None else None
+        # While paused, leave the latest frame in the bounded mailbox. The
+        # acquisition worker and the telemetry path continue independently.
+        paused = self.pause_view.isChecked() and not success and self._job in self.window._workers
+        frame = self._mailbox.take() if self._mailbox is not None and not paused else None
         if frame is not None and not self._cancelling_rx:
             self.sdr_view.update_frame(frame)
         view = self.tabs.currentWidget()
-        if view in self._monitor_views and not self._cancelling_rx:
+        if view in self._monitor_views and not self._cancelling_rx and not paused:
             frame = self._monitor_views[view][1].take()
             if frame is not None:
                 view.update_frame(frame)
@@ -831,15 +848,19 @@ class SdrPanel(QWidget):
                 self._rx_rate_anchor = (now,telemetry.samples)
             rate = f' · {self._display_rate/1e6:.2f} MS/s' if self._display_rate is not None else ''
             if refresh_status:
-                self.status.setText(f'RX activo{rate} · {telemetry.samples:,} recibidas · {continuity.received_samples:,} procesadas · '
+                display = 'Visor en pausa · ' if paused else ''
+                self.status.setText(f'{display}RX activo{rate} · {telemetry.samples:,} recibidas · {continuity.received_samples:,} procesadas · '
                                     f'{telemetry.known_lost_samples:,} perdidas en recepción · '
                                     f'{queue.rejected_samples:,} descartadas por la cola · '
-                                    f'{telemetry.unknown_loss_events} eventos RX sin conteo · {continuity.restarts} reinicios')
+                                    f'{telemetry.unknown_loss_events} eventos RX sin conteo · {continuity.restarts} reinicios · '
+                                    f'{self._mailbox.replaced:,} cuadros sustituidos en el visor')
         if self._job is not None and self._job not in self.window._workers:
             self.timer.stop()
             cancelled = self._cancelling_rx
             self._cancelling_rx = False
             self._job = None
+            self.pause_view.setChecked(False)
+            self.pause_view.setEnabled(False)
             self._stop = None
             self._monitoring = False
             self._tx_device=None

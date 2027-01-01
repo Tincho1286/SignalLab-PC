@@ -277,9 +277,24 @@ class SdrDesktopTests(DesktopSessionFixture):
             self.assertTrue(self.host.calculation_status.isHidden())
             self.assertEqual(panel.stop_button.text(), 'Detener recepción')
             self.assertEqual(self.host.project.headers(), headers)
+            frame = panel.sdr_view.frame
+            panel.pause_view.click()
+            self.assertTrue(panel.pause_view.isChecked())
+            self.assertFalse(panel._stop.is_set())
+            for _ in range(30):
+                if panel._mailbox.status and panel._mailbox.replaced:
+                    break
+                QTest.qWait(50)
+            self.assertIs(panel.sdr_view.frame, frame)
+            self.assertIn('Visor en pausa', panel.status.text())
+            panel.pause_view.click()
+            self.assertFalse(panel.pause_view.isChecked())
+            self.assertTrue(panel.stop_button.isEnabled())
+            self.assertIsNotNone(panel._job)
         finally:
             panel.stop()
             self.wait_for_completion()
+        self.assertFalse(panel.pause_view.isEnabled())
         self.assertEqual(panel.segments.currentData(), previous)
         self.assertEqual(self.host.project.headers(), headers)
         self.assertTrue(self.host.calculation_status.isHidden())
