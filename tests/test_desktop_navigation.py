@@ -97,6 +97,21 @@ class DesktopNavigation(DesktopSessionFixture):
         self.assertEqual(page.dft_study.analysis.observed.values.size, 64)
         self.assertEqual(page.dft_study.analysis.transform.spectrum.values.size, 256)
         self.assertIn('192', page.dft_study.spacing.text())
+        from PySide6.QtWidgets import QFileDialog
+        report = self.path / 'espectro.html'
+        window.focus_result(record)
+        with patch.object(QFileDialog, 'getSaveFileName', return_value=(str(report), 'Informe científico (*.html)')):
+            window.export_selection_button.click()
+            self.wait_for_calculation(window)
+        self.assertIn(record, report.read_text(encoding='utf-8'))
+        spectrum = window.project.get(record)
+        inverse = ROUTES['basic', 'idft']
+        window.send_signal(spectrum, record, inverse)
+        self.assertEqual(window.pages[inverse].first.reference_id, record)
+        window.calculate_active()
+        self.wait_for_calculation(window)
+        np.testing.assert_allclose(window.pages[inverse].basic_result.result.values,
+                                   np.cos(np.pi * np.arange(64) / 4), atol=1e-12)
         self.warning.assert_not_called()
 
     def test_densities_and_navigation_preserve_the_active_document(self):

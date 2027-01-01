@@ -63,6 +63,19 @@ La prueba de monitor virtual procesó 30 millones de muestras a una tasa nominal
 
 En `c6574668` se midieron 24 acciones de cada tipo tras dos repeticiones de calentamiento. El percentil 95 de cambio entre CAS y DFT fue de 6,9 ms, el del inspector de 4,3 ms, el del modo enfoque de 5,1 ms y el de la navegación por iconos de 14,8 ms. El ensayo incluye el procesamiento de eventos de Qt en un área virtual de 1366 × 768.
 
+## Recorridos de aceptación
+
+Los ensayos locales se ejecutaron con datos sintéticos, Qt fuera de pantalla y el motor de la aplicación. Cada recorrido indica lo que falta comprobar antes de la publicación.
+
+| Caso | Evidencia | Pendiente |
+| --- | --- | --- |
+| A · DFT | En `b27f5007` se exportó el informe HTML del coseno, se reutilizó su espectro en IDFT y se recuperaron las 64 muestras con tolerancia de 10⁻¹². Al aumentar N a 256 se conservaron las 64 muestras observadas. | Comparar los pasos de la tarea y la medición con cursores en ambos sistemas. |
+| B · FIR | Dos filtros de 63 coeficientes, dos pares de bordes y retardo de 31 muestras. La comparación conserva la referencia de ambos registros al cambiar el tema. | Probar la misma secuencia con la exportación de las mediciones. |
+| C · Flujos | Al quitar el cable del tono, el aviso identifica el puerto «Registro con Fs». Deshacer lo restaura. En el ensayo de 30 s con `efd62a9e`, ambos visores mostraron los mismos índices en las 2941 consultas. Se procesaron 1425408 muestras sin pérdidas y se cerró la recepción. Cada visor recibió 11,75 cuadros distintos por segundo con el ejemplo a 48 kS/s. | Comprobar 30 cuadros por segundo con otra carga y completar el ciclo de edición, guardado y reapertura. |
+| D · Comunicaciones | En `b27f5007` se compararon 160 bits de PSK con y sin ruido. La EVM pasó de 0,225 % a 33,663 %. En esa muestra se observaron cero errores de bit. La señal transmitida se reutilizó en DFT. | Repetir con distintas semillas, potencias y configuraciones de receptor. |
+| E · RF | Pruebas de importación y exportación Touchstone, conservación de impedancia de referencia y cursor de la carta de Smith. | Revisar las vistas simultáneas y el recorrido completo con datos medidos cuando haya equipo disponible. |
+| F · Recuperación | Reapertura de la división y de borradores. En `b27f5007`, el guardado en segundo plano de dos señales de 262144 muestras tuvo una mediana de 70 ms y un intervalo máximo de 17,7 ms entre eventos de Qt. | Verificar la recuperación tras un cierre abrupto y un cambio de monitor con varios documentos. |
+
 ## Seguimiento
 
 | Fase | Evidencia y trabajo pendiente |
@@ -71,7 +84,7 @@ En `c6574668` se midieron 24 acciones de cada tipo tras dos repeticiones de cale
 | 1 · Identidad | Temas claro y oscuro, tarjetas, paneles, botones y diagramas renovados. Contraste mínimo observado de 5,69 y 4,93 para texto en superficies principales. Falta la revisión presencial de las tareas. |
 | 2 · Componentes | Acciones compartidas por menú y buscador, controles compactos, estados de foco y temas. Pendiente la revisión de diálogos especializados. |
 | 3 · Escritorio | Inspector, problemas, tareas, registro, vista dividida y disposiciones personalizadas. Probados el cambio de documento y la restauración de borradores. Falta probar varios monitores. |
-| 4 · Herramientas | DFT de 64 muestras con picos −8 y 8 de magnitud 32. Se conservó L al aumentar N a 256. Pendiente el recorrido completo de exportación y reutilización por herramienta. |
+| 4 · Herramientas | DFT de 64 muestras con picos −8 y 8 de magnitud 32. Se conservó L al aumentar N a 256. Comprobadas la exportación y la reutilización en IDFT. Pendiente repetir por herramienta. |
 | 5 · Figuras | Comparación con eje común y aviso de reducción visual. Falta completar las medidas entre figuras y comprobar exportaciones de cada visor. |
 | 6 · Proyecto | Sesiones recientes, protección de borradores, selección múltiple y filtro de resultados sin vínculos. Probada la recuperación de sesiones históricas y de la división al reabrir ambos documentos. Falta verificar la reapertura tras desconectar un monitor. |
 | 7 · Flujos | Minimapa, alineación, copias de ramas, deshacer y rehacer conexiones, bloques y posiciones. Pendiente un ensayo prolongado de edición y captura con fuente virtual. |
