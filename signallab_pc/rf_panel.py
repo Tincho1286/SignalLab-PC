@@ -658,7 +658,7 @@ class RFPanel(QWidget):
                 metrics=natural if op=='analyze' else self.measurements
                 if metrics is not None:
                     options={'Módulo de S (dB)':'db','Módulo de S':'magnitude','Fase de S (rad)':'phase',
-                             'Retardo de grupo (s)':'delay','Pérdida de retorno (dB)':'return',
+                             'Módulo y fase de S':'polar','Retardo de grupo (s)':'delay','Pérdida de retorno (dB)':'return',
                              'Pérdida de inserción (dB)':'insertion','Aislamiento (dB)':'isolation',
                              'VSWR':'vswr','Carta de Smith Z':'impedance','Carta de Smith Y':'admittance'}
                     rows.extend((('Pasiva en la rejilla','Sí' if metrics.passive.all() else 'No'),
@@ -755,7 +755,7 @@ class RFPanel(QWidget):
         mode=self.figure_choice.currentData()
         self.canvas._signallab_has_plot_result=bool(mode and self.active_result)
         if mode and self.active_result:
-            self._draw_axis(self.figure.add_subplot(111),mode)
+            self._draw_axis(self.figure.add_subplot(211 if mode == 'polar' else 111),mode)
         self.canvas.draw_idle()
         refresh=getattr(self.canvas,'_signallab_plot_action_refresh',None)
         if refresh:refresh()
@@ -862,6 +862,16 @@ class RFPanel(QWidget):
                     ('insertion',metrics.insertion_loss_db),('isolation',metrics.isolation_db))})
                 values.update(vswr=metrics.vswr[:,j],return_=metrics.return_loss_db[:,j])
                 values['return']=values.pop('return_')
+        if mode == 'polar':
+            phase = self.figure.add_subplot(212, sharex=axis)
+            VisibleCurve(axis, hz, values['magnitude'], label='Módulo de S', color=COLORS['blue'])
+            VisibleCurve(phase, hz, values['phase'], label='Fase de S (rad)', color=COLORS['amber'])
+            axis.set_title(self.channel.currentText(), loc='left', fontsize=10)
+            axis.set_ylabel('Módulo de S')
+            axis.tick_params(labelbottom=False)
+            phase.set(xlabel='Frecuencia (Hz)', ylabel='Fase de S (rad)')
+            phase.grid(alpha=.15)
+            return
         if mode in ('impedance','admittance'):
             constant=bool(np.all(gamma == gamma[0]))
             axis._signallab_plane=True

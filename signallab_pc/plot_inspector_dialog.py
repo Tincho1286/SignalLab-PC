@@ -13,7 +13,7 @@ from .scalar_expression import real_value,integer_value
 from .atomic_file import atomic_text_file
 from .active_stack import ActiveTabs
 from .probe_data import trace_name
-from .signal_plot import vertical_axis_name
+from .signal_plot import horizontal_axis_name, vertical_axis_name
 from .wrapping_row import WrappingRow
 
 
@@ -267,7 +267,8 @@ class PlotInspector(QFrame):
             self.measure_note.setText('No hay una curva disponible en esta figura.')
             for widget in (self.coordinate,self.target,self.go,self.previous,self.next,self.search):widget.setEnabled(False)
             return
-        self.report.set_readable(inspect.definition(trace));self.axis_label.setText('Eje: '+(trace.axis.get_xlabel() or next((a.get_xlabel() for a in trace.axis.get_shared_x_axes().get_siblings(trace.axis) if a.get_xlabel()),'coordenada x')))
+        self.report.set_readable(inspect.definition(trace))
+        self.axis_label.setText('Eje: ' + (horizontal_axis_name(trace.axis) or 'coordenada x'))
         try:
             x,y,_=inspect.values(trace);self.coordinate.setText(str(int(x[0])) if x.dtype.kind in 'iu' else format(float(x[0]),'.17g'));enabled=True
             self.status.setText('Ir y las flechas leen puntos originales, sin interpolar. Mover A o B conserva el otro cursor.')
@@ -345,5 +346,11 @@ class PlotInspector(QFrame):
         try:
             trace=self.selected()
             with atomic_text_file(path,newline='') as stream:
-                stream.write('# '+json.dumps(dict(curve=trace.label,x_label=trace.axis.get_xlabel(),y_label=vertical_axis_name(trace.axis),**{key:v for key,v in self.result.items() if key!='rows'}),ensure_ascii=False)+'\n');writer=csv.DictWriter(stream,fieldnames=['index',*[key for key,_ in self.model.columns]]);writer.writeheader();writer.writerows(self.model.rows)
+                metadata = {key: value for key, value in self.result.items() if key != 'rows'}
+                metadata.update(curve=trace.label, x_label=horizontal_axis_name(trace.axis),
+                                y_label=vertical_axis_name(trace.axis))
+                stream.write('# ' + json.dumps(metadata, ensure_ascii=False) + '\n')
+                writer = csv.DictWriter(stream, fieldnames=['index', *[key for key, _ in self.model.columns]])
+                writer.writeheader()
+                writer.writerows(self.model.rows)
         except (OSError,ValueError) as exc:self.measure_status.setText(str(exc))

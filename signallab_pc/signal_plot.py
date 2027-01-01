@@ -183,6 +183,13 @@ def _adaptive_data(axis,x,y,source,component,discrete,phase):
     return AdaptiveSamples(axis,x,y,discrete=discrete)
 
 
+def horizontal_axis_name(axis):
+    """Shared panels usually display the coordinate and its unit only on the bottom row."""
+    if axis.get_xlabel():
+        return axis.get_xlabel()
+    return next((s.get_xlabel() for s in axis.get_shared_x_axes().get_siblings(axis) if s.get_xlabel()), '')
+
+
 def vertical_axis_name(axis):
     text = axis.get_ylabel()
     original, rendered = getattr(axis.yaxis.label, '_signallab_axis_text', (text, text))

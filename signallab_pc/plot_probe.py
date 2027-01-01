@@ -11,7 +11,7 @@ from matplotlib.artist import Artist
 from matplotlib.backend_bases import MouseButton
 from .probe_data import (LocusPointer, Trace, collect, compatible, figure_revision, linked_eye_readings, nearest_reading,
                          readable_axes, readings, trace_name)
-from .signal_plot import vertical_axis_name
+from .signal_plot import horizontal_axis_name, vertical_axis_name
 from .theme_tokens import COLORS as C
 from .uniform_axis import sample_index
 
@@ -357,7 +357,10 @@ class PlotProbe:
         if target not in ('live','a','b'):raise ValueError('Cursor no reconocido.')
         if target=='b' and self.a is None:raise ValueError('Primero colocá el cursor A.')
         index,x,y=nearest(trace,coordinate);base=getattr(trace.axis,'_signallab_index_origin',0);position=x-base
-        self.action.setChecked(True);self.active_axis=trace.axis;self.live=readings(self.traces,trace.axis,position,y)
+        self.action.setChecked(True)
+        self.active_axis = trace.axis
+        self.live = readings(self._axis_traces.get(trace.axis, ()), trace.axis, position, y)
+        self.live.update(readings(self._linked_traces.get(trace.axis, ()), trace.axis, position, y, magnetic=True))
         self.last_position = trace.axis, position, y
         self.live[trace.key] = x, y
         self.live_key = trace.key
@@ -735,7 +738,7 @@ class PlotProbe:
                 for key,point in points.items():
                     trace=self.trace_by_key[key]
                     if getattr(trace,'projected',False):points[key]=trace.reproject(point)
-        self._axis_labels={axis:(axis.get_xlabel() or next((s.get_xlabel() for s in axis.get_shared_x_axes().get_siblings(axis) if s.get_xlabel()),'x'),
+        self._axis_labels={axis:(horizontal_axis_name(axis) or 'x',
                                  vertical_axis_name(axis) or 'y') for axis in self._axis_traces}
         self.update_sample_note()
         axes = self.canvas.figure.axes
@@ -795,7 +798,7 @@ class PlotProbe:
             trace=self.trace_by_key[key];first=a.get(key);second=b.get(key)
             if cell_values:
                 axis_name = vertical_axis_name(trace.axis)
-                labels=[trace.axis.get_xlabel() or 'x',axis_name or 'y']
+                labels=[horizontal_axis_name(trace.axis) or 'x',axis_name or 'y']
                 if getattr(trace,'cell_values',False):labels.append('Valor · '+trace.label)
                 a_values=_measurement(trace,first) if first else None
                 b_values=_measurement(trace,second) if second else None

@@ -171,6 +171,22 @@ class RFWorkbenchTests(DesktopSessionFixture):
         panel.calculate()
         self.wait_for_calculation(window)
         self.warning.assert_not_called()
+        record = panel.active_record
+        panel.figure_choice.setCurrentIndex(panel.figure_choice.findData('polar'))
+        magnitude, phase = panel.figure.axes
+        self.assertTrue(magnitude.get_shared_x_axes().joined(magnitude, phase))
+        values = np.array([.25 - .5j, .125 + .25j])
+        assert_allclose(magnitude.lines[0].get_xdata(), [1e6, 2e6])
+        assert_allclose(magnitude.lines[0].get_ydata(), np.abs(values))
+        assert_allclose(phase.lines[0].get_ydata(), np.angle(values))
+        panel.canvas.draw()
+        probe = panel.canvas._signallab_probe
+        amplitude, angle = (probe.trace_by_key[id(axis.lines[0])] for axis in (magnitude, phase))
+        probe.focus(amplitude, 1e6, 'a')
+        probe.focus(amplitude, 2e6, 'b')
+        assert_allclose(probe.a[angle.key], (1e6, np.angle(values[0])))
+        assert_allclose(probe.b[angle.key], (2e6, np.angle(values[1])))
+        self.assertEqual(panel.active_record, record)
         panel.figure_choice.setCurrentIndex(panel.figure_choice.findData('complex'))
         real, imag = panel.figure.axes[0].lines
         assert_allclose(real.get_ydata(), [.25, .125])

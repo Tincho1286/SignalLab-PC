@@ -78,6 +78,31 @@ class DesktopNavigation(DesktopSessionFixture):
         expected = np.zeros(64)
         expected[[24, 40]] = 32
         np.testing.assert_allclose(values, expected, atol=1e-12)
+        from PySide6.QtWidgets import QFileDialog
+        import json
+        page.workspace.results.graph_launcher.click()
+        page.basic_result.dft_axis.setCurrentIndex(1)
+        canvas = page.basic_result.canvas
+        canvas.draw()
+        probe = canvas._signallab_probe
+        magnitude = next(trace for trace in probe.traces if trace.axis.get_ylabel() == 'Módulo')
+        probe.focus(magnitude, -8, 'a')
+        probe.focus(magnitude, 8, 'b')
+        self.assertEqual(probe.a[magnitude.key], (-8, 32))
+        self.assertEqual(probe.b[magnitude.key], (8, 32))
+        probe.open_inspector()
+        inspector = probe.inspector
+        inspector.select_trace(magnitude.key)
+        inspector.scope.setCurrentIndex(2)
+        inspector.find()
+        target = self.path / 'extremos.csv'
+        with patch.object(QFileDialog, 'getSaveFileName', return_value=(str(target), 'CSV')):
+            inspector.save()
+        header = json.loads(target.read_text(encoding='utf-8').splitlines()[0][2:])
+        self.assertIn('k', header['x_label'])
+        self.assertEqual((header['first'], header['last'], header['maximum']), (-8, 8, 32))
+        canvas._signallab_window.hide()
+        page.basic_result.dft_axis.setCurrentIndex(0)
         record = window.inspector.result_id
         self.assertIn(record, page.basic_result.result_ids)
         count = window.project.active_count()
@@ -97,7 +122,6 @@ class DesktopNavigation(DesktopSessionFixture):
         self.assertEqual(page.dft_study.analysis.observed.values.size, 64)
         self.assertEqual(page.dft_study.analysis.transform.spectrum.values.size, 256)
         self.assertIn('192', page.dft_study.spacing.text())
-        from PySide6.QtWidgets import QFileDialog
         report = self.path / 'espectro.html'
         window.focus_result(record)
         with patch.object(QFileDialog, 'getSaveFileName', return_value=(str(report), 'Informe científico (*.html)')):
