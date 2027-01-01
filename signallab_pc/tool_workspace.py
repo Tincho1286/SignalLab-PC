@@ -268,6 +268,9 @@ class ToolWorkspace(QWidget):
             from .input_issue import InputIssue
             self.input_issue = InputIssue(self)
             self.inputs.layout().insertWidget(2, self.input_issue)
+            tray = getattr(self.window(), 'tray', None)
+            if tray is not None:
+                self.input_issue.changed.connect(tray.refresh)
         self.input_issue.show_issue(message, field, reveal)
 
     def clear_input_issue(self):

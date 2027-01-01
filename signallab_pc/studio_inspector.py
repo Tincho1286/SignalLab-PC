@@ -29,6 +29,9 @@ class Inspector(QDockWidget):
         self.description = self.add_text('muted')
         self.field_title = self.add_text('sectionTitle')
         self.field_help = self.add_text('')
+        self.copy_example = QPushButton('Copiar ejemplo')
+        self.copy_example.clicked.connect(self.copy_current_example)
+        self.body.addWidget(self.copy_example)
         self.result_title = self.add_text('sectionTitle')
         self.result = self.add_text('muted')
         self.origin = QPushButton('Ver resultado y origen')
@@ -74,8 +77,11 @@ class Inspector(QDockWidget):
             'Abrí una herramienta para consultar sus parámetros y resultados.')
         self.description.setText(context.instructions if context else description)
         self.guide.setVisible(bool(window.current_entry))
+        operation = context.operation if context else None
+        self.example = operation.example if operation else ''
+        self.copy_example.setVisible(bool(self.example))
+        self.copy_example.setToolTip(self.example)
         if page and focus and page.isAncestorOf(focus):
-            operation = context.operation if context else None
             self.field = field_in_focus(page, focus, operation)
             details = dict(operation.field_rows()).get(self.field) if operation else None
             self.field_help.setText((details or focus.toolTip()) if self.field else '')
@@ -102,6 +108,11 @@ class Inspector(QDockWidget):
         self.result.setText(state.text() if state is not None else '')
         self.result.setVisible(bool(self.result.text()))
         self.origin.setVisible(self.result_id is not None)
+
+    def copy_current_example(self):
+        if self.example:
+            QApplication.clipboard().setText(self.example)
+            self.owner.statusBar().showMessage('Ejemplo copiado al portapapeles.')
 
     def open_result(self):
         if self.result_id is not None:

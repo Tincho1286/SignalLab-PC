@@ -176,10 +176,15 @@ def install_contextual_tooltips(route, page):
 
     fields = panel_fields(page)
     selectors = {name for guide in operation_guides().get(route[1:3],()) for name in guide.when}
+    inspector = getattr(page.window(), 'inspector', None)
     for name in selectors:
         control = fields.get(name)
         if isinstance(control,QComboBox):
             control.currentIndexChanged.connect(refresh)
+            if inspector is not None:
+                control.currentIndexChanged.connect(inspector.refresh)
         elif isinstance(control,QAbstractButton):
             control.toggled.connect(refresh)
+            if inspector is not None:
+                control.toggled.connect(inspector.refresh)
     refresh()

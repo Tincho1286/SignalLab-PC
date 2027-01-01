@@ -66,6 +66,12 @@ class DesktopNavigation(DesktopSessionFixture):
         window.context_help()
         self.assertTrue(window.inspector.isVisible())
         self.assertIn('DFT N', window.inspector.field)
+        self.assertTrue(window.inspector.copy_example.isVisible())
+        from PySide6.QtWidgets import QApplication
+        from unittest.mock import patch
+        with patch.object(QApplication, 'clipboard') as clipboard:
+            window.inspector.copy_example.click()
+            clipboard.return_value.setText.assert_called_once_with(window.inspector.example)
         window.calculate_active()
         self.wait_for_calculation(window)
         values = page.dft_study.analysis.transform.spectrum.values
@@ -178,6 +184,10 @@ class DesktopNavigation(DesktopSessionFixture):
         problems.itemActivated.emit(problems.item(0))
         self.assertEqual(window.current_operation, route)
         self.assertTrue(page.first.count.property('inputError'))
+        page.workspace.clear_input_issue()
+        self.assertIn('Sin problemas', problems.item(0).text())
+        page.workspace.show_input_issue('Revisá N.', page.dft_study.length)
+        self.assertIn('Revisá N.', problems.item(0).text())
         page.workspace.clear_input_issue()
         window.inspector.show()
         window.layout_controller.save_custom()

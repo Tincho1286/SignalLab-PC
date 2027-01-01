@@ -2,7 +2,7 @@
 
 from weakref import ref
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QToolButton, QVBoxLayout
 from shiboken6 import isValid
 
@@ -10,6 +10,8 @@ from .validation import clear_field, mark_field, reveal_field
 
 
 class InputIssue(QFrame):
+    changed = Signal()
+
     def __init__(self, workspace):
         super().__init__()
         self.workspace = workspace
@@ -54,6 +56,7 @@ class InputIssue(QFrame):
         self.message.setText(display or 'Revisá los parámetros de esta operación.')
         self.message.setToolTip(message)
         self.show()
+        self.changed.emit()
         if reveal:
             self.go_to_field()
         else:
@@ -71,3 +74,4 @@ class InputIssue(QFrame):
         self.hide()
         if field is not None:
             clear_field(field)
+        self.changed.emit()

@@ -46,11 +46,13 @@ class StudioTray(QTabWidget):
             return
         if self.currentWidget() is self.problems:
             self.problems.clear()
+            shown = set()
             for route, page in self.owner.pages.items():
                 workspace = getattr(page, 'workspace', None)
                 issue = getattr(workspace, 'input_issue', None)
-                if issue is None or issue.isHidden():
+                if issue is None or issue.isHidden() or issue in shown:
                     continue
+                shown.add(issue)
                 item = QListWidgetItem(f'{route[0]} · {issue.message.text()}')
                 item.setData(Qt.ItemDataRole.UserRole, route)
                 item.setToolTip(issue.message.toolTip())
