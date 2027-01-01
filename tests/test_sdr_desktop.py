@@ -394,6 +394,46 @@ class SdrDesktopTests(DesktopSessionFixture):
         np.testing.assert_allclose(frame.dft_frame.coefficients,np.fft.fft(x[-16:]),atol=1e-13)
         self.assertEqual(self.host.project.headers(),original)
 
+    def test_live_comparison_shows_both_branches_without_starting_another_receiver(self):
+        from PySide6.QtTest import QTest
+        from signallab_pc.sdr_panel import SdrPanel
+        from signallab_pc.workflow_builder import WorkflowBuilder
+        from signallab_pc.workflow_live_source import apply_rx_settings
+
+        builder = WorkflowBuilder(self.host)
+        builder.open_live_filter_example()
+        plan = builder.prepare_live_plan()
+        panel = SdrPanel(self.host, live_workflow=plan, live_record=plan.generator)
+        apply_rx_settings(panel, 'generator', builder.live_settings)
+        try:
+            panel.show_monitor_pair()
+            self.assertEqual(len(panel.pair_views), 2)
+            self.assertIs(panel.tabs.currentWidget(), panel.monitor_pair)
+            self.assertEqual([panel._monitor_views[view][0] for view in panel.pair_views],
+                             ['espectro_entrada', 'espectro_salida'])
+            self.assertIsNone(panel._job)
+            panel.calculate()
+            try:
+                panel.show_monitor_pair()
+                for _ in range(60):
+                    if all(view.frame is not None for view in panel.pair_views.values()):
+                        break
+                    QTest.qWait(50)
+                self.assertTrue(all(view.frame is not None for view in panel.pair_views.values()))
+                self.assertEqual(len(self.host._workers), 1)
+                panel.pause_view.click()
+                frames = [view.frame for view in panel.pair_views.values()]
+                QTest.qWait(100)
+                for view, frame in zip(panel.pair_views.values(), frames):
+                    self.assertIs(view.frame, frame)
+                panel.pause_view.click()
+            finally:
+                panel.stop()
+                self.wait_for_completion()
+        finally:
+            panel.deleteLater()
+            builder.discard()
+
     def test_flow_start_opens_each_connected_visualizer_and_stop_keeps_project_unchanged(self):
         from PySide6.QtCore import QDeadlineTimer, QTimer
         from PySide6.QtWidgets import QApplication

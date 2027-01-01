@@ -56,6 +56,8 @@ El primer comando devuelve `preflight_validated` con la huella de la solicitud. 
 
 ## Observar un cálculo en vivo con una fuente virtual
 
+En los flujos con varios visores, **Comparar visores** abre las dos primeras salidas lado a lado. En el ejemplo del tono filtrado, la izquierda muestra el espectro de entrada y la derecha el de salida. Cada visor conserva su escala y sus controles. **Pausar visor** congela las dos vistas mientras la recepción continúa. **Detener flujo** termina la adquisición.
+
 En **Ejemplos**, abrí **Tono filtrado en vivo**. El generador entrega I/Q con un tono de 6 kHz y una tasa de 48.000 muestras/s. El diagrama alimenta un visor con la fuente y otros dos con la salida del filtro. Validá, iniciá el monitor y compará la amplitud de ese tono antes y después del filtro. Podés detener el monitor y cambiar el diseño para repetir el ensayo en las mismas condiciones.
 
 Para conectar una fuente física en un estudio diferente, agregá **SDR RX** y configurá dispositivo, canal y tasa desde el bloque. Comprobá primero la recepción y el reloj reconocido. [Recepción SDR](engineering/phase_10/SDR_ACQUISITION.md)

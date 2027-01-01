@@ -8,7 +8,7 @@ from time import monotonic
 from PySide6.QtCore import QSignalBlocker, QTimer, Qt
 from PySide6.QtWidgets import (
     QCheckBox, QComboBox, QFileDialog, QFormLayout, QLabel, QLineEdit, QMessageBox, QPushButton,
-    QTabWidget, QVBoxLayout, QWidget,
+    QSplitter, QTabWidget, QVBoxLayout, QWidget,
 )
 
 from .experimental_dsp import ConversionPlan, StreamingFilter
@@ -53,6 +53,7 @@ class SdrPanel(QWidget):
         self._display_rate = None
         self._mailbox = None
         self._monitor_views = {}
+        self.monitor_pair = None
         self._result = None
         self._replay_path = None
         self._replay_reference = None
@@ -220,6 +221,12 @@ class SdrPanel(QWidget):
                 self.tabs.addTab(view, monitor.name)
                 self.tabs.setTabToolTip(index, f'{monitor.name} · salida de {monitor.source}')
                 self._monitor_views[view] = (monitor.name, DisplayMailbox())
+            if len(self._monitor_views) >= 2:
+                compare = QPushButton('Comparar visores')
+                names = [monitor.name for monitor in live_workflow.monitors[:2]]
+                compare.setToolTip(f'Mostrar {names[0]} y {names[1]} mientras continúa la recepción.')
+                compare.clicked.connect(self.show_monitor_pair)
+                actions.flow.addWidget(compare)
         else:
             self.tabs.addTab(self.sdr_view, 'Vista RX')
             self.sdr_view.frequency.setCurrentIndex(self.sdr_view.frequency.findData('absolute'))
@@ -266,6 +273,29 @@ class SdrPanel(QWidget):
             self.form.setRowVisible(self.tx_button,False)
             self.tabs.setTabVisible(self.record_index,False)
         self.update_controls()
+
+    def show_monitor_pair(self):
+        if self.monitor_pair is None:
+            self.monitor_pair = QSplitter(Qt.Orientation.Horizontal)
+            self.monitor_pair.setChildrenCollapsible(False)
+            self.pair_views = {}
+            for original, monitor in zip(self._monitor_views, self.live_workflow.monitors[:2]):
+                panel = QWidget()
+                layout = QVBoxLayout(panel)
+                layout.setContentsMargins(4, 0, 4, 0)
+                title = QLabel(f'{monitor.name} · {monitor.source}')
+                title.setObjectName('surfaceTitle')
+                title.setWordWrap(True)
+                layout.addWidget(title)
+                view = SdrView(embedded=True)
+                view.configure_monitor(monitor.view)
+                layout.addWidget(view, 1)
+                self.monitor_pair.addWidget(panel)
+                self.pair_views[original] = view
+                if original.frame is not None:
+                    view.update_frame(original.frame)
+            self.tabs.addTab(self.monitor_pair, 'Comparación')
+        self.tabs.setCurrentWidget(self.monitor_pair)
 
     def _field(self, key, label, value):
         field = QLineEdit(value)
@@ -666,6 +696,9 @@ class SdrPanel(QWidget):
         for monitor_view,(name,_) in self._monitor_views.items():
             self._monitor_views[monitor_view] = (name,DisplayMailbox())
             monitor_view.clear_frame()
+        if self.monitor_pair is not None:
+            for pair_view in self.pair_views.values():
+                pair_view.clear_frame()
         monitor_mailboxes = {name: box for name, box in self._monitor_views.values()}
         if monitoring and self.live_workflow is None:
             self.window.set_calculation_elapsed(self.window.desktop_keys.active_page(), None)
@@ -830,11 +863,8 @@ class SdrPanel(QWidget):
         frame = self._mailbox.take() if self._mailbox is not None and not paused else None
         if frame is not None and not self._cancelling_rx:
             self.sdr_view.update_frame(frame)
-        view = self.tabs.currentWidget()
-        if view in self._monitor_views and not self._cancelling_rx and not paused:
-            frame = self._monitor_views[view][1].take()
-            if frame is not None:
-                view.update_frame(frame)
+        if self._monitor_views and not self._cancelling_rx and not paused:
+            self.update_visible_monitors()
         status = self._mailbox.status if self._mailbox is not None else None
         if status is not None and not self._cancelling_rx and self._stop is not None and not self._stop.is_set():
             telemetry, continuity, queue = status
@@ -969,6 +999,19 @@ class SdrPanel(QWidget):
         samples_state = 'procesadas' if monitoring else 'guardadas'
         self.status.setText(f'{reason} · {result.continuity.received_samples:,} muestras {samples_state}')
         self.tabs.setCurrentIndex(self.report_index)
+
+    def update_visible_monitors(self):
+        current = self.tabs.currentWidget()
+        if current is self.monitor_pair:
+            visible = self.pair_views
+        elif current in self._monitor_views:
+            visible = {current: current}
+        else:
+            return
+        for original, target in visible.items():
+            frame = self._monitor_views[original][1].take()
+            if frame is not None:
+                target.update_frame(frame)
 
     def store_capture(self, result, path):
         self._result = result

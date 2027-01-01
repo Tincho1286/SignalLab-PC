@@ -552,7 +552,7 @@ class SdrView(QWidget):
                 with np.errstate(divide='ignore', invalid='ignore'):
                     magnitude = 20*(np.log10(magnitude)-math.log10(reference))
                 magnitude = np.maximum(magnitude, -300)
-                ylabel = 'Amplitud (dBFS)' if scale == 'full_scale' else 'Amplitud relativa al pico (dB)'
+                ylabel = 'Amplitud (dBFS)' if scale == 'full_scale' else 'dB respecto del pico'
             else:
                 ylabel = f'Amplitud ({unit})'
             self._lines(rebuild, spectrum, (magnitude,), ('FFT',), '' if selected=='radio' else frequency_label, ylabel,
