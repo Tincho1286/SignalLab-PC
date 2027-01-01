@@ -4,9 +4,9 @@ from collections import defaultdict
 from math import floor
 
 from PySide6.QtCore import QPointF, QRectF, Qt, Signal
-from PySide6.QtGui import QBrush, QColor, QFont, QFontMetrics, QPainter, QPainterPath, QPen, QPolygonF
+from PySide6.QtGui import QBrush, QColor, QFont, QPainter, QPainterPath, QPen, QPolygonF
 from PySide6.QtWidgets import (QGraphicsEllipseItem, QGraphicsItem, QGraphicsPathItem, QGraphicsRectItem,
-                               QGraphicsScene, QGraphicsSimpleTextItem, QGraphicsView, QMenu, QTreeWidget)
+                               QGraphicsScene, QGraphicsSimpleTextItem, QGraphicsTextItem, QGraphicsView, QMenu, QTreeWidget)
 
 from .realization_diagram import DiagramView
 from .theme_tokens import COLORS
@@ -68,21 +68,27 @@ class Port(QGraphicsEllipseItem):
 
 class Block(QGraphicsRectItem):
     def __init__(self, graph, key, title, result, inputs, *, source=False, primary=False, terminal=False):
-        height = 66 + ROW_HEIGHT*len(inputs)
-        super().__init__(0,0,NODE_WIDTH,height)
+        super().__init__(0, 0, NODE_WIDTH, 0)
         self.key,self.graph = key,graph
+        self.labels = []
         self.accent = COLORS['green' if source or primary else 'blue']
         self.issue = False
         self.setFlags(QGraphicsItem.GraphicsItemFlag.ItemIsMovable | QGraphicsItem.GraphicsItemFlag.ItemIsSelectable |
                       QGraphicsItem.GraphicsItemFlag.ItemSendsGeometryChanges)
         self.setBrush(QBrush(QColor(COLORS['panel'])))
         self.apply_border()
-        header = QGraphicsRectItem(1, 1, NODE_WIDTH-2, 24, self)
+        header = QGraphicsRectItem(self)
         header.setAcceptedMouseButtons(Qt.MouseButton.NoButton)
         header.setPen(QPen(Qt.PenStyle.NoPen))
         header.setBrush(QBrush(QColor(COLORS['chrome'])))
         self.title = title
-        self.heading = self.text(title,13,7,'text',bold=True)
+        self.heading = self.text(title, 13, 6, 'text', bold=True)
+        header_height = self.heading.boundingRect().height() + 12
+        header.setRect(1, 1, NODE_WIDTH-2, header_height)
+        stripe = QGraphicsRectItem(1, 1, 3, header_height, self)
+        stripe.setAcceptedMouseButtons(Qt.MouseButton.NoButton)
+        stripe.setPen(QPen(Qt.PenStyle.NoPen))
+        stripe.setBrush(QBrush(QColor(self.accent)))
         self.warning = QGraphicsSimpleTextItem('!', self)
         self.warning.setFont(QFont('', 11, QFont.Weight.Bold))
         self.warning.setBrush(QBrush(QColor(COLORS['input'])))
@@ -96,23 +102,30 @@ class Block(QGraphicsRectItem):
         self.warning_background.setAcceptedMouseButtons(Qt.MouseButton.NoButton)
         self.warning_background.stackBefore(self.warning)
         self.warning_background.hide()
-        self.text(result,13,29,'muted')
-        self.output = None if terminal else Port(self,None,result,QPointF(NODE_WIDTH,height/2),self.accent)
+        subtitle = self.text(result, 13, header_height + 7, 'muted')
+        y = subtitle.pos().y() + subtitle.boundingRect().height() + 6
         self.inputs=[]
         for i,label in enumerate(inputs):
-            y = 62+i*ROW_HEIGHT
-            self.inputs.append(Port(self,i,label,QPointF(0,y+5),COLORS['green']))
-            self.text(label,13,y-5,'text')
+            item = self.text(label, 13, y, 'text')
+            text_height = item.boundingRect().height()
+            self.inputs.append(Port(self, i, label, QPointF(0, y + text_height / 2), COLORS['green']))
+            y += text_height + 6
+        self.setRect(0, 0, NODE_WIDTH, y + 3)
+        self.output = None if terminal else Port(self, None, result, QPointF(NODE_WIDTH, y / 2), self.accent)
         self.description = f'{key}\n{title}\n{result}'
         self.setToolTip(self.description)
 
     def text(self, text, x, y, token, *, bold=False):
-        item = QGraphicsSimpleTextItem(self)
+        item = QGraphicsTextItem(self)
+        self.labels.append(item)
+        item.setAcceptedMouseButtons(Qt.MouseButton.NoButton)
         font = QFont()
         font.setBold(bold)
         item.setFont(font)
-        item.setText(QFontMetrics(font).elidedText(text,Qt.TextElideMode.ElideRight,NODE_WIDTH-27))
-        item.setBrush(QBrush(QColor(COLORS[token])))
+        item.document().setDocumentMargin(0)
+        item.setTextWidth(NODE_WIDTH - (43 if bold else 27))
+        item.setPlainText(text)
+        item.setDefaultTextColor(QColor(COLORS[token]))
         item.setPos(x,y)
         return item
 
@@ -173,7 +186,26 @@ class WorkflowCanvas(DiagramView):
         self._rubber_wire = None
         self._building = False
         self._draft = None
+        self.grid_enabled = True
+        self.overview_enabled = False
+        self._undo = []
+        self._redo = []
+        self._before_move = None
+        from .workflow_overview import WorkflowOverview
+        self.overview = WorkflowOverview(self)
         self.scene().selectionChanged.connect(self._selection)
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self.overview.position()
+
+    def toggle_overview(self, enabled):
+        self.overview_enabled = enabled
+        self.overview.position()
+
+    def toggle_grid(self, enabled):
+        self.grid_enabled = enabled
+        self.viewport().update()
 
     def _selection(self):
         if not self._building and (items := self.scene().selectedItems()):
@@ -181,6 +213,8 @@ class WorkflowCanvas(DiagramView):
 
     def drawBackground(self, painter, rect):
         super().drawBackground(painter,rect)
+        if not self.grid_enabled:
+            return
         step = 24 if self.transform().m11() >= .55 else 48
         dots = QPolygonF([QPointF(x,y)
                          for x in range(step*floor(rect.left()/step),int(rect.right())+1,step)
@@ -206,6 +240,9 @@ class WorkflowCanvas(DiagramView):
         from .workflow_capabilities import LIVE_MONITORS
         old = self.positions() if positions is None else positions
         self._draft = draft
+        self._undo.clear()
+        self._redo.clear()
+        self._before_move = None
         self._building = True
         self._drag_port = self._rubber_wire = None
         self.viewport().unsetCursor()
@@ -241,9 +278,53 @@ class WorkflowCanvas(DiagramView):
         self.nodes[node.key] = node
         self.scene().addItem(node)
 
+    def record_move(self, before):
+        if before is not None and before != self.positions():
+            self._undo.append(before)
+            del self._undo[:-40]
+            self._redo.clear()
+
+    def restore_positions(self, source, destination):
+        if not source:
+            return
+        destination.append(self.positions())
+        for key, point in source.pop().items():
+            self.nodes[key].setPos(point)
+        self.fit_scene(reset_zoom=False)
+
+    def undo_layout(self):
+        self.restore_positions(self._undo, self._redo)
+
+    def redo_layout(self):
+        self.restore_positions(self._redo, self._undo)
+
+    def arrange_selection(self, mode):
+        nodes = self.scene().selectedItems()
+        if len(nodes) < 2:
+            return
+        before = self.positions()
+        if mode == 'left':
+            x = min(node.x() for node in nodes)
+            for node in nodes:
+                node.setX(x)
+        elif mode == 'top':
+            y = min(node.y() for node in nodes)
+            for node in nodes:
+                node.setY(y)
+        elif mode == 'space' and len(nodes) >= 3:
+            nodes.sort(key=lambda node: node.y())
+            distance = nodes[-1].y() - nodes[0].y()
+            gap = (distance - sum(node.rect().height() for node in nodes[:-1])) / (len(nodes) - 1)
+            y = nodes[0].y()
+            for node in nodes:
+                node.setY(y)
+                y += node.rect().height() + max(12, gap)
+        self.record_move(before)
+
     def arrange(self, keep=None):
         if self._draft is None:
             return
+        before = None if self._building else self.positions()
         keep = keep or {}
         depths = {name:0 for name in self._draft.inputs}
         for step in self._draft.steps:
@@ -261,10 +342,12 @@ class WorkflowCanvas(DiagramView):
             node.setPos(point)
             vertical[depth] = point.y()+node.rect().height()+34
         self.fit_scene(reset_zoom=False)
+        self.record_move(before)
 
     def zoom(self, factor):
         if .2 <= self.transform().m11()*factor <= 4:
             self.scale(factor,factor)
+            self.overview.refresh()
 
     def fit_scene(self, *, reset_zoom=True):
         bounds = self.scene().itemsBoundingRect().adjusted(-32,-32,32,32)
@@ -274,6 +357,7 @@ class WorkflowCanvas(DiagramView):
             scale = min(1.,max(.2,min(self.viewport().width()/bounds.width(),self.viewport().height()/bounds.height())))
             self.scale(scale,scale)
             self.centerOn(bounds.center())
+        self.overview.refresh()
 
     def update_edges(self, name):
         for edge in self.edges.get(name,()):
@@ -285,9 +369,6 @@ class WorkflowCanvas(DiagramView):
             connected = {edge.target.index for edge in self.edges.get(name, ()) if edge.target.node is node}
             for port in node.inputs:
                 port.set_missing(node.issue and port.index not in connected)
-            width = NODE_WIDTH - (43 if node.issue else 27)
-            node.heading.setText(QFontMetrics(node.heading.font()).elidedText(
-                node.title, Qt.TextElideMode.ElideRight, width))
             node.warning_background.setVisible(node.issue)
             node.warning.setVisible(node.issue)
             message = names.get(name, '')
@@ -296,6 +377,8 @@ class WorkflowCanvas(DiagramView):
 
     def mousePressEvent(self, event):
         target = self.itemAt(event.position().toPoint())
+        if event.button() == Qt.MouseButton.LeftButton:
+            self._before_move = self.positions()
         if event.button() == Qt.MouseButton.LeftButton and isinstance(target,Port) and target.index is None:
             self._drag_port = target
             self.viewport().setCursor(Qt.CursorShape.CrossCursor)
@@ -312,6 +395,9 @@ class WorkflowCanvas(DiagramView):
         super().mouseMoveEvent(event)
 
     def mouseReleaseEvent(self, event):
+        if event.button() == Qt.MouseButton.LeftButton:
+            self.record_move(self._before_move)
+            self._before_move = None
         if self._drag_port is None:
             super().mouseReleaseEvent(event)
             self.fit_scene(reset_zoom=False)

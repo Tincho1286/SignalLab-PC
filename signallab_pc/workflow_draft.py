@@ -66,6 +66,21 @@ class WorkflowDraft:
         if self.steps[index]['id'] in self.outputs:
             self.outputs.append(step['id'])
 
+    def paste_steps(self, selection):
+        """Copy a branch atomically, retaining only existing external links."""
+        if len(self.steps) + len(selection) > MAX_STEPS:
+            raise ValueError(f'El flujo admite hasta {MAX_STEPS} etapas.')
+        available = set(self.inputs) | {step['id'] for step in self.steps}
+        copies = {}
+        for step, primary in selection:
+            index = self.add_step(step['operation'], step['parameters'])
+            new = self.steps[index]
+            copies[step['id']] = new['id']
+            new['inputs'] = [copies.get(name, name if name in available else '') for name in step['inputs']]
+            if not primary:
+                self.outputs.remove(new['id'])
+        return copies
+
     def _check_stage_count(self):
         if len(self.steps) == MAX_STEPS:
             raise ValueError(f'El flujo admite hasta {MAX_STEPS} etapas.')

@@ -50,7 +50,7 @@ CURRENT='navy'
 def select(key):
     global CURRENT
     if key not in PRESETS:key='navy'
-    COLORS.update(PRESETS[key][1]);CURRENT=key
+    COLORS.update({role: value.lower() for role, value in PRESETS[key][1].items()});CURRENT=key
     for area,role in [('signals','green'),('systems','blue'),('filters','purple'),('spectra','amber'),('sampling','cyan'),('transforms','accent'),('numerical','purple'),('random','red'),('communications','amber'),('rf','cyan'),('experimental','green')]:AREA_COLORS[area]=COLORS[role]
     return key
 

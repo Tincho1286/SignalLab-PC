@@ -573,6 +573,41 @@ class WorkflowBuilderTests(unittest.TestCase):
             self.editor.run_live()
         self.assertEqual(opened.call_args.args[1].output,stage)
 
+    def test_studio_layout_and_copied_branches_preserve_the_original_connections(self):
+        self.editor = editor = WorkflowBuilder(self.host)
+        editor.show()
+        editor.insert_operation('exp_generate')
+        editor.insert_operation('dft')
+        editor.connect_blocks('exp_generate_1', 'dft_1', 0)
+        editor.insert_operation('idft')
+        editor.connect_blocks('dft_1', 'idft_1', 0)
+        canvas = editor.canvas
+        canvas.toggle_grid(False)
+        canvas.toggle_overview(True)
+        self.app.processEvents()
+        self.assertFalse(canvas.grid_enabled)
+        self.assertTrue(canvas.overview_enabled)
+        original = deepcopy(editor.draft.document)
+        initial = canvas.positions()
+        for node in canvas.nodes.values():
+            node.setSelected(True)
+            self.assertEqual(node.heading.toPlainText(), node.title)
+            self.assertEqual(len(node.labels), len(node.inputs)+2)
+        canvas.arrange()
+        arranged = canvas.positions()
+        self.assertEqual(len({p.x() for p in arranged.values()}), 3)
+        canvas.undo_layout()
+        self.assertEqual(canvas.positions(), initial)
+        canvas.redo_layout()
+        self.assertEqual(canvas.positions(), arranged)
+        self.assertEqual(editor.draft.document, original)
+        editor.copy_steps()
+        editor.paste_steps()
+        self.assertEqual(editor.draft.steps[:3], original['steps'])
+        self.assertEqual(editor.draft.steps[4]['inputs'], ['exp_generate_2'])
+        self.assertEqual(editor.draft.steps[5]['inputs'], ['dft_2'])
+        self.assertEqual(len(canvas.scene().selectedItems()), 3)
+
     def test_canvas_ports_reorder_dependencies_and_reject_a_cycle_atomically(self):
         from PySide6.QtCore import QPointF
 

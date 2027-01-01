@@ -183,6 +183,32 @@ class WorkflowBuilder(QDialog):
         self.canvas.removeConnection.connect(lambda target,port: self.connect_blocks('',target,port))
         _button(stage_bar,'Ajustar vista',self.canvas.fit_scene)
         _button(stage_bar,'Organizar',self.canvas.arrange)
+        self.diagram_menu = QMenu(self)
+        self.copied_steps = []
+        self.copy_steps_action = self.diagram_menu.addAction('Copiar bloques', self.copy_steps)
+        self.paste_steps_action = self.diagram_menu.addAction('Pegar bloques', self.paste_steps)
+        self.diagram_menu.addSeparator()
+        grid = self.diagram_menu.addAction('Grilla')
+        grid.setCheckable(True)
+        grid.setChecked(True)
+        grid.toggled.connect(self.canvas.toggle_grid)
+        overview = self.diagram_menu.addAction('Minimapa')
+        overview.setCheckable(True)
+        overview.toggled.connect(self.canvas.toggle_overview)
+        self.diagram_menu.addSeparator()
+        self.undo_layout = self.diagram_menu.addAction('Deshacer movimiento', self.canvas.undo_layout)
+        self.redo_layout = self.diagram_menu.addAction('Rehacer movimiento', self.canvas.redo_layout)
+        self.align_left = self.diagram_menu.addAction('Alinear a la izquierda', lambda: self.canvas.arrange_selection('left'))
+        self.align_top = self.diagram_menu.addAction('Alinear arriba', lambda: self.canvas.arrange_selection('top'))
+        self.distribute = self.diagram_menu.addAction('Distribuir verticalmente', lambda: self.canvas.arrange_selection('space'))
+        self.fit_selected = self.diagram_menu.addAction('Encuadrar selección', self.frame_selection)
+        self.diagram_menu.aboutToShow.connect(self.refresh_diagram_menu)
+        _button(stage_bar, 'Disposición', None).setMenu(self.diagram_menu)
+        for key, command in (('Ctrl+C', self.copy_steps), ('Ctrl+V', self.paste_steps),
+                             ('Ctrl+Z', self.canvas.undo_layout), ('Ctrl+Y', self.canvas.redo_layout)):
+            shortcut = QShortcut(QKeySequence(key), self.canvas)
+            shortcut.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
+            shortcut.activated.connect(command)
         _button(stage_bar,'−',lambda:self.canvas.zoom(1/1.15))
         _button(stage_bar,'+',lambda:self.canvas.zoom(1.15))
         split = QSplitter(Qt.Orientation.Horizontal)
@@ -478,11 +504,59 @@ class WorkflowBuilder(QDialog):
             self.selected_input = None
             self.mount_stage(index)
             if index >= 0:
-                self.canvas.select(self.draft.steps[index]['id'])
+                node = self.canvas.nodes[self.draft.steps[index]['id']]
+                if not node.isSelected():
+                    self.canvas.select(node.key)
         else:
             with QSignalBlocker(self.stages):
                 self.stages.setCurrentRow(self.stage_index)
             self.canvas.select(self.selection_name())
+
+    def copy_steps(self):
+        if self._active_job is not None or not self.try_sync():
+            return
+        selected = {node.key for node in self.canvas.scene().selectedItems()}
+        copied = [(deepcopy(step), step['id'] in self.draft.outputs)
+                  for step in self.draft.steps if step['id'] in selected]
+        if copied:
+            self.copied_steps = copied
+            self.status.setText(f'Bloques copiados al portapapeles del diagrama · {len(copied)}')
+
+    def paste_steps(self):
+        if self._active_job is not None or not self.copied_steps or not self.try_sync():
+            return
+        try:
+            names = self.draft.paste_steps(self.copied_steps)
+        except ValueError as exc:
+            self.report_issue(exc)
+            return
+        self.selected_input = None
+        self.rebuild_stages(len(self.draft.steps)-1)
+        for name in names.values():
+            self.canvas.nodes[name].setSelected(True)
+        self.status.setText(f'Bloques pegados · {len(names)}. Revisá las entradas que quedaron sin conectar.')
+
+    def refresh_diagram_menu(self):
+        selected = len(self.canvas.scene().selectedItems())
+        self.copy_steps_action.setEnabled(any(self.stage_index_for(node.key) >= 0
+                                             for node in self.canvas.scene().selectedItems()))
+        self.paste_steps_action.setEnabled(bool(self.copied_steps))
+        self.undo_layout.setEnabled(bool(self.canvas._undo))
+        self.redo_layout.setEnabled(bool(self.canvas._redo))
+        self.align_left.setEnabled(selected >= 2)
+        self.align_top.setEnabled(selected >= 2)
+        self.distribute.setEnabled(selected >= 3)
+        self.fit_selected.setEnabled(selected > 0)
+
+    def frame_selection(self):
+        selected = self.canvas.scene().selectedItems()
+        if not selected:
+            return
+        bounds = selected[0].sceneBoundingRect()
+        for node in selected[1:]:
+            bounds = bounds.united(node.sceneBoundingRect())
+        self.canvas.fitInView(bounds.adjusted(-32, -32, 32, 32), Qt.AspectRatioMode.KeepAspectRatio)
+        self.canvas.overview.refresh()
 
     def rebuild_stages(self, index, *, positions=None):
         index = min(index, len(self.draft.steps) - 1)
