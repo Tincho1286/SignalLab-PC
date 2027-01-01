@@ -29,7 +29,9 @@ def register_commands(window):
                 continue
             action = window.inspector.toggleViewAction()
         else:
-            action = QAction(choice.title, window)
+            # The menu marks actions that request another choice before proceeding.
+            opens_dialog = key in {'open', 'save', 'recover', 'import', 'compare', 'workflow-builder'}
+            action = QAction(choice.title + '…' if opens_dialog else choice.title, window)
             action.triggered.connect(callbacks[key])
         action.setObjectName('command.' + key)
         action.setIcon(icon(choice.symbol, choice.color))

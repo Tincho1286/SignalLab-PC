@@ -263,7 +263,7 @@ jobs:
           OMP_NUM_THREADS: '1'
         run: |
           python -B -X utf8 tools/studio_inventory.py
-          python -B -X utf8 -m unittest -v test_desktop_navigation test_workflow_builder test_sdr_desktop test_figure_representations
+          python -B -X utf8 -m unittest -v test_desktop_navigation test_workflow_builder test_sdr_desktop test_figure_representations test_workbench_signal_import test_updates
       - name: Check real expression and system controls
         run: python -B -X utf8 tools/check_workflows.py
       - name: Preserve workflow report
