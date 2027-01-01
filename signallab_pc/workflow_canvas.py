@@ -3,7 +3,7 @@
 from collections import defaultdict
 from math import floor
 
-from PySide6.QtCore import QPointF, QRectF, Qt, Signal
+from PySide6.QtCore import QPointF, QRectF, QSize, Qt, Signal
 from PySide6.QtGui import QBrush, QColor, QFont, QPainter, QPainterPath, QPen, QPolygonF
 from PySide6.QtWidgets import (QGraphicsEllipseItem, QGraphicsItem, QGraphicsPathItem, QGraphicsRectItem,
                                QGraphicsScene, QGraphicsSimpleTextItem, QGraphicsTextItem, QGraphicsView, QMenu, QTreeWidget)
@@ -19,6 +19,24 @@ ROW_HEIGHT = 24
 
 
 class OperationTree(QTreeWidget):
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        if self.wordWrap():
+            self.wrap_labels()
+
+    def wrap_labels(self):
+        metrics = self.fontMetrics()
+        viewport_width = self.viewport().width()
+        for index in range(self.topLevelItemCount()):
+            group = self.topLevelItem(index)
+            for item in (group, *(group.child(i) for i in range(group.childCount()))):
+                depth = 1 if item is group else 2
+                width = max(24, viewport_width - depth * self.indentation() - 12)
+                bounds = metrics.boundingRect(0, 0, width, 10000, Qt.TextFlag.TextWordWrap, item.text(0))
+                hint = QSize(width, bounds.height() + 12)
+                if item.sizeHint(0) != hint:
+                    item.setSizeHint(0, hint)
+
     def mimeTypes(self):
         return [OPERATION_MIME]
 

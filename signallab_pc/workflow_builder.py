@@ -185,7 +185,7 @@ class WorkflowBuilder(QDialog):
         self.canvas.choosePortRecord.connect(self.choose_inlet_record)
         self.canvas.removeConnection.connect(lambda target,port: self.connect_blocks('',target,port))
         _button(stage_bar,'Ajustar vista',self.canvas.fit_scene)
-        _button(stage_bar,'Organizar',self.canvas.arrange)
+        _button(stage_bar,'Organizar',self.organize_diagram)
         self.diagram_menu = QMenu(self)
         self.copied_steps = []
         self.copy_steps_action = self.diagram_menu.addAction('Copiar bloques', self.copy_steps)
@@ -541,6 +541,10 @@ class WorkflowBuilder(QDialog):
         for name in names.values():
             self.canvas.nodes[name].setSelected(True)
         self.status.setText(f'Bloques pegados · {len(names)}. Revisá las entradas que quedaron sin conectar.')
+
+    def organize_diagram(self):
+        self.canvas.arrange()
+        self.canvas.fit_scene()
 
     def undo_diagram(self):
         if self._active_job is None:

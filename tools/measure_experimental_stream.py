@@ -210,7 +210,7 @@ def recovery(folder):
             'cancel_latency_s':latency,'previous_archive_unchanged':True,'recovery_samples':1024}
 
 
-def rendering():
+def rendering(*, live_paint=False):
     # Separate software-rendering cost; this is not a display or DPI qualification.
     os.environ.setdefault('QT_QPA_PLATFORM','offscreen')
     from PySide6.QtWidgets import QApplication
@@ -238,13 +238,17 @@ def rendering():
                 view.update_frame(replace(frame,values=frame.values*np.exp(.05j*turn),
                                           fft=frame.fft*np.exp(.05j*turn),
                                           waterfall=frame.waterfall*(1.+.001*turn)))
-                view.canvas.draw()
+                if live_paint:
+                    app.processEvents()
+                else:
+                    view.canvas.draw()
                 durations.append(perf_counter()-start)
             assert view.axes.has_data()
             results[view.mode.currentData()]=numerical_stats(durations)
     finally:
         view.close()
     return {'platform':'Qt offscreen, CPU rendering only','canvas_pixels':list(view.canvas.get_width_height()),
+            'render_path': 'live' if live_paint else 'full_redraw',
             'fft_length':FFT,'waterfall_rows':8,'temporal_samples':1024,'views':results}
 
 
@@ -275,7 +279,7 @@ def child(arguments):
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output',type=Path)
-    parser.add_argument('--profile',choices=('transport','record','monitor','recovery','rendering'))
+    parser.add_argument('--profile',choices=('transport','record','monitor','recovery','rendering','live-paint'))
     parser.add_argument('--rate',type=int,choices=RATES,default=RATES[0])
     parser.add_argument('--duration',type=float,default=1.)
     parser.add_argument('--long-duration',type=float,default=10.)
@@ -283,7 +287,7 @@ if __name__=='__main__':
     if args.profile:
         with TemporaryDirectory(prefix='signallab-stream-profile-') as temporary:
             folder=Path(temporary)
-            if args.profile=='rendering':result=rendering()
+            if args.profile in ('rendering', 'live-paint'):result=rendering(live_paint=args.profile=='live-paint')
             elif args.profile=='recovery':result=recovery(folder)
             else:result=virtual_profile(args.rate,args.profile,args.duration,folder)
         print(json.dumps(result,allow_nan=False))
