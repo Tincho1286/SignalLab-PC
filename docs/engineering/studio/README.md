@@ -4,6 +4,8 @@ Rama de desarrollo `studio/3.1-preview`. Base científica `3042fc37`, que incluy
 
 ## Escritorio en uso
 
+[Notas de la candidata 3.1.0-rc.1](../../releases/v3.1.0-rc.1.md)
+
 [Inicio de 3.0.1](screens/inicio-3.0.1.png) · [Inicio de 3.1](screens/inicio.png) · [Tema claro](screens/inicio-claro.png)
 
 [DFT con ayuda de N](screens/dft-inspector.png) · [CAS junto al informe](screens/dft-cas.png) · [Flujo con tres etapas y minimapa](screens/flujos.png) · [Comparación FIR](screens/fir-compare.png)
