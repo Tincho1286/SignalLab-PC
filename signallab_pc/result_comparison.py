@@ -6,6 +6,7 @@ from .comparison_core import compare, compatible, compatible_descriptions, error
 from .experimental_comparison import ExperimentAlignment, compatible_records
 from .form_options import AdvancedOptions
 from .phase_display import display_phase
+from .theme_tokens import COLORS
 
 def open_comparison(window, selected=None):
     dialog=getattr(window,'_result_comparison',None)
@@ -193,41 +194,46 @@ class ComparisonDialog(QDialog):
         # The comparison service has already validated the domains and units.
         # Only the explicitly selected side-by-side view links both columns.
         panels = columns if separate else (axes, axes)
+        colors = (COLORS['blue'], COLORS['amber'])
         impulse_view=self.part.currentIndex()==1 and self.data.get('impulse_trace') is not None
         if impulse_view:
             trace=self.data['impulse_trace'];coordinates=trace['coordinates']
             curves=[('B−A',trace['error'])] if self.trace_mode.currentIndex()==1 else [('A',trace['a']),('B',trace['b'])]
-            for panel, (name, values) in zip(panels, curves):
+            for panel, color, (name, values) in zip(panels, colors, curves):
                 for axis,curve in zip(panel,(abs(values),np.where(abs(values)>0,np.angle(values),np.nan)) if polar else (values.real,values.imag)):
-                    plot_samples(axis,coordinates,curve,discrete=True,label=name+' · peso',phase=polar and axis is panel[1])
+                    plot_samples(axis,coordinates,curve,discrete=True,label=name+' · peso',color=color,
+                                 phase=polar and axis is panel[1])
                     configure_axis(axis,units=trace['units'],label=trace['label'])
             axes[0].set_title('Pesos de Dirac · no son alturas de muestras',fontsize=9)
         elif self.trace_mode.currentIndex()==1 or 'experimental_basis' in self.data:
             trace=self.data['trace'];coordinates=trace['coordinates']
             difference=self.trace_mode.currentIndex()==1
             curves=[('B−A',trace['error'])] if difference else [('A',trace['a']),('B alineada',trace['b'])]
-            for panel, (label, values) in zip(panels, curves):
+            for panel, color, (label, values) in zip(panels, colors, curves):
                 for axis,curve in zip(panel,(abs(values),np.where(abs(values)>0,np.angle(values),np.nan)) if polar else (values.real,values.imag)):
-                    plot_samples(axis,coordinates,curve,discrete=trace['discrete'],label=label,phase=polar and axis is panel[1])
+                    plot_samples(axis,coordinates,curve,discrete=trace['discrete'],label=label,color=color,
+                                 phase=polar and axis is panel[1])
             for axis in self.figure.axes:
                 configure_axis(axis,discrete_index=trace['index'],units=trace['units'],label=trace['label'],index_symbol='k' if trace['units'] in ('k','bin k') else 'n')
             if not len(coordinates):axes[0].text(.5,.5,'Sin coordenadas almacenadas comunes',ha='center',transform=axes[0].transAxes)
             elif difference and trace['overflow_count']:axes[0].set_title('Sólo diferencias finitas · consultá el informe para los puntos omitidos',fontsize=9)
         elif 'signals' in self.data:
             physical=self.data.get('alignment')=='physical'
-            for panel, letter, source in zip(panels, ('A','B'), self.data['signals']):
+            for panel, letter, color, source in zip(panels, ('A','B'), colors, self.data['signals']):
                 ids=SignalLabWindow._plot_indices(source.values);v=source.values[ids];phase=display_phase(source,v) if polar else None
                 for axis,values,component in zip(panel,(abs(v),phase) if polar else (v.real,v.imag),('magnitude','phase') if polar else ('real','imag')):
                     coordinates=physical_axis(source) if physical else source.axis
                     plot_samples(axis,coordinates[ids],values,discrete=is_discrete_plot(source),label=letter+' · '+source.name,
-                                 phase=component=='phase',source=None if physical else source,component=component)
+                                 color=color,phase=component=='phase',source=None if physical else source,component=component)
             for panel in columns:
                 if physical:configure_axis(panel[-1],units='s',label='Tiempo físico (s)')
                 else:configure_signal_axis(panel[-1],self.data['signals'][0])
         else:
-            for panel, letter, values, system in zip(panels, ('A','B'), self.data['responses'], self.data['systems']):
+            for panel, letter, color, values, system in zip(panels, ('A','B'), colors, self.data['responses'], self.data['systems']):
                 phase=np.where(np.isfinite(values)&(abs(values)>0),np.angle(values),np.nan)
-                for axis,curve in zip(panel,(abs(values),phase) if polar else (values.real,values.imag)):plot_samples(axis,self.data['omega'],curve,label=letter+' · '+system.name,phase=polar and axis is panel[1])
+                for axis,curve in zip(panel,(abs(values),phase) if polar else (values.real,values.imag)):
+                    plot_samples(axis,self.data['omega'],curve,label=letter+' · '+system.name,color=color,
+                                 phase=polar and axis is panel[1])
             for panel in columns:
                 configure_axis(panel[-1],units=self.data['units'],label='Frecuencia angular ('+self.data['units']+')')
         if self.data.get('impulse_trace') is not None and not impulse_view:
@@ -236,6 +242,9 @@ class ComparisonDialog(QDialog):
         if basis:=self.data.get('experimental_basis'):
             units=basis['amplitude_units']
             labels=(f'{labels[0]} ({units})',labels[1] if polar else f'{labels[1]} ({units})')
+        if separate:
+            for panel, letter in zip(columns, ('A', 'B')):
+                panel[0].set_title(letter, loc='left', fontsize=10, fontweight='bold', color=COLORS['text'])
         for panel in columns:
             for axis, label in zip(panel, labels):
                 axis.set_ylabel(label)

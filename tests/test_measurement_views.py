@@ -399,6 +399,8 @@ class MeasurementUi(unittest.TestCase):
         self.assertTrue(left.get_shared_x_axes().joined(left, right))
         self.assertTrue(left.get_legend_handles_labels()[1][0].startswith('A ·'))
         self.assertTrue(right.get_legend_handles_labels()[1][0].startswith('B ·'))
+        self.assertEqual((left.get_title(loc='left'), right.get_title(loc='left')), ('A', 'B'))
+        self.assertNotEqual(left.lines[0].get_color(), right.lines[0].get_color())
         self.assertIs(dialog.data, data)
         self.assertEqual(len(window.project.headers('calculation')), 1)
         dialog.trace_mode.setCurrentIndex(0)
