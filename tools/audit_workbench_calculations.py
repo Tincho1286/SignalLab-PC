@@ -134,12 +134,29 @@ def select_guide(page, route, guide):
     return None
 
 
+def apply_form(window, page, example, directory, isolated_destinations):
+    from signallab_pc.library_actions import fill_example
+    from signallab_pc.operation_guides import panel_fields
+
+    form = example['form']
+    fill_example(page, form)
+    if tuple(example['tool']) == ('rational_resampling', 0) and form.get('stream_filter_mode') == 'project':
+        from signallab_pc.filters import Transfer
+        taps = [.5, .5] if form['mode'] == 0 else [1, 1]
+        fir = Transfer(taps, [1], name='FIR del ejemplo')
+        identifier = window.publish(fir, operation='Definir FIR para la conversión')
+        with patch.object(window, 'choose_record', return_value=identifier):
+            page.panel.choose_stream_filter()
+    if isolated_destinations and 'directory' in form:
+        panel_fields(page)['directory'].setText(str(Path(directory) / 'campaign-output'))
+        return {'destination': 'isolated temporary campaign directory'}
+    return {}
+
+
 def audit_case(app, route, example=None, *, guide=None,open_figure=False,isolated_destinations=False,prepared_guides=False):
     from PySide6.QtCore import QSettings, QCoreApplication, QEvent
     from PySide6.QtWidgets import QDialog, QFileDialog, QMessageBox
     from signallab_pc.workbench import WorkbenchWindow
-    from signallab_pc.library_actions import fill_example
-
     alerts=[]
 
     def warning(_parent,title,message,*_args,**_options):
@@ -181,15 +198,10 @@ def audit_case(app, route, example=None, *, guide=None,open_figure=False,isolate
                 panel=getattr(page,'panel',page)
                 action=None
                 if example:
-                    fill_example(panel,example['form'])
-                    if isolated_destinations and tuple(route[1:3]) in (('statistical_experiment','campaign'),('communications','sweep')):
-                        from signallab_pc.operation_guides import panel_fields
-                        destination=Path(directory)/'campaign-output'
-                        panel_fields(panel)['directory'].setText(str(destination))
-                        result['destination']='isolated temporary campaign directory'
+                    result.update(apply_form(window, page, example, directory, isolated_destinations))
                     app.processEvents()
                 if guide is not None:
-                    if prepared_guides and tuple(route[1:3])==('system_analysis',0) and guide.key in ('locus','sensitivity','parameter'):
+                    if prepared_guides and tuple(route[1:3])==('system_analysis',0) and guide.when.get('mode') in ('locus','sensitivity','parameter'):
                         measure_calculation(window)
                         panel=page.panel
                         panel.result_tabs.setCurrentIndex(panel.loop_study_index)
@@ -214,15 +226,13 @@ def audit_case(app, route, example=None, *, guide=None,open_figure=False,isolate
                             result['fixture']='Ejemplo del método seleccionado'
                             app.processEvents()
                         else:
-                            examples=json.loads((ROOT/'signallab_pc/assets/library/guided-examples.json').read_text(encoding='utf-8'))['examples']
-                            compatible=[item for item in examples if tuple(item['tool'])==tuple(route[1:3]) and 'form' in item
+                            from signallab_pc.library_catalog import guided_example_records
+                            compatible=[item for item in guided_example_records() if tuple(item['tool'])==tuple(route[1:3])
                                         and all(item['form'].get(name,value)==value for name,value in guide.when.items())]
                             if compatible:
-                                chosen=compatible[0];fill_example(panel,chosen['form'])
+                                chosen=compatible[0]
+                                result.update(apply_form(window, page, chosen, directory, isolated_destinations))
                                 result['fixture']=chosen['id']
-                                if isolated_destinations and tuple(route[1:3]) in (('statistical_experiment','campaign'),('communications','sweep')):
-                                    from signallab_pc.operation_guides import panel_fields
-                                    panel_fields(panel)['directory'].setText(str(Path(directory)/'campaign-output'))
                                 app.processEvents()
                             elif fixture:=prepared_input(window,page,route,guide,directory):
                                 result['fixture']=fixture
@@ -314,7 +324,8 @@ def main():
     # recorded sources. This path never chooses hardware or destination files.
     keys=[key for key in keys if key[0] not in ('sdr_capture','instrument_scope')]
     if args.examples:
-        examples=json.loads((ROOT/'signallab_pc/assets/library/guided-examples.json').read_text(encoding='utf-8'))['examples']
+        from signallab_pc.library_catalog import guided_example_records
+        examples=guided_example_records()
         cases=[(ROUTES[tuple(example['tool'])],example,None) for example in examples
                if 'form' in example and tuple(example['tool']) in keys]
     elif args.guides:
