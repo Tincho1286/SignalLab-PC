@@ -32,6 +32,5 @@ def publication_version(version, channel):
 
 
 def preview_branch(version):
-    from .update_manifest import FINAL_3_0
-
-    return 'main' if publication_version(version,'preview') >= FINAL_3_0 else 'develop'
+    publication_version(version, 'preview')
+    return 'main'

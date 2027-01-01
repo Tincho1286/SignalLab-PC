@@ -128,7 +128,7 @@ def require_publication_checkout(root, target, channel, lts_base, *, version=Non
     elif channel == 'preview':
         from signallab_pc.release_policy import preview_branch
 
-        branch = preview_branch(version) if version is not None else 'develop'
+        branch = preview_branch(version) if version is not None else 'main'
         remote = git('ls-remote', 'origin', f'refs/heads/{branch}').split()
         if not remote or subprocess.run([*arguments, target, remote[0]], cwd=root).returncode:
             raise ValueError(f'El SHA de la preliminar debe formar parte de {branch} en GitHub.')

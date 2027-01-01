@@ -180,13 +180,15 @@ class ReleasePolicyTests(unittest.TestCase):
         self.assertEqual(selected.channel, 'preview')
 
     def test_workflow_checks_exact_sha_channel_and_stable_tag(self):
-        accepted = [('preview', 'refs/heads/develop', '2.1.0'), ('stable', 'refs/tags/v2.0.7', '2.0.7')]
+        accepted = [('preview', 'refs/heads/main', '2.1.0'), ('preview', 'refs/heads/main', '3.1.0-rc.1'),
+                    ('stable', 'refs/tags/v2.0.7', '2.0.7')]
         for channel, ref, version in accepted:
             validate(channel, ref, CANDIDATE, CANDIDATE, version, channel)
         wrong = [
-            ('preview', 'refs/heads/main', CANDIDATE, CANDIDATE, '2.1.0', 'preview'),
-            ('preview', 'refs/heads/develop', CANDIDATE, 'ff'*20, '2.1.0', 'preview'),
-            ('preview', 'refs/heads/develop', CANDIDATE, CANDIDATE, '2.1.0', 'stable'),
+            ('preview', 'refs/heads/develop', CANDIDATE, CANDIDATE, '2.1.0', 'preview'),
+            ('preview', 'refs/heads/studio/3.1-preview', CANDIDATE, CANDIDATE, '3.1.0-rc.1', 'preview'),
+            ('preview', 'refs/heads/main', CANDIDATE, 'ff'*20, '2.1.0', 'preview'),
+            ('preview', 'refs/heads/main', CANDIDATE, CANDIDATE, '2.1.0', 'stable'),
             ('stable', 'refs/tags/v2.0.6', CANDIDATE, CANDIDATE, '2.0.7', 'stable'),
         ]
         for args in wrong:
@@ -198,7 +200,7 @@ class ReleasePolicyTests(unittest.TestCase):
             validate_history('preview', CANDIDATE, tip)
             self.assertEqual(check.call_args.args[0], ['git', 'merge-base', '--is-ancestor', CANDIDATE, tip])
             check.return_value.returncode = 1
-            with self.assertRaisesRegex(ValueError, 'historial de develop'):
+            with self.assertRaisesRegex(ValueError, 'historial de main'):
                 validate_history('preview', CANDIDATE, tip)
         validate_history('stable', CANDIDATE, CANDIDATE)
         with self.assertRaises(ValueError):
@@ -219,7 +221,7 @@ class ReleasePolicyTests(unittest.TestCase):
                 return 'HEAD'
             if args[1:3] == ['ls-remote', '--tags']:
                 return f'{origin} refs/tags/v2.0.0\n{tag_tip} refs/tags/v2.0.0^{{}}'
-            return f'{origin} refs/heads/develop'
+            return f'{origin} refs/heads/main'
 
         with (patch('tools.github_release.subprocess.check_output', side_effect=fake_git),
               patch('tools.github_release.subprocess.run', return_value=Mock(returncode=0)) as relation):

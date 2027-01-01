@@ -2,7 +2,7 @@ name: Mathematical reliability
 
 on:
   push:
-    branches: [main, develop]
+    branches: [main]
     paths:
       - 'tests/test_rf_*.py'
       - 'tests/test_advanced_fourier.py'
@@ -234,7 +234,7 @@ jobs:
           retention-days: 7
 
   workflow-integration:
-    if: ${{ !inputs.engineering_baseline && !(inputs.phase_05 || inputs.phase_06 || inputs.phase_07 || inputs.phase_08 || inputs.phase_09 || (inputs.phase_10 || inputs.phase_11 || inputs.phase_12)) && !inputs.desktop_regressions && !inputs.native_packaging && github.ref != 'refs/heads/develop' }}
+    if: ${{ !inputs.engineering_baseline && !(inputs.phase_05 || inputs.phase_06 || inputs.phase_07 || inputs.phase_08 || inputs.phase_09 || (inputs.phase_10 || inputs.phase_11 || inputs.phase_12)) && !inputs.desktop_regressions && !inputs.native_packaging }}
     strategy:
       fail-fast: false
       matrix:
@@ -256,6 +256,14 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y libegl1 libopengl0
       - name: Install locked application dependencies
         run: python -m pip install --disable-pip-version-check -r requirements-lock.txt
+      - name: Verify desktop parity and document interaction
+        env:
+          PYTHONPATH: tests
+          OPENBLAS_NUM_THREADS: '1'
+          OMP_NUM_THREADS: '1'
+        run: |
+          python -B -X utf8 tools/studio_inventory.py
+          python -B -X utf8 -m unittest -v test_desktop_navigation test_workflow_builder test_sdr_desktop test_figure_representations
       - name: Check real expression and system controls
         run: python -B -X utf8 tools/check_workflows.py
       - name: Preserve workflow report
@@ -289,7 +297,7 @@ jobs:
           retention-days: 7
 
   desktop-regressions:
-    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/develop' && inputs.desktop_regressions && !inputs.engineering_baseline && !(inputs.phase_05 || inputs.phase_06 || inputs.phase_07 || inputs.phase_08 || inputs.phase_09 || (inputs.phase_10 || inputs.phase_11 || inputs.phase_12)) && !inputs.native_packaging }}
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.desktop_regressions && !inputs.engineering_baseline && !(inputs.phase_05 || inputs.phase_06 || inputs.phase_07 || inputs.phase_08 || inputs.phase_09 || (inputs.phase_10 || inputs.phase_11 || inputs.phase_12)) && !inputs.native_packaging }}
     runs-on: ${{ inputs.desktop_platform }}
     timeout-minutes: 8
     env:
@@ -355,8 +363,7 @@ jobs:
           USABILITY_PHASE: ${{ inputs.phase_11 }}
           FINAL_PHASE: ${{ inputs.phase_12 }}
         run: |
-          branch=develop
-          if [[ "$FINAL_PHASE" == true ]]; then branch=main; fi
+          branch=main
           if [[ "$GITHUB_REF" != "refs/heads/$branch" ]]; then
             echo "The selected Preview candidate must be on $branch." >&2
             exit 1
@@ -493,7 +500,7 @@ jobs:
           retention-days: 14
 
   engineering-distribution:
-    if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && (inputs.engineering_baseline || inputs.native_packaging || (inputs.phase_05 || inputs.phase_06 || inputs.phase_07 || inputs.phase_08 || inputs.phase_09 || (inputs.phase_10 || inputs.phase_11 || inputs.phase_12))) && ((inputs.phase_12 && github.ref == 'refs/heads/main') || (!inputs.phase_12 && github.ref == 'refs/heads/develop')) && (!(inputs.phase_05 || inputs.phase_06 || inputs.phase_07 || inputs.phase_08 || inputs.phase_09 || (inputs.phase_10 || inputs.phase_11 || inputs.phase_12)) || needs['phase-05-source'].result == 'success') }}
+    if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && (inputs.engineering_baseline || inputs.native_packaging || (inputs.phase_05 || inputs.phase_06 || inputs.phase_07 || inputs.phase_08 || inputs.phase_09 || (inputs.phase_10 || inputs.phase_11 || inputs.phase_12))) && github.ref == 'refs/heads/main' && (!(inputs.phase_05 || inputs.phase_06 || inputs.phase_07 || inputs.phase_08 || inputs.phase_09 || (inputs.phase_10 || inputs.phase_11 || inputs.phase_12)) || needs['phase-05-source'].result == 'success') }}
     needs: [phase-05-source]
     strategy:
       fail-fast: false
@@ -751,7 +758,7 @@ jobs:
           retention-days: 14
 
   engineering-quality-gate:
-    if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && (inputs.engineering_baseline || (inputs.phase_05 || inputs.phase_06 || inputs.phase_07 || inputs.phase_08 || inputs.phase_09 || (inputs.phase_10 || inputs.phase_11 || inputs.phase_12))) && ((inputs.phase_12 && github.ref == 'refs/heads/main') || (!inputs.phase_12 && github.ref == 'refs/heads/develop')) && (!(inputs.phase_05 || inputs.phase_06 || inputs.phase_07 || inputs.phase_08 || inputs.phase_09 || (inputs.phase_10 || inputs.phase_11 || inputs.phase_12)) || needs['phase-05-source'].result == 'success') }}
+    if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && (inputs.engineering_baseline || (inputs.phase_05 || inputs.phase_06 || inputs.phase_07 || inputs.phase_08 || inputs.phase_09 || (inputs.phase_10 || inputs.phase_11 || inputs.phase_12))) && github.ref == 'refs/heads/main' && (!(inputs.phase_05 || inputs.phase_06 || inputs.phase_07 || inputs.phase_08 || inputs.phase_09 || (inputs.phase_10 || inputs.phase_11 || inputs.phase_12)) || needs['phase-05-source'].result == 'success') }}
     needs: [phase-05-source, engineering-baseline, engineering-distribution]
     runs-on: ubuntu-22.04
     timeout-minutes: 8

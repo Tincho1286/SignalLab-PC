@@ -27,7 +27,7 @@ def validate(channel, reference, candidate, actual, version, source_channel):
         raise ValueError('El paquete Stable/LTS necesita main con código LTS o su etiqueta exacta.')
 
 
-def validate_history(channel, candidate, tip, *, reference='refs/heads/develop'):
+def validate_history(channel, candidate, tip, *, reference='refs/heads/main'):
     if not all(isinstance(sha, str) and re.fullmatch(r'[0-9a-f]{40}', sha) for sha in (candidate, tip)):
         raise ValueError('La ejecución debe identificar los SHA completos del candidato y de la referencia.')
     if channel == 'stable':

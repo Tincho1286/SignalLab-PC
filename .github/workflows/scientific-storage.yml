@@ -2,7 +2,7 @@ name: Scientific storage benchmark
 
 on:
   push:
-    branches: [develop]
+    branches: [main]
     paths:
       - 'tools/benchmark_scientific_storage.py'
       - '.github/workflows/scientific-storage.yml'
