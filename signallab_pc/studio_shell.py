@@ -9,11 +9,14 @@ def register_commands(window):
     """Share the same actions between menus, the launcher and the start page."""
     from .command_palette import commands
     from .result_comparison import open_comparison
+    from .plot_actions import choose_document_plots
 
     callbacks = {
         'home': window.show_home, 'cas': window.open_cas,
         'results': lambda: window.show_menu('Proyecto'),
         'compare': lambda: open_comparison(window),
+        'channels': window.open_channels,
+        'figures': lambda: choose_document_plots(window),
         'workflow-builder': window.open_flow_builder,
         'library': lambda: window.show_menu('Biblioteca'),
         'new-session': lambda: window.sessions.new_session(),
@@ -30,7 +33,7 @@ def register_commands(window):
             action = window.inspector.toggleViewAction()
         else:
             # The menu marks actions that request another choice before proceeding.
-            opens_dialog = key in {'open', 'save', 'recover', 'import', 'compare', 'workflow-builder'}
+            opens_dialog = key in {'open', 'save', 'recover', 'import', 'compare', 'workflow-builder', 'channels', 'figures'}
             action = QAction(choice.title + '…' if opens_dialog else choice.title, window)
             action.triggered.connect(callbacks[key])
         action.setObjectName('command.' + key)

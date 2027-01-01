@@ -112,6 +112,28 @@ class DesktopNavigation(DesktopSessionFixture):
         self.wait_for_calculation(window)
         np.testing.assert_allclose(window.pages[inverse].basic_result.result.values,
                                    np.cos(np.pi * np.arange(64) / 4), atol=1e-12)
+        from PySide6.QtCore import QTimer
+        from PySide6.QtWidgets import QListWidget
+        names = []
+
+        def open_selected():
+            dialog = self.app.activeModalWidget()
+            listing = dialog.findChild(QListWidget)
+            names.extend(listing.item(i).text() for i in range(listing.count()))
+            dialog.accept()
+
+        QTimer.singleShot(0, open_selected)
+        window.command_actions['figures'].trigger()
+        self.app.processEvents()
+        self.assertEqual(len(set(names)), 2)
+        first = page.basic_result.canvas._signallab_window
+        second = window.pages[inverse].basic_result.canvas._signallab_window
+        self.assertTrue(first.isVisible() and second.isVisible())
+        self.assertNotEqual(first.heading.text(), second.heading.text())
+        self.assertIn(window.command_actions['figures'], first.alternatives.menu().actions())
+        first.close()
+        self.assertTrue(second.isVisible())
+        second.close()
         self.warning.assert_not_called()
 
     def test_densities_and_navigation_preserve_the_active_document(self):

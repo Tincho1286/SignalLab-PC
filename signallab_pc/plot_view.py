@@ -52,6 +52,7 @@ class FigureWindow(QDialog):
         self.alternatives.setToolTip('Cambiar a otra figura del mismo resultado')
         self.alternatives.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
         self.alternatives.setMenu(QMenu(self.alternatives))
+        self.plot_picker = getattr(parent.window(), 'command_actions', {}).get('figures')
         self.alternatives.hide()
         row.addWidget(self.alternatives)
 
@@ -156,9 +157,9 @@ class FigureWindow(QDialog):
         self.origin.setText(source)
         self.origin.setVisible(source != figure)
 
-    def set_figure_choices(self, choices, select):
+    def set_figure_choices(self, choices, select, open_other=None):
         options = tuple((entry[0], label, current) for entry, label, current in choices)
-        if options == self._siblings:
+        if options == self._siblings and self.alternatives.menu().actions():
             return
         self._siblings = options
         menu = self.alternatives.menu()
@@ -173,8 +174,21 @@ class FigureWindow(QDialog):
             action.triggered.connect(lambda checked=False, item=entry: select(item))
         if not any(current for _, _, current in choices):
             self._figure_label = ''
+        if open_other is not None and len(choices) > 1:
+            menu.addSeparator()
+            additional = menu.addMenu('Abrir también')
+            for entry, label, current in choices:
+                if not current:
+                    additional.addAction(label, lambda checked=False, item=entry: open_other(item))
+        if self.plot_picker is not None:
+            if menu.actions():
+                menu.addSeparator()
+            menu.addAction(self.plot_picker)
+            self.alternatives.setText('Figuras')
+            self.alternatives.setAccessibleName('Abrir o cambiar figuras')
+            self.alternatives.setToolTip('Abrí otros gráficos sin cerrar esta figura.')
         self.update_heading()
-        self.alternatives.setVisible(len(choices) > 1)
+        self.alternatives.setVisible(len(choices) > 1 or self.plot_picker is not None)
 
     def set_focus_mode(self, enabled):
         self.update_inspector()
@@ -509,11 +523,11 @@ def prepare_figure(figure):
     return apply_stable_scale(figure)
 
 
-def fit_axis_labels(canvas):
+def fit_axis_labels(canvas, *, use_axis_height=False):
     """Keep labels vertical and adapt their size to the height of each row."""
     renderer = canvas.get_renderer()
     figure = canvas.figure
-    compact = getattr(figure, '_signallab_compact_labels', False)
+    compact = use_axis_height or getattr(figure, '_signallab_compact_labels', False)
     legend = getattr(figure, '_signallab_legend', None)
     reference_height = legend.get_window_extent(renderer).height if legend is not None and getattr(figure, '_signallab_legend_below', False) else 0
     for axis in canvas.figure.axes:
@@ -534,15 +548,18 @@ def fit_axis_labels(canvas):
         rows = spec.get_gridspec().nrows
         row_height = (figure.bbox.height - reference_height) * len(spec.rowspan) / rows
         available = row_height - min(32, max(12, row_height * .26))
+        if use_axis_height:
+            available = max(1, axis.bbox.height - 4)
         length = label.get_window_extent(renderer).height
         words = text.split()
-        if compact and rows > 1 and length > available and len(words) > 1 and '\n' not in text and '$' not in text:
+        constrain = rows > 1 or use_axis_height
+        if compact and constrain and length > available and len(words) > 1 and '\n' not in text and '$' not in text:
             # A second line keeps the full scientific label legible in short panes.
             splits = [(' '.join(words[:i]), ' '.join(words[i:])) for i in range(1, len(words))]
             label.set_text('\n'.join(min(splits, key=lambda pair: max(map(len, pair)))))
             length = label.get_window_extent(renderer).height
         floor = min(7, nominal)
-        fitted = max(floor, nominal * available / length) if rows > 1 and length > available and length else nominal
+        fitted = max(floor, nominal * available / length) if constrain and length > available and length else nominal
         label.set_fontsize(fitted)
         label._signallab_label_size = nominal, fitted
         label._signallab_axis_text = text, label.get_text()

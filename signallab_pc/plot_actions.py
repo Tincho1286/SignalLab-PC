@@ -1,9 +1,9 @@
 """A single figure launcher in the header of each results/report area."""
 import weakref
 from shiboken6 import isValid
-from PySide6.QtCore import Qt,QEvent,QSize
+from PySide6.QtCore import Qt,QEvent,QSize,QRect
 from PySide6.QtWidgets import (QToolButton,QMenu,QTabWidget,QAbstractButton,QDialog,QDialogButtonBox,
-                               QFormLayout,QLabel,QMessageBox,QVBoxLayout)
+                               QFormLayout,QLabel,QMessageBox,QVBoxLayout,QListWidget,QListWidgetItem)
 
 
 def style_launcher(button):
@@ -85,10 +85,104 @@ class FormulaPlotButton(SplitPlotButton):
         self.settings.hide()
 
 
+def choose_document_plots(window):
+    choices = []
+    seen = set()
+    for index in range(window.documents.count()):
+        page = window.views.get(window.documents.tabData(index))
+        if page is None:
+            continue
+        for launcher in page.findChildren(PlotLauncher):
+            for entry, label in launcher.labeled_entries(launcher.available()):
+                canvas = _alive(entry[0])
+                if canvas is not None and canvas not in seen:
+                    seen.add(canvas)
+                    title = launcher.tool_title() or window.documents.tabText(index)
+                    caption = title if label in ('Resultado', 'Gráfico') else f'{title} · {label}'
+                    choices.append((launcher, entry, caption))
+    choose_plots(window, choices)
+
+
+def choose_plots(parent, choices):
+    if not choices:
+        QMessageBox.information(parent, 'Gráficos', 'Calculá un resultado con figura para abrir sus gráficos.')
+        return
+    dialog = QDialog(parent)
+    dialog.setWindowTitle('Abrir varios gráficos')
+    dialog.resize(460, min(500, 110 + 34 * len(choices)))
+    layout = QVBoxLayout(dialog)
+    listing = QListWidget()
+    listing.setAccessibleName('Gráficos disponibles')
+    listing.setWordWrap(True)
+    listing.setAlternatingRowColors(True)
+    windows = [getattr(_alive(entry[0]), '_signallab_window', None) for _, entry, _ in choices]
+    already_open = any(window is not None and window.isVisible() for window in windows)
+    for index, (_, entry, label) in enumerate(choices):
+        item = QListWidgetItem(label)
+        item.setToolTip(label)
+        window = windows[index]
+        selected = window is not None and window.isVisible()
+        checked = selected or index < 2 and not already_open
+        item.setCheckState(Qt.CheckState.Checked if checked else Qt.CheckState.Unchecked)
+        listing.addItem(item)
+    layout.addWidget(listing, 1)
+    buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Cancel)
+    buttons.button(QDialogButtonBox.StandardButton.Cancel).setText('Cancelar')
+    select_all = buttons.addButton('Seleccionar todos', QDialogButtonBox.ButtonRole.ActionRole)
+    open_button = buttons.addButton('Abrir selección', QDialogButtonBox.ButtonRole.AcceptRole)
+    open_button.setObjectName('primary')
+    open_button.setDefault(True)
+    layout.addWidget(buttons)
+
+    def selected_entries():
+        return [choice for i, choice in enumerate(choices) if listing.item(i).checkState() == Qt.CheckState.Checked]
+
+    def mark_all():
+        for index in range(listing.count()):
+            listing.item(index).setCheckState(Qt.CheckState.Checked)
+
+    select_all.clicked.connect(mark_all)
+    listing.itemChanged.connect(lambda: open_button.setEnabled(bool(selected_entries())))
+    buttons.accepted.connect(dialog.accept)
+    buttons.rejected.connect(dialog.reject)
+    accepted = dialog.exec() == QDialog.DialogCode.Accepted
+    selection = selected_entries() if accepted else []
+    dialog.deleteLater()
+    if selection:
+        open_plots(parent, selection)
+
+
+def open_plots(parent, choices):
+    """Open the original canvases, retaining their independent controls and cursors."""
+    from .plot_view import enlarge_plot, ensure_figure_window
+
+    area = parent.screen().availableGeometry()
+    columns = min(2, len(choices)) if area.width() >= 780 else 1
+    rows = min((len(choices) + columns - 1) // columns, max(1, area.height() // 340))
+    width, height = area.width() // columns, area.height() // rows
+    count = len(choices)
+    for index, (launcher, entry, _) in enumerate(choices):
+        if not isValid(launcher) or entry not in launcher.available():
+            continue
+        row, column = divmod(index % (rows * columns), columns)
+        target = QRect(area.x() + column * width, area.y() + row * height, width - 18, height - 40)
+
+        def present(item=entry, owner=launcher, geometry=target):
+            canvas = _alive(item[0])
+            if canvas is None or not isValid(owner) or item not in owner.available():
+                return
+            window = ensure_figure_window(canvas)
+            if window is not None and not window.isMaximized() and not window.isFullScreen() and count > 1:
+                window.setGeometry(geometry)
+            enlarge_plot(canvas, owner)
+
+        launcher.open_entry(entry, present)
+
+
 class PlotLauncher(SplitPlotButton):
     def __init__(self,parent):
         super().__init__(parent);style_launcher(self);self.entries=[];self._refreshing=False;self._observed_tabs=weakref.WeakSet()
-        self.setToolTip('Abrir la figura del resultado. La flecha permite elegir otra figura disponible.')
+        self.setToolTip('Abrir la figura del resultado. Usá la flecha para elegir una o varias figuras.')
         self.menu=QMenu(self);self.setMenu(self.menu);self.menu.aboutToShow.connect(self.rebuild)
         self.clicked.connect(self.open_default);self.setEnabled(False)
     def register(self,canvas,routes,label):
@@ -101,6 +195,15 @@ class PlotLauncher(SplitPlotButton):
             tabs.tabBar().installEventFilter(self)
             tabs.currentChanged.connect(self.refresh)
         canvas._signallab_plot_action_refresh=self.refresh;self.refresh()
+
+    def tool_title(self):
+        parent = self.parentWidget()
+        while parent is not None:
+            route = getattr(parent, 'tool_item', None)
+            if route:
+                return route[0]
+            parent = parent.parentWidget()
+        return ''
     def available(self):
         result=[]
         for entry in self.entries:
@@ -191,12 +294,16 @@ class PlotLauncher(SplitPlotButton):
 
     def sync_window(self, canvas, entries=None):
         window = canvas._signallab_window
+        title = self.tool_title()
+        if title and window.windowTitle() == 'Gráfico · SignalLab':
+            from .plot_view import set_figure_title
+            set_figure_title(canvas, title + ' · SignalLab')
         options = []
         for entry, label in self.labeled_entries(self.available() if entries is None else entries):
             sibling = _alive(entry[0])
             if sibling is not None and callable(getattr(sibling, '_signallab_build_window', None)):
-                options.append((entry, label, sibling is canvas))
-        window.set_figure_choices(options, lambda entry: self.switch_figure(window, entry))
+                options.append((entry, 'Resultado' if label == 'Gráfico' and title else label, sibling is canvas))
+        window.set_figure_choices(options, lambda entry: self.switch_figure(window, entry), self.open_entry)
 
     @staticmethod
     def labeled_entries(entries):
@@ -208,8 +315,15 @@ class PlotLauncher(SplitPlotButton):
 
     def rebuild(self):
         self.menu.clear()
-        for entry, label in self.labeled_entries(self.available()):
+        entries = list(self.labeled_entries(self.available()))
+        for entry, label in entries:
             self.menu.addAction(label,lambda checked=False,item=entry:self.open_entry(item))
+        if len(entries) > 1:
+            self.menu.addSeparator()
+            self.menu.addAction('Abrir varios gráficos…', self.choose_multiple)
+
+    def choose_multiple(self):
+        choose_plots(self, [(self, entry, label) for entry, label in self.labeled_entries(self.available())])
 
 
 def install_context_actions(surface,dock):

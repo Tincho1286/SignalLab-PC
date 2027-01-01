@@ -850,8 +850,16 @@ class WorkflowContracts(unittest.TestCase):
         for canvas in canvases:canvas._signallab_window.hide()
         tabs.setCurrentWidget(report);self.app.processEvents();self.assertTrue(launcher.isVisible());launcher.click();self.app.processEvents()
         self.assertTrue(canvases[0]._signallab_window.isVisible());canvases[0]._signallab_window.hide()
-        launcher.rebuild();self.assertEqual([a.text() for a in launcher.menu.actions()],['Frecuencia','Polos y ceros'])
+        launcher.rebuild()
+        self.assertEqual([a.text() for a in launcher.menu.actions() if not a.isSeparator()],
+                         ['Frecuencia','Polos y ceros','Abrir varios gráficos…'])
         launcher.menu.actions()[1].trigger();self.app.processEvents();self.assertTrue(canvases[1]._signallab_window.isVisible())
+        source = canvases[1]._signallab_window
+        additional = next(action.menu() for action in source.alternatives.menu().actions() if action.text() == 'Abrir también')
+        additional.actions()[0].trigger()
+        self.app.processEvents()
+        self.assertTrue(all(canvas._signallab_window.isVisible() for canvas in canvases))
+        self.assertIsNot(canvases[0]._signallab_window, source)
         tabs.setTabVisible(1,False);launcher.rebuild();self.assertEqual(len(launcher.menu.actions()),1)
         tabs.setTabEnabled(0,False);launcher.refresh();self.assertFalse(launcher.isEnabled());self.assertEqual(launcher.available(),[])
         self.assertEqual(self.warnings,[])

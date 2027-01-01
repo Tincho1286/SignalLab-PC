@@ -231,7 +231,8 @@ class WorkbenchWindow(ToolboxWindow):
         file.addAction(self.command_actions['import'])
         self.populate_session_menu(file.addMenu('Sesiones'))
         results=self.menuBar().addMenu('Resultados');results.addAction(self.command_actions['compare'])
-        results.addAction('Administrador de canales…',self.open_channels)
+        results.addAction(self.command_actions['figures'])
+        results.addAction(self.command_actions['channels'])
         from .workflow_desktop import open_workflow
         results.addAction(self.command_actions['workflow-builder'])
         results.addAction('Ejecutar flujo…',lambda:open_workflow(self))
