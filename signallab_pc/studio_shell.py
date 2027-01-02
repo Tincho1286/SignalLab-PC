@@ -145,11 +145,14 @@ def install_toolbar(window):
     window.studio_search_button = search
     stretch()
     window.studio_aux_buttons = [search]
-    for key in ('results', 'library', 'cas', 'inspector'):
+    for key in ('channels', 'results', 'library', 'cas', 'inspector'):
         if key in window.command_actions:
             button = QToolButton()
             button.setObjectName('chromeAction')
             button.setDefaultAction(window.command_actions[key])
+            if key == 'channels':
+                button.setText('Señales')
+                button.setToolTip('Gestor de señales · importar, elegir y comparar')
             button.setAccessibleName(button.text())
             button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
             bar.addWidget(button)

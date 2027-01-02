@@ -2,6 +2,7 @@
 
 from dataclasses import asdict, dataclass, replace
 from time import monotonic, sleep
+from threading import Lock
 
 from .execution import ExecutionContext
 from .experimental_generation import GeneratorPlan, generate_blocks
@@ -33,11 +34,35 @@ _VIRTUAL_CHANNEL = ChannelCapabilities(0, (SettingRange(1., 100e6),), (SettingRa
                                        ('simulated',), ('CF32',), False)
 
 
+class PlaybackClock:
+    """Freeze elapsed time during a pause without changing the recording's Fs."""
+    def __init__(self):
+        self.lock = Lock()
+        self.paused_at = None
+        self.delay = 0.
+
+    def pause(self):
+        with self.lock:
+            if self.paused_at is None:
+                self.paused_at = monotonic()
+
+    def resume(self):
+        with self.lock:
+            if self.paused_at is not None:
+                self.delay += monotonic() - self.paused_at
+                self.paused_at = None
+
+    def now(self):
+        with self.lock:
+            return (self.paused_at if self.paused_at is not None else monotonic()) - self.delay
+
+
 class VirtualSdr:
     descriptor = VIRTUAL_DESCRIPTOR
     capabilities = DeviceCapabilities((_VIRTUAL_CHANNEL,), (_VIRTUAL_CHANNEL,))
 
-    def __init__(self, source=None, *, faults=(), playback='accelerated', continuous_tone=False):
+    def __init__(self, source=None, *, faults=(), playback='accelerated', continuous_tone=False,
+                 interval=None, clock=None):
         if source is not None and not isinstance(source, (Signal, GeneratorPlan, SigmfRecording, ContinuousGenerator)):
             raise TypeError('El SDR virtual requiere un generador o un registro temporal de SignalLab.')
         if continuous_tone and source is not None:
@@ -45,6 +70,14 @@ class VirtualSdr:
         if playback not in ('accelerated', 'nominal'):
             raise ValueError('Elegí reproducción acelerada o con el reloj nominal.')
         self.playback = playback
+        self.clock = clock
+        self.interval = interval
+        if interval is not None:
+            if not isinstance(source, SigmfRecording):
+                raise ValueError('La reproducción por intervalos requiere un archivo SigMF.')
+            start, stop = interval
+            if type(start) is not int or type(stop) is not int or not 0 <= start < stop <= source.index.count:
+                raise ValueError('El tramo de reproducción está fuera de la grabación.')
         if not isinstance(faults, (list, tuple)) or len(faults)>4096 or any(not isinstance(fault, VirtualFault) for fault in faults):
             raise ValueError('Ingresá hasta 4096 eventos virtuales válidos.')
         self.source = source
@@ -76,8 +109,11 @@ class VirtualSdr:
         self._require_idle()
         channels = self.capabilities.rx
         if isinstance(self.source, (Signal, SigmfRecording)):
-            source_context = (SampleBlock.from_signal(self.source, stop=1).context if isinstance(self.source, Signal)
-                              else self.source.index.captures[0].context)
+            if isinstance(self.source, Signal):
+                source_context = SampleBlock.from_signal(self.source, stop=1).context
+            else:
+                start = self.interval[0] if self.interval else 0
+                source_context = next(c.context for c in reversed(self.source.index.captures) if c.offset <= start)
             if not isinstance(request, SdrConfiguration):
                 raise TypeError('Se requiere una configuración SDR.')
             rate = source_context.clock.sample_rate_hz
@@ -108,7 +144,12 @@ class VirtualSdr:
             return (SampleBlock.from_signal(source, start=start, stop=min(start+settings.buffer_samples, len(source.values)))
                     for start in range(0, len(source.values), settings.buffer_samples))
         if isinstance(source, SigmfRecording):
-            return source.iter_blocks(block_size=settings.buffer_samples, execution=ctx)
+            start, stop = self.interval or (0, source.index.count)
+            size = settings.buffer_samples
+            if self.playback == 'nominal':
+                # Keep a low-rate recording responsive even with a large RX buffer.
+                size = min(size, max(1, round(settings.sample_rate_hz / 30)))
+            return source.iter_blocks(start=start, stop=stop, block_size=size, execution=ctx)
         if self._continuous_tone:
             return self._continuous_blocks(settings, ctx)
         plan = GeneratorPlan('tone', settings.sample_rate_hz, 65536, frequency_hz=settings.sample_rate_hz/8,
@@ -142,7 +183,7 @@ class VirtualSdr:
         self._context = None
         self._observed = False
         self._pending = None
-        self._start_wall = monotonic()
+        self._start_wall = self.clock.now() if self.clock is not None else monotonic()
         self._played = 0
         self._restart = self._started
         self._started = True
@@ -215,7 +256,7 @@ class VirtualSdr:
             self._pending = (raw, lost)
         raw, lost = self._pending
         skipped = (lost or 0) + (raw.lost_before or 0)
-        self._pace(skipped, timeout_ms, ctx)
+        self._pace(skipped + (len(raw.values) if isinstance(self.source, SigmfRecording) else 0), timeout_ms, ctx)
         gap = None if lost is None or raw.lost_before is None else skipped
         if self._observed:
             # Unknown loss starts an observed index grid. A later known drop
@@ -251,12 +292,13 @@ class VirtualSdr:
         while True:
             ctx.checkpoint()
             now = monotonic()
-            if now >= due:
+            actual = self.clock.now() if self.clock is not None else now
+            if actual >= due:
                 return
             if now >= deadline:
                 self._telemetry = replace(self.telemetry, timeouts=self.telemetry.timeouts+1)
                 raise TimeoutError('La próxima muestra aún no llega en el reloj nominal de reproducción.')
-            sleep(min(.025, due-now, deadline-now))
+            sleep(min(.025, due-actual, deadline-now))
 
     def stop_rx(self):
         if self.telemetry.state != 'receiving':

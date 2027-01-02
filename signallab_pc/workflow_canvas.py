@@ -160,7 +160,11 @@ class Block(QGraphicsRectItem):
 
     def itemChange(self, change, value):
         if self.scene() is not None:
-            if change == QGraphicsItem.GraphicsItemChange.ItemPositionHasChanged:
+            if change == QGraphicsItem.GraphicsItemChange.ItemPositionChange and self.issue:
+                # Include the warning glyph, port outlines and antialiased stroke in the dirty region.
+                bounds = self.boundingRect().united(self.childrenBoundingRect())
+                self.scene().update(self.mapRectToScene(bounds).adjusted(-4, -4, 4, 4))
+            elif change == QGraphicsItem.GraphicsItemChange.ItemPositionHasChanged:
                 self.graph.update_edges(self.key)
             elif change == QGraphicsItem.GraphicsItemChange.ItemSelectedHasChanged:
                 self.apply_border()
@@ -238,7 +242,7 @@ class WorkflowCanvas(DiagramView):
             self.selected.emit(items[0].key)
 
     def drawBackground(self, painter, rect):
-        super().drawBackground(painter,rect)
+        painter.fillRect(rect, QColor(COLORS['report']))
         if not self.grid_enabled:
             return
         step = 24 if self.transform().m11() >= .55 else 48

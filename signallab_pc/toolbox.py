@@ -1942,6 +1942,8 @@ class ToolboxWindow(SignalLabWindow):
             self.reuse_actions.append(action)
             return
         if self.project.describe(key).get('data_kind')=='sigmf_recording':
+            if hasattr(self, 'analyze_sigmf_reference'):
+                self.reuse_actions.append(self.reuse_menu.addAction('Importar para análisis…',lambda:self.analyze_sigmf_reference(key)))
             self.reuse_actions.append(self.reuse_menu.addAction('Abrir en Recepción SDR…',lambda:self.send_sigmf_reference(key)))
             return
         from .project_catalog import replay_action

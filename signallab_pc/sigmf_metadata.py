@@ -19,6 +19,10 @@ _SHA512 = re.compile(r'[a-fA-F0-9]{128}\Z')
 _UTC = re.compile(r'\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z\Z')
 
 
+class MissingSampleRate(ValueError):
+    """A conforming recording without a declared sample clock."""
+
+
 @dataclass(frozen=True, slots=True)
 class Capture:
     offset: int
@@ -147,7 +151,7 @@ def validate_metadata(document, data_bytes, *, rate_override=None):
     if rate_override is not None and declared_rate is not None and rate_override != declared_rate:
         raise ValueError('El reloj indicado contradice la tasa de muestreo de SigMF.')
     if declared_rate is None and rate_override is None:
-        raise ValueError('El archivo SigMF no declara Fs. Ingresá la tasa medida o indicada por la fuente.')
+        raise MissingSampleRate('El archivo SigMF no declara Fs. Ingresá la tasa medida o indicada por la fuente.')
     sample_rate = _finite(rate_override if declared_rate is None else declared_rate, 'Fs de SigMF', positive=True)
     if sample_rate > 1e12:
         raise ValueError('La tasa de muestreo excede el rango de SigMF.')

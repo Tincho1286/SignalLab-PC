@@ -4,7 +4,9 @@ from PySide6.QtWidgets import QFileDialog,QInputDialog
 from .resources import ensure_working_set
 
 
-SIGNAL_FILES='Señales y resultados (*.json *.csv *.tsv *.mat *.m *.slbin *.slproj *.npy *.wav)'
+SIGMF_SUFFIXES = ('.sigmf', '.sigmf-meta', '.sigmf-data')
+SIGNAL_FILES=('Señales y resultados (*.json *.csv *.tsv *.mat *.m *.slbin *.slproj *.npy *.wav *.sigmf *.sigmf-meta *.sigmf-data)'
+              ';;SigMF (*.sigmf *.sigmf-meta *.sigmf-data)')
 _SIGNAL_EXPORTS = {'Señal SignalLab (*.json)': '.json', 'Tabla CSV (*.csv)': '.csv',
                    'Señal binaria SignalLab (*.slbin)': '.slbin', 'Muestras NumPy sin eje, fórmula ni metadatos (*.npy)': '.npy'}
 SIGNAL_EXPORTS = ';;'.join(_SIGNAL_EXPORTS)
@@ -72,6 +74,9 @@ def load_signal(parent,kind='discrete',path=None,*,multiple=False):
     if not path:return None
     path=Path(path)
     suffix=path.suffix.lower()
+    if suffix in SIGMF_SUFFIXES:
+        from .sigmf_import_dialog import import_signal
+        return import_signal(parent, path, kind)
     if suffix in ('.json','.slbin','.slproj'):
         from .channel_exchange import read_native
         from .channel_selection_dialog import choose_channels

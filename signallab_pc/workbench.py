@@ -195,11 +195,42 @@ class WorkbenchWindow(ToolboxWindow):
                     return
                 suffix = Path(path).suffix.lower()
                 operation = 'Importación MATLAB' if suffix in ('.mat', '.m') else 'Importación de ' + Path(path).name
+                if 'sigmf_reference' in value.metadata:
+                    self.add_sigmf_interval(value)
+                    return
                 self.publish(value, operation=operation)
                 self.workspace_dock.show()
                 self.statusBar().showMessage('Señal importada: ' + value.name + ' · disponible para reutilizar en las herramientas.')
         except Exception as error:
             QMessageBox.warning(self, 'No se pudo importar', str(error))
+    def add_sigmf_interval(self, signal, reference_id=None):
+        from .execution import ExecutionContext
+        reference = signal.metadata['sigmf_reference']
+        start, stop = signal.metadata['sigmf_interval']
+        with self.project.stage_records(before_commit=ExecutionContext().checkpoint) as staged:
+            if reference_id is None:
+                reference_id = staged.add(reference, title='Referencia SigMF · ' + reference['path_hint'],
+                                          operation='Importar grabación')
+            key = staged.add(signal, operation=f'Importar SigMF · muestras {start} a {stop - 1}',
+                             parents=[reference_id])
+        self.refresh_project()
+        self.focus_result(key)
+        self.statusBar().showMessage(f'{len(signal.values):,} muestras importadas. Elegí «Usar resultado en…» para analizarlas.')
+        return key
+
+    def analyze_sigmf_reference(self, key):
+        from PySide6.QtWidgets import QFileDialog, QMessageBox
+        from .sigmf_import_dialog import import_signal
+        path, _ = QFileDialog.getOpenFileName(self, 'Ubicar grabación SigMF', '',
+                                              'SigMF (*.sigmf *.sigmf-meta *.sigmf-data)')
+        if path:
+            try:
+                signal = import_signal(self, path, reference=self.project.get(key))
+                if signal is not None:
+                    self.add_sigmf_interval(signal, key)
+            except (ValueError, KeyError, OSError, MemoryError) as error:
+                QMessageBox.warning(self, 'No se pudo importar', str(error))
+
     def _sync_navigation(self):
         if self.current_entry is not None:
             self.navigation_area = self.current_entry['area']
@@ -209,7 +240,7 @@ class WorkbenchWindow(ToolboxWindow):
         self.workspace_dock=QDockWidget('Espacio de trabajo · resultados calculados',self);self.workspace_dock.setObjectName('workspaceDock')
         self.workspace_tree=QTreeWidget();self.workspace_tree.setHeaderLabels(['Nombre','Tipo','Operación']);self.workspace_tree.setRootIsDecorated(False);self.workspace_tree.setAlternatingRowColors(True);self.workspace_tree.itemDoubleClicked.connect(self.open_workspace_record)
         self.workspace_dock.visibilityChanged.connect(self._refresh_workspace_tree)
-        self.channel_button=QPushButton('Canales…')
+        self.channel_button=QPushButton('Gestor de señales…')
         self.channel_button.clicked.connect(self.open_channels)
         self.channel_button.hide()
         workspace=QWidget()
@@ -248,6 +279,7 @@ class WorkbenchWindow(ToolboxWindow):
         from .tool_catalog import AREAS,ENTRIES
         file = self.menuBar().addMenu('Archivo')
         file.addAction(self.command_actions['import'])
+        file.addAction(self.command_actions['channels'])
         self.populate_session_menu(file.addMenu('Sesiones'))
         results=self.menuBar().addMenu('Resultados');results.addAction(self.command_actions['compare'])
         results.addAction(self.command_actions['figures'])
@@ -1068,6 +1100,7 @@ class WorkbenchWindow(ToolboxWindow):
         self.populate_session_menu(menu)
         menu.addSeparator()
         menu.addAction(self.command_actions['import'])
+        menu.addAction(self.command_actions['channels'])
         menu.addAction(self.command_actions['workflow-builder'])
         menu.addAction(self.command_actions['results'])
         button = self.navigation.buttons.get('project', (self,))[0]

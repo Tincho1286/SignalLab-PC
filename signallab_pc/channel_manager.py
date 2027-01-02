@@ -34,7 +34,7 @@ class ChannelManager(QDialog):
         super().__init__(window,Qt.WindowType.Window)
         self.owner=window
         self.project=window.project
-        self.setWindowTitle('Administrador de canales · SignalLab')
+        self.setWindowTitle('Gestor de señales · SignalLab')
         area=window.screen().availableGeometry()
         self.resize(min(1000,area.width()-32),min(650,area.height()-48))
         self.plots={}
@@ -50,9 +50,9 @@ class ChannelManager(QDialog):
         demo.setToolTip('Prepará un MAT temporal con dos canales a 48 kHz. Elegí Todos los canales para comparar el retardo.')
         self.table=QTreeWidget()
         self.table.setRootIsDecorated(False)
-        self.table.setHeaderLabels(['Procesar','Ver','Canal','Muestras','Reloj','Amplitud','Origen'])
+        self.table.setHeaderLabels(['Procesar','Ver','Señal','Muestras','Reloj','Amplitud','Origen'])
         self.table.setAlternatingRowColors(True)
-        self.table.setAccessibleName('Canales disponibles para procesamiento y visualización')
+        self.table.setAccessibleName('Señales disponibles para procesamiento y visualización')
         self.table.itemChanged.connect(self.toggle)
         self.table.currentItemChanged.connect(self.details)
         layout.addWidget(self.table,3)
@@ -61,6 +61,10 @@ class ChannelManager(QDialog):
         actions.setContentsMargins(0,0,0,0)
         layout.addWidget(self.actions)
         _button(actions,'Renombrar…',self.rename)
+        self.remove_button = _button(actions,'Eliminar…',self.remove_current)
+        self.remove_button.setToolTip('Eliminar la señal seleccionada del proyecto. El archivo de origen se conserva.')
+        self.archive_button = _button(actions, 'Archivar', self.archive_current)
+        self.archive_button.setToolTip('Quitar de las herramientas. Podés restaurarla desde Resultados.')
         _button(actions,'Color…',self.color)
         _button(actions,'Estadísticas',self.measure)
         _button(actions,'Historial',self.history)
@@ -77,7 +81,7 @@ class ChannelManager(QDialog):
         actions.addWidget(reuse)
         self.info=QPlainTextEdit()
         self.info.setReadOnly(True)
-        self.info.setAccessibleName('Propiedades, historial y medidas del canal activo')
+        self.info.setAccessibleName('Propiedades, historial y medidas de la señal activa')
         layout.addWidget(self.info,1)
         plot=_bar(layout)
         plot.addWidget(QLabel('Graficar visibles'))
@@ -312,7 +316,7 @@ class ChannelManager(QDialog):
 
     def counts(self):
         selected,visible=len(self.keys(0)),len(self.keys(1))
-        self.status.setText(f'{len(self.rows)} canales · {selected} para procesar · {visible} visibles')
+        self.status.setText(f'{len(self.rows)} señales · {selected} para procesar · {visible} visibles')
         self.run_button.setEnabled(bool(selected))
         self.export_selected.setEnabled(bool(selected))
         self.plot_button.setEnabled(bool(visible))
@@ -331,6 +335,8 @@ class ChannelManager(QDialog):
 
     def details(self,*_):
         row=self.rows.get(self.current_key())
+        self.remove_button.setEnabled(bool(row))
+        self.archive_button.setEnabled(bool(row))
         if not row:
             self.info.setPlainText('Importá una señal temporal o calculá una DFT para comenzar.')
             return
@@ -341,6 +347,38 @@ class ChannelManager(QDialog):
             if key in meta:fields.append(f'{label} · {meta[key]}')
         self.info.setPlainText('\n'.join(fields))
         self.preview()
+
+    def archive_current(self):
+        key = self.current_key()
+        if key and self.owner.project is self.project and not self.owner._workers:
+            self.project.organize(key, archived=True)
+            self.owner.refresh_project(changed_record=key)
+            self.owner.statusBar().showMessage('Señal archivada. Podés recuperarla desde Resultados.')
+
+    def remove_current(self):
+        from .session_desktop import capture
+        key = self.current_key()
+        if not key or self.owner.project is not self.project or self.owner._workers:
+            return
+        name = self.rows[key]['title']
+        buttons = QMessageBox.StandardButton
+        if QMessageBox.question(self, 'Eliminar señal del proyecto',
+                                f'¿Eliminar «{name}» de esta sesión? El archivo de origen se conserva.',
+                                buttons.Yes | buttons.Cancel, buttons.Cancel) != buttons.Yes:
+            return
+        try:
+            self.project.remove_unreferenced(key, workspace=capture(self.owner))
+        except ValueError as error:
+            if QMessageBox.question(self, 'Señal en uso',
+                                    f'{error}\n\n¿Archivarla para quitarla del gestor y conservar sus vínculos?',
+                                    buttons.Yes | buttons.Cancel, buttons.Cancel) != buttons.Yes:
+                return
+            self.archive_current()
+            return
+        except KeyError:
+            self.refresh()
+            return
+        self.owner.refresh_project(changed_record=key)
 
     def history(self):
         headers={row['id']:row for row in self.project.headers()}

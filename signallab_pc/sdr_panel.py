@@ -27,7 +27,8 @@ from .sdr_soapy import pluto_network_descriptor, remote_network_descriptor
 from .driver_runtime import managed_sdr_root
 from .driver_settings import choose_driver_python, configured_driver_python, reset_sdr_driver_python
 from .sdr_view import SdrView
-from .sdr_virtual import VirtualSdr
+from .sdr_virtual import PlaybackClock, VirtualSdr
+from .sigmf_player import PlaybackBar
 from .sigmf_storage import copy_sigmf,open_sigmf,save_sigmf,verify_sigmf_reference
 from .tool_workspace import ToolWorkspace
 from .wrapping_row import WrappingRow
@@ -102,6 +103,9 @@ class SdrPanel(QWidget):
         self.replay_button = QPushButton('Abrir grabación SigMF…')
         self.form.addRow(self.replay_button)
         self.replay_button.clicked.connect(self.choose_replay)
+        self.play_recording = QPushButton('Reproducir grabación')
+        self.play_recording.clicked.connect(self.play_replay)
+        self.form.addRow(self.play_recording)
         self.raw_button=QPushButton('Importar binario I/Q…')
         self.raw_button.clicked.connect(self.choose_raw);self.form.addRow(self.raw_button)
         self.saved_reference=QPushButton('Abrir referencia del proyecto…')
@@ -214,6 +218,12 @@ class SdrPanel(QWidget):
         self.pause_view.toggled.connect(self.toggle_view_pause)
         actions.flow.addWidget(self.pause_view)
         results.addWidget(actions)
+        self.player = PlaybackBar(output)
+        self.player.play.connect(self.play_replay)
+        self.player.pause.connect(self.pause_replay)
+        self.player.seek.connect(self.seek_replay)
+        self.resume_after_seek = False
+        results.addWidget(self.player)
         self.tabs = QTabWidget()
         results.addWidget(self.tabs, 1)
         self.sdr_view = SdrView(embedded=live_workflow is not None)
@@ -337,6 +347,7 @@ class SdrPanel(QWidget):
                                     else 'Automática · 1024 puntos')
         archive = not monitoring and (self.destination.currentData() == 'archive' or capture == 'continuous')
         for field, visible in ((self.devices, source == 'hardware'), (self.find_devices, source == 'hardware'),
+                               (self.play_recording, source == 'replay' and self.live_workflow is None),
                                (self.find_uhd, source == 'hardware'),
                                (self.replay_button, source == 'replay'),(self.raw_button,source=='replay' and self.live_workflow is None),
                                (self.saved_reference,source=='replay' and self.live_workflow is None),(self.replay_rate,source=='replay'),
@@ -353,6 +364,8 @@ class SdrPanel(QWidget):
             self.form.setRowVisible(field, visible)
         for field in (self.read_replay,self.copy_replay):
             field.setEnabled(self._replay_path is not None)
+        self.play_recording.setEnabled(self._replay_path is not None and self._job is None)
+        self.player.setVisible(source == 'replay' and monitoring and self.player.recording is not None)
         self.replay_rate.setEnabled(self._replay_reference is None)
         self.destination.setEnabled(capture != 'continuous')
         self.advanced.set_relevant(self.wall, not monitoring)
@@ -381,7 +394,7 @@ class SdrPanel(QWidget):
         elif network and not remote and self.pluto_transport.currentData() == 'CS8':
             note = 'Para tasas altas con PlutoSky y Tezuka, conectá el puerto Ethernet gigabit y usá su IP.'
         elif source == 'replay' and self._replay_path is not None:
-            note = 'La reproducción usa el reloj del archivo.'
+            note = 'Reproducí con el reloj del archivo o cargá un intervalo para analizarlo.'
         self.config_note.setText(note)
         self.form.setRowVisible(self.config_note,bool(note))
 
@@ -447,8 +460,15 @@ class SdrPanel(QWidget):
         path, _ = QFileDialog.getOpenFileName(self, 'Abrir grabación SigMF', '', 'SigMF (*.sigmf *.sigmf-meta)')
         if path:
             self.set_replay_path(Path(path))
+            self.capture_mode.setCurrentIndex(self.capture_mode.findData('monitor'))
+            try:
+                self.prepare_replay()
+            except (ValueError, OSError, MemoryError) as error:
+                self.workspace.show_input_issue(str(error))
 
     def set_replay_path(self,path,reference=None,reference_id=None):
+        self.player.recording = None
+        self.player.hide()
         self._replay_path=Path(path)
         self._replay_reference=reference
         self._replay_reference_id=reference_id
@@ -456,6 +476,48 @@ class SdrPanel(QWidget):
         self.replay_button.setText(self._replay_path.name)
         self.source_mode.setCurrentIndex(self.source_mode.findData('replay'))
         self.update_controls()
+
+    def prepare_replay(self):
+        from .import_progress import read_with_progress
+        source, reference, rate = self.replay_settings()
+        recording = read_with_progress(self, self.open_replay, source, reference, rate,
+                                       title='Verificando grabación SigMF…')
+        if recording is not None:
+            self.player.load(recording)
+            self.workspace.show_results()
+            self.tabs.setCurrentIndex(0)
+            self.sdr_view.clear_frame()
+            self.status.setText('Elegí el tramo y pulsá Reproducir.')
+        return recording
+
+    def play_replay(self):
+        if self._job is not None or self.window._workers or self._replay_path is None:
+            return
+        self.capture_mode.setCurrentIndex(self.capture_mode.findData('monitor'))
+        self.calculate()
+
+    def pause_replay(self):
+        if not self.player.active or self.player.clock is None:
+            return
+        if self.player.paused:
+            self.player.clock.resume()
+        else:
+            self.player.clock.pause()
+        self.player.set_state(True, not self.player.paused)
+
+    def seek_replay(self, position):
+        if self.player.recording is None:
+            return
+        self.player.place(position)
+        self.sdr_view.clear_frame()
+        if self.player.active:
+            self.resume_after_seek = not self.player.paused and position < self.player.end
+            self.cancel_reception()
+
+    def resume_seek(self):
+        if self.resume_after_seek:
+            self.resume_after_seek = False
+            self.play_replay()
 
     def choose_raw(self):
         if self.window._workers:return
@@ -495,6 +557,9 @@ class SdrPanel(QWidget):
         if not path:return
         def accepted(recording):
             self.set_replay_path(Path(path),recording.reference(),key)
+            self.capture_mode.setCurrentIndex(self.capture_mode.findData('monitor'))
+            self.player.load(recording)
+            self.workspace.show_results()
             self.status.setText('Referencia SigMF verificada. Podés recuperar intervalos o reproducirla.')
         self.window._run_view_operation('Verificando las huellas de la referencia…',
                                         lambda:verify_sigmf_reference(reference,path),accepted)
@@ -633,6 +698,18 @@ class SdrPanel(QWidget):
                 source,replay_reference,replay_rate=self.replay_settings()
             capture_mode = self.capture_mode.currentData()
             monitoring = capture_mode == 'monitor'
+            track = source is not None and monitoring and self.live_workflow is None
+            interval = recording = clock = None
+            if track:
+                recording = self.player.recording
+                if recording is None:
+                    recording = self.prepare_replay()
+                    if recording is None:
+                        return
+                if self.player.position >= self.player.end:
+                    self.player.place(self.player.start)
+                interval = self.player.position, self.player.end
+                clock = PlaybackClock()
             target = not monitoring and (self.destination.currentData() == 'archive' or capture_mode == 'continuous')
             if target and self._archive_path is None:
                 raise ValueError('Elegí el archivo donde querés grabar la recepción.')
@@ -689,19 +766,27 @@ class SdrPanel(QWidget):
             if analysis is not None and analysis.spectrum is not None:
                 spectrum=analysis.spectrum
             fps = real_field(self.fps, minimum=1, maximum=60)
+            if track:
+                fps = min(fps, 20)
             average = integer_field(self.average, minimum=1) if self.average.text().strip() else None
             view = DisplayOptions(spectrum, frames_per_second=fps, average_windows=average,
                                   waterfall_rows=min(integer_field(self.waterfall, minimum=1),2_097_152//spectrum.nfft),processor=self.processor(),
                                   full_live_spectrum=self.live_spectrum.currentData(), automatic_fft=automatic_fft)
             file_precision = self.datatype.currentData()
             python=configured_driver_python(sdr=True) if hardware else None
-        except (ValueError, TypeError, MemoryError) as error:
+        except (ValueError, TypeError, MemoryError, OSError) as error:
             self.workspace.show_input_issue(str(error))
             return
 
         self._stop = Event()
         self._rx_rate_anchor = self._display_rate = None
         self._monitoring = monitoring
+        if track:
+            self.resume_after_seek = False
+            self._playback_start = interval[0]
+            self.player.clock = clock
+            self.player.set_state(True)
+            self.play_recording.setEnabled(False)
         self._cancelling_rx = False
         self._mailbox = DisplayMailbox()
         mailbox, stop = self._mailbox, self._stop
@@ -722,7 +807,7 @@ class SdrPanel(QWidget):
             self.sdr_view.clear_frame()
         self.status.setText('Preparando RX…')
         self.pause_view.setChecked(False)
-        self.pause_view.setEnabled(True)
+        self.pause_view.setEnabled(not track)
         self.stop_button.setText('Detener flujo' if self.live_workflow is not None else
                                  'Detener recepción' if monitoring else 'Detener y guardar')
         self.stop_button.setEnabled(True)
@@ -746,13 +831,14 @@ class SdrPanel(QWidget):
             elif self.live_record is not None:
                 device=VirtualSdr(self.live_record,playback='nominal')
             elif source is not None:
-                recording = self.open_replay(source,replay_reference,replay_rate)
-                if path is not None and path.resolve() in (recording.path, recording.data_path):
+                replay = recording or self.open_replay(source,replay_reference,replay_rate)
+                if path is not None and path.resolve() in (replay.path, replay.data_path):
                     raise ValueError('Elegí otra salida para conservar el archivo que estás reproduciendo.')
-                context = recording.index.captures[0].context
+                offset = interval[0] if interval else 0
+                context = next(c.context for c in reversed(replay.index.captures) if c.offset <= offset)
                 representation = context.representation
                 effective = replace(request, sample_rate_hz=context.clock.sample_rate_hz, center_hz=context.center_hz)
-                device = VirtualSdr(recording, playback=playback)
+                device = VirtualSdr(replay, playback=playback, interval=interval, clock=clock)
             else:
                 device = virtual_noise_source(request, playback=playback)
             encoding = IQEncoding(('c' if representation == 'iq' else 'r')+file_precision) if path is not None else None
@@ -831,6 +917,8 @@ class SdrPanel(QWidget):
 
     def stop(self):
         if self._stop is not None:
+            if self.player.active:
+                self.player.clock.resume()
             self._stop.set()
             self.stop_button.setEnabled(False)
             if self._tx_device is not None:
@@ -873,7 +961,11 @@ class SdrPanel(QWidget):
         if self._monitor_views and not self._cancelling_rx and not paused:
             self.update_visible_monitors()
         status = self._mailbox.status if self._mailbox is not None else None
-        if status is not None and not self._cancelling_rx and self._stop is not None and not self._stop.is_set():
+        if self.player.active and status is not None and not self._cancelling_rx:
+            self.player.place(self._playback_start + status[0].samples)
+        if self.player.active and self.player.paused:
+            self.status.setText('Reproducción en pausa · ' + self.player.elapsed.text())
+        if status is not None and not self._cancelling_rx and not self.player.paused and self._stop is not None and not self._stop.is_set():
             telemetry, continuity, queue = status
             now = monotonic()
             refresh_status = self._rx_rate_anchor is None or now-self._rx_rate_anchor[0]>=.5
@@ -896,10 +988,16 @@ class SdrPanel(QWidget):
             cancelled = self._cancelling_rx
             self._cancelling_rx = False
             self._job = None
+            if self.resume_after_seek:
+                QTimer.singleShot(0, self.resume_seek)
             self.pause_view.setChecked(False)
             self.pause_view.setEnabled(False)
             self._stop = None
             self._monitoring = False
+            if self.player.active:
+                self.player.set_state(False)
+                self.player.clock = None
+                self.play_recording.setEnabled(True)
             self._tx_device=None
             self.calculate_button.setEnabled(True)
             self.tx_button.setEnabled(True)
@@ -916,6 +1014,7 @@ class SdrPanel(QWidget):
                 self.status.setText('Ráfaga interrumpida. Consultá el estado del cálculo.' if tx is not None else 'Recepción interrumpida. Consultá el estado del cálculo.')
 
     def accept(self, result, path, *, monitoring=False):
+        replaying = self.player.active
         self.pull_frame(success=True)
         if monitoring:
             journal = getattr(self.window, '_result_journal', None)
@@ -1005,7 +1104,8 @@ class SdrPanel(QWidget):
         self.report.set_readable(Summary('Monitoreo SDR en vivo' if monitoring else 'Recepción SDR', sections))
         samples_state = 'procesadas' if monitoring else 'guardadas'
         self.status.setText(f'{reason} · {result.continuity.received_samples:,} muestras {samples_state}')
-        self.tabs.setCurrentIndex(self.report_index)
+        if not replaying:
+            self.tabs.setCurrentIndex(self.report_index)
 
     def update_visible_monitors(self):
         current = self.tabs.currentWidget()
