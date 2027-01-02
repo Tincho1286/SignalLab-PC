@@ -71,8 +71,8 @@ def parse_sweep(model, start, stop, points, identity, data):
     return Sweep(frequencies, values[:, 1] + 1j * values[:, 2], values[:, 3] + 1j * values[:, 4], metadata)
 
 
-def discover(python):
-    with DriverClient(python) as client:
+def discover():
+    with DriverClient(bundled_rf=True) as client:
         ports, payload = client.call('rf_ports')
     if payload or not isinstance(ports, list) or any(
             not isinstance(row, list) or len(row) != 2 or not all(isinstance(s, str) for s in row)
@@ -81,9 +81,9 @@ def discover(python):
     return ports
 
 
-def measure(python, port, model, start, stop, points):
+def measure(port, model, start, stop, points, *, baud=115200):
     validate(model, start, stop, points)
-    with DriverClient(python) as client:
-        identity, data = client.call('rf_scan', dict(port=port, model=model, start=start, stop=stop, points=points),
+    with DriverClient(bundled_rf=True) as client:
+        identity, data = client.call('rf_scan', dict(port=port, model=model, start=start, stop=stop, points=points, baud=baud),
                                      timeout_ms=30000)
     return parse_sweep(model, start, stop, points, identity, data)

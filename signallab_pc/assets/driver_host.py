@@ -42,7 +42,8 @@ class NativeHost:
             raise DriverError('protocol','Esta operación no admite datos binarios de entrada.')
         if operation == 'rf_ports' and not args:
             return native_rf.ports(), b''
-        if operation == 'rf_scan' and args.keys() == {'port', 'model', 'start', 'stop', 'points'}:
+        if operation == 'rf_scan' and args.keys() in ({'port', 'model', 'start', 'stop', 'points'},
+                                                      {'port', 'model', 'start', 'stop', 'points', 'baud'}):
             return native_rf.scan(**args)
         if operation=='hello' and not args:
             return {'version':VERSION,'python':sys.version.split()[0]}, b''
@@ -107,6 +108,32 @@ def serve(source, destination, host=None):
                 return
     finally:
         host.close()
+
+
+class RfHost(NativeHost):
+    """Limit the bundled process to serial discovery and explicit RF measurements."""
+
+    def dispatch(self, operation, args, binary):
+        if operation not in ('hello', 'rf_ports', 'rf_scan', 'shutdown'):
+            raise DriverError('protocol', 'El proceso de instrumentos RF solo admite operaciones serie.')
+        return super().dispatch(operation, args, binary)
+
+
+def run_rf_host():
+    """Use the redirected pipes even in a Windows GUI build with no console streams."""
+    if sys.platform == 'win32' and sys.stdin is None:
+        import ctypes
+        import msvcrt
+
+        get_handle = ctypes.windll.kernel32.GetStdHandle
+        get_handle.restype = ctypes.c_void_p
+        with ExitStack() as streams:
+            source = streams.enter_context(os.fdopen(msvcrt.open_osfhandle(get_handle(-10), os.O_RDONLY), 'rb'))
+            destination = streams.enter_context(os.fdopen(msvcrt.open_osfhandle(get_handle(-11), os.O_WRONLY), 'wb'))
+            serve(source, destination, RfHost())
+    else:
+        serve(sys.stdin.buffer, sys.stdout.buffer, RfHost())
+    return 0
 
 
 if __name__=='__main__':

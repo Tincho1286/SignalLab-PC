@@ -20,6 +20,18 @@ from test_desktop_session import DesktopSessionFixture
 
 
 class RadioTests(unittest.TestCase):
+    def test_bundled_serial_discovery_ignores_external_python(self):
+        from signallab_pc.rf_usb import discover
+        from signallab_pc.assets.driver_host import RfHost
+        from signallab_pc.assets.driver_wire import DriverError
+
+        with patch.dict('os.environ', {'SIGNALLAB_DRIVER_PYTHON': 'missing-interpreter'}):
+            self.assertIsInstance(discover(), list)
+        host = RfHost()
+        self.addCleanup(host.close)
+        with self.assertRaises(DriverError):
+            host.dispatch('soapy_discover', {'driver': None}, b'')
+
     def test_dimensions_and_geometry(self):
         for kind, expected in [('dipole', 2), ('vee', 2), ('vertical', 5), ('triangle', 4), ('square', 4)]:
             plan = design(kind, 299792458 / 4, factor=1)
@@ -75,16 +87,21 @@ class RadioTests(unittest.TestCase):
         host = NativeHost()
         self.addCleanup(host.close)
         serial, ports = MagicMock(), Mock()
-        ports.comports.return_value = [Mock(vid=123, device='USB1', description='tinySA'), Mock(vid=None)]
+        ports.comports.return_value = [Mock(vid=123, device='USB1', description='tinySA'),
+                                       Mock(vid=None, device='COM3', description='UART')]
         link = serial.Serial.return_value.__enter__.return_value
         link.in_waiting = 1
         link.read.side_effect = [b'ch>', b'info\r\ntinySA\r\nch>', b'ch>', b'10 -9\r\n20 -5\r\nch>']
         with patch.object(native_rf, 'serial_api', return_value=(serial, ports)):
-            self.assertEqual(host.dispatch('rf_ports', {}, b''), ([['USB1', 'tinySA']], b''))
+            self.assertEqual(host.dispatch('rf_ports', {}, b''), ([['COM3', 'UART'], ['USB1', 'tinySA']], b''))
+            serial.Serial.assert_not_called()
             args = dict(port='USB1', model='tinysa', start=10, stop=20, points=2)
             identity, payload = host.dispatch('rf_scan', args, b'')
             self.assertEqual(identity, 'tinySA')
             self.assertEqual(payload, b'10 -9\n20 -5')
+            serial.Serial.assert_called_once_with('USB1', 115200, timeout=.15, write_timeout=1)
+            with self.assertRaises(ValueError):
+                host.dispatch('rf_scan', dict(args, baud=0), b'')
             with self.assertRaises(ValueError):
                 host.dispatch('rf_scan', dict(args, port='unknown'), b'')
             link.read.side_effect = [b'ch>', b'NanoVNA\r\nch>']
@@ -152,16 +169,19 @@ class StudioTests(DesktopSessionFixture):
         antenna.frequency.setText('144')
         self.assertTrue(antenna.copy.isEnabled())
         usb = window.labs['rf-usb']
-        with patch('signallab_pc.rf_usb_dialog.discover', return_value=[['COM1', 'tinySA']]):
+        with patch('signallab_pc.rf_usb_dialog.discover', return_value=[['COM1', 'tinySA']]) as discover:
             usb.search.click()
             self.wait_for_calculation(window)
+            discover.assert_called_once_with()
         self.assertFalse(usb.run.isEnabled())
         usb.ports.setCurrentIndex(0)
         usb.points.setValue(2)
         sweep = parse_sweep('tinysa', 1000000, 10000000, 2, 'tinySA', b'1000000 -90\n10000000 -60')
-        with patch('signallab_pc.rf_usb_dialog.measure', return_value=sweep):
+        usb.baud.setCurrentIndex(usb.baud.findData(57600))
+        with patch('signallab_pc.rf_usb_dialog.measure', return_value=sweep) as measure:
             usb.run.click()
             self.wait_for_calculation(window)
+            measure.assert_called_once_with('COM1', 'tinysa', 1000000, 10000000, 2, baud=57600)
         self.assertTrue(usb.view.isVisible())
         self.assertEqual(window.project.get(usb.results.currentData()).units, 'Hz')
         tx = window.labs['sdr-tx']

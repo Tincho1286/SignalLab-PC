@@ -58,25 +58,31 @@ def driver_python(explicit=None):
 
 
 class DriverClient:
-    def __init__(self, python=None, *, execution=None, script=None):
+    def __init__(self, python=None, *, execution=None, script=None, bundled_rf=False):
         self.execution=execution or ExecutionContext()
         self.execution.checkpoint()
-        executable=driver_python(python)
-        managed=managed_sdr_root()
+        executable = sys.executable if bundled_rf else driver_python(python)
+        managed = None if bundled_rf else managed_sdr_root()
         environment=None
         cwd=None
         if managed is not None and Path(executable).resolve()==sdr_runtime_python(managed).resolve():
             environment=sdr_runtime_environment(managed)
             cwd=managed
         worker=Path(script) if script is not None else Path(__file__).with_name('assets')/'driver_host.py'
+        frozen_rf = bundled_rf and getattr(sys, 'frozen', False)
+        command = [executable, '--rf-host'] if frozen_rf else [executable, '-I', '-B', str(worker.absolute())]
         self.lock=Lock()
         self.queue=Queue(maxsize=1)
         self.sequence=0
         self.closed=False
         try:
-            self.process=launch_independent([executable,'-I','-B',str(worker.absolute())],
-                stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,
-                creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0),extra_environment=environment,cwd=cwd)
+            # The frozen child shares the parent's one-file extraction until the client closes.
+            options = dict(stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                           creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+            if frozen_rf:
+                self.process = subprocess.Popen(command, **options)
+            else:
+                self.process = launch_independent(command, extra_environment=environment, cwd=cwd, **options)
         except OSError as error:
             raise DriverError('missing_driver_runtime','No se pudo iniciar el Python de controladores: '+str(error)) from error
         self.thread=Thread(target=self._exchange,name='SignalLab native driver channel',daemon=True)

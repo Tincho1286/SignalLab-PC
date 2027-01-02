@@ -268,6 +268,9 @@ def _run(destination, profile):
         update_key.public_key().verify(update_key.sign(b'packaged-update-check'), b'packaged-update-check')
         report['checks']['packaged_update_verification'] = True
         from .driver_runtime import DriverClient, managed_sdr_root, sdr_runtime_python
+        from .rf_usb import discover
+        report['runtime']['serial_ports'] = len(discover())
+        report['checks']['packaged_rf_serial'] = True
         if (sdr_root:=managed_sdr_root()) is not None:
             with DriverClient(sdr_runtime_python(sdr_root)) as client:
                 drivers,binary = client.call('soapy_runtime_probe',timeout_ms=20000)

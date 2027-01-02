@@ -1,4 +1,4 @@
-"""Bounded USB serial transactions in the isolated instrument interpreter."""
+"""Bounded serial transactions in the isolated instrument process."""
 import struct
 from time import monotonic
 
@@ -8,18 +8,21 @@ else:
     from driver_wire import DriverError
 
 
+BAUD_RATES = (9600, 19200, 38400, 57600, 115200, 230400, 460800, 921600)
+
+
 def serial_api():
     try:
         import serial
         from serial.tools import list_ports
     except ImportError as error:
-        raise DriverError('missing_driver', 'Instalá pyserial en el Python de instrumentos y volvé a buscar puertos.') from error
+        raise DriverError('missing_driver', 'Falta el componente serie de SignalLab. Repará la instalación.') from error
     return serial, list_ports
 
 
 def ports():
     _, list_ports = serial_api()
-    return [[p.device, p.description] for p in list_ports.comports() if p.vid is not None]
+    return [[p.device, p.description or 'Puerto serie'] for p in sorted(list_ports.comports(), key=lambda p: p.device)]
 
 
 def validate(model, start, stop, points):
@@ -91,12 +94,14 @@ def binary_scan(link, start, stop, points):
     return f'VNA V2 · HW {hardware} · FW {major}.{minor}', bytes(data)
 
 
-def scan(port, model, start, stop, points):
+def scan(port, model, start, stop, points, baud=115200):
     validate(model, start, stop, points)
+    if type(baud) is not int or baud not in BAUD_RATES:
+        raise ValueError('Elegí una velocidad serie compatible con el instrumento.')
     serial, _ = serial_api()
     if port not in {item[0] for item in ports()}:
-        raise ValueError('El puerto USB ya no está disponible. Volvé a buscar equipos.')
-    with serial.Serial(port, 115200, timeout=.15, write_timeout=1) as link:
+        raise ValueError('El puerto serie ya no está disponible. Volvé a buscar puertos.')
+    with serial.Serial(port, baud, timeout=.15, write_timeout=1) as link:
         link.reset_input_buffer()
         if model == 'v2':
             return binary_scan(link, start, stop, points)

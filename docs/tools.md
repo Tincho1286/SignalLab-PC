@@ -4,6 +4,10 @@
 
 Elegí un área según lo que quieras calcular. Cada herramienta conserva sus datos al cambiar de variante. Al terminar el cálculo, podés consultar el informe, abrir una figura o reutilizar la salida en otra operación. Para ver qué significa un campo o cómo se obtuvo un resultado, presioná **F1**.
 
+## Instrumentos RF
+
+La [guía de instrumentos RF](instrumentos-rf.md) explica cómo seleccionar el puerto serie, medir con un tinySA o un VNA y guardar los datos para analizarlos.
+
 ## Señales
 
 Permite crear secuencias y registros mediante fórmulas, tramos o muestras, y generar ventanas simétricas rectangular, Hann, Hamming, Blackman, Bartlett y Kaiser. Las operaciones incluyen desplazamiento, inversión, amplitud, componentes par e impar, suma, producto punto a punto, convolución, correlación y medidas de energía, potencia y RMS.
