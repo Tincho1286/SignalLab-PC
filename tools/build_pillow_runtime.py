@@ -11,14 +11,14 @@ from tempfile import TemporaryDirectory
 from urllib.request import urlopen
 
 
-PILLOW_VERSION = '13.0.0'
-PILLOW_SOURCE = ('https://files.pythonhosted.org/packages/ce/a4/'
-                 '9cc30690a394a8305e8be4c9036aa16d0dfddadd09079860b582f562496d/'
-                 'pillow-13.0.0.tar.gz')
-PILLOW_SHA256 = 'cdcd1ba258178f7356d74170c9a81ba4eab6a5d55748bc402a5a2a6fe6be3510'
+PILLOW_VERSION = '13.1.0'
+PILLOW_SOURCE = ('https://files.pythonhosted.org/packages/4a/ad/'
+                 '643c34dbd35d4a5e2b4959322b17e7d0f2764aeafc8d878a6b6fc8fc3dd2/'
+                 'pillow-13.1.0.tar.gz')
+PILLOW_SHA256 = 'ba101764ecbd9860f944a0ef1ae0641c253d657d2a6a7dec971a155dd745192f'
 WINDOWS_RECIPE = ('https://raw.githubusercontent.com/python-pillow/Pillow/'
-                  '13.0.0/.github/dependencies.json')
-WINDOWS_RECIPE_SHA256 = '63413d6dccf72367fc4c04c2560999e7a40ea14cf226dcc995d238cf3d25533b'
+                  '13.1.0/.github/dependencies.json')
+WINDOWS_RECIPE_SHA256 = 'c466e35d735d661c0e7616eeb2a8f0d322ff054b2dbd7baedf90aecdfc3ff577'
 PILLOW_PROBE = (
     "from PIL import __version__, features; "
     f"assert __version__ == {PILLOW_VERSION!r}; "

@@ -32,7 +32,7 @@ MODES = ('transport', 'record', 'monitor')
 ONE_GIB = 1024**3
 DEPENDENCY_FILES = ('requirements-lock.txt', 'requirements-quality.txt', 'requirements-engineering.txt',
                     'requirements-experimental-reference.txt')
-SECURITY_EVIDENCE = ROOT/'docs/engineering/phase_10/evidence/osv-pypi-2026-12-03.json'
+SECURITY_EVIDENCE = ROOT/'docs/engineering/phase_10/evidence/osv-pypi-2027-01-02.json'
 
 
 def phase_ten_version(version):

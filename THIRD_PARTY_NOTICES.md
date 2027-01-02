@@ -19,7 +19,8 @@ Qt/PySide6 ofrece alternativas de licencia: SignalLab utiliza la distribución d
 | h5py | 3.16.0 | BSD-3-Clause | [Aviso 1](LICENSES/h5py/h5py-3.16.0.dist-info/licenses/LICENSE) · [Aviso 2](LICENSES/h5py/h5py-3.16.0.dist-info/licenses/licenses/hdf5.txt) · [Aviso 3](LICENSES/h5py/h5py-3.16.0.dist-info/licenses/licenses/license.txt) · [Aviso 4](LICENSES/h5py/h5py-3.16.0.dist-info/licenses/licenses/pytables.txt) · [Aviso 5](LICENSES/h5py/h5py-3.16.0.dist-info/licenses/licenses/python.txt) · [Aviso 6](LICENSES/h5py/h5py-3.16.0.dist-info/licenses/licenses/stdint.txt) · [Aviso 7](LICENSES/h5py/h5py-3.16.0.dist-info/licenses/lzf/LICENSE.txt) |
 | packaging | 26.3 | Apache-2.0 OR BSD-2-Clause | [Aviso 1](LICENSES/packaging/packaging-26.3.dist-info/licenses/LICENSE) · [Aviso 2](LICENSES/packaging/packaging-26.3.dist-info/licenses/LICENSE.APACHE) · [Aviso 3](LICENSES/packaging/packaging-26.3.dist-info/licenses/LICENSE.BSD) |
 | pefile | 2024.8.26 | Ver el texto original | [Aviso 1](LICENSES/pefile/pefile-2024.8.26.dist-info/LICENSE) |
-| pillow | 13.0.0 | MIT-CMU | [Aviso 1](LICENSES/pillow/pillow-13.0.0.dist-info/licenses/LICENSE) |
+| pillow | 13.1.0 | MIT-CMU | [Aviso 1](LICENSES/pillow/pillow-13.1.0.dist-info/licenses/LICENSE) |
+| pyserial | 3.5 | BSD-3-Clause | [Aviso de pySerial](LICENSES/pyserial/LICENSE.txt) |
 | pyinstaller | 6.22.3 | Ver el texto original | [Aviso 1](LICENSES/pyinstaller/pyinstaller-6.22.3.dist-info/licenses/COPYING.txt) |
 | pyinstaller-hooks-contrib | 2026.9 | Ver el texto original | [Aviso 1](LICENSES/pyinstaller-hooks-contrib/pyinstaller_hooks_contrib-2026.9.dist-info/licenses/LICENSE) |
 | pyparsing | 3.3.3 | MIT | [Aviso 1](LICENSES/pyparsing/pyparsing-3.3.3.dist-info/licenses/LICENSE) |
@@ -36,7 +37,7 @@ Qt/PySide6 ofrece alternativas de licencia: SignalLab utiliza la distribución d
 
 ## Fuentes y sustitución de bibliotecas
 
-El entorno usa las versiones de [requirements-lock.txt](requirements-lock.txt). El portable compila Pillow 13.0.0 desde su fuente publicado, con JPEG 2000 deshabilitado. Se puede reconstruir el portable con dependencias modificadas y ejecutar la construcción propia sin firmarla. [Fuente de Pillow](https://pypi.org/project/pillow/13.0.0/#files) · [Instrucciones de compilación](docs/development/releases.md)
+El entorno usa las versiones de [requirements-lock.txt](requirements-lock.txt). El portable compila Pillow 13.1.0 desde su fuente publicado, con JPEG 2000 deshabilitado. Se puede reconstruir el portable con dependencias modificadas y ejecutar la construcción propia sin firmarla. [Fuente de Pillow](https://pypi.org/project/pillow/13.1.0/#files) · [Instrucciones de compilación](docs/development/releases.md)
 
 Los archivos de licencia remiten a sus titulares y proyectos originales. Las condiciones de cada componente siguen siendo las de esos textos. Las bibliotecas pueden incluir componentes adicionales con avisos propios dentro del mismo archivo.
 

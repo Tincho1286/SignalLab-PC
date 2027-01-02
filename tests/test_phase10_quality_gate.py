@@ -101,7 +101,8 @@ class PhaseTenGateTests(TestCase):
             self.assertFalse(qualified_wavelet_wheels({'native_files':members},platform))
 
     def test_dependency_review_requires_each_locked_distribution_and_no_unaddressed_advisory(self):
-        source=ROOT/'docs/engineering/phase_10/evidence/osv-pypi-2026-12-03.json'
+        from check_quality_gate_10 import SECURITY_EVIDENCE
+        source=SECURITY_EVIDENCE
         report=json.loads(source.read_bytes())
         self.assertTrue(dependency_review(report))
         missing=deepcopy(report)
