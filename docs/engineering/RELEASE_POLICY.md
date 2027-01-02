@@ -1,6 +1,6 @@
 # Ramas, entregas y mantenimiento LTS
 
-La rama de trabajo y publicación es `main` para Preview y Stable. El rediseño 3.1 se integra desde `studio/3.1-preview` al terminar sus verificaciones. Después de comprobar la integración, se elimina la rama temporal. Para revisar una versión histórica o preparar el mantenimiento LTS, usar su etiqueta, SHA o un worktree con HEAD desacoplado. La política se aplica también a correcciones y publicaciones. [Estado del proyecto](PROJECT_STATE.md)
+La rama de trabajo y publicación es `main` para Preview y Stable. El rediseño 3.1 se integró desde `studio/3.1-preview`. La rama temporal se eliminó después de comprobar la integración y la publicación de la [Preview 3.1](../releases/v3.1.0-rc.1.md). Para revisar una versión histórica o preparar el mantenimiento LTS, usar su etiqueta, SHA o un worktree con HEAD desacoplado. La política se aplica también a correcciones y publicaciones. [Estado del proyecto](PROJECT_STATE.md)
 
 ## De una fase autorizada a su cierre
 

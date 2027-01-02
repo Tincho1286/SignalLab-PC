@@ -1,6 +1,6 @@
 # SignalLab PC 3.1 · Rediseño del escritorio
 
-Rama de desarrollo `studio/3.1-preview`. Base científica `3042fc37`, que incluye las correcciones posteriores a 3.0.1 en la biblioteca, el actualizador, STFT y las medidas simbólicas. Candidata prevista `3.1.0-rc.1` en Preview. La serie estable continúa en 3.0.1.
+La [Preview 3.1.0-rc.1](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v3.1.0-rc.1) se publicó desde `main` en la revisión `b3660fd7`. La base científica `3042fc37` incluye las correcciones posteriores a 3.0.1 en la biblioteca, el actualizador, STFT y las medidas simbólicas. La serie estable continúa en 3.0.1.
 
 ## Escritorio en uso
 
@@ -105,10 +105,14 @@ Los ensayos locales se ejecutaron con datos sintéticos, Qt fuera de pantalla y 
 | 8 · Equipos | Pausa independiente de la recepción, comparación de las primeras dos salidas de un flujo y vista RF con módulo y fase. Ensayos con generador virtual y red sintética. |
 | 9 · Laboratorios | Se prepararon las 583 guías de cálculo con datos de prueba. Se obtuvieron 581 resultados y dos rechazos previstos al pedir momentos no finitos de Cauchy. Las dos rutas de adquisición física se comprueban por separado con fuentes de prueba. |
 | 10 · Ayuda | F1 junto al campo, copia del ejemplo de la operación activa, pruebas de guías y diez perfiles virtuales entre 100 y 200 %. Pendientes la lectura con tecnología de asistencia y la revisión de textos largos en pantallas físicas. |
-| 11 · Rendimiento | Medidos inicio, apertura, memoria, interacción y recepción virtual. Pendientes la repetición sobre la revisión final y el ensayo prolongado con el visor activo. |
-| 12 · Preview | Candidata de desarrollo `3.1.0-rc.1`. Pendientes los recorridos A–F completos, la matriz de calificación, cobertura de líneas ≥ 95 % por plataforma, cinco revisiones, artefactos firmados, instalación desde 3.0.1 y retorno a estable. |
+| 11 · Rendimiento | La revisión publicada pasó los perfiles de navegación, álgebra y Biblioteca en ambos sistemas. Los ensayos con recepción virtual midieron la entrega de cuadros y las pérdidas. |
+| 12 · Preview | Publicada `3.1.0-rc.1` con la matriz y las cinco revisiones aprobadas. Se verificaron los instaladores, el manifiesto firmado y la actualización desde 3.0.1. |
 
 ## Integración y publicación
+
+La [calificación de `b3660fd7`](https://github.com/Tincho1286/SignalLab-PC/actions/runs/53218998226) pasó 3.809 pruebas por plataforma. Windows cubrió 102.815 de 105.937 líneas (97,05 %) y Ubuntu cubrió 102.792 (97,03 %). La [integración en main](https://github.com/Tincho1286/SignalLab-PC/actions/runs/53218986738) aprobó sus cinco controles.
+
+Los instaladores conservaron una sesión al actualizar desde 3.0.1 y rechazaron descargas alteradas. Se comprobaron los hashes de los 18 adjuntos, el manifiesto firmado y la selección de 3.1 al habilitar preliminares en Windows y Linux. El canal estable ofrece 3.0.1. [Informe de calificación](https://github.com/Tincho1286/SignalLab-PC/releases/download/v3.1.0-rc.1/quality-gate-12.md)
 
 La [suite de `6764476c`](https://github.com/Tincho1286/SignalLab-PC/actions/runs/53155570120) aprobó 3808 pruebas y los dos portables. Windows cubrió 102753 de 105878 líneas (97,05 %) y Ubuntu cubrió 102733 (97,03 %). Las modificaciones posteriores de RF, cursores y sincronización requieren una nueva medición.
 
@@ -116,4 +120,4 @@ En `3f391056`, la [matriz de escritorio](https://github.com/Tincho1286/SignalLab
 
 La rama `develop` se integró en `43c57598`. Los dos commits exclusivos quedaron en el historial de desarrollo y en el tag histórico `v2.9.11`. La [matriz de integración](https://github.com/Tincho1286/SignalLab-PC/actions/runs/53108619042) pasó en ambos sistemas antes de eliminar la rama.
 
-Una vez completada la revisión de 3.1, integrá `studio/3.1-preview` en `main`, comprobá el árbol y los controles y eliminá la rama temporal cuando todos sus commits sean alcanzables desde `main`. La publicación de Preview requiere la calificación del SHA exacto en `main` con el selector `phase_12`. El canal estable requiere una autorización posterior. [Procedimiento de distribución](../../development/releases.md)
+La rama temporal `studio/3.1-preview` se eliminó tras confirmar que todos sus commits estaban en `main`. La publicación de una estable 3.1 requiere una autorización posterior. [Procedimiento de distribución](../../development/releases.md)

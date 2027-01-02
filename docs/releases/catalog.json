@@ -1,6 +1,66 @@
 {
   "releases": [
     {
+      "tag": "v3.1.0-rc.1",
+      "title": "Escritorio renovado y comparación de señales",
+      "channel": "preview",
+      "summary": "La primera preliminar 3.1 permite trabajar con dos documentos, abrir varias figuras y comparar espectrogramas sincronizados.",
+      "changes": [
+        "Paneles y disposiciones guardables, temas Estudio y ayuda contextual.",
+        "Comparación de visores en Flujos con pausa del dibujo.",
+        "Módulo y fase de parámetros S en una misma figura."
+      ],
+      "limits": [
+        "Los ensayos de recepción en vivo usaron fuentes virtuales."
+      ],
+      "notes": "docs/releases/v3.1.0-rc.1.md"
+    },
+    {
+      "tag": "v3.0.1",
+      "title": "Guías conectadas y actualización directa",
+      "channel": "stable",
+      "summary": "La versión estable 3.0.1 mejora la ayuda de los bloques, el marcado de campos y el actualizador.",
+      "changes": [
+        "Enlaces entre guías y explicaciones de entradas y salidas.",
+        "Campos de entrada con ancho uniforme al mostrar avisos.",
+        "Actualización directa a versiones posteriores compatibles."
+      ],
+      "limits": [
+        "El paso desde 3.0.0 requiere instalar 3.0.1 manualmente."
+      ],
+      "notes": "docs/releases/v3.0.1.md"
+    },
+    {
+      "tag": "v3.0.0",
+      "title": "Cierre de las 12 fases de SignalLab Engineering",
+      "channel": "stable",
+      "summary": "La edición estable reúne el trabajo acumulado de las doce fases.",
+      "changes": [
+        "Cálculo simbólico, análisis de señales, comunicaciones, RF y flujos.",
+        "Proyectos y resultados reutilizables con procedencia.",
+        "Canal estable de la serie 3.0."
+      ],
+      "limits": [
+        "El mantenimiento de la familia 2.0.x concluyó con esta versión."
+      ],
+      "notes": "docs/releases/v3.0.0.md"
+    },
+    {
+      "tag": "v3.0.0-rc.3",
+      "title": "Avisos, ayuda y transición a estable",
+      "channel": "preview",
+      "summary": "La tercera candidata 3.0 incorpora avisos de validación y prepara el paso al canal estable.",
+      "changes": [
+        "Campos destacados y mensajes de validación de Flujos.",
+        "Guías de bloques con entradas y salidas.",
+        "Actualización a 3.0.0 estable con preliminares activadas."
+      ],
+      "limits": [
+        "Las instalaciones con la clave histórica de RC1 requieren una transición manual."
+      ],
+      "notes": "docs/releases/v3.0.0-rc.3.md"
+    },
+    {
       "tag": "v3.0.0-rc.2",
       "title": "Fourier, visualización y SDR",
       "channel": "preview",
