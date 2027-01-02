@@ -32,6 +32,9 @@ class WorkspaceLayout:
         if not startup and not window.split.restore(state.get('split')):
             self.warning = 'La vista dividida requiere dos documentos abiertos. Se recuperaron los demás paneles.'
         screens = [screen.availableGeometry() for screen in QApplication.screens()]
+        workspace = window.workspace_dock
+        if not workspace.isFloating() and window.dockWidgetArea(workspace) != Qt.DockWidgetArea.BottomDockWidgetArea:
+            window.dock_workspace(visible=not workspace.isHidden())
         for dock, side in ((window.inspector, Qt.DockWidgetArea.RightDockWidgetArea),
                            (window.workspace_dock, Qt.DockWidgetArea.BottomDockWidgetArea)):
             if dock.isFloating() and not any(screen.intersects(dock.frameGeometry()) for screen in screens):

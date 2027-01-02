@@ -43,10 +43,21 @@ def tool_choice(key, hit=None, *, opened=False):
     return Choice(target, title, area + state + ' · ' + summary, symbol, AREA_COLORS[entry['area']])
 
 
+TOOL_COMMANDS = {'cas': 'numerical', 'antenna': 'rf', 'rf-usb': 'experimental', 'sdr-tx': 'experimental'}
+
+
 def commands():
     return [
         Choice(('command', 'cas'), 'Calculadora CAS', 'Álgebra y cálculo simbólico',
                'calculator', COLORS['purple'], CAS_SEARCH + ' expresion simbolico derivada integral'),
+        Choice(('command', 'project'), 'Proyecto', 'Crear, abrir, guardar o recuperar una sesión',
+               'folder', COLORS['accent'], 'proyecto sesión documentos'),
+        Choice(('command', 'antenna'), 'Calculadora de antenas', 'Dimensiones, ángulos y cortes según la frecuencia',
+               'sdr', COLORS['cyan'], 'dipolo vertical radiales antena lazo V invertida'),
+        Choice(('command', 'rf-usb'), 'Instrumentos RF por USB', 'Medir un espectro o parámetros de dispersión',
+               'chart', COLORS['cyan'], 'TinySA NanoVNA LiteVNA S11 S21 puerto serie'),
+        Choice(('command', 'sdr-tx'), 'Transmisión SDR (TX)', 'Preparar una ráfaga con un registro I/Q y probarla en loopback',
+               'sdr', COLORS['amber'], 'transmitir emisor radio USRP UHD Pluto'),
         Choice(('command', 'results'), 'Resultados', 'Abrir la biblioteca de la sesión',
                'table', COLORS['blue'], 'resultados guardados señales sistemas exportar'),
         Choice(('command', 'compare'), 'Comparar resultados', 'Superponer señales o respuestas compatibles',

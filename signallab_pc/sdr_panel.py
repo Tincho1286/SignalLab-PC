@@ -78,6 +78,10 @@ class SdrPanel(QWidget):
         self.find_devices = QPushButton('Buscar dispositivos…')
         self.form.addRow(self.find_devices)
         self.find_devices.clicked.connect(self.detect_devices)
+        self.find_uhd = QPushButton('Buscar USRP con UHD…')
+        self.find_uhd.setToolTip('Requiere SoapySDR y SoapyUHD en el entorno de controladores SDR.')
+        self.form.addRow(self.find_uhd)
+        self.find_uhd.clicked.connect(lambda: self.detect_devices(driver='uhd'))
         self.network_device = self._choice('network_device', 'Dispositivo por red', (
             ('PlutoSDR / PlutoSky', 'pluto'), ('Servidor SoapyRemote', 'remote')))
         self.pluto_host = self._field('pluto_host', 'Dirección IP o nombre', '192.168.2.1')
@@ -183,8 +187,8 @@ class SdrPanel(QWidget):
         self.calculate_button.setObjectName('primary')
         self.calculate_button.clicked.connect(self.calculate)
         self.form.addRow(self.calculate_button)
-        self.tx_button=QPushButton('Transmitir (TX) / loopback…')
-        self.tx_button.clicked.connect(self.open_burst)
+        self.tx_button=QPushButton('Abrir Transmisión SDR (TX) ↗')
+        self.tx_button.clicked.connect(lambda: self.window.command_actions['sdr-tx'].trigger())
         self.form.addRow(self.tx_button)
 
         output = QWidget()
@@ -333,6 +337,7 @@ class SdrPanel(QWidget):
                                     else 'Automática · 1024 puntos')
         archive = not monitoring and (self.destination.currentData() == 'archive' or capture == 'continuous')
         for field, visible in ((self.devices, source == 'hardware'), (self.find_devices, source == 'hardware'),
+                               (self.find_uhd, source == 'hardware'),
                                (self.replay_button, source == 'replay'),(self.raw_button,source=='replay' and self.live_workflow is None),
                                (self.saved_reference,source=='replay' and self.live_workflow is None),(self.replay_rate,source=='replay'),
                                (self.replay_actions,source=='replay' and self.live_workflow is None),(self.replay_speed, not physical),
@@ -389,14 +394,14 @@ class SdrPanel(QWidget):
         if self.devices.currentData() is not None:
             self._last_device = self.devices.currentData()
 
-    def detect_devices(self):
+    def detect_devices(self, *, driver=None):
         if self._job is not None or self.window._workers:return
         self._scan_generation += 1
         generation = self._scan_generation
         python=configured_driver_python(sdr=True)
         def lookup():
             try:
-                return discover_isolated_soapy(python=python),''
+                return discover_isolated_soapy(driver=driver, python=python),''
             except SdrError as error:
                 return (),str(error)
 
@@ -419,7 +424,8 @@ class SdrPanel(QWidget):
                 return
             self.workspace.clear_input_issue()
             if not devices:
-                self.config_note.setText('No se encontraron receptores. Revisá la conexión USB y volvé a buscar.')
+                self.config_note.setText('Revisá la conexión del USRP y el módulo SoapyUHD del Python de controladores.'
+                                         if driver == 'uhd' else 'No se encontraron receptores. Revisá la conexión USB y volvé a buscar.')
         self.window._run_view_operation('Detectando los equipos SDR…',lookup,accepted)
 
     def select_driver(self):
@@ -788,11 +794,10 @@ class SdrPanel(QWidget):
 
     def start_burst(self,draft):
         if self._job is not None or self.window._workers:return
-        from .sdr_transmission import transmit_record
-        from .execution import ExecutionContext
+        from .sdr_tx import prepare_burst
         self._stop=Event();stop=self._stop
         self._mailbox=None
-        device=VirtualSdr() if draft.descriptor is None else IsolatedSoapySdr(draft.descriptor,python=configured_driver_python(sdr=True))
+        device, run = prepare_burst(draft, stop)
         self._tx_device=device
         label='Loopback digital' if device.descriptor.virtual else 'TX FÍSICO AUTORIZADO'
         self.status.setText(label+' · preparando ráfaga…')
@@ -800,12 +805,6 @@ class SdrPanel(QWidget):
         self.stop_button.setText('Detener ráfaga');self.stop_button.setEnabled(True)
         self.workspace.show_results()
 
-        def run():
-            try:
-                return transmit_record(device,draft.source,draft.request,confirmed=True,
-                                       maximum_seconds=draft.maximum_seconds,stop=stop,execution=ExecutionContext())
-            except SdrError as error:
-                raise ValueError(str(error)) from error
         self.window._run_operation(label+' · ráfaga en curso…',run,lambda result:self.accept_burst(result,draft.source_id),
                                    on_start=self.bind_transfer)
         self.timer.start(50)
@@ -813,13 +812,11 @@ class SdrPanel(QWidget):
     def accept_burst(self,result,source_id):
         self.pull_frame(success=True)
         receipt=result.receipt
-        key=self.window.publish(receipt,title='Comprobante SDR de ráfaga',operation='Ráfaga SDR',parents=[source_id])
-        if result.loopback is not None:
-            record=self.window.publish(result.loopback,operation='RX de loopback digital',parents=[source_id,key])
+        from .sdr_tx import publish_burst
+        _, record = publish_burst(self.window, result, source_id)
+        if record is not None:
             self.segments.addItem(result.loopback.name,record)
             self.segments.setCurrentIndex(self.segments.count()-1)
-        journal=getattr(self.window,'_result_journal',None)
-        if journal is not None:journal.reported(result,outputs_registered=True)
         settings=receipt['configuration']['effective']
         label='Loopback digital' if receipt['mode']=='digital_loopback' else 'Ráfaga TX física'
         self.report.set_readable(Summary(label,[Section('Comprobante de la ráfaga',rows=[

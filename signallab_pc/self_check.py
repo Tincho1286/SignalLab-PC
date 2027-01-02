@@ -122,7 +122,7 @@ def _check_experimental_support(directory):
     else:
         raise AssertionError('The unavailable external runtime was accepted.')
     assets=Path(__file__).with_name('assets')
-    _require(all((assets/name).is_file() for name in ('driver_host.py','driver_wire.py','native_soapy.py','native_visa.py')), 'archivos del controlador')
+    _require(all((assets/name).is_file() for name in ('driver_host.py','driver_wire.py','native_soapy.py','native_visa.py','native_rf.py')), 'archivos del controlador')
 
 
 def _rc2_transport_key(*, bridge=False, final=False):

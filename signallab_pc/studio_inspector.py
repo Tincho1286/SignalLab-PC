@@ -1,11 +1,50 @@
 """Inspect the active tool's guidance and provenance alongside the result."""
+from functools import lru_cache
+
 from PySide6.QtCore import Qt
 from shiboken6 import isValid
 from PySide6.QtWidgets import (
-    QApplication, QDockWidget, QLabel, QPushButton, QScrollArea, QVBoxLayout, QWidget,
+    QApplication, QComboBox, QDockWidget, QLabel, QPushButton, QScrollArea, QVBoxLayout, QWidget,
 )
 
 from .guide_context import configured_guide, field_in_focus
+
+
+@lru_cache(maxsize=1)
+def example_index():
+    from .library_catalog import example_operation, guided_example_records, example_records
+    from .operation_guides import operation_guides
+    from .workspaces import ROUTES
+
+    guides = operation_guides()
+    index = {}
+    for example in (*guided_example_records(), *example_records()):
+        route = ROUTES[tuple(example['tool'])]
+        variant = example_operation(example, guides.get(route[1:3], ()))
+        index.setdefault((route, variant), []).append(example)
+    return index
+
+
+def example_value(example, operation, field):
+    """Only copy literal input data, never the procedure or its explanation."""
+    form = example.get('form', example.get('request', {}))
+    fields = dict(form)
+    for value in form.values():
+        if isinstance(value, dict):
+            for name, item in value.items():
+                fields.setdefault(name, item)
+    labels = operation.field_labels if operation else {}
+    names = [name for name, label in labels.items() if label == field]
+    if 'formula' in names:
+        names.append('expression')
+    names.extend(('expression', 'formula', 'samples', 'clocked_samples', 'coefficients'))
+    for name in names:
+        value = fields.get(name)
+        if isinstance(value, list) and all(isinstance(item, str) for item in value):
+            value = ', '.join(value)
+        if isinstance(value, str) and value and name not in getattr(operation, 'when', {}):
+            return labels.get(name, 'Expresión' if name in ('expression', 'formula') else 'Datos'), value
+    return '', ''
 
 
 class Inspector(QDockWidget):
@@ -29,7 +68,16 @@ class Inspector(QDockWidget):
         self.description = self.add_text('muted')
         self.field_title = self.add_text('sectionTitle')
         self.field_help = self.add_text('')
-        self.copy_example = QPushButton('Copiar ejemplo')
+        self.examples = QComboBox()
+        self.examples.setAccessibleName('Ejemplo de la biblioteca')
+        self.examples.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self.examples.currentIndexChanged.connect(self.show_example)
+        self.body.addWidget(self.examples)
+        self.preview = self.add_text('muted')
+        self.load_example = QPushButton('Cargar ejemplo')
+        self.load_example.clicked.connect(self.apply_example)
+        self.body.addWidget(self.load_example)
+        self.copy_example = QPushButton('Copiar valor')
         self.copy_example.clicked.connect(self.copy_current_example)
         self.body.addWidget(self.copy_example)
         self.result_title = self.add_text('sectionTitle')
@@ -78,9 +126,7 @@ class Inspector(QDockWidget):
         self.description.setText(context.instructions if context else description)
         self.guide.setVisible(bool(window.current_entry))
         operation = context.operation if context else None
-        self.example = operation.example if operation else ''
-        self.copy_example.setVisible(bool(self.example))
-        self.copy_example.setToolTip(self.example)
+        self.operation = operation
         if page and focus and page.isAncestorOf(focus):
             self.field = field_in_focus(page, focus, operation)
             details = dict(operation.field_rows()).get(self.field) if operation else None
@@ -88,7 +134,36 @@ class Inspector(QDockWidget):
         self.field_title.setText(self.field)
         self.field_title.setVisible(bool(self.field))
         self.field_help.setVisible(bool(self.field_help.text() and self.field))
+        key = (route, operation.key if operation else None)
+        if key != getattr(self, 'example_key', None):
+            self.example_key = key
+            self.examples.blockSignals(True)
+            self.examples.clear()
+            for example in example_index().get(key, ()):
+                self.examples.addItem(example['title'], example)
+            self.examples.blockSignals(False)
+        self.show_example()
         self.refresh_result(page)
+
+    def show_example(self, *_):
+        selected = self.examples.currentData()
+        self.examples.setVisible(bool(selected))
+        self.load_example.setVisible(bool(selected))
+        self.example = ''
+        if selected:
+            self.examples.setToolTip(selected['title'])
+            label, self.example = example_value(selected, self.operation, self.field)
+            self.preview.setText(f'{label}\n{self.example[:200]}' if self.example else selected.get('data', selected['title']))
+        self.preview.setVisible(bool(selected))
+        self.copy_example.setVisible(bool(self.example))
+        self.copy_example.setText('Copiar ' + label.lower() if self.example else 'Copiar valor')
+        self.copy_example.setToolTip(self.example)
+
+    def apply_example(self):
+        selected = self.examples.currentData()
+        if selected and self.route == self.owner.current_operation:
+            self.owner.open_library_example(selected)
+            self.refresh()
 
     def refresh_result(self, page):
         if page is not self.owner.pages.get(self.route):

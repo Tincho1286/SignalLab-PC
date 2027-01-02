@@ -33,12 +33,15 @@ class SdrBurstDialog(QDialog):
         scroll=QScrollArea();scroll.setWidgetResizable(True);scroll.setWidget(form_page);layout.addWidget(scroll)
         self.mode=QComboBox();self.mode.addItem('Loopback digital (virtual)',None)
         if descriptor is not None:self.mode.addItem('TX físico · '+descriptor.label,descriptor)
-        self.mode.addItem('Equipo USB detectado','usb')
+        self.mode.addItem('Equipo detectado (USB / UHD)','usb')
         self.mode.addItem('Equipo por IP / red','network')
         self.form.addRow('Destino',self.mode)
         self.hardware=QComboBox();self.hardware.setAccessibleName('Equipo TX USB');self.form.addRow('Equipo USB',self.hardware)
         self.hardware.setPlaceholderText('Elegí el equipo TX')
         self.detect=QPushButton('Buscar equipos…');self.detect.clicked.connect(self.discover);self.form.addRow(self.detect)
+        self.find_uhd = QPushButton('Buscar USRP con UHD…')
+        self.find_uhd.clicked.connect(lambda: self.discover(driver='uhd'))
+        self.form.addRow(self.find_uhd)
         self.network_type=QComboBox();self.network_type.addItem('PlutoSDR / PlutoSky','pluto');self.network_type.addItem('SoapyRemote','remote')
         self.form.addRow('Equipo de red',self.network_type)
         self.hardware.currentIndexChanged.connect(self.refresh)
@@ -91,7 +94,7 @@ class SdrBurstDialog(QDialog):
         self.channel_choices.clear()
         self.form.setRowVisible(self.channel_choices,False)
         for widget in (self.gain,self.bandwidth,self.antenna,self.channel,self.probe):self.form.setRowVisible(widget,physical)
-        for widget in (self.hardware,self.detect):self.form.setRowVisible(widget,mode=='usb')
+        for widget in (self.hardware,self.detect,self.find_uhd):self.form.setRowVisible(widget,mode=='usb')
         for widget in (self.network_type,self.network_host):self.form.setRowVisible(widget,mode=='network')
         for widget in (self.network_port,self.network_driver):self.form.setRowVisible(widget,mode=='network' and self.network_type.currentData()=='remote')
         self.run.setText('Revisar y autorizar TX…' if physical else 'Ejecutar loopback digital')
@@ -110,13 +113,13 @@ class SdrBurstDialog(QDialog):
             return remote_network_descriptor(self.network_host.text(),integer_field(self.network_port,minimum=1,maximum=65535),self.network_driver.text().strip() or None)
         return mode
 
-    def discover(self):
+    def discover(self, *, driver=None):
         from .driver_settings import configured_driver_python
         from .sdr_isolation import discover_isolated_soapy
         from .sdr_device import SdrError
         python=configured_driver_python(sdr=True)
         def lookup():
-            try:return discover_isolated_soapy(python=python),''
+            try:return discover_isolated_soapy(driver=driver,python=python),''
             except SdrError as error:return (),str(error)
         def accepted(result):
             from shiboken6 import isValid
@@ -128,7 +131,8 @@ class SdrBurstDialog(QDialog):
                 for device in devices:self.hardware.addItem(device.label,device)
                 self.hardware.setCurrentIndex(next((i for i,row in enumerate(devices) if row==previous),-1))
             self.refresh()
-            self.issue.setText(error or ('No se detectaron equipos.' if not devices else 'Elegí el equipo y consultá sus canales TX.'))
+            empty = 'Revisá la conexión del USRP y el módulo SoapyUHD.' if driver == 'uhd' else 'No se detectaron equipos.'
+            self.issue.setText(error or (empty if not devices else 'Elegí el equipo y consultá sus canales TX.'))
         self.window._run_view_operation('Buscando equipos para TX…',lookup,accepted)
 
     def probe_channels(self):

@@ -185,6 +185,16 @@ class ToolBrowser(QScrollArea):
 
         self.favorites = CatalogSection('Favoritos')
         self.groups.addWidget(self.favorites)
+        from .command_palette import TOOL_COMMANDS, commands
+        self.labs = CatalogSection('Herramientas')
+        self.groups.addWidget(self.labs)
+        self.lab_cards = {}
+        for choice in commands():
+            key = choice.target[1]
+            if key in TOOL_COMMANDS:
+                action = window.command_actions[key]
+                self.lab_cards[choice] = CatalogCard(choice.title, choice.detail, choice.symbol,
+                                                     TOOL_COMMANDS[key], action.trigger)
         self.quick = CatalogSection('Accesos directos')
         self.groups.addWidget(self.quick)
         self.areas = CatalogSection('Áreas de trabajo')
@@ -280,8 +290,21 @@ class ToolBrowser(QScrollArea):
         self.window.open_workflow(entry)
 
     def apply_query(self, text):
+        from .tool_search import tokens
         query = text.strip()
         self.show_home_sections()
+        terms = tokens(query)
+        matches = []
+        for choice, card in self.lab_cards.items():
+            score = choice.search_rank(terms) if query else (0, 0, 0)
+            show = (self.area is None or self.area == card.area) and score is not None
+            card.setVisible(show)
+            if show:
+                matches.append((score, card))
+        matches.sort(key=lambda match: match[0])
+        self.lab_score = matches[0][0] if matches else None
+        self.labs.shown_cards = [card for _, card in matches]
+        self.labs.setVisible(bool(matches))
         hits = find_tools(query, area=self.area) if query else []
         if hits != self.hits:
             for card in self.search_results.shown_cards:
@@ -302,8 +325,9 @@ class ToolBrowser(QScrollArea):
                 link.setVisible(link in shown)
             section.shown_cards = shown
             section.setVisible(bool(shown))
-        self.empty.setVisible(bool(query) and not hits)
-        self.search_global.setVisible(bool(query) and not hits)
+        empty = bool(query) and not hits and not self.labs.shown_cards
+        self.empty.setVisible(empty)
+        self.search_global.setVisible(empty)
         self.adapt_grid()
         self.verticalScrollBar().setValue(0)
 
@@ -312,6 +336,7 @@ class ToolBrowser(QScrollArea):
         area_columns = 3 if width >= 940 else 2 if width >= 570 else 1
         tool_columns = 2 if width >= 670 else 1
         self.areas.cards.arrange(self.area_cards, area_columns)
+        self.labs.cards.arrange(self.labs.shown_cards, tool_columns)
         shortcut_columns = 4 if width >= 1000 else area_columns
         for section in (self.favorites, self.quick):
             section.cards.arrange(section.shown_cards, shortcut_columns)
@@ -320,6 +345,10 @@ class ToolBrowser(QScrollArea):
         self.search_results.cards.arrange(self.search_results.shown_cards, tool_columns)
 
     def open_search_match(self):
+        if self.lab_score is not None and self.home_search.text().strip() and (
+                not self.hits or self.lab_score < self.hits[0].score):
+            self.labs.shown_cards[0].click()
+            return
         if self.hits:
             first = self.hits[0]
             self.window.open_tool_search(first.key, first.settings, first.field)

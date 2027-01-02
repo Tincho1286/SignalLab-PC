@@ -35,11 +35,12 @@ class DesktopNavigation(QScrollArea):
         studio = getattr(window, 'studio_enabled', False)
         if studio:
             routes.insert(1, ('explore', 'Explorar', 'Buscar herramientas y acciones · Ctrl+K', 'search', 'Explorar'))
-            routes.insert(2, ('project', 'Proyecto', 'Datos y resultados de la sesión', 'folder', 'Proyecto'))
+            routes.insert(2, ('project', 'Proyecto', 'Sesión y documentos abiertos', 'folder', 'Proyecto'))
             routes.extend([('experimental', 'Equipos', 'Instrumentos, SDR y registros experimentales', 'sdr', 'Equipos'),
                            ('library', 'Biblioteca', 'Guías, ejemplos y fórmulas', 'book', 'Biblioteca')])
         routes += [(*area, SHORT_NAMES.get(area[0], area[1])) for area in AREAS
                    if not studio or area[0] != 'experimental']
+        routes.append(('cas', 'Calculadora CAS', 'Álgebra y cálculo simbólico', 'calculator', 'Calculadora CAS'))
         for key, title, description, symbol, short_name in routes:
             if key in (None, 'signals'):
                 section = QLabel('ACTIVIDAD' if key is None else 'DISCIPLINAS')
@@ -51,7 +52,7 @@ class DesktopNavigation(QScrollArea):
             button.setText(short_name)
             button.setAccessibleName(title)
             button.setToolTip(title + ' · ' + description if key else description)
-            button.setCheckable(key not in ('workflows', 'explore'))
+            button.setCheckable(key not in ('workflows', 'explore', 'project', 'cas'))
             button.setIconSize(QSize(18, 18))
             button.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
             button.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
@@ -60,9 +61,8 @@ class DesktopNavigation(QScrollArea):
                 button.clicked.connect(window.open_flow_builder)
             elif key == 'explore':
                 button.clicked.connect(window.focus_tool_search)
-            elif key in ('project', 'library'):
-                command = 'results' if key == 'project' else 'library'
-                button.clicked.connect(lambda checked=False, name=command: window.command_actions[name].trigger())
+            elif key in ('project', 'library', 'cas'):
+                button.clicked.connect(lambda checked=False, name=key: window.command_actions[name].trigger())
             else:
                 button.clicked.connect(lambda checked=False, area=key: window.show_area(area))
             layout.addWidget(button)

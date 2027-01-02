@@ -68,6 +68,8 @@ def discover_soapy(driver=None, *, binding=None):
     for item in found:
         data = {str(key): str(value) for key, value in dict(item).items()}
         drive = data.get('driver', driver or 'unknown')
+        if driver is not None and drive != driver:
+            continue
         if drive != 'unknown':
             data['driver'] = drive
         label = data.get('label', f'{drive} · {data.get("serial", "SDR")}')

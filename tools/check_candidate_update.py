@@ -106,7 +106,7 @@ def main():
             upgrade = verify_upgrade(path, source.assets[target], folder)
         if args.previous:
             from signallab_pc.release_policy import FINAL_RELEASE, TRANSITION_PREVIEW
-            from signallab_pc.update_manifest import version_order
+            from signallab_pc.update_manifest import FINAL_RANK, version_order
             final_upgrade = (__version__, args.previous) == (FINAL_RELEASE, TRANSITION_PREVIEW)
             maintenance = version_order(__version__) > version_order(FINAL_RELEASE)
             if (channel != 'preview' and not final_upgrade and not maintenance) or not source.newer_than(args.previous):
@@ -115,7 +115,7 @@ def main():
             preview_folder.mkdir()
             preview_upgrade = verify_upgrade(path, source.assets[target], preview_folder,
                                              fixture_version=args.previous,
-                                             fixture_channel='stable' if maintenance else 'preview')
+                                             fixture_channel='stable' if maintenance and version_order(args.previous)[3] == FINAL_RANK else 'preview')
     proof = json.loads((ROOT/'work'/('installer-contract-windows.json' if windows
                                    else 'installer-contract-linux.json')).read_text())
     args.output.parent.mkdir(parents=True,exist_ok=True)

@@ -221,10 +221,29 @@ class WorkbenchWindow(ToolboxWindow):
             from .studio_tray import StudioTray
             self.tray = StudioTray(self, workspace)
             self.workspace_dock.setWidget(self.tray)
+            self.attach_workspace = QPushButton('Acoplar abajo')
+            self.attach_workspace.setToolTip('Volver a colocar el espacio de trabajo debajo del documento')
+            self.attach_workspace.clicked.connect(self.dock_workspace)
+            self.tray.setCornerWidget(self.attach_workspace)
+            self.attach_workspace.hide()
+            self.workspace_dock.topLevelChanged.connect(self.attach_workspace.setVisible)
         else:
             self.workspace_dock.setWidget(workspace)
+        self.workspace_dock.setAllowedAreas(Qt.DockWidgetArea.BottomDockWidgetArea)
         self.addDockWidget(Qt.DockWidgetArea.BottomDockWidgetArea,self.workspace_dock)
         self.workspace_dock.hide()
+
+    def dock_workspace(self, visible=True):
+        dock = self.workspace_dock
+        bottom = Qt.DockWidgetArea.BottomDockWidgetArea
+        if dock.isFloating():
+            dock.setFloating(False)
+        if self.dockWidgetArea(dock) != bottom:
+            self.addDockWidget(bottom, dock)
+        dock.setVisible(visible)
+        if visible:
+            self.resizeDocks([dock], [max(140, self.height() // 4)], Qt.Orientation.Vertical)
+
     def build_menus(self):
         from .tool_catalog import AREAS,ENTRIES
         file = self.menuBar().addMenu('Archivo')
@@ -239,7 +258,11 @@ class WorkbenchWindow(ToolboxWindow):
         results.addAction('Guía y ejemplos de flujos',self.show_workflow_help)
         from .campaign_desktop import open_campaign
         results.addAction('Incorporar campaña…',lambda:open_campaign(self))
-        tools=self.menuBar().addMenu('Herramientas');tools.addAction(self.command_actions['cas']);tools.addSeparator()
+        from .command_palette import TOOL_COMMANDS
+        tools=self.menuBar().addMenu('Herramientas')
+        for key in TOOL_COMMANDS:
+            tools.addAction(self.command_actions[key])
+        tools.addSeparator()
         for area,title,_,_ in AREAS:
             menu=tools.addMenu(title);menu.addAction('Ver herramientas',lambda checked=False,value=area:self.show_area(value));menu.addSeparator()
             for entry in [e for e in ENTRIES if e['area']==area]:menu.addAction(entry['title'],lambda checked=False,value=entry:self.open_workflow(value))
@@ -249,6 +272,7 @@ class WorkbenchWindow(ToolboxWindow):
         self.navigation_action.setChecked(True)
         self.navigation_action.toggled.connect(self.navigation.setVisible)
         view.addAction(self.workspace_dock.toggleViewAction())
+        view.addAction('Acoplar espacio de trabajo abajo', lambda: self.dock_workspace())
         if self.studio_enabled:
             view.addAction(self.command_actions['inspector'])
             from .studio_layout import WorkspaceLayout
@@ -273,8 +297,8 @@ class WorkbenchWindow(ToolboxWindow):
         message=QMessageBox(self);message.setWindowTitle('Acerca de SignalLab')
         message.setIconPixmap(self.windowIcon().pixmap(64,64))
         message.setTextFormat(Qt.TextFormat.RichText)
-        message.setText('<h2>SignalLab PC '+__version__+'</h2><p>Laboratorio de Sistemas y Señales.</p>')
-        message.setInformativeText('Señales, sistemas, filtros, Fourier, Laplace, Z y calculadora CAS.\n\nF1 abre la ayuda de la herramienta. Los métodos numéricos y simbólicos conservan sus unidades, condiciones y límites documentados.')
+        message.setText('<h2>SignalLab PC '+__version__+'</h2>')
+        message.setInformativeText('Laboratorio de señales, sistemas y comunicaciones. Analizá señales, diseñá filtros y trabajá con datos de instrumentos.')
         message.setStandardButtons(QMessageBox.StandardButton.Ok);message.exec()
 
     def show_home(self):
@@ -645,7 +669,7 @@ class WorkbenchWindow(ToolboxWindow):
         if category=='Biblioteca' and browse is not None:self.pages[key].set_return_route(None)
         self.variant_strip.hide();self.current_calculate=None;self.operation_menu.hide();self.calculate_action.hide()
         self.category=category;self.activate_view(key,'Resultados' if category=='Proyecto' else 'Biblioteca',self.views[key]);self.help.hide();self.back.hide()
-        self.navigation.select(None, activity='project' if category == 'Proyecto' else 'library')
+        self.navigation.select(None, activity='results' if category == 'Proyecto' else 'library')
         if category=='Biblioteca' and browse:
             library=self.pages[key];library.topic_toggle.setChecked(True);library.search.setFocus()
     def open_library_example(self,example):
@@ -751,7 +775,7 @@ class WorkbenchWindow(ToolboxWindow):
     def reset_layout(self):
         self._focus_panels = None
         self.navigation_action.setChecked(True)
-        self.workspace_dock.hide()
+        self.dock_workspace(visible=False)
         if self.studio_enabled:
             self.inspector.hide()
             self.studio_toolbar.show()
@@ -1032,6 +1056,22 @@ class WorkbenchWindow(ToolboxWindow):
         return super().send_signal(value,key,item)
     def save_project(self):
         return self.sessions.save_dialog()
+
+    def show_project(self):
+        from PySide6.QtWidgets import QMenu
+        menu = QMenu('Proyecto', self)
+        menu.aboutToHide.connect(menu.deleteLater)
+        self.project_menu = menu
+        state = 'Cambios sin guardar' if self.session_has_changes() else 'Sin cambios pendientes'
+        menu.addAction(f'{state} · {self.project.active_count()} resultados').setEnabled(False)
+        menu.addSeparator()
+        self.populate_session_menu(menu)
+        menu.addSeparator()
+        menu.addAction(self.command_actions['import'])
+        menu.addAction(self.command_actions['workflow-builder'])
+        menu.addAction(self.command_actions['results'])
+        button = self.navigation.buttons.get('project', (self,))[0]
+        menu.popup(button.mapToGlobal(button.rect().topRight()))
 
     def populate_session_menu(self, menu):
         if self.studio_enabled:

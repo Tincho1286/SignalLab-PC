@@ -8,12 +8,13 @@ import sys
 
 if __package__:
     from .driver_wire import VERSION, DriverError, read_frame, write_frame
-    from . import native_visa
+    from . import native_visa, native_rf
     from .native_soapy import NativeSoapy
 else:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     from driver_wire import VERSION, DriverError, read_frame, write_frame
     import native_visa
+    import native_rf
     from native_soapy import NativeSoapy
 
 
@@ -39,6 +40,10 @@ class NativeHost:
             return self.soapy.dispatch(operation,args,binary)
         if binary:
             raise DriverError('protocol','Esta operación no admite datos binarios de entrada.')
+        if operation == 'rf_ports' and not args:
+            return native_rf.ports(), b''
+        if operation == 'rf_scan' and args.keys() == {'port', 'model', 'start', 'stop', 'points'}:
+            return native_rf.scan(**args)
         if operation=='hello' and not args:
             return {'version':VERSION,'python':sys.version.split()[0]}, b''
         if operation=='visa_discover' and args.keys()=={'backend'}:

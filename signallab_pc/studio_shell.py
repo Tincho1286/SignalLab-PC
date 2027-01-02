@@ -13,6 +13,10 @@ def register_commands(window):
 
     callbacks = {
         'home': window.show_home, 'cas': window.open_cas,
+        'project': window.show_project,
+        'antenna': lambda: open_lab(window, 'antenna'),
+        'rf-usb': lambda: open_lab(window, 'rf-usb'),
+        'sdr-tx': lambda: open_lab(window, 'sdr-tx'),
         'results': lambda: window.show_menu('Proyecto'),
         'compare': lambda: open_comparison(window),
         'channels': window.open_channels,
@@ -41,6 +45,27 @@ def register_commands(window):
         action.setToolTip(choice.detail)
         window.command_actions[key] = action
     window.command_actions['cas'].setShortcut('Ctrl+Shift+C')
+
+
+def open_lab(window, key):
+    """Keep a single live window per instrument and preserve its draft."""
+    if not hasattr(window, 'labs'):
+        window.labs = {}
+    if key not in window.labs:
+        if key == 'antenna':
+            from .antenna_dialog import AntennaDialog
+            window.labs[key] = AntennaDialog(window)
+        elif key == 'rf-usb':
+            from .rf_usb_dialog import RfUsbDialog
+            window.labs[key] = RfUsbDialog(window)
+        elif key == 'sdr-tx':
+            from .sdr_tx import TxWindow
+            window.labs[key] = TxWindow(window)
+    lab = window.labs[key]
+    lab.showNormal()
+    lab.raise_()
+    lab.activateWindow()
+    return lab
 
 
 def recent_sessions(window, parent):

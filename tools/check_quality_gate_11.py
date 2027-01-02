@@ -38,13 +38,13 @@ def cumulative_upgrade_fixture(version):
     if version == FINAL_RELEASE:
         return TRANSITION_PREVIEW
     if phase_twelve_version(version):
-        from signallab_pc.update_manifest import version_order
+        from signallab_pc.update_manifest import FINAL_RANK, version_order
 
-        if version_order(version)[:2] == (3, 1):
-            return '3.0.1'
+        major, minor, patch, number = version_order(version)
+        if (major, minor) == (3, 1) and number < FINAL_RANK:
+            return '3.0.1' if number == 1 else f'{major}.{minor}.{patch}-rc.{number - 1}'
         if version_order(version) > version_order(FINAL_RELEASE):
             return FINAL_RELEASE
-        number = version_order(version)[3]
         return '2.9.10' if number == 1 else f'3.0.0-rc.{number-1}'
     return upgrade_fixture(version) if phase_eleven_version(version) else phase_ten_upgrade(version)
 
