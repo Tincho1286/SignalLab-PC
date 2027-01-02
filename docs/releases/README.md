@@ -8,6 +8,7 @@ Este índice conserva el canal y las notas de cada publicación.
 
 | Versión | Cambios principales | Canal |
 | --- | --- | --- |
+| [3.1.0-rc.2](v3.1.0-rc.2.md) | Importación y reproducción de SigMF, gestor de señales, antenas e instrumentos RF | Preview |
 | [3.1.0-rc.1](v3.1.0-rc.1.md) | Escritorio renovado, múltiples gráficos y espectrogramas sincronizados | Preview |
 | [3.0.1](v3.0.1.md) | Guías conectadas, resaltado de campos y actualizaciones directas | Stable |
 | [3.0.0](v3.0.0.md) | Cierre de las 12 fases de SignalLab Engineering | Stable |

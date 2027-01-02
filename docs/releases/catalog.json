@@ -1,6 +1,22 @@
 {
   "releases": [
     {
+      "tag": "v3.1.0-rc.2",
+      "title": "Importación de SigMF, antenas y control de instrumentos",
+      "channel": "preview",
+      "summary": "La segunda preliminar 3.1 incorpora un gestor de señales, reproducción por tramos y nuevas herramientas RF.",
+      "changes": [
+        "Importación de muestras I/Q para análisis y reproducción SigMF con barra de tiempo.",
+        "Proyecto y Resultados separados, ejemplos cargables y acoplamiento inferior del espacio de trabajo.",
+        "Calculadora de antenas, TX independiente y adaptadores para USRP, tinySA y NanoVNA."
+      ],
+      "limits": [
+        "UHD requiere SoapyUHD. Los instrumentos USB requieren pyserial y firmware compatible.",
+        "Los adaptadores se probaron con respuestas simuladas. El protocolo V2 entrega mediciones sin calibrar."
+      ],
+      "notes": "docs/releases/v3.1.0-rc.2.md"
+    },
+    {
       "tag": "v3.1.0-rc.1",
       "title": "Escritorio renovado y comparación de señales",
       "channel": "preview",

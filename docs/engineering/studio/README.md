@@ -1,5 +1,7 @@
 # SignalLab PC 3.1 · Rediseño del escritorio
 
+La [Preview 3.1.0-rc.2](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v3.1.0-rc.2) se publicó desde `main` en la revisión `e1186f1b`. Incluye importación y reproducción de SigMF, el gestor de señales y herramientas RF. [Guía de RC2](../../releases/v3.1.0-rc.2.md)
+
 La [Preview 3.1.0-rc.1](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v3.1.0-rc.1) se publicó desde `main` en la revisión `b3660fd7`. La base científica `3042fc37` incluye las correcciones posteriores a 3.0.1 en la biblioteca, el actualizador, STFT y las medidas simbólicas. La serie estable continúa en 3.0.1.
 
 ## Escritorio en uso
@@ -113,6 +115,10 @@ Los ensayos locales se ejecutaron con datos sintéticos, Qt fuera de pantalla y 
 La [calificación de `b3660fd7`](https://github.com/Tincho1286/SignalLab-PC/actions/runs/53218998226) pasó 3.809 pruebas por plataforma. Windows cubrió 102.815 de 105.937 líneas (97,05 %) y Ubuntu cubrió 102.792 (97,03 %). La [integración en main](https://github.com/Tincho1286/SignalLab-PC/actions/runs/53218986738) aprobó sus cinco controles.
 
 Los instaladores conservaron una sesión al actualizar desde 3.0.1 y rechazaron descargas alteradas. Se comprobaron los hashes de los 18 adjuntos, el manifiesto firmado y la selección de 3.1 al habilitar preliminares en Windows y Linux. El canal estable ofrece 3.0.1. [Informe de calificación](https://github.com/Tincho1286/SignalLab-PC/releases/download/v3.1.0-rc.1/quality-gate-12.md)
+
+## Validación de RC2
+
+La [matriz de RC2](https://github.com/Tincho1286/SignalLab-PC/actions/runs/53251753527) completó 3.823 pruebas por sistema. La cobertura de líneas alcanzó el 96,96 % en Windows y el 96,94 % en Linux. Los dos instaladores actualizaron RC1 y conservaron la sesión. [Informe de publicación](https://github.com/Tincho1286/SignalLab-PC/releases/download/v3.1.0-rc.2/quality-gate-12.md)
 
 La [suite de `6764476c`](https://github.com/Tincho1286/SignalLab-PC/actions/runs/53155570120) aprobó 3808 pruebas y los dos portables. Windows cubrió 102753 de 105878 líneas (97,05 %) y Ubuntu cubrió 102733 (97,03 %). Las modificaciones posteriores de RF, cursores y sincronización requieren una nueva medición.
 

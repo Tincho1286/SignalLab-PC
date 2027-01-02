@@ -14,7 +14,7 @@ SignalLab PC está pensado para estudiantes, docentes y profesionales de ingenie
 
 **3.0.0 reúne las 12 fases del plan de desarrollo de SignalLab Engineering** en una sola versión estable. [Qué incluye esta entrega](docs/releases/v3.0.0.md)
 
-**3.1 Preview** · Probá el escritorio con dos documentos a la vez, abrí varios gráficos y compará espectrogramas sincronizados. En la edición instalada de 3.0.1, activá **Incluir preliminares** en **Ayuda → Buscar actualizaciones**. [Descargar 3.1.0-rc.1](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v3.1.0-rc.1) · [Guía y capturas](docs/releases/v3.1.0-rc.1.md)
+**3.1 Preview** · Importá SigMF para analizar I/Q, reproducí tramos con su reloj original y calculá las dimensiones de tu antena. Activá **Incluir preliminares** en **Ayuda → Buscar actualizaciones**. [Descargar 3.1.0-rc.2](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v3.1.0-rc.2) · [Guía de uso](docs/releases/v3.1.0-rc.2.md) · [Capturas del escritorio](docs/engineering/studio/README.md)
 
 **[SignalLab PC 3.0.1 · Versión estable](https://github.com/Tincho1286/SignalLab-PC/releases/tag/v3.0.1)** · [Sumas SHA-256](https://github.com/Tincho1286/SignalLab-PC/releases/download/v3.0.1/SHA256SUMS-3.0.1.txt) · [Novedades](docs/releases/v3.0.1.md)
 
